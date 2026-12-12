@@ -126,7 +126,7 @@ EMB is an xUDT the operator issues ([mint](https://testnet.explorer.nervos.org/t
 
 What EMB does not change: the 142 CKB are real capacity. They come from the LSP's L1 wallet and end up in the player's cell, and charging them in EMB only prices them. The player provides no CKB. The leak is bounded the same way as before: a bounty needs a real run recorded on chain, at most 5 a day per player. Paying over channels (path A) avoids it entirely.
 
-This needed xUDT support in the LSP module. It is on fiber-claim-cell's [`claude/xudt-payments`](https://github.com/Akane-CN/fiber-claim-cell/tree/claude/xudt-payments) branch, which Embers pins. That branch adds:
+This needed xUDT support in the LSP module. It was written on fiber-claim-cell's `claude/xudt-payments` branch and is now merged into its [`main`](https://github.com/Akane-CN/fiber-claim-cell), which Embers pins (commit `07801d9`). It adds:
 - hold invoices in a configured UDT;
 - path A forwarding only to an invoice in the same UDT;
 - xUDT claim cells with fronting, and their refunds;

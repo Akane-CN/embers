@@ -126,7 +126,7 @@ EMB 是运营方发行的 xUDT（[铸造交易](https://testnet.explorer.nervos.
 
 EMB 改变不了的是：这 142 CKB 是真实的容量。它们来自 LSP 的 L1 钱包，最后留在玩家的 Cell 里；用 EMB 扣回只是给它定了个价。玩家自己不出 CKB。泄漏的上限和以前一样：每笔赏金都要一局真实上链的对局，每位玩家每天最多 5 笔。走通道（A 路）就完全没有这笔开销。
 
-这需要 LSP 模块支持 xUDT，改动在 fiber-claim-cell 的 [`claude/xudt-payments`](https://github.com/Akane-CN/fiber-claim-cell/tree/claude/xudt-payments) 分支上，Embers 固定引用它。这个分支加入了：
+这需要 LSP 模块支持 xUDT。改动写在 fiber-claim-cell 的 `claude/xudt-payments` 分支上，现已合并进它的 [`main`](https://github.com/Akane-CN/fiber-claim-cell)，Embers 固定引用这个提交（`07801d9`）。它加入了：
 - 按配置的 UDT 开 hold invoice；
 - A 路只转给同一种 UDT 的发票；
 - 带垫付的 xUDT claim Cell，以及它的退回；
