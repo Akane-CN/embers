@@ -1,0 +1,73 @@
+{
+  "scenario": "B",
+  "network": "ckb-testnet",
+  "unit": "EMB",
+  "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqwanqmzsa33jt6kk9v83tm9m52fx6qxjrcz5s77r",
+  "run": {
+    "status": "extinguished",
+    "fights": 8,
+    "payout": {
+      "token": 6,
+      "amount": "2"
+    }
+  },
+  "closeTx": "https://testnet.explorer.nervos.org/transaction/0x5b422497f7c5a8ecb6b256d6292177b6b831d2fa285ce6cda6252fb897ca07c6",
+  "payment": "0xfc28cdbe415b36475bbe993d91c34e23e2a927030894c5d2d8b5f513a121c074",
+  "amount": "60000000000",
+  "claimCell": "https://testnet.explorer.nervos.org/transaction/0x09e5844c126cad31cba511d9b567b06a0559996eb7cd34f143efafcff00c5133",
+  "claimOutput": "456.4000 EMB in a 142.0000 CKB cell",
+  "claim": "https://testnet.explorer.nervos.org/transaction/0x96b954d67e01e611c33130de3791641719943882226c55df45646699689cdfc5",
+  "operatorPayment": "Success",
+  "timeline": [
+    "sending",
+    "confirming/B",
+    "ready/B",
+    "claiming/B",
+    "arrived/B"
+  ],
+  "checks": [
+    {
+      "name": "the page registered this wallet with the LSP",
+      "ok": true,
+      "detail": "receiver 960734973068930354d189f3c8874d46, no node"
+    },
+    {
+      "name": "the run is recorded on chain (embers-run replayed its tape)",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x5b422497f7c5a8ecb6b256d6292177b6b831d2fa285ce6cda6252fb897ca07c6"
+    },
+    {
+      "name": "the operator paid the bounty over Fiber",
+      "ok": true,
+      "detail": "600.0000 EMB, payment 0xfc28cdbe415b36475bbe993d91c34e23e2a927030894c5d2d8b5f513a121c074"
+    },
+    {
+      "name": "the bounty waits on L1 in a claim cell (path B)",
+      "ok": true,
+      "detail": "ready; cell 0x09e5844c126cad31cba511d9b567b06a0559996eb7cd34f143efafcff00c5133; 1004323 s to claim"
+    },
+    {
+      "name": "claiming lands the bounty in the player's L1 address",
+      "ok": true,
+      "detail": "arrived, claim 0x96b954d67e01e611c33130de3791641719943882226c55df45646699689cdfc5"
+    },
+    {
+      "name": "the claim spends only the claim cell: no signature, no CKB of the player's own",
+      "ok": true,
+      "detail": "1 input; output 0: 142.0000 CKB holding 456.4000 EMB; 69.0000 CKB back to the LSP"
+    },
+    {
+      "name": "the operator's payment completed (the preimage reached it)",
+      "ok": true,
+      "detail": "Success; operator channel 198400.0000 → 197800.0000 EMB"
+    },
+    {
+      "name": "no script errors on the page",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "passed": 8,
+  "failed": 0,
+  "finishedAt": "2026-12-12T15:42:31.521Z"
+}

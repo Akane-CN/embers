@@ -14,7 +14,8 @@
  */
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { ccc } from "fiber-claim-cell";
-import { bountyFor, DEFAULT_POLICY, receiverIdFor, type Policy } from "./bounty.js";
+import { bountyFor, COIN_POLICY, DEFAULT_POLICY, receiverIdFor, type Coin, type Policy } from "./bounty.js";
+import { Market, MarketError } from "./market.js";
 import { BountyStore } from "./store.js";
 import { NotARecordedRun, verifyResult, type RunScript } from "./verify.js";
 
@@ -26,13 +27,17 @@ export type OperatorDeps = {
   minConfirmations?: bigint;
   /** Where players register (shown to the page). */
   lspUrl: string;
-  /** The LSP's lsp_async_request_invoice. */
-  requestInvoice: (receiverId: string, amount: bigint, description: string) => Promise<{ invoice: string; paymentHash: string }>;
+  /** When set, bounties are paid in this coin instead of CKB. */
+  coin?: Coin;
+  /** The LSP's lsp_async_request_invoice (in the coin when `udt` is given). */
+  requestInvoice: (receiverId: string, amount: bigint, description: string, udt?: ccc.ScriptLike) => Promise<{ invoice: string; paymentHash: string }>;
   /** Pays an invoice from the operator's Fiber node; returns the payment hash. */
   pay: (invoice: string) => Promise<string>;
   /** The payment's status at the operator's node. */
   paymentStatus: (paymentHash: string) => Promise<string>;
   operatorNode: () => Promise<string>;
+  /** The card market's notice board (optional). */
+  market?: Market;
   log?: (message: string) => void;
 };
 
@@ -66,7 +71,7 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
   if (receiverIdFor(facts.playerLockHash, authHash) !== receiverId) {
     throw new OperatorError(403, "this receiver is not registered with the lock that played this run");
   }
-  const policy = deps.policy ?? DEFAULT_POLICY;
+  const policy = deps.policy ?? (deps.coin ? COIN_POLICY : DEFAULT_POLICY);
   const amount = bountyFor(facts, policy);
   if (amount === 0n) throw new OperatorError(422, "this run earns no bounty");
   if (deps.store.countToday(facts.playerLockHash) >= policy.perPlayerPerDay) {
@@ -76,11 +81,11 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
     throw new OperatorError(409, "this run's bounty has already been sent");
   }
   try {
-    const { invoice } = await deps.requestInvoice(receiverId, amount, `Embers bounty ${key}`);
+    const { invoice } = await deps.requestInvoice(receiverId, amount, `Embers bounty ${key}`, deps.coin?.script);
     const paymentHash = await deps.pay(invoice);
     deps.store.update(key, { state: "SENT", paymentHash });
-    deps.log?.(`bounty ${ccc.fixedPointToString(amount)} CKB for ${key} → ${receiverId.slice(0, 8)}…: ${paymentHash}`);
-    return { paymentHash, amount: amount.toString(), status: facts.status, fightsPassed: facts.fightsPassed };
+    deps.log?.(`bounty ${ccc.fixedPointToString(amount)} ${deps.coin?.name ?? "CKB"} for ${key} → ${receiverId.slice(0, 8)}…: ${paymentHash}`);
+    return { paymentHash, amount: amount.toString(), unit: deps.coin?.name ?? "CKB", status: facts.status, fightsPassed: facts.fightsPassed };
   } catch (err) {
     deps.store.update(key, { state: "FAILED", error: (err as Error).message });
     throw new OperatorError(502, `could not send the bounty: ${(err as Error).message}`);
@@ -116,7 +121,7 @@ export function createOperatorServer(deps: OperatorDeps): Server {
     "access-control-allow-headers": "content-type",
     "access-control-allow-methods": "GET, POST, OPTIONS",
   };
-  const policy = deps.policy ?? DEFAULT_POLICY;
+  const policy = deps.policy ?? (deps.coin ? COIN_POLICY : DEFAULT_POLICY);
   return createServer(async (request, response) => {
     const send = (status: number, body: unknown) => {
       response.writeHead(status, { "content-type": "application/json", ...cors });
@@ -133,6 +138,12 @@ export function createOperatorServer(deps: OperatorDeps): Server {
           network: "testnet",
           lsp: deps.lspUrl,
           operatorNode: await deps.operatorNode(),
+          coin: deps.coin && {
+            name: deps.coin.name,
+            decimals: deps.coin.decimals,
+            script: (({ codeHash, hashType, args }) => ({ codeHash, hashType, args }))(ccc.Script.from(deps.coin.script)),
+            cellDeps: deps.coin.cellDeps,
+          },
           bounty: {
             cleared: policy.cleared.toString(),
             base: policy.base.toString(),
@@ -152,9 +163,13 @@ export function createOperatorServer(deps: OperatorDeps): Server {
         const payment = record.paymentHash ? await deps.paymentStatus(record.paymentHash).catch(() => "unknown") : undefined;
         return send(200, { ...record, payment });
       }
+      if (deps.market && url.pathname.startsWith("/api/market")) {
+        const out = await deps.market.route(request.method ?? "GET", url.pathname, () => readJson(request));
+        if (out !== undefined) return send(200, out);
+      }
       send(404, { error: "not found" });
     } catch (err) {
-      if (err instanceof OperatorError) return send(err.status, { error: err.message });
+      if (err instanceof OperatorError || err instanceof MarketError) return send(err.status, { error: err.message });
       deps.log?.(`error: ${(err as Error).stack ?? err}`);
       send(500, { error: "internal error" });
     }

@@ -37,9 +37,13 @@ const rpc = async (url, method, params) => {
   if (b.error) throw new Error(`${method}: ${b.error.message}`);
   return b.result;
 };
+// The channels a bounty moves through: the ones funded in the operator's coin, or the plain CKB ones.
+let COIN_ARGS = null;
 const channelWith = async (nodeUrl, peer) => {
   const { channels } = await rpc(nodeUrl, 'list_channels', [{ pubkey: peer }]);
-  return channels.filter((c) => /READY/i.test(c.state.state_name)).reduce((n, c) => n + BigInt(c.local_balance), 0n);
+  return channels
+    .filter((c) => /READY/i.test(c.state.state_name) && (c.funding_udt_type_script ? c.funding_udt_type_script.args : null) === COIN_ARGS)
+    .reduce((n, c) => n + BigInt(c.local_balance), 0n);
 };
 const ckb = (n) => (Number(n) / 1e8).toFixed(4);
 
@@ -90,7 +94,8 @@ const ckb = (n) => (Number(n) / 1e8).toFixed(4);
         const inflight = channels.flatMap((c) => c.pending_tlcs || []).reduce((n, t) => n + BigInt(t.amount), 0n);
                 const pl = await channelWith(PLAYER_NODE, lspPk);
         const l1 = await p.evaluate(async () => { const s = embers.chain.getSigner(); if (!s) return null; return String(await s.getBalance()); });
-        const text = `运营方节点 → LSP 通道：运营方侧 ${ckb(op)} CKB${inflight ? `（在途 ${ckb(inflight)}）` : ''}　·　LSP → 玩家节点通道：玩家侧 ${ckb(pl)} CKB　·　玩家 L1 余额 ${l1 ? ckb(BigInt(l1)) : '—'} CKB`;
+        const coinL1 = info.coin ? await p.evaluate(async (coin) => { const s = embers.chain.getSigner(); if (!s) return null; const lock = (await s.getRecommendedAddressObj()).script; let n = 0n; for await (const c of s.client.findCellsOnChain({ script: lock, scriptType: 'lock', scriptSearchMode: 'exact', filter: { script: coin.script } })) n += BigInt('0x' + c.outputData.slice(2, 34).match(/../g).reverse().join('')); return String(n); }, info.coin) : null;
+        const text = `运营方 → LSP 通道：运营方侧 ${ckb(op)} ${UNIT}${inflight ? `（在途 ${ckb(inflight)}）` : ''}　·　LSP → 玩家节点：玩家侧 ${ckb(pl)} ${UNIT}　·　玩家 L1：${info.coin ? `${ckb(BigInt(coinL1 || 0))} ${UNIT} / ` : ''}${l1 ? ckb(BigInt(l1)) : '—'} CKB`;
         await p.evaluate((t) => {
           let el = document.getElementById('demo-readout');
           if (!el) {
@@ -107,7 +112,10 @@ const ckb = (n) => (Number(n) / 1e8).toFixed(4);
     readoutTimer = setInterval(() => void tick(), 2500);
   };
 
-  const operatorNode = (await (await fetch(OPERATOR + '/api/info')).json()).operatorNode;
+  const info = await (await fetch(OPERATOR + '/api/info')).json();
+  const operatorNode = info.operatorNode;
+  const UNIT = info.coin ? info.coin.name : 'CKB';
+  COIN_ARGS = info.coin ? info.coin.script.args : null;
   const lspNode = (await rpc(LSP_NODE, 'node_info', [])).pubkey;
   const playerNode = (await rpc(PLAYER_NODE, 'node_info', [])).pubkey;
   const before = { operator: await channelWith(OPERATOR_NODE, lspNode), player: await channelWith(PLAYER_NODE, lspNode) };
@@ -214,7 +222,7 @@ const ckb = (n) => (Number(n) / 1e8).toFixed(4);
   // Collect the bounty over Fiber.
   await p.locator('button.gold').filter({ hasText: 'Fiber' }).click();
   const sent = await p.waitForFunction(() => embers.store.getState().result.chain.bounty, null, { timeout: 300000 }).then((h) => h.jsonValue());
-  check('the operator paid the bounty over Fiber', /^0x[0-9a-f]{64}$/.test(sent.paymentHash), `${ckb(sent.amount)} CKB, payment ${sent.paymentHash}`);
+  check('the operator paid the bounty over Fiber', /^0x[0-9a-f]{64}$/.test(sent.paymentHash), `${ckb(sent.amount)} ${UNIT}, payment ${sent.paymentHash}`);
   await p.waitForTimeout(2000);
   await hold(4000);
   await shot('06-bounty-sent');
@@ -229,7 +237,7 @@ const ckb = (n) => (Number(n) / 1e8).toFixed(4);
     return x && until.includes(x.status);
   }, ms, until.join('|'));
 
-  const report = { scenario: SCENARIO, network: 'ckb-testnet', wallet: w.address, run: rec, closeTx: EXPLORER + closeTx, payment: hash, amount: sent.amount };
+  const report = { scenario: SCENARIO, network: 'ckb-testnet', unit: UNIT, wallet: w.address, run: rec, closeTx: EXPLORER + closeTx, payment: hash, amount: sent.amount };
   if (SCENARIO === 'A') {
     await caption('LSP 扣住付款，看到玩家节点在线：页面让玩家节点用同一个哈希开发票，LSP 经通道转过去。', 'The LSP holds the payment; the player\'s node is online, so the page has it invoice the same hash and the LSP forwards over the channel.');
     const fin = bounty(await follow(['arrived', 'ready', 'returned', 'error'], 600000));
@@ -239,7 +247,7 @@ const ckb = (n) => (Number(n) / 1e8).toFixed(4);
     check('the bounty arrived over the player\'s channel (path A)', fin.status === 'arrived' && fin.path === 'A', `${fin.status} via path ${fin.path}`);
     await p.waitForTimeout(3000);
     const after = await channelWith(PLAYER_NODE, lspNode);
-    check('the player\'s channel balance grew by the bounty less the LSP fee', after - before.player === BigInt(fin.net), `${ckb(before.player)} → ${ckb(after)} CKB (+${ckb(after - before.player)})`);
+    check('the player\'s channel balance grew by the bounty less the LSP fee', after - before.player === BigInt(fin.net), `${ckb(before.player)} → ${ckb(after)} ${UNIT} (+${ckb(after - before.player)})`);
     report.playerChannel = { before: ckb(before.player), after: ckb(after) };
   } else if (SCENARIO === 'B') {
     await caption('LSP 扣住付款；玩家没有节点，于是 LSP 把赏金锁进 L1 上的 claim Cell，等几个区块确认。（加速）', 'The LSP holds the payment; with no player node, it locks the bounty in an L1 claim cell and waits for confirmations. (sped up)', 8);
@@ -259,7 +267,9 @@ const ckb = (n) => (Number(n) / 1e8).toFixed(4);
     check('claiming lands the bounty in the player\'s L1 address', fin.status === 'arrived' && fin.path === 'B', `${fin.status}, claim ${fin.tx}`);
     const tx = await rpc(RELAY, 'get_transaction', [fin.tx]);
     const t = tx.transaction;
-    check('the claim spends only the claim cell: no signature, no CKB of the player\'s own', t.inputs.length === 1 && t.outputs.length === 1, `${t.inputs.length} input, ${t.outputs.length} output of ${ckb(BigInt(t.outputs[0].capacity))} CKB`);
+    const coinOut = info.coin && t.outputs[0].type ? BigInt('0x' + t.outputs_data[0].slice(2, 34).match(/../g).reverse().join('')) : null;
+    check('the claim spends only the claim cell: no signature, no CKB of the player\'s own', t.inputs.length === 1 && (!info.coin || (t.outputs[0].type && t.outputs[0].type.args === COIN_ARGS)), `${t.inputs.length} input; output 0: ${ckb(BigInt(t.outputs[0].capacity))} CKB${coinOut !== null ? ` holding ${ckb(coinOut)} ${UNIT}` : ''}${t.outputs[1] ? `; ${ckb(BigInt(t.outputs[1].capacity))} CKB back to the LSP` : ''}`);
+    report.claimOutput = coinOut !== null ? `${ckb(coinOut)} ${UNIT} in a ${ckb(BigInt(t.outputs[0].capacity))} CKB cell` : `${ckb(BigInt(t.outputs[0].capacity))} CKB`;
     report.claim = EXPLORER + fin.tx;
   } else {
     await caption('玩家没有领取。离期限太近时，页面也不会再去领，避免和退回抢跑。（加速）', 'The player does not claim. Close to expiry the page will not try either, so it never races the refund. (sped up)', 20);
@@ -275,9 +285,9 @@ const ckb = (n) => (Number(n) / 1e8).toFixed(4);
   for (let i = 0; i < 60 && final.status !== 'Success' && final.status !== 'Failed'; i++) { await p.waitForTimeout(3000); final = await rpc(OPERATOR_NODE, 'get_payment', [{ payment_hash: hash }]); }
   const after = await channelWith(OPERATOR_NODE, lspNode);
   if (SCENARIO === 'refund') {
-    check('the operator\'s payment failed cleanly and its channel balance is back', final.status === 'Failed' && after === before.operator, `${final.status}; ${ckb(before.operator)} → ${ckb(after)} CKB`);
+    check('the operator\'s payment failed cleanly and its channel balance is back', final.status === 'Failed' && after === before.operator, `${final.status}; ${ckb(before.operator)} → ${ckb(after)} ${UNIT}`);
   } else {
-    check('the operator\'s payment completed (the preimage reached it)', final.status === 'Success', `${final.status}; operator channel ${ckb(before.operator)} → ${ckb(after)} CKB`);
+    check('the operator\'s payment completed (the preimage reached it)', final.status === 'Success', `${final.status}; operator channel ${ckb(before.operator)} → ${ckb(after)} ${UNIT}`);
   }
   report.operatorPayment = final.status;
   report.timeline = seen;

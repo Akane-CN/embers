@@ -1,0 +1,61 @@
+{
+  "network": "ckb-testnet",
+  "token": "L1",
+  "price": "80 CKB",
+  "offer": "136015d2d5dbe2ee",
+  "lock": "https://testnet.explorer.nervos.org/transaction/0xdb35e98046d537c09b005fd14b875daedf8bf04041caea575b626555e75fcb33",
+  "claim": "https://testnet.explorer.nervos.org/transaction/0xec4272df198b6499bfe239f25619d5569e413d8d0ccd35f66177f7b5323034aa",
+  "sellerPaid": "https://testnet.explorer.nervos.org/transaction/0x0b8e04ad0110d6f4b88297d31fc15adfdf33bc0ed35e80498fdde893dfdb502f",
+  "payment": "0x5b4e74096d7f22422d96935e1683f29c6c40c4193f0634ed573f99b2f5f7d1d0",
+  "lockCellCapacity": "211.001 CKB",
+  "checks": [
+    {
+      "name": "the seller listed the card on the operator's board",
+      "ok": true,
+      "detail": "offer 136015d2d5dbe2ee: L1 for 80 CKB"
+    },
+    {
+      "name": "the seller locked the card for this buyer on L1",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0xdb35e98046d537c09b005fd14b875daedf8bf04041caea575b626555e75fcb33"
+    },
+    {
+      "name": "the buyer claimed the card with the preimage",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0xec4272df198b6499bfe239f25619d5569e413d8d0ccd35f66177f7b5323034aa"
+    },
+    {
+      "name": "the claim spends only the locked card and carries no signature, only the 32-byte preimage",
+      "ok": true,
+      "detail": "1 input; witness 52 bytes"
+    },
+    {
+      "name": "the card went to the buyer, the lock cell's spare CKB back to the seller",
+      "ok": true,
+      "detail": "outputs: 142.000 CKB, 69.000 CKB"
+    },
+    {
+      "name": "the buyer's Fiber payment succeeded, and its preimage opens the lock",
+      "ok": true,
+      "detail": "Success"
+    },
+    {
+      "name": "the seller was paid (claimed on L1 through the LSP)",
+      "ok": true,
+      "detail": "arrived via path B, https://testnet.explorer.nervos.org/transaction/0x0b8e04ad0110d6f4b88297d31fc15adfdf33bc0ed35e80498fdde893dfdb502f"
+    },
+    {
+      "name": "the card moved from seller to buyer",
+      "ok": true,
+      "detail": "seller L1 2→1, buyer 0→1"
+    },
+    {
+      "name": "no script errors on either page",
+      "ok": false,
+      "detail": "seller console: Failed to load resource: the server responded with a status of 404 (Not Found) | seller console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "passed": 8,
+  "failed": 1,
+  "finishedAt": "2026-12-12T15:19:28.235Z"
+}

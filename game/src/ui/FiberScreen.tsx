@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { txLink } from "../chain/chain";
+import { client, getSigner, txLink } from "../chain/chain";
 import * as fiber from "../chain/fiber";
 import { claimBounty, connectFiber, pollFiber, requestBounty, resetFiber, saveProfile } from "../game";
 import { useStore, type TapeRecord } from "../store";
@@ -26,8 +26,8 @@ const STATUS: Record<fiber.BountyView["status"], { zh: string; en: string; color
 };
 
 function how(b: fiber.BountyView, zh: boolean) {
-  if (b.status === "arrived" && b.path === "A") return zh ? `经 LSP 转发到你的 Fiber 节点，${ckb(b.net!)} CKB 在你的通道里` : `Forwarded by the LSP to your Fiber node: ${ckb(b.net!)} CKB in your channel`;
-  if (b.status === "arrived") return zh ? `${ckb(b.net!)} CKB 已在你的 L1 地址里` : `${ckb(b.net!)} CKB is in your L1 address`;
+  if (b.status === "arrived" && b.path === "A") return zh ? `经 LSP 转发到你的 Fiber 节点，${ckb(b.net!)} ${b.unit} 在你的通道里` : `Forwarded by the LSP to your Fiber node: ${ckb(b.net!)} ${b.unit} in your channel`;
+  if (b.status === "arrived") return zh ? `${ckb(b.net!)} ${b.unit} 已在你的 L1 地址里` : `${ckb(b.net!)} ${b.unit} is in your L1 address`;
   if (b.status === "ready") return zh ? `L1 上的 claim Cell 只能付给你；${mins(b.left!, zh)}内不领就退回运营方` : `A claim cell on L1 that pays only you; unclaimed in ${mins(b.left!, zh)}, it returns to the operator`;
   if (b.status === "sending") return zh ? "LSP 扣住了这笔付款，正在等你的节点，否则锁上 L1" : "The LSP holds the payment: your node gets it if online, otherwise it is locked on L1";
   if (b.status === "returned" || b.status === "returning") return zh ? "没有在期限内领取，付款原路退回运营方的节点" : "Not claimed in time: the payment goes back along its route to the operator's node";
@@ -40,7 +40,9 @@ export function BountyRow({ b, zh }: { b: fiber.BountyView; zh: boolean }) {
   return (
     <div className="bounty" data-hash={b.paymentHash} data-status={b.status} data-path={b.path ?? ""}>
       <div className="row">
-        <span className="orange">{ckb(b.amount)} CKB</span>
+        <span className="orange">
+          {ckb(b.amount)} {b.unit}
+        </span>
         <span style={{ color: s.color }}>{s[zh ? "zh" : "en"]}</span>
         {b.path && <span className="tag">{b.path === "A" ? (zh ? "A 路 · Fiber 通道" : "Path A · Fiber channel") : zh ? "B 路 · L1 领取" : "Path B · claim on L1"}</span>}
         <span className="grow" />
@@ -64,16 +66,17 @@ export function BountyRow({ b, zh }: { b: fiber.BountyView; zh: boolean }) {
 export function BountyLine({ record, zh }: { record: TapeRecord; zh: boolean }) {
   const { fiber: f, wallet } = useStore();
   const [busy, setBusy] = useState(false);
-  const [table, setTable] = useState<fiber.Bounties | null>(null);
+  const [table, setTable] = useState<(fiber.Bounties & { unit: string }) | null>(null);
   useEffect(() => {
-    if (fiber.enabled()) fiber.operatorInfo().then((i) => setTable(i.bounty), () => setTable(null));
+    if (fiber.enabled()) fiber.operatorInfo().then((i) => setTable({ ...i.bounty, unit: i.unit }), () => setTable(null));
   }, []);
   if (!fiber.enabled() || !record.chain?.closeTx || !wallet) return null;
   const b = record.chain.bounty;
   if (b) {
     const view = f.bounties.find((x) => x.paymentHash === b.paymentHash);
     if (f.state !== "ready") void connectFiber();
-    return view ? <BountyRow b={view} zh={zh} /> : <span className="muted">{zh ? `Fiber 赏金 ${ckb(BigInt(b.amount))} CKB 已发出…` : `Fiber bounty of ${ckb(BigInt(b.amount))} CKB sent…`}</span>;
+    const u = table?.unit ?? "";
+    return view ? <BountyRow b={view} zh={zh} /> : <span className="muted">{zh ? `Fiber 赏金 ${ckb(BigInt(b.amount))} ${u} 已发出…` : `Fiber bounty of ${ckb(BigInt(b.amount))} ${u} sent…`}</span>;
   }
   const amount = table ? fiber.expectedBounty(table, record.status, record.fights_passed) : 0n;
   if (table && amount === 0n) return <span className="muted">{zh ? "这一局没有 Fiber 赏金（至少要打过一场）。" : "This run earns no Fiber bounty (pass at least one fight)."}</span>;
@@ -87,7 +90,7 @@ export function BountyLine({ record, zh }: { record: TapeRecord; zh: boolean }) 
         void requestBounty(record).finally(() => setBusy(false));
       }}
     >
-      {busy ? "…" : zh ? `通过 Fiber 领取 ${table ? ckb(amount) + " CKB " : ""}赏金` : `Collect ${table ? ckb(amount) + " CKB " : ""}bounty over Fiber`}
+      {busy ? "…" : zh ? `通过 Fiber 领取 ${table ? ckb(amount) + " " + table.unit + " " : ""}赏金` : `Collect ${table ? ckb(amount) + " " + table.unit + " " : ""}bounty over Fiber`}
     </button>
   );
 }
@@ -96,11 +99,26 @@ export function FiberScreen() {
   const { profile, go, wallet, fiber: f } = useStore();
   const zh = profile.lang === "zh";
   const [node, setNode] = useState(profile.fiberNode ?? "");
-  const [table, setTable] = useState<fiber.Bounties | null>(null);
+  const [table, setTable] = useState<(fiber.Bounties & { unit: string }) | null>(null);
   const [opErr, setOpErr] = useState("");
+  const [coin, setCoin] = useState<{ name: string; l1: bigint; channel?: bigint } | null>(null);
   useEffect(() => {
-    fiber.operatorInfo().then((i) => setTable(i.bounty), (e) => setOpErr(String(e.message ?? e)));
+    fiber.operatorInfo().then((i) => setTable({ ...i.bounty, unit: i.unit }), (e) => setOpErr(String(e.message ?? e)));
   }, []);
+  useEffect(() => {
+    const load = async () => {
+      const i = await fiber.operatorInfo();
+      const signer = getSigner();
+      if (!i.coin || !signer) return setCoin(null);
+      const lock = (await signer.getRecommendedAddressObj()).script;
+      const l1 = await fiber.coinBalance(client, lock, i.coin);
+      const channel = profile.fiberNode ? await fiber.nodeCoinBalance(profile.fiberNode, i.coin).catch(() => undefined) : undefined;
+      setCoin({ name: i.coin.name, l1, channel });
+    };
+    void load().catch(() => undefined);
+    const t = setInterval(() => void load().catch(() => undefined), 8000);
+    return () => clearInterval(t);
+  }, [wallet?.lockHash, profile.fiberNode]);
   useEffect(() => {
     if (wallet && f.state === "off") void connectFiber();
     else if (f.state === "ready") void pollFiber();
@@ -117,7 +135,7 @@ export function FiberScreen() {
       <div className="row">
         <h1 style={{ whiteSpace: "nowrap" }}>{zh ? "Fiber 赏金" : "Fiber bounties"}</h1>
         <span className="muted" style={{ marginLeft: 8 }}>
-          {zh ? "记上链的对局另得一笔 CKB 赏金，由运营方经 Fiber 支付；账本卡照旧在 L1 铸出。" : "Recorded runs also earn a CKB bounty, paid over Fiber; Ledger cards are still minted on L1."}
+          {zh ? `记上链的对局另得一笔 ${table?.unit ?? ""} 赏金，由运营方经 Fiber 支付；账本卡照旧在 L1 铸出。` : `Recorded runs also earn a ${table?.unit ?? ""} bounty, paid over Fiber; Ledger cards are still minted on L1.`}
         </span>
         <span className="grow" />
         <button className="btn" onClick={() => go("title")}>
@@ -147,7 +165,14 @@ export function FiberScreen() {
             <p className="muted">{zh ? "过期没领：钱原路退回运营方。LSP 拿不走这笔钱。" : "Unclaimed by expiry: it returns to the operator. The LSP cannot take it."}</p>
             {table && (
               <p>
-                {zh ? "赏金" : "Bounty"}: {zh ? "通关" : "cleared"} {ckb(table.cleared)} CKB · {zh ? "未通关" : "otherwise"} {ckb(table.base)} + {ckb(table.perNight)}/{zh ? "夜" : "Night"} CKB
+                {zh ? "赏金" : "Bounty"}: {zh ? "通关" : "cleared"} {ckb(table.cleared)} {table.unit} · {zh ? "未通关" : "otherwise"} {ckb(table.base)} + {ckb(table.perNight)}/{zh ? "夜" : "Night"} {table.unit}
+              </p>
+            )}
+            {coin && (
+              <p className="orange" id="coin-balance">
+                {zh ? `我的 ${coin.name}：L1 ` : `My ${coin.name}: L1 `}
+                {ckb(coin.l1)}
+                {coin.channel !== undefined && (zh ? ` · 通道里 ${ckb(coin.channel)}` : ` · in my channel ${ckb(coin.channel)}`)}
               </p>
             )}
             {opErr && <p className="red">{zh ? `连不上运营方：${opErr}` : `Operator unreachable: ${opErr}`}</p>}

@@ -51,6 +51,11 @@ export function Title() {
             {lang === "zh" ? "Fiber 赏金" : "Fiber bounties"}
           </button>
         )}
+        {fiberEnabled() && (
+          <button className="btn" id="market-menu" onClick={() => go("market")}>
+            {lang === "zh" ? "卡牌交易" : "Market"}
+          </button>
+        )}
         <WalletButton />
         <button className={`btn ${lang === "en" ? "gold" : ""}`} onClick={() => void saveProfile({ lang: "en" })}>
           EN

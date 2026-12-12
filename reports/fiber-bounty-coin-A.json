@@ -1,0 +1,72 @@
+{
+  "scenario": "A",
+  "network": "ckb-testnet",
+  "unit": "EMB",
+  "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqvnhghma2hdtmxxruqg6tg99a3qy0vs9asmjax2n",
+  "run": {
+    "status": "extinguished",
+    "fights": 7,
+    "payout": {
+      "token": 6,
+      "amount": "2"
+    }
+  },
+  "closeTx": "https://testnet.explorer.nervos.org/transaction/0x74959dce85d387b0542d017eddfb2e169b7dfaa0f705ac5f44e5cddb3121b6f5",
+  "payment": "0x8f3940a6fd861ba0561921f5fab23b0d7d6c8f0247fda001b3a162cfe208b5b8",
+  "amount": "60000000000",
+  "playerChannel": {
+    "before": "0.0000",
+    "after": "599.4000"
+  },
+  "operatorPayment": "Success",
+  "timeline": [
+    "sending",
+    "forwarding/A",
+    "arrived/A"
+  ],
+  "checks": [
+    {
+      "name": "the page registered this wallet with the LSP",
+      "ok": true,
+      "detail": "receiver 650e03c9e6f97d77e910ade3317dbce9, with node 02716d589f2aeeaa…"
+    },
+    {
+      "name": "the registration names the player's own node",
+      "ok": true,
+      "detail": "02716d589f2aeeaa0e7a7405d0c35f055d1ae0a8de0cc29bcdcd7896b681ae2ce5"
+    },
+    {
+      "name": "the run is recorded on chain (embers-run replayed its tape)",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x74959dce85d387b0542d017eddfb2e169b7dfaa0f705ac5f44e5cddb3121b6f5"
+    },
+    {
+      "name": "the operator paid the bounty over Fiber",
+      "ok": true,
+      "detail": "600.0000 EMB, payment 0x8f3940a6fd861ba0561921f5fab23b0d7d6c8f0247fda001b3a162cfe208b5b8"
+    },
+    {
+      "name": "the bounty arrived over the player's channel (path A)",
+      "ok": true,
+      "detail": "arrived via path A"
+    },
+    {
+      "name": "the player's channel balance grew by the bounty less the LSP fee",
+      "ok": true,
+      "detail": "0.0000 → 599.4000 CKB (+599.4000)"
+    },
+    {
+      "name": "the operator's payment completed (the preimage reached it)",
+      "ok": true,
+      "detail": "Success; operator channel 200000.0000 → 199400.0000 CKB"
+    },
+    {
+      "name": "no script errors on the page",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "passed": 8,
+  "failed": 0,
+  "finishedAt": "2026-12-12T15:28:28.219Z"
+}

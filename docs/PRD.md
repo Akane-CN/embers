@@ -72,14 +72,15 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 | Duels | `embers-duel`: staked same-seed duels with commit and reveal; both tapes replayed on chain; the Duels screen | `contracts/embers-duel`, `game/src/ui/DuelScreen.tsx` |
 | Wallet play | Open, record, claim, grant, resume from chain; progress panels with explorer links | `game/src/chain/` |
 | UI work without services | Committed engine build; simulated chain (`npm run dev:mock`, or `?mockchain` on the dev server) | `game/` |
-| Fiber bounties | A CKB bounty per recorded run from the operator's Fiber node through an LSP: over the player's channel when their node is online, otherwise an L1 claim cell (no signature, no CKB), refunded if unclaimed. Tested on testnet; not resident yet | `operator/`, `game/src/chain/fiber.ts`, `docs/FIBER.md` |
+| Card trades | A Ledger card sold for EMB: locked on L1 for the buyer, paid over Fiber, claimed with the preimage the payment reveals. Tested on testnet | `game/src/chain/swap.ts`, `operator/market.ts`, `docs/FIBER.md` |
+| Fiber bounties | A bounty per recorded run, in the operator's game coin EMB (or CKB), from the operator's Fiber node through an LSP: over the player's channel when their node is online, otherwise an L1 claim cell (no signature, no CKB), refunded if unclaimed. Tested on testnet; not resident yet | `operator/`, `game/src/chain/fiber.ts`, `docs/FIBER.md` |
 | Site on chain | The whole site as one CKBFS file on testnet, read and checked by a 14 KB loader with a service worker | `game/public/ckbfs/`, `scripts/ckbfs/`, `docs/CKBFS.md` |
 | Deployment | GitHub Pages workflow; agent-oriented instructions | `.github/workflows/pages.yml`, `DEPLOY.md` |
 | Evidence | Testnet transactions for every flow; reports; devlog | `reports/`, `docs/devlog/` |
 
 ### Not in this edition
 
-- Card trading (an L1 sale lock, or Fiber payment with an L1 claim).
+- Cancelling a card trade before its 48-hour lock expires.
 - Mainnet, and limits on the sponsor pool.
 - Crafting cards from shards on chain (offline practice only).
 - Card faces in Chinese (the tooltips are bilingual).

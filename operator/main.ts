@@ -14,6 +14,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { callLsp, ccc, FiberRpc, type Hex } from "fiber-claim-cell";
+import { Market } from "./market.js";
+import type { Coin } from "./bounty.js";
 import { createOperatorServer, type OperatorDeps } from "./server.js";
 import { BountyStore } from "./store.js";
 
@@ -25,6 +27,8 @@ export function operatorDeps(params: {
   lspPublicUrl?: string;
   client: ccc.Client;
   statePath: string;
+  /** The operator's coin (see scripts/fiber/coin.mts); bounties are paid in CKB without it. */
+  coin?: Coin;
   log?: (m: string) => void;
 }): OperatorDeps {
   const deployment = JSON.parse(readFileSync(join(here, "../contracts/deployments/testnet.json"), "utf8"));
@@ -33,11 +37,18 @@ export function operatorDeps(params: {
     run: { codeHash: deployment.run.codeHash, hashType: "data2", args: deployment.run.args },
     store: new BountyStore(params.statePath),
     lspUrl: params.lspPublicUrl ?? params.lspUrl,
-    requestInvoice: (receiverId, amount, description) =>
-      callLsp(params.lspUrl, "lsp_async_request_invoice", { receiver_id: receiverId, amount: amount.toString(), description }),
+    coin: params.coin,
+    requestInvoice: (receiverId, amount, description, udt) =>
+      callLsp(params.lspUrl, "lsp_async_request_invoice", {
+        receiver_id: receiverId,
+        amount: amount.toString(),
+        description,
+        ...(udt ? { udt: (({ codeHash, hashType, args }) => ({ codeHash, hashType, args }))(ccc.Script.from(udt)) } : {}),
+      }),
     pay: async (invoice) => (await params.fiber.sendPayment({ invoice })).payment_hash,
     paymentStatus: async (hash) => (await params.fiber.getPayment(hash as Hex)).status,
     operatorNode: async () => (await params.fiber.nodeInfo()).pubkey,
+    market: new Market(params.statePath.replace(/\.json$/, "") + "-market.json", params.client, params.coin?.name),
     log: params.log,
   };
 }
@@ -54,6 +65,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     lspPublicUrl: process.env.LSP_PUBLIC_URL,
     client: new ccc.ClientPublicTestnet({ url: process.env.CKB_RPC_URL ?? "https://testnet.ckb.dev/" }),
     statePath: process.env.OPERATOR_STATE ?? "operator-state.json",
+    coin: process.env.EMBERS_COIN ? JSON.parse(readFileSync(process.env.EMBERS_COIN, "utf8")) : undefined,
     log: (m) => console.log(`[${new Date().toISOString()}] ${m}`),
   });
   const port = Number(process.env.OPERATOR_PORT ?? 18400);

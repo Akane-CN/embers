@@ -1,0 +1,61 @@
+{
+  "network": "ckb-testnet",
+  "token": "L4",
+  "price": "250 EMB",
+  "offer": "e71050dc619ffb83",
+  "lock": "https://testnet.explorer.nervos.org/transaction/0x9385758d710c5eef2a3603bdb0328966f3acdef4c2880db8b305e90a214c222e",
+  "claim": "https://testnet.explorer.nervos.org/transaction/0x908a91973095576e2b729f2ba395b91f8296cefed98f9f22c82c77264ed04310",
+  "sellerPaid": "https://testnet.explorer.nervos.org/transaction/0x4002df28881071ed4099c5fa84ae2d2714ee2ec44affa0da7a18feed0f6a9a43",
+  "payment": "0x533320e72fbaa831c8f80d33e2f2fd422c3c2296988cc8ac2a9d47410af12c08",
+  "lockCellCapacity": "211.001 CKB",
+  "checks": [
+    {
+      "name": "the seller listed the card on the operator's board",
+      "ok": true,
+      "detail": "offer e71050dc619ffb83: L4 for 250 EMB"
+    },
+    {
+      "name": "the seller locked the card for this buyer on L1",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x9385758d710c5eef2a3603bdb0328966f3acdef4c2880db8b305e90a214c222e"
+    },
+    {
+      "name": "the buyer claimed the card with the preimage",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x908a91973095576e2b729f2ba395b91f8296cefed98f9f22c82c77264ed04310"
+    },
+    {
+      "name": "the claim spends only the locked card and carries no signature, only the 32-byte preimage",
+      "ok": true,
+      "detail": "1 input; witness 52 bytes"
+    },
+    {
+      "name": "the card went to the buyer, the lock cell's spare CKB back to the seller",
+      "ok": true,
+      "detail": "outputs: 142.000 CKB, 69.000 CKB"
+    },
+    {
+      "name": "the buyer's Fiber payment succeeded, and its preimage opens the lock",
+      "ok": true,
+      "detail": "Success"
+    },
+    {
+      "name": "the seller was paid (claimed on L1 through the LSP)",
+      "ok": true,
+      "detail": "arrived via path B, https://testnet.explorer.nervos.org/transaction/0x4002df28881071ed4099c5fa84ae2d2714ee2ec44affa0da7a18feed0f6a9a43"
+    },
+    {
+      "name": "the card moved from seller to buyer",
+      "ok": true,
+      "detail": "seller L4 2→1, buyer 0→1"
+    },
+    {
+      "name": "no script errors on either page",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "passed": 9,
+  "failed": 0,
+  "finishedAt": "2026-12-12T15:47:20.317Z"
+}

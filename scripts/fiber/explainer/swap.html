@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Embers · How a card trade works</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #15110d; color: #f3e6cf; font-family: system-ui, "Noto Sans CJK SC", "PingFang SC", sans-serif; }
+  .box { position: absolute; border: 2px solid #6b5a45; background: #221b14; border-radius: 10px; padding: 10px 12px; transition: border-color .4s, box-shadow .4s; }
+  .box h3 { margin: 0 0 4px; font-size: 20px; color: #e6a34e; }
+  .box p { margin: 0; font-size: 14px; color: #c9bca6; line-height: 1.35; }
+  .glow { border-color: #e6a34e; box-shadow: 0 0 18px rgba(230,163,78,.55); }
+  #l1 { position: absolute; left: 40px; right: 40px; top: 400px; height: 130px; border: 2px dashed #568c7c; border-radius: 10px; background: rgba(86,140,124,.08); }
+  #l1 .label { position: absolute; left: 12px; top: 6px; color: #7fc0ab; font-size: 18px; font-weight: 600; }
+  .cell { position: absolute; top: 34px; height: 84px; width: 420px; border: 2px solid #7fc0ab; border-radius: 8px; background: #17221f; padding: 6px 10px; font-size: 13px; color: #cfe7de; transition: opacity .6s; line-height: 1.45; }
+  .cell b { color: #7fc0ab; display: block; font-size: 14px; }
+  .hidden { opacity: 0; }
+  svg { position: absolute; inset: 0; pointer-events: none; }
+  .chan { stroke: #8a7557; stroke-width: 4; fill: none; }
+  .tok { position: absolute; transition: left 1.6s ease-in-out, top 1.6s ease-in-out, opacity .5s; z-index: 5; white-space: nowrap; }
+  .coin { background: #e6a34e; color: #2a1c0c; font-weight: 700; border-radius: 18px; padding: 6px 12px; font-size: 15px; box-shadow: 0 0 12px rgba(230,163,78,.6); }
+  .coin .lock { background: #2a1c0c; color: #e6a34e; border-radius: 10px; padding: 1px 7px; margin-left: 6px; font-size: 12px; }
+  .card { background: #f3e6cf; color: #2a1c0c; font-weight: 700; border-radius: 6px; padding: 8px 10px; font-size: 15px; border: 2px solid #b5bdc9; }
+  .key { background: #568c7c; color: #fff; border-radius: 6px; padding: 3px 8px; font-size: 14px; font-family: ui-monospace, monospace; box-shadow: 0 0 12px rgba(127,192,171,.7); }
+  .note { position: absolute; font-size: 15px; color: #7fc0ab; z-index: 6; transition: opacity .5s; }
+  #cap { position: absolute; left: 40px; right: 40px; bottom: 26px; min-height: 120px; border-top: 2px solid #e6a34e; padding-top: 14px; }
+  #cap .zh { font-size: 25px; font-weight: 600; line-height: 1.4; }
+  #cap .en { font-size: 17px; color: #c9bca6; margin-top: 6px; line-height: 1.35; }
+  #step { position: absolute; left: 40px; top: 22px; font-size: 18px; color: #e6a34e; }
+  #title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #15110d; z-index: 20; transition: opacity .8s; }
+  #title h1 { font-size: 54px; color: #e6a34e; margin: 0 0 10px; }
+  #title h2 { font-size: 26px; font-weight: 400; color: #c9bca6; margin: 0; }
+</style>
+</head>
+<body>
+<div id="step"></div>
+<div class="box" id="seller" style="left:60px;top:90px;width:280px;height:150px">
+  <h3>卖家 Seller</h3>
+  <p>持有账本卡 L1；没有 Fiber 节点也行<br />Holds a Ledger card; needs no Fiber node</p>
+  <p id="sk" style="margin-top:8px;font-family:ui-monospace,monospace">原像 preimage r：—</p>
+</div>
+<div class="box" id="lsp" style="left:500px;top:90px;width:280px;height:150px">
+  <h3>LSP</h3>
+  <p>常驻 Fiber 节点；替卖家收款<br />Always-online Fiber node; receives for the seller</p>
+  <p id="ln" style="margin-top:8px"></p>
+</div>
+<div class="box" id="buyer" style="left:940px;top:90px;width:280px;height:150px">
+  <h3>买家 Buyer</h3>
+  <p>自己的 Fiber 节点，通道里有 EMB<br />Own Fiber node with EMB in its channel</p>
+  <p id="bk" style="margin-top:8px;font-family:ui-monospace,monospace">原像 preimage r：—</p>
+</div>
+<svg width="1280" height="720"><path class="chan" d="M640 240 V300 H1080 V240" /><text x="790" y="324" fill="#8a7557" font-size="13">Fiber 通道（EMB）channel</text></svg>
+<div id="l1">
+  <div class="label">CKB L1</div>
+  <div class="cell hidden" id="lockcell" style="left:300px">
+    <b>锁卡 Cell · the locked card (async-claim-lock)</b>
+    拿出 r（哈希为 H）→ 卡只能给<u>这个买家</u><br />48 小时后 → 卡只能退回卖家　·　不需要任何签名
+  </div>
+</div>
+<div id="cap"><div class="zh"></div><div class="en"></div></div>
+<div id="title"><h1>余烬 · 卡牌原子交换</h1><h2>卡锁在 L1，钱走 Fiber —— 要么一起完成，要么都不发生</h2><h2 style="margin-top:10px;font-size:20px">Embers · A card for coins: the card on L1, the payment over Fiber, atomically</h2></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const cap = (zh, en) => { $('cap').querySelector('.zh').textContent = zh; $('cap').querySelector('.en').textContent = en; };
+const glow = (...ids) => { document.querySelectorAll('.box').forEach((b) => b.classList.remove('glow')); ids.forEach((i) => $(i).classList.add('glow')); };
+function tok(cls, html, x, y) { const el = document.createElement('div'); el.className = 'tok ' + cls; el.innerHTML = html; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.opacity = '0'; document.body.appendChild(el); requestAnimationFrame(() => (el.style.opacity = '1')); return el; }
+const move = async (el, x, y, ms = 1700) => { el.style.left = x + 'px'; el.style.top = y + 'px'; await sleep(ms); };
+const fade = (el) => { el.style.opacity = '0'; setTimeout(() => el.remove(), 600); };
+async function main() {
+  await sleep(4500);
+  $('title').style.opacity = '0';
+  await sleep(900);
+  $('step').textContent = '1 · 挂单与成交意向 List and take';
+  glow('seller', 'buyer');
+  cap('卖家在运营方的公告板上挂单（一张卡，250 EMB）。买家点「购买」。公告板只传话，不经手卡也不经手钱。', 'The seller lists a card for 250 EMB on the operator\'s board; the buyer takes it. The board only passes messages: it never holds the card or the money.');
+  const card = tok('card', 'L1 账本卡 card', 150, 252);
+  await sleep(6500);
+
+  $('step').textContent = '2 · 卖家锁卡 The seller locks the card';
+  glow('seller', 'lsp');
+  $('sk').textContent = '原像 r：只有卖家有 (seller only)';
+  $('ln').textContent = '发票 invoice: 250 EMB · 哈希 H';
+  cap('卖家向 LSP 要一张收款发票，锁在卖家自己的哈希 H 上：原像 r 只有卖家知道。然后把卡锁进 L1 的锁卡 Cell。', 'The seller asks the LSP for an invoice locked by the seller\'s own hash H; only the seller knows its preimage r. Then the card goes into a lock cell on L1.');
+  await sleep(2500);
+  $('lockcell').classList.remove('hidden');
+  await move(card, 790, 462, 2000);
+  await sleep(5500);
+
+  $('step').textContent = '3 · 买家核对后付款 The buyer checks, then pays';
+  glow('buyer');
+  const ck = tok('note', '✓ 卡在 · 锁给我 · 哈希 = 发票的 H · 退款给卖家 · 期限够<br />✓ the card is there · for me · hash = the invoice\'s H · refund to the seller · time left', 330, 345);
+  cap('买家的页面先在链上核对锁卡 Cell 的每一项条件，全部对上才付款。付款的有效期被限制在锁卡到期前 12 小时以内。', 'The buyer\'s page checks every term of the lock cell on chain before paying, and limits the payment to expire 12 hours before the lock does.');
+  await sleep(6000);
+  fade(ck);
+  const coin = tok('coin', '250 EMB<span class="lock">H</span>', 1010, 282);
+  await move(coin, 600, 282, 2200);
+  $('ln').textContent = '扣住 held: 250 EMB · H';
+  cap('钱经 Fiber 到了 LSP，被扣住：没有 r，谁也结算不了。', 'The money reaches the LSP over Fiber and is held: without r, nobody can settle it.');
+  await sleep(5000);
+
+  $('step').textContent = '4 · 卖家收款，原像公开 The seller collects: r comes out';
+  glow('seller', 'lsp');
+  cap('卖家收款（有节点就走通道，没有就在 L1 领 claim Cell）。收款这一步必须拿出 r。', 'The seller collects (over a channel with a node, or by claiming an L1 claim cell without one). Collecting means showing r.');
+  const r1 = tok('key', 'r', 250, 252);
+  await move(r1, 560, 252, 1800);
+  coin.querySelector('.lock').textContent = '✓';
+  $('ln').textContent = '已结算 settled';
+  await sleep(3500);
+  cap('r 沿着付款的路由回到买家的节点：这是 Fiber 给付款人的收据。', 'r travels back along the payment\'s route to the buyer\'s node: Fiber\'s receipt to whoever paid.');
+  await move(r1, 1110, 252, 2000);
+  $('bk').textContent = '原像 r：收到 received';
+  await sleep(3500);
+
+  $('step').textContent = '5 · 买家领卡 The buyer claims the card';
+  glow('buyer');
+  cap('买家用 r 领卡：交易只花锁卡 Cell，不需要签名。卡（连同 142 CKB 的 Cell）归买家，其余 69 CKB 退回卖家。', 'The buyer claims the card with r: the transaction spends only the lock cell, no signature. The card (in its 142 CKB cell) goes to the buyer; the remaining 69 CKB back to the seller.');
+  const r2 = tok('key', 'r', 1110, 252);
+  await move(r2, 820, 440, 1800);
+  fade(r2);
+  await move(card, 980, 252, 2200);
+  $('lockcell').classList.add('hidden');
+  await sleep(5000);
+
+  $('step').textContent = '为什么是原子的 Why it is atomic';
+  glow();
+  cap('卖家不收钱，就拿不出 r，买家的钱原路退回，卡到期退回卖家；卖家一收钱，r 就公开，买家就能领卡。卡只能给这个买家，别人看到 r 也抢不走。', 'If the seller never collects, r never comes out: the buyer\'s money returns and the card goes back at expiry. Once the seller collects, r is out and the buyer can claim. The card can only go to this buyer, so seeing r helps nobody else.');
+  await sleep(11000);
+  window.__done = true;
+}
+main();
+</script>
+</body>
+</html>

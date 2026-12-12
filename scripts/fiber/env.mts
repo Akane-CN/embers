@@ -14,11 +14,61 @@
  *
  * Node keys, channels and LSP state live in FIBER_E2E_DIR (default /home/user/.fiber-e2e) and
  * are reused across runs.
+ *
+ * With the game coin issued (scripts/fiber/coin.mts), every node whitelists it, EMB channels
+ * are opened operator → LSP → player node beside the CKB ones, and bounties are paid in EMB.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+const WORK_DIR = process.env.FIBER_E2E_DIR ?? "/home/user/.fiber-e2e";
+const COIN_PATH = join(WORK_DIR, "embers-coin.json");
+const EMB = 100_000_000n;
+
+/** A node config template that also whitelists the coin (Fiber only routes whitelisted UDTs). */
+function templateWithCoin(coin: Coin & { script: { codeHash: string; hashType: string; args: string } }) {
+  const base = process.env.FNN_CONFIG_TEMPLATE ?? "";
+  const dep = coin.cellDeps[0] as { outPoint: { txHash: string; index: number } };
+  const entry = [
+    `    - name: ${coin.name}`,
+    `      script:`,
+    `        code_hash: ${coin.script.codeHash}`,
+    `        hash_type: ${coin.script.hashType}`,
+    `        args: ${coin.script.args}`,
+    `      cell_deps:`,
+    `        - cell_dep:`,
+    `            out_point:`,
+    `              tx_hash: ${dep.outPoint.txHash}`,
+    `              index: 0x${dep.outPoint.index.toString(16)}`,
+    `            dep_type: code`,
+    `      auto_accept_amount: 1`,
+  ].join("\n");
+  const text = readFileSync(base, "utf8").replace(/^(\s*udt_whitelist:\n)/m, `$1${entry}\n`);
+  const out = join(WORK_DIR, "config-with-coin.yml");
+  writeFileSync(out, text);
+  return out;
+}
+
+const isReady = (c: { state: { state_name: string } }) => /READY/i.test(c.state.state_name);
+
+/** Opens a channel funded in the coin from `from` to `to`, unless one is open already. */
+async function ensureCoinChannel(from: FiberNode, to: FiberNode, coin: Coin, amount: bigint, waitFor: (what: string, probe: () => Promise<unknown>, ms: number, every?: number) => Promise<unknown>) {
+  const script = ccc.Script.from(coin.script);
+  const json = { code_hash: script.codeHash, hash_type: script.hashType, args: script.args };
+  const mine = async () =>
+    (await from.rpc.call<{ channels: { state: { state_name: string }; funding_udt_type_script?: { args: string } | null }[] }>("list_channels", { pubkey: to.pubkey })).channels.filter(
+      (c) => c.funding_udt_type_script?.args === script.args,
+    );
+  if ((await mine()).some(isReady)) return log(`${coin.name} channel ${from.name} → ${to.name} already open`);
+  if ((await mine()).length === 0) {
+    await from.rpc.call("open_channel", { pubkey: to.pubkey, funding_amount: "0x" + amount.toString(16), public: true, funding_udt_type_script: json });
+    log(`opening ${coin.name} channel ${from.name} → ${to.name} with ${amount / EMB} ${coin.name}`);
+  }
+  await waitFor(`${coin.name} channel ${from.name} → ${to.name}`, async () => (await mine()).some(isReady), 15 * 60_000, 5000);
+  log(`${coin.name} channel ${from.name} → ${to.name} ready`);
+}
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AsyncReceiveLsp, ccc, createLspServer } from "fiber-claim-cell";
-import { connectPeers, startNode, startTestEnv, stopNode, WORK_DIR } from "fiber-claim-cell/testnet-env";
+import type { FiberNode } from "fiber-claim-cell/testnet-env";
+import type { Coin } from "../../operator/bounty.js";
 import { lspConfig } from "../../operator/lsp.js";
 import { operatorDeps } from "../../operator/main.js";
 import { createOperatorServer } from "../../operator/server.js";
@@ -28,6 +78,10 @@ export const OPERATOR_PORT = 18400;
 const log = (m: string) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 
 export async function startFiberSide(opts: { claimExpirySeconds?: bigint; tWakeSeconds?: bigint; statePrefix?: string } = {}) {
+  const coin: (Coin & { script: { codeHash: string; hashType: string; args: string } }) | undefined = existsSync(COIN_PATH) ? JSON.parse(readFileSync(COIN_PATH, "utf8")) : undefined;
+  // testnet-env reads the template path when it is loaded, so set it first.
+  if (coin) process.env.FNN_CONFIG_TEMPLATE = templateWithCoin(coin);
+  const { connectPeers, startNode, startTestEnv, stopNode, waitFor } = await import("fiber-claim-cell/testnet-env");
   const env = await startTestEnv(log);
   const { client, funder, nodes } = env;
   // The player's node stands for a player who runs Fiber: the game page talks to its
@@ -42,6 +96,10 @@ export async function startFiberSide(opts: { claimExpirySeconds?: bigint; tWakeS
     await connectPeers(nodes.lsp, nodes.receiver);
     log("player node restarted with CORS on its RPC");
   }
+  if (coin) {
+    await ensureCoinChannel(nodes.payer, nodes.lsp, coin, 200_000n * EMB, waitFor);
+    await ensureCoinChannel(nodes.lsp, nodes.receiver, coin, 100_000n * EMB, waitFor);
+  }
   const lsp = new AsyncReceiveLsp(
     lspConfig({
       fiber: nodes.lsp.rpc,
@@ -50,6 +108,7 @@ export async function startFiberSide(opts: { claimExpirySeconds?: bigint; tWakeS
       statePath: join(WORK_DIR, `${opts.statePrefix ?? "embers"}-lsp-state.json`),
       tWakeSeconds: opts.tWakeSeconds,
       testClaimExpirySeconds: opts.claimExpirySeconds,
+      coin,
       log: (m: string) => log(`lsp: ${m}`),
     }),
   );
@@ -64,6 +123,7 @@ export async function startFiberSide(opts: { claimExpirySeconds?: bigint; tWakeS
     lspUrl,
     client,
     statePath: join(WORK_DIR, `${opts.statePrefix ?? "embers"}-operator-state.json`),
+    coin,
     log: (m) => log(`operator: ${m}`),
   });
   const operator = createOperatorServer(deps);

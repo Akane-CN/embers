@@ -59,6 +59,22 @@ export const DEFAULT_POLICY: Policy = {
   perPlayerPerDay: 5,
 };
 
+/**
+ * The same table in the operator's game coin (EMB, 8 decimals). The coin has no
+ * CKB value, so a bounty cannot drain the operator's CKB. On path B the LSP keeps
+ * about 143 EMB for fronting the player's coin cell (at 1 EMB per CKB).
+ */
+export const COIN_POLICY: Policy = {
+  cleared: 1000n * CKB,
+  base: 300n * CKB,
+  perNight: 150n * CKB,
+  minFights: 1,
+  perPlayerPerDay: 5,
+};
+
+/** The operator's coin: an xUDT it issues. */
+export type Coin = { name: string; decimals: number; script: ccc.ScriptLike; cellDeps: ccc.CellDepLike[] };
+
 /** The bounty for a result, or 0n. Abandoned runs earn nothing. */
 export function bountyFor(r: ResultFacts, p: Policy = DEFAULT_POLICY): bigint {
   if (r.status === "abandoned" || r.fightsPassed < p.minFights) return 0n;

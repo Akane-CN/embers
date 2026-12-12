@@ -5,7 +5,7 @@ import type { Account, CellRef } from "./chain/chain";
 import type { DuelCell } from "./chain/duelTx";
 import type { BountyView } from "./chain/fiber";
 
-export type Screen = "loading" | "title" | "ledger" | "game" | "result" | "codex" | "logic" | "history" | "settings" | "duel" | "fiber";
+export type Screen = "loading" | "title" | "ledger" | "game" | "result" | "codex" | "logic" | "history" | "settings" | "duel" | "fiber" | "market";
 
 export type Profile = {
   lang: Lang;
@@ -35,6 +35,25 @@ export type Payout = { kind: "card"; card: number; tier: "full" | "lower" } | { 
 
 /** A duel run: which match (the accepting transaction) and which side. */
 export type DuelRun = { id: string; side: 0 | 1 };
+
+type LockLike = { codeHash: string; hashType: string; args: string };
+export type MarketOffer = {
+  id: string;
+  token: number;
+  amount: string;
+  price: string;
+  seller: { lock: LockLike; lockHash: string };
+  state: "open" | "taken" | "locked" | "done" | "cancelled";
+  createdAtMs: number;
+  buyer?: { lock: LockLike; lockHash: string; takenAtMs: number };
+  lock?: { txHash: string; index: number };
+  invoice?: string;
+  paymentHash?: string;
+  expiry?: string;
+  claimTx?: string;
+  /** "CKB", or the operator's coin. */
+  unit?: string;
+};
 
 /** A run opened on chain: its seed source and its run cell data. */
 export type ChainRun = { openTx: string; blockHash: string; runData: string };
@@ -107,6 +126,8 @@ type Store = {
   duelsLoading: boolean;
   /** Fiber bounties: off until the player registers this wallet with the LSP. */
   fiber: { state: "off" | "connecting" | "ready" | "error"; receiverId?: string; node?: string; error?: string; bounties: BountyView[] };
+  /** The card market: offers on the operator's board, and what this page is doing about each. */
+  market: { offers: MarketOffer[]; status: Record<string, string>; error?: string };
   set: (p: Partial<Store>) => void;
   setProfile: (p: Partial<Profile>) => void;
   go: (screen: Screen) => void;
@@ -139,6 +160,7 @@ export const useStore = create<Store>((set, get) => ({
   duels: null,
   duelsLoading: false,
   fiber: { state: "off", bounties: [] },
+  market: { offers: [], status: {} },
   set: (p) => set(p),
   setProfile: (p) => set({ profile: { ...get().profile, ...p } }),
   go: (screen) => set({ prev: get().screen, screen, tooltip: null, modal: null }),

@@ -13,6 +13,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { AsyncReceiveLsp, ccc, createLspServer, type Deployment, FiberRpc, type LspConfig } from "fiber-claim-cell";
+import type { Coin } from "./bounty.js";
 import deploymentJson from "fiber-claim-cell/deployments/testnet.json" with { type: "json" };
 
 const CKB = 100_000_000n;
@@ -28,6 +29,8 @@ export function lspConfig(p: {
   tWakeSeconds?: bigint;
   /** TEST ONLY: shortens the claim window to show a refund in minutes. */
   testClaimExpirySeconds?: bigint;
+  /** The operator's coin: accepted at 1 coin per CKB for fronting coin cells on path B. */
+  coin?: Coin;
   log?: (m: string) => void;
 }): LspConfig {
   return {
@@ -50,6 +53,7 @@ export function lspConfig(p: {
     minConfirmations: 4,
     invoiceExpirySeconds: 3600n,
     testClaimExpirySeconds: p.testClaimExpirySeconds,
+    udts: p.coin ? [{ name: p.coin.name, script: p.coin.script, cellDeps: p.coin.cellDeps, unitsPerCkb: 100_000_000n }] : [],
     wake: async () => {},
     log: p.log,
   };
@@ -69,6 +73,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       client,
       signer: new ccc.SignerCkbPrivateKey(client, readFileSync(need("LSP_KEY_FILE"), "utf8").trim()),
       statePath: process.env.LSP_STATE ?? "lsp-state.json",
+      coin: process.env.EMBERS_COIN ? JSON.parse(readFileSync(process.env.EMBERS_COIN, "utf8")) : undefined,
       log,
     }),
   );

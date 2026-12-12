@@ -9,6 +9,7 @@ import { Result } from "./ui/Result";
 import { Settings } from "./ui/Settings";
 import { DuelScreen } from "./ui/DuelScreen";
 import { FiberScreen } from "./ui/FiberScreen";
+import { MarketScreen } from "./ui/MarketScreen";
 import { Title } from "./ui/Title";
 import { Toast, TooltipView } from "./ui/Overlays";
 import { ccc, client } from "./chain/chain";
@@ -57,6 +58,7 @@ export function App() {
           {screen === "settings" && <Settings />}
           {screen === "duel" && <DuelScreen />}
           {screen === "fiber" && <FiberScreen />}
+          {screen === "market" && <MarketScreen />}
           <TooltipView />
           <ChainOpView />
           <Toast />

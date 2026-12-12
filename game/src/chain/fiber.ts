@@ -23,6 +23,7 @@ import {
   KNOWN_DEPLOYMENTS,
   receiveSeedMessage,
   seedFromSignature,
+  udtCellCapacity,
   verifyClaimCell,
 } from "fiber-claim-cell/receiver";
 import type { CellRef } from "./chain";
@@ -40,7 +41,9 @@ const MIN_CONFIRMATIONS = 4n;
 const MIN_MARGIN_SECONDS = 60n;
 
 export type Bounties = { cleared: bigint; base: bigint; perNight: bigint; minFights: number; perPlayerPerDay: number };
-type OperatorInfo = { lsp: string; operatorNode: string; bounty: Record<keyof Bounties, string | number> };
+/** The operator's game coin, when bounties and prices are in it. */
+export type CoinInfo = { name: string; decimals: number; script: ccc.ScriptLike; cellDeps: ccc.CellDepLike[] };
+type OperatorInfo = { lsp: string; operatorNode: string; bounty: Record<keyof Bounties, string | number>; coin?: CoinInfo };
 type LspInfo = {
   claimLock: Deployment & { hashType: string };
   nodePubkey: string;
@@ -50,10 +53,13 @@ type LspInfo = {
   feePathB: { base: string; ppm: string };
   deltaMarginMs: string;
   minConfirmations: number;
+  udts?: { name: string; script: ccc.ScriptLike; cellDeps: ccc.CellDepLike[]; unitsPerCkb: string }[];
 };
 type LspPayment = {
   paymentHash: ccc.Hex;
   amount: string;
+  /** The UDT the payment is in; CKB when absent. */
+  udt?: ccc.ScriptLike;
   state: string;
   createdAtMs: number;
   note?: string;
@@ -68,6 +74,8 @@ export type BountyView = {
   status: "sending" | "forwarding" | "confirming" | "ready" | "claiming" | "arrived" | "returning" | "returned" | "error";
   path?: "A" | "B";
   net?: bigint;
+  /** "CKB", or the operator's coin. */
+  unit: string;
   /** Seconds left to claim (path B). */
   left?: number;
   tx?: string;
@@ -115,6 +123,8 @@ export async function operatorInfo() {
   return {
     lsp: info.lsp,
     operatorNode: info.operatorNode,
+    coin: info.coin,
+    unit: info.coin?.name ?? "CKB",
     bounty: { cleared: BigInt(b.cleared), base: BigInt(b.base), perNight: BigInt(b.perNight), minFights: Number(b.minFights), perPlayerPerDay: Number(b.perPlayerPerDay) } as Bounties,
   };
 }
@@ -197,8 +207,42 @@ export class Receiver {
     for (const e of derivePool(this.seed, this.scope, this.preimages.size, upTo - this.preimages.size, "ckb_hash")) this.preimages.set(e.hash, e.preimage);
   }
 
-  private fee(amount: bigint, f: { base: string; ppm: string }) {
-    return amount - BigInt(f.base) - (amount * BigInt(f.ppm)) / 1_000_000n;
+  /** The LSP's terms for a payment's UDT, or undefined for CKB. */
+  private udtOf(p: LspPayment) {
+    if (!p.udt) return undefined;
+    const hash = ccc.Script.from(p.udt).hash();
+    const u = (this.info.udts ?? []).find((x) => ccc.Script.from(x.script).hash() === hash);
+    if (!u) throw new Error("payment in a UDT the LSP does not list");
+    return { ...u, unitsPerCkb: BigInt(u.unitsPerCkb) };
+  }
+
+  /** A payment's net after a path's fee, in its own unit (the LSP's rule; see fiber-claim-cell). */
+  private net(p: LspPayment, f: { base: string; ppm: string }, path: "A" | "B") {
+    const amount = BigInt(p.amount);
+    const u = this.udtOf(p);
+    if (!u) return amount - BigInt(f.base) - (amount * BigInt(f.ppm)) / 1_000_000n;
+    const toUdt = (shannons: bigint) => (shannons * u.unitsPerCkb + 99_999_999n) / 100_000_000n;
+    const net = amount - toUdt(BigInt(f.base)) - (amount * BigInt(f.ppm)) / 1_000_000n;
+    return path === "A" ? net : net - toUdt(udtCellCapacity(this.lock, u.script));
+  }
+
+  /** An LSP invoice that pays this receiver (for a sale): the LSP picks one of its registered hashes. */
+  async requestOwnInvoice(amount: bigint, description: string, udt?: ccc.ScriptLike) {
+    const u = udt && ccc.Script.from(udt);
+    return lsp<{ invoice: string; paymentHash: ccc.Hex }>(this.lspUrl, "request_invoice", {
+      receiver_id: this.receiverId,
+      amount: amount.toString(),
+      description,
+      ...(u ? { udt: { codeHash: u.codeHash, hashType: u.hashType, args: u.args } } : {}),
+    });
+  }
+
+  /**
+   * A secret for the operator's market, from the same seed: it proves an offer is
+   * this seller's. The LSP's bearer token is never shown to the operator.
+   */
+  marketAuth() {
+    return deriveAuth(this.seed, "embers-market");
   }
 
   /** Asks the operator for a recorded run's bounty. */
@@ -217,13 +261,15 @@ export class Receiver {
     if (!preimage) return;
     this.forwarded.add(p.paymentHash);
     try {
-      const net = this.fee(BigInt(p.amount), this.info.feePathA);
+      const net = this.net(p, this.info.feePathA, "A");
+      const u = this.udtOf(p);
       const { invoice_address } = await nodeRpc<{ invoice_address: string }>(this.node.url, "new_invoice", {
         amount: "0x" + net.toString(16),
         currency: this.info.network === "mainnet" ? "Fibb" : "Fibt",
         payment_preimage: preimage,
         hash_algorithm: "ckb_hash",
         allow_mpp: false,
+        ...(u ? { udt_type_script: (({ codeHash, hashType, args }) => ({ code_hash: codeHash, hash_type: hashType, args }))(ccc.Script.from(u.script)) } : {}),
       });
       await lsp(this.lspUrl, "receive", { receiver_id: this.receiverId, payment_hash: p.paymentHash, invoice: invoice_address }, this.token);
     } catch (err) {
@@ -248,7 +294,7 @@ export class Receiver {
 
   private async describe(p: LspPayment): Promise<BountyView> {
     const amount = BigInt(p.amount);
-    const base = { paymentHash: p.paymentHash, amount, createdAtMs: p.createdAtMs, note: p.note };
+    const base = { paymentHash: p.paymentHash, amount, unit: this.udtOf(p)?.name ?? "CKB", createdAtMs: p.createdAtMs, note: p.note };
     const claimed = this.claims[p.paymentHash];
     switch (p.state) {
       case "OPEN":
@@ -256,12 +302,12 @@ export class Receiver {
       case "CELL_PENDING":
         return { ...base, status: "sending" };
       case "FORWARDING":
-        return { ...base, status: "forwarding", path: "A", net: this.fee(amount, this.info.feePathA) };
+        return { ...base, status: "forwarding", path: "A", net: this.net(p, this.info.feePathA, "A") };
       case "SETTLED":
       case "CLAIMED":
         return p.cell
-          ? { ...base, status: "arrived", path: "B", net: this.fee(amount, this.info.feePathB), tx: claimed ?? p.cell.txHash }
-          : { ...base, status: "arrived", path: "A", net: this.fee(amount, this.info.feePathA) };
+          ? { ...base, status: "arrived", path: "B", net: this.net(p, this.info.feePathB, "B"), tx: claimed ?? p.cell.txHash }
+          : { ...base, status: "arrived", path: "A", net: this.net(p, this.info.feePathA, "A") };
       case "REFUNDING":
         return { ...base, status: "returning", path: "B" };
       case "FAILED":
@@ -288,13 +334,14 @@ export class Receiver {
         entry: { preimage, hash: p.paymentHash },
         hashAlgorithm: "ckb_hash",
         receiverLock: this.lock,
-        minReceiverCapacity: this.fee(amount, this.info.feePathB),
+        minReceiverCapacity: this.udtOf(p) ? 0n : this.net(p, this.info.feePathB, "B"),
+        ...(this.udtOf(p) ? { udt: { script: this.udtOf(p)!.script, minAmount: this.net(p, this.info.feePathB, "B"), cellDeps: this.udtOf(p)!.cellDeps } } : {}),
         minConfirmations: BigInt(Math.max(this.info.minConfirmations, Number(MIN_CONFIRMATIONS))),
         marginSeconds,
       });
       this.ready.set(p.paymentHash, cell);
       const left = Number(BigInt(p.cell.expirySeconds) - marginSeconds) - Date.now() / 1000;
-      return { ...base, status: "ready", path: "B", net: this.fee(amount, this.info.feePathB), left: Math.max(0, Math.floor(left)), tx: p.cell.txHash };
+      return { ...base, status: "ready", path: "B", net: cell.udt ? cell.udt.amount : this.net(p, this.info.feePathB, "B"), left: Math.max(0, Math.floor(left)), tx: p.cell.txHash };
     } catch (err) {
       const text = (err as Error).message;
       if (err instanceof ClaimCellRejected && /confirmations/.test(text)) return { ...base, status: "confirming", path: "B", tx: p.cell.txHash };
@@ -317,4 +364,39 @@ export class Receiver {
     for (const p of result.payments) if (p.state !== "OPEN") views.push(await this.describe(p));
     return views;
   }
+}
+
+/** The player's own Fiber node: pays an invoice, limiting how far out its TLC may expire. */
+export async function payFromNode(nodeUrl: string, invoice: string, tlcExpiryLimitMs: bigint) {
+  return nodeRpc<{ payment_hash: ccc.Hex; status: string }>(nodeUrl, "send_payment", { invoice, tlc_expiry_limit: "0x" + tlcExpiryLimitMs.toString(16) });
+}
+
+export async function nodePayment(nodeUrl: string, paymentHash: string) {
+  return nodeRpc<{ status: string; payment_preimage?: ccc.Hex | null; failed_error?: string | null }>(nodeUrl, "get_payment", { payment_hash: paymentHash });
+}
+
+export async function parseInvoiceAt(nodeUrl: string, invoice: string) {
+  const r = await nodeRpc<{ invoice: { amount?: string | null; currency: string; data: { payment_hash: ccc.Hex; attrs: Record<string, unknown>[] } } }>(nodeUrl, "parse_invoice", { invoice });
+  const attr = (name: string) => r.invoice.data.attrs.find((a) => name in a)?.[name];
+  return { amount: r.invoice.amount ? BigInt(r.invoice.amount) : 0n, paymentHash: r.invoice.data.payment_hash, udt: attr("udt_script") as string | undefined };
+}
+
+/** The coin on the player's own node: its side of every channel funded in the coin. */
+export async function nodeCoinBalance(nodeUrl: string, coin: CoinInfo) {
+  const args = ccc.Script.from(coin.script).args;
+  const r = await nodeRpc<{ channels: { local_balance: string; state: { state_name: string }; funding_udt_type_script?: { args: string } | null }[] }>(nodeUrl, "list_channels", {});
+  return r.channels.filter((c) => c.funding_udt_type_script?.args === args && /READY/i.test(c.state.state_name)).reduce((n, c) => n + BigInt(c.local_balance), 0n);
+}
+
+export async function nodePubkey(nodeUrl: string) {
+  return (await nodeRpc<{ pubkey: string }>(nodeUrl, "node_info")).pubkey;
+}
+
+/** How much of the coin a lock holds on L1. */
+export async function coinBalance(client: ccc.Client, lock: ccc.ScriptLike, coin: CoinInfo) {
+  let total = 0n;
+  for await (const c of client.findCellsOnChain({ script: lock, scriptType: "lock", scriptSearchMode: "exact", filter: { script: coin.script } }, "asc", 100)) {
+    total += ccc.numLeFromBytes(ccc.bytesFrom(c.outputData).slice(0, 16));
+  }
+  return total;
 }

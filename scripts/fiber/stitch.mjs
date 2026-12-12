@@ -20,13 +20,13 @@ const encode = (src, start, end, speed, dst) =>
     ...(start !== undefined ? ["-ss", String(start)] : []),
     ...(end !== undefined ? ["-to", String(end)] : []),
     "-i", src,
-    "-vf", `setpts=(PTS-STARTPTS)/${speed},fps=30,scale=1280:720,format=yuv420p`,
+    "-vf", `setpts=(PTS-STARTPTS)/${speed},fps=30,scale=${process.env.STITCH_SIZE ?? "1280:720"},format=yuv420p`,
     "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", dst,
   ]);
 
 for (const input of inputs) {
-  const webm = input.endsWith(".webm") ? input : `${input}.webm`;
-  const marksPath = input.replace(/\.webm$/, "") + ".marks.json";
+  const webm = /\.(webm|mp4)$/.test(input) ? input : `${input}.webm`;
+  const marksPath = input.replace(/\.(webm|mp4)$/, "") + ".marks.json";
   if (!existsSync(marksPath)) {
     const dst = join(work, `p${parts.length}.mp4`);
     encode(webm, undefined, undefined, 1, dst);

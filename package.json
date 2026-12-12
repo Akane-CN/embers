@@ -24,7 +24,7 @@
     "vite": "^6.0.0"
   },
   "dependencies": {
-    "fiber-claim-cell": "git+https://github.com/Akane-CN/fiber-claim-cell.git#8f04db4a487d1ec8f625fe48608d4e62a503bad1",
+    "fiber-claim-cell": "git+https://github.com/Akane-CN/fiber-claim-cell.git#5a503bdafb5563235043bc49502001cc18fb1559",
     "@ckb-ccc/core": "^1.24.0"
   },
   "overrides": {
