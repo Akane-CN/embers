@@ -10,12 +10,13 @@ use embers_core::content::RULES_VERSION;
 use embers_core::rng::blake2b256;
 use embers_core::{replay, Action, Phase, Run, RunCell, Tape};
 
-const MAX_CYCLES: u64 = 3_500_000_000;
+pub(crate) const MAX_CYCLES: u64 = 3_500_000_000;
 const RUN_BIN: &str = "../embers-run/target/riscv64imac-unknown-none-elf/release/embers-run";
 const MINT_BIN: &str = "../embers-mint/target/riscv64imac-unknown-none-elf/release/embers-mint";
+const RESULT_BIN: &str = "../embers-result/target/riscv64imac-unknown-none-elf/release/embers-result";
 /// xUDT (ckb-production-scripts xudt_rce), the binary deployed on testnet.
 const XUDT_BIN: &str = "deps/xudt_rce";
-const DATA1: u8 = 2;
+pub(crate) const DATA1: u8 = 2;
 
 pub(crate) struct Env {
     pub(crate) ctx: Context,
@@ -25,6 +26,7 @@ pub(crate) struct Env {
     mint_op: OutPoint,
     xudt_op: OutPoint,
     lock_op: OutPoint,
+    result_op: OutPoint,
 }
 
 pub(crate) fn read(path: &str) -> Bytes {
@@ -40,8 +42,9 @@ pub(crate) fn env() -> Env {
     let mint_op = ctx.deploy_cell(mint_bin);
     let xudt_op = ctx.deploy_cell(xudt_bin);
     let lock_op = ctx.deploy_cell(ALWAYS_SUCCESS.clone());
+    let result_op = ctx.deploy_cell(read(RESULT_BIN));
     let run_type = ctx.build_script_with_hash_type(&run_op, ScriptHashType::Data2, config.run_args().into()).unwrap();
-    Env { ctx, run_type, run_code_hash, config, mint_op, xudt_op, lock_op }
+    Env { ctx, run_type, run_code_hash, config, mint_op, xudt_op, lock_op, result_op }
 }
 
 impl Env {
@@ -50,7 +53,21 @@ impl Env {
         self.ctx.build_script(&self.lock_op, vec![n].into()).unwrap()
     }
 
-    fn mint_lock(&mut self, token: u8) -> Script {
+    /// The keyless result lock for `player`: its CKB can only go back to that player.
+    pub(crate) fn result_lock(&mut self, player: &Script) -> Script {
+        let mut args = player.calc_script_hash().as_slice().to_vec();
+        args.extend_from_slice(&self.config.xudt_code_hash);
+        args.push(DATA1);
+        args.extend_from_slice(&self.config.mint_code_hash);
+        self.ctx.build_script_with_hash_type(&self.result_op, ScriptHashType::Data2, args.into()).unwrap()
+    }
+
+    /// Any lock that is not part of the game, for a third party's cells.
+    pub(crate) fn other_lock(&mut self, n: u8) -> Script {
+        self.ctx.build_script(&self.lock_op, vec![0xee, n].into()).unwrap()
+    }
+
+    pub(crate) fn mint_lock(&mut self, token: u8) -> Script {
         let args = mint_lock_args(&self.run_code_hash, &self.config.xudt_code_hash, DATA1, token);
         self.ctx.build_script_with_hash_type(&self.mint_op, ScriptHashType::Data2, args.into()).unwrap()
     }
@@ -83,7 +100,7 @@ pub(crate) fn bytes36(b: &[u8]) -> [u8; 36] {
     b.try_into().unwrap()
 }
 
-fn run_cell(player: &Script, loadout: &[u8]) -> RunCell {
+pub(crate) fn run_cell(player: &Script, loadout: &[u8]) -> RunCell {
     RunCell { rules_version: RULES_VERSION, player_lock_hash: hash32(player.calc_script_hash().as_slice()), loadout: loadout.to_vec() }
 }
 
@@ -92,7 +109,7 @@ pub(crate) fn header(number: u64) -> HeaderView {
 }
 
 /// Puts a run cell on chain in the block `h` and returns its out point.
-fn open(e: &mut Env, player: &Script, run: &RunCell, h: &HeaderView) -> OutPoint {
+pub(crate) fn open(e: &mut Env, player: &Script, run: &RunCell, h: &HeaderView) -> OutPoint {
     let ty = e.run_type.clone();
     let op = e.create(500_0000_0000, player, Some(&ty), run.encode());
     e.ctx.insert_header(h.clone());
@@ -134,14 +151,19 @@ pub(crate) fn play(block_hash: [u8; 32], out_point: [u8; 36], loadout: &[u8]) ->
     tape
 }
 
-fn expected_result(run: &RunCell, op: &OutPoint, tape: &Tape) -> Vec<u8> {
+pub(crate) fn expected_result(run: &RunCell, op: &OutPoint, tape: &Tape) -> Vec<u8> {
     let tape_bytes = tape.encode();
     run.result_data(&bytes36(op.as_slice()), &tape.seed(), &replay(tape).unwrap(), &blake2b256(&[&tape_bytes]))
 }
 
 /// The closing transaction: run cell in, result cell out, tape in the witness.
-fn close_tx(e: &mut Env, player: &Script, run_op: &OutPoint, h: &HeaderView, result: Vec<u8>, tape: Bytes) -> TransactionView {
-    let out = e.cell(500_0000_0000, player, Some(&e.run_type.clone()));
+pub(crate) fn close_tx(e: &mut Env, player: &Script, run_op: &OutPoint, h: &HeaderView, result: Vec<u8>, tape: Bytes) -> TransactionView {
+    close_tx_to(e, player, run_op, h, result, tape)
+}
+
+/// The closing transaction, with the result cell under `result_lock`.
+pub(crate) fn close_tx_to(e: &mut Env, result_lock: &Script, run_op: &OutPoint, h: &HeaderView, result: Vec<u8>, tape: Bytes) -> TransactionView {
+    let out = e.cell(500_0000_0000, result_lock, Some(&e.run_type.clone()));
     let witness = WitnessArgs::new_builder().input_type(Some(tape)).build();
     let tx = TransactionBuilder::default()
         .input(CellInput::new(run_op.clone(), 0))
@@ -366,7 +388,7 @@ fn claim_tx(e: &mut Env, results: &[OutPoint], token: u8, mints: &[(Script, u128
 }
 
 /// A seed whose commission is `card`.
-fn seed_for(card: u8) -> [u8; 32] {
+pub(crate) fn seed_for(card: u8) -> [u8; 32] {
     (0u32..).map(|i| blake2b256(&[&i.to_le_bytes()])).find(|s| embers_core::cells::commission(s) == card).unwrap()
 }
 

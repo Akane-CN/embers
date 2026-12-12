@@ -276,8 +276,10 @@ const STEP_TEXT = {
 };
 
 /** Runs one chain transaction with a progress panel; returns null if it failed. */
-async function withOp<T>(title: string, run: (progress: chain.Progress) => Promise<T>, prefix: ChainOp["steps"] = []): Promise<T | null> {
-  const steps = [...prefix, ...(["build", "sign", "send", "commit"] as const).map((k) => ({ label: STEP_TEXT[k][L()], state: "todo" as const }))];
+async function withOp<T>(title: string, run: (progress: chain.Progress) => Promise<T>, prefix: ChainOp["steps"] = [], keyless = false): Promise<T | null> {
+  // A keyless transaction (the claim under the result lock) has no signing step.
+  const kinds = keyless ? (["build", "send", "commit"] as const) : (["build", "sign", "send", "commit"] as const);
+  const steps = [...prefix, ...kinds.map((k) => ({ label: STEP_TEXT[k][L()], state: "todo" as const }))];
   const at = prefix.length;
   const op: ChainOp = { title, steps };
   st().set({ op });
@@ -288,7 +290,10 @@ async function withOp<T>(title: string, run: (progress: chain.Progress) => Promi
     st().set({ op: { ...cur, steps } });
   };
   try {
-    const out = await run((step, info) => update(at + ["build", "sign", "send", "commit"].indexOf(step), "active", info?.hash));
+    const out = await run((step, info) => {
+      const i = (kinds as readonly string[]).indexOf(step);
+      if (i >= 0) update(at + i, "active", info?.hash);
+    });
     const cur = st().op!;
     st().set({ op: { ...cur, steps: cur.steps.map((s) => (s.state === "active" ? { ...s, state: "done" } : s)), done: true } });
     return out;
@@ -354,7 +359,16 @@ export async function submitRecord(record: TapeRecord) {
     await saveRecord(rec);
   }
   const pay = rec.chain!.payout;
-  if (pay && !rec.chain!.claimTx) {
+  // Under the keyless result lock, the claim needs no signature: the page sends it at once,
+  // and a result that pays nothing simply gives the player's CKB back.
+  if (!rec.chain!.claimTx && rec.chain!.result && (await chain.isKeyless(rec.chain!.result))) {
+    const p = pay ? { token: pay.token, amount: BigInt(pay.amount) } : null;
+    const claimed = await withOp(zh ? (pay ? "领取委托奖励（无需签名）" : "取回结果 Cell 的 CKB（无需签名）") : pay ? "Claim the commission (no signature)" : "Get the result cell's CKB back (no signature)", (pr) => chain.claimKeyless(rec.chain!.result!, p, pr), [], true);
+    if (!claimed) return;
+    rec = { ...rec, chain: { ...rec.chain!, claimTx: claimed.claimTx } };
+    await saveRecord(rec);
+    if (pay) sfx("coin");
+  } else if (pay && !rec.chain!.claimTx) {
     const claimed = await withOp(zh ? "领取委托奖励" : "Claim the commission", (p) => chain.claim(rec.chain!.result!, pay.token, BigInt(pay.amount), p));
     if (!claimed) return;
     rec = { ...rec, chain: { ...rec.chain!, claimTx: claimed.claimTx } };
@@ -367,6 +381,13 @@ export async function submitRecord(record: TapeRecord) {
 /** Claims any unclaimed result cell found in the wallet. */
 export async function claimResultCell(cell: chain.CellRef) {
   const p = engine.payout(fromHex(cell.data));
+  if (await chain.isKeyless(cell)) {
+    const pay = p && !("error" in p) ? { token: p.token, amount: BigInt(p.amount) } : null;
+    const done = await withOp(L() === "zh" ? "领取（无需签名）" : "Claim (no signature)", (pr) => chain.claimKeyless(cell, pay, pr), [], true);
+    if (done && pay) sfx("coin");
+    void refreshWallet();
+    return;
+  }
   if (!p || "error" in p) return;
   const done = await withOp(L() === "zh" ? "领取委托奖励" : "Claim the commission", (pr) => chain.claim(cell, p.token, BigInt(p.amount), pr));
   if (done) sfx("coin");

@@ -16,6 +16,7 @@
 | `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` 第 0 个 | 46,120 B |
 | `embers-mint` | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | `0x43a00903…1d8d` 第 1 个 | 26,320 B |
 | `embers-duel` | `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5` | `0x412b0fd2…4792` 第 0 个 | 60,344 B |
+| `embers-result` | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | `0xb0d74bdb…5460` 第 0 个 | 4,912 B |
 | xUDT（标准脚本，按 type id 引用） | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` 第 0 个 | |
 
 两个脚本都用 `hash_type = data2`（CKB-VM v2），按 data hash 引用而不是 type id：code hash 唯一对应一个二进制和一套规则，谁也换不掉。规则改版就重新部署。完整记录见 [deployments/testnet.json](deployments/testnet.json)，包括每种代币的 type hash 和铸币 lock 的 args；`previous` 里保留了第一版部署（v1，不含代币）。
@@ -47,6 +48,13 @@
 | 通关且无债务 | 1 张委托卡 |
 | 通关但有债务 | 降一档：传说 → 一张稀有，稀有 → 一张普通（由终局状态哈希第一个字节决定），普通 → 3 片灰烬碎片 |
 | 未通关 | 每通过 1 夜（3 场）得 1 片灰烬碎片 |
+
+**只签一次名。** 结束一局时，结果 Cell 放在 `embers-result` 下。这是一个不需要签名的 lock，args 为：玩家 lock hash ‖ xUDT code hash ‖ xUDT hash type ‖ 铸币 lock code hash，共 97 字节。之后任何人都可以提交领奖交易，但必须满足：
+- 每个输入要么是这个 lock（同样 args）的 Cell，要么是铸币 Cell，所以不会有别的按输出计数的脚本混进同一笔交易；
+- 付给玩家、并被计入的输出只能是普通 Cell，或标准的 xUDT Cell（args 32 字节，data 16 字节），玩家总能花掉它们；这些输出的容量合计不少于输入 Cell 的容量减 0.01 CKB；
+- 应得代币的结果（按 `cells::payout` 计算，且类型确是本游戏的 run 类型）只能和对应那种代币、对应这个游戏的铸币 Cell 一起被花掉，由铸币 lock 保证足额铸出。
+
+所以结束交易一上链，页面就自动发出领奖交易，玩家一局只签一次。领奖交易的 CKB 来自结果 Cell：一部分用来建代币 Cell，其余作为找零退给玩家。没有奖励的结果直接把 CKB 退给玩家。之前记在玩家自己 lock 下的结果，仍然要签名领取。
 
 输入里没有铸币 Cell 时，xUDT 拒绝任何增发。销毁结果 Cell 保证每个结果只兑付一次。这两条规则都写在 [`embers-core/src/cells.rs`](../engine/crates/embers-core/src/cells.rs)，脚本、测试和浏览器共用。
 
@@ -138,6 +146,13 @@
 | 74 | duel | `header_deps` 里缺少对局所在区块 |
 | 75 | duel（lock） | 交易里没有对决 Cell，押注却被移动 |
 | 76 | duel | 对决 Cell 的容量减少了 |
+| 80 | result | args 不对（不是 97 字节） |
+| 81 | result | 有输入既不是这个 lock 的 Cell，也不是铸币 Cell |
+| 82 | result | 没把 Cell 的容量（减 0.01 CKB）以玩家能花掉的 Cell 退给玩家 |
+| 83 | result | 算术溢出 |
+| 84 | result | 格式错误的 script |
+| 85 | result | 应得代币的结果被花掉，却没有对应代币的铸币 Cell |
+| 86 | result | 结果 Cell 数据无法解析 |
 
 ## 成本
 
@@ -150,6 +165,7 @@
 (cd embers-mint && cargo build --release)
 (cd embers-duel && cargo build --release)
 (cd embers-sponsor && cargo build --release)
+(cd embers-result && cargo build --release)
 (cd tests && cargo test --release -- --nocapture)
 ```
 
@@ -160,16 +176,19 @@
 - 正常领一张卡，以及一次给多位玩家发碎片；
 - 领奖时多铸、铸给别人、扣下铸币 Cell、没有销毁结果就铸、铸错代币；
 - 没有铸币 Cell 时 xUDT 拒绝增发；
-- 完整的「结束 → 领奖」流程；
+- 完整的「结束 → 领奖」流程，签名领取和免签名领取各一次；
+- 免签名的结果 lock：无需签名的领取；CKB 被转走或被当成过多的手续费；找零放进玩家可能花不掉的 Cell；混入外部输入；应得奖励的结果在没有铸币 Cell、或用别的代币的铸币 Cell 时被销毁；没有奖励的结果退回给玩家；
 - 完整的一场对决（发起、接受、承诺、揭示、结算），以及每一种作弊：少押、带未持有的卡、冒名发起或撤回、未被指定的人接受、篡改条款、替对方承诺或重复承诺、伪造种子来源、揭示抄来的或别的种子的磁带、记录与重放不符的结果、提前结束承诺期或提前结算、把押注付给输家、漏掉一份押注、没有对决 Cell 就移动押注。
 
 链上脚本在 [`scripts/chain/`](../scripts/chain/)：
 
 - `deploy.mts` 部署两个二进制，并为每种代币创建一个铸币 Cell。
-- `deploy-duel.mts` 部署对决脚本；`duel-cleanup.mts` 撤回一个钱包未被接受的发起，并结算它可以结算的对局；`duel-e2e.mts` 用游戏自己的交易构建代码在两个钱包之间打完整一场对决，并展示节点拒绝替对方承诺（63）、抄袭磁带（71）和把押注付给输家的结算（73）。
+- `deploy-result.mts` 部署免签名的结果 lock。`deploy-duel.mts` 部署对决脚本；`duel-cleanup.mts` 撤回一个钱包未被接受的发起，并结算它可以结算的对局；`duel-e2e.mts` 用游戏自己的交易构建代码在两个钱包之间打完整一场对决，并展示节点拒绝替对方承诺（63）、抄袭磁带（71）和把押注付给输家的结算（73）。
 - `e2e.mts` 在测试网上连续打局直到赢到一张卡，再带这张卡开一局；过程中展示节点拒绝伪造结果、超额铸币和不持有的卡。
 
 用 rustc 1.97.0 和 clang 18 构建；换一套工具链不一定得到字节完全相同的二进制，使用前请先比对自己构建的 data hash。
+
+`embers-result` 直接用系统调用读入固定缓冲区、不带内存分配器，所以只有 4.9 KB。
 
 构建备注：CKB-VM 不支持原子指令，所以脚本用 reader 读 molecule 数据，从不克隆 `bytes::Bytes`（它的引用计数是原子操作）。脚本哈希不经 molecule 库计算（`cells::script_hash`，测试中已和 ckb-types 的结果核对）。链接时去掉了 unwind 表（`discard.ld`），每个脚本省下约 6 KB 容量。
 

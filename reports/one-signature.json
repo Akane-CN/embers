@@ -1,0 +1,59 @@
+{
+  "network": "ckb-testnet",
+  "run": {
+    "status": "extinguished",
+    "fights": 8,
+    "payout": {
+      "token": 6,
+      "amount": "2"
+    }
+  },
+  "closeTx": "https://testnet.explorer.nervos.org/transaction/0x4638c5f7aaaff0ed2a3c755d7f9ed8a187e8361b2b688dacfa04dddb00b4d620",
+  "claimTx": "https://testnet.explorer.nervos.org/transaction/0xbd7fe31cf878ca75d21f78e8db37f995a6ef0630cdead5f9d8a8ec4365ae6a97",
+  "resultLock": {
+    "codeHash": "0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e",
+    "hashType": "data2",
+    "cellDep": {
+      "txHash": "0xb0d74bdba5303753595239f2afa13302e9480b3f2769382abcabb8a8f3c95460",
+      "index": 0,
+      "depType": "code"
+    },
+    "size": 4912,
+    "deployedAt": "2026-12-12T17:45:39.158Z"
+  },
+  "checks": [
+    {
+      "name": "the button asks for one signature",
+      "ok": true,
+      "detail": "记上链并领取（签名一次）"
+    },
+    {
+      "name": "recording and claiming took one signature",
+      "ok": true,
+      "detail": "1 signature(s) after the run was opened"
+    },
+    {
+      "name": "the result cell is under the keyless result lock",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x4638c5f7aaaff0ed2a3c755d7f9ed8a187e8361b2b688dacfa04dddb00b4d620"
+    },
+    {
+      "name": "the claim carries no signature",
+      "ok": true,
+      "detail": "2 inputs (mint cell and result cell), witnesses: [] — https://testnet.explorer.nervos.org/transaction/0xbd7fe31cf878ca75d21f78e8db37f995a6ef0630cdead5f9d8a8ec4365ae6a97"
+    },
+    {
+      "name": "the reward was minted to the player",
+      "ok": true,
+      "detail": "token 6 × 2"
+    },
+    {
+      "name": "no script errors on the page",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "passed": 6,
+  "failed": 0,
+  "finishedAt": "2026-12-12T17:52:07.289Z"
+}

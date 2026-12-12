@@ -26,6 +26,7 @@
 - **奖励必须来自真实的一局。** run cell 承诺了一份磁带；`embers-run` 重放这份磁带之后才会生成结果 cell。种子是提交 run cell 的那个区块的哈希加上该 cell 的 out point；结果必须与重放的输出逐字节一致。
 - **每个结果只领一次，只发给它的玩家。** `embers-mint` 只铸造被销毁的结果 cell 应付的数量，并且只发给结果里写明的 lock。领奖交易不能挪动或销毁已有的代币。
 - **带账本卡必须真的持有。** 开一局时，每张写进 run cell 的卡，都必须从玩家自己的 lock 花费至少一个该卡的代币。
+- **结果的 CKB 和奖励只会到它的玩家手里，且无需签名。** `embers-result` 允许任何人领取它锁着的结果 Cell，但交易必须满足：输入只能是它的 Cell 和铸币 Cell；Cell 的容量（最多扣 0.01 CKB）要以玩家能花掉的 Cell 退给玩家；应得代币的结果必须带上对应那种代币的铸币 Cell，由 `embers-mint` 足额铸出。谁来提交领奖交易，结果都一样。
 - **不打这个种子就赢不了对决。** `embers-duel` 只允许押注 Cell 在花费对决 Cell 的交易里移动，并检查其中每一份押注。种子是提交对局的区块，从 `header_deps` 记录。磁带只在双方都承诺后（或承诺期被关闭后）才能揭示：它必须与 `blake2b(玩家 ‖ salt ‖ 磁带)` 一致，并且用该玩家的卡在这个种子上重放。赢家恰好拿走两份押注，发起方的押金退回发起方。
 - **赞助池的 CKB 只会经由 claim cell 到达玩家，否则退回赞助方。** 一次发放恰好把 `grant` 放进一个 async-claim-lock cell，过期后只能退回赞助方。赞助池 cell 必须是交易的唯一输入，手续费上限是 0.01 CKB。
 
@@ -66,7 +67,7 @@
 | 依赖树 | 工具 | 包数 | 结果 |
 | --- | --- | --- | --- |
 | `engine/`（规则、WebAssembly） | `cargo audit` | 10 个 crate | 0 漏洞，0 警告 |
-| `contracts/embers-run`、`embers-mint`、`embers-sponsor`、`embers-duel`（链上） | `cargo audit` | 25 / 25 / 24 / 25 个 crate | 0 漏洞，0 警告 |
+| `contracts/embers-run`、`embers-mint`、`embers-sponsor`、`embers-duel`、`embers-result`（链上） | `cargo audit` | 25 / 25 / 24 / 25 / 12 个 crate | 0 漏洞，0 警告 |
 | `contracts/tests`（仅测试，不发布） | `cargo audit` | 204 个 crate | 0 漏洞；ckb-testtool 依赖树里有 5 条警告（`paste` 不再维护；`faster-hex`、`lru`、`memmap2`、`rand 0.7` 存在 unsound） |
 | `game/`（网站） | `npm audit` | 416 个包 | 0 高危；24 个低危，同一个根源：`elliptic` 6.6.1 |
 | 仓库根目录（部署脚本） | `npm audit` | 141 个包 | 0 高危；5 个低危，同一根源 |
@@ -85,7 +86,7 @@
 
 ```bash
 (cd game && npm audit); npm audit; (cd scripts/ckbfs && npm audit)
-for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/tests; do cargo audit -f $l/Cargo.lock; done
+for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/embers-result contracts/tests; do cargo audit -f $l/Cargo.lock; done
 ```
 
 **第三方二进制。** `contracts/tests/deps/` 里的 xUDT 和 async-claim-lock 二进制是从测试网取下来的，数据哈希与已部署的代码 cell 一致，见 [deps/README](contracts/tests/deps/README.md)。

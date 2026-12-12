@@ -13,7 +13,7 @@
 ## 选择范围
 
 - **只部署网站：** 使用测试网上已有的脚本：跳过第 3–4 步，`contracts/deployments/testnet.json` 保持不变。不需要 CKB。
-- **全部部署（默认）：** 部署自己的一套脚本，给自己的赞助池注资，再发布连接这套脚本的网站。约需 190,000 测试网 CKB，可以从水龙头免费领取（第 2 步）。
+- **全部部署（默认）：** 部署自己的一套脚本，给自己的赞助池注资，再发布连接这套脚本的网站。约需 195,000 测试网 CKB，可以从水龙头免费领取（第 2 步）。
 
 除非用户只要网站，否则做全部部署。
 
@@ -101,7 +101,7 @@ for i in $(seq 1 19); do curl -s -X POST https://faucet-api.nervos.org/claim_eve
 curl -s "https://faucet-api.nervos.org/claim_events?address_hash=$ADDR" | grep -o '"remaining":[0-9]*'
 ```
 
-**检查：** 余额达到约 190,000 CKB。领取通常几分钟内到账。
+**检查：** 余额达到约 195,000 CKB。领取通常几分钟内到账。
 
 CKB 的用途：
 
@@ -136,12 +136,18 @@ NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-sponsor.mts 3 10000
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-duel.mts
 ```
 
+部署 `embers-result`，也就是免签名的结果 lock，这样记录一局并领奖只需签名一次（约 5,000 CKB）：
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-result.mts
+```
+
 这些脚本都会等交易上链，并写入 `contracts/deployments/testnet.json`，游戏就是按这个文件构建的。被替换的旧记录保存在 `previous` 下。
 
 脚本按二进制的 data hash 引用，而不是 type id。如果你构建出的二进制与原版字节完全相同，code hash 就和原版一样：你的代码 Cell 只是多出来的副本，你的铸币 Cell 铸的也是同一批代币。这是预期行为，因为脚本里没有任何私钥。换一套工具链构建，hash 会不同，代币也就各自独立。赞助池则总是你自己的：池子的 args 里带着你的 lock hash。
 
 **检查：**
-- `contracts/deployments/testnet.json` 里有 `run`、`mint`、`tokens`（7 项）、`sponsor` 和 `duel`；
+- `contracts/deployments/testnet.json` 里有 `run`、`mint`、`tokens`（7 项）、`sponsor`、`duel` 和 `result`；
 - 脚本打印的每个交易链接，在 https://testnet.explorer.nervos.org 上都显示已上链（committed）。
 
 ## 4. 链上验证（仅全部部署）

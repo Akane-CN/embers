@@ -2,7 +2,7 @@ import { useState } from "react";
 import { PAGES } from "../content";
 import { commitDuel, startReplay, submitRecord, verifyHex } from "../game";
 import { BountyLine } from "./FiberScreen";
-import { txLink } from "../chain/chain";
+import { KEYLESS_CLAIM, txLink } from "../chain/chain";
 import type { TapeRecord } from "../store";
 import { t } from "../i18n";
 import { useStore, type Payout } from "../store";
@@ -179,7 +179,7 @@ export function ChainSteps({ record, lang }: { record: TapeRecord; lang: "en" | 
       <BountyLine record={record} zh={zh} />
       {!done && (
         <button className="btn orange" style={{ alignSelf: "flex-start", marginTop: 3 }} onClick={() => void submitRecord(record)}>
-          {c.closeTx ? (zh ? "领取奖励" : "Claim reward") : c.payout ? (zh ? "记上链并领取（签名两次）" : "Record and claim (two signatures)") : zh ? "把结果记上链" : "Record on chain"}
+          {c.closeTx ? (zh ? "领取奖励" : "Claim reward") : c.payout ? (zh ? `记上链并领取（签名${KEYLESS_CLAIM ? "一" : "两"}次）` : `Record and claim (${KEYLESS_CLAIM ? "one signature" : "two signatures"})`) : zh ? "把结果记上链" : "Record on chain"}
         </button>
       )}
     </>

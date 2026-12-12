@@ -6,3 +6,5 @@ mod duel;
 mod sponsor;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod result;

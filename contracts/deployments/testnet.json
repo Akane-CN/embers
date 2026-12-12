@@ -147,5 +147,16 @@
     "size": 60344,
     "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
     "deployedAt": "2026-12-12T04:28:55.849Z"
+  },
+  "result": {
+    "codeHash": "0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e",
+    "hashType": "data2",
+    "cellDep": {
+      "txHash": "0xb0d74bdba5303753595239f2afa13302e9480b3f2769382abcabb8a8f3c95460",
+      "index": 0,
+      "depType": "code"
+    },
+    "size": 4912,
+    "deployedAt": "2026-12-12T17:45:39.158Z"
   }
 }

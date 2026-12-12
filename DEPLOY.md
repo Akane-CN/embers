@@ -13,7 +13,7 @@ Work through the steps in order. Each step says how to check it before you go on
 ## Pick the scope
 
 - **Site only.** Use the scripts already on testnet: skip steps 3–4 and keep `contracts/deployments/testnet.json` as it is. No CKB is needed.
-- **Everything (default).** Deploy your own copies of the scripts and fund your own sponsor pool, then publish the site against them. Needs about 190,000 testnet CKB, which is free from the faucet (step 2).
+- **Everything (default).** Deploy your own copies of the scripts and fund your own sponsor pool, then publish the site against them. Needs about 195,000 testnet CKB, which is free from the faucet (step 2).
 
 Do the full deployment unless your user asked for site only.
 
@@ -101,7 +101,7 @@ Check the remaining allowance:
 curl -s "https://faucet-api.nervos.org/claim_events?address_hash=$ADDR" | grep -o '"remaining":[0-9]*'
 ```
 
-**Check:** the balance reaches about 190,000 CKB. Claims arrive within a few minutes.
+**Check:** the balance reaches about 195,000 CKB. Claims arrive within a few minutes.
 
 What the CKB pays for:
 
@@ -136,12 +136,18 @@ Deploy `embers-duel` (same-seed duels with staked cards):
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-duel.mts
 ```
 
+Deploy `embers-result`, the keyless result lock, so that a run is recorded and claimed with one signature (about 5,000 CKB):
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-result.mts
+```
+
 The scripts wait until their transactions commit, and write `contracts/deployments/testnet.json`. The game is built against that file. The record it replaces is kept under `previous`.
 
 Scripts are referenced by the data hash of the binary, not by type id. If your build is byte-identical to the original, your code hashes equal the original ones: your code cells are extra copies, and your mint cells mint the same tokens. That is expected, because the scripts hold no keys. A different toolchain gives different hashes and separate tokens. The sponsor pool is always yours: its args carry your lock hash.
 
 **Check:**
-- `contracts/deployments/testnet.json` has `run`, `mint`, `tokens` (7 entries), `sponsor` and `duel`.
+- `contracts/deployments/testnet.json` has `run`, `mint`, `tokens` (7 entries), `sponsor`, `duel` and `result`.
 - Every transaction link the scripts printed shows "committed" on https://testnet.explorer.nervos.org.
 
 ## 4. Verify on chain (full deployment only)

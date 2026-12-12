@@ -9,6 +9,7 @@ export const SPONSOR_BIN = join(dirname(fileURLToPath(import.meta.url)), "../../
 export const DUEL_BIN = join(root, "contracts/embers-duel/target/riscv64imac-unknown-none-elf/release/embers-duel");
 export const RUN_BIN = join(root, "contracts/embers-run/target/riscv64imac-unknown-none-elf/release/embers-run");
 export const MINT_BIN = join(root, "contracts/embers-mint/target/riscv64imac-unknown-none-elf/release/embers-mint");
+export const RESULT_BIN = join(root, "contracts/embers-result/target/riscv64imac-unknown-none-elf/release/embers-result");
 export const DEPLOYMENT = join(root, "contracts/deployments/testnet.json");
 export const EXPLORER = "https://testnet.explorer.nervos.org";
 export const TOKEN_NAMES = ["L1 Star Chart Fragment", "L2 Brass Gear", "L3 Vigil Candle", "L4 Ledger of the Dead", "L5 Mirrored Contract", "L6 The Nameless Leaf", "Ash shard"];
@@ -36,6 +37,7 @@ export type Deployment = {
     deployedAt: string;
   };
   duel?: { codeHash: string; hashType: "data2"; cellDep: Dep; size: number; typeArgs: string; deployedAt: string };
+  result?: { codeHash: string; hashType: "data2"; cellDep: Dep; size: number; deployedAt: string };
 };
 
 export function setup() {

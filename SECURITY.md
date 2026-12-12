@@ -26,6 +26,7 @@ Playing needs no server, and no key ships with the site. The optional Fiber boun
 - **A reward needs a real run.** `embers-run` creates a result cell only after it replays the tape that a run cell committed to. The seed is the hash of the block that committed the run cell and of that cell's out point. The result must be byte-for-byte what the replay gives.
 - **Each result is paid once, to its player.** `embers-mint` mints only what the burned result cells owe, and only to the lock named in each result. A claim transaction cannot move or burn tokens that already exist.
 - **A Ledger card must be held to be brought.** Opening a run that names a card must spend at least one of that card's tokens from the player's own lock.
+- **A result's CKB and reward reach only its player, with no signature.** `embers-result` lets anyone claim a result cell under it, but only in a transaction whose inputs are its cells and mint cells, that pays the cells' capacity back to the player (less at most 0.01 CKB) in cells the player can spend, and that, for a result paying tokens, includes the mint cell for exactly that token, so `embers-mint` pays it in full. Anyone may submit the claim; the outcome is the same.
 - **A duel cannot be won without playing its seed.** `embers-duel` lets stake cells move only in a transaction that spends the duel cell, and checks every stake in it. The seed is the block that committed the match, recorded from `header_deps`. A tape is revealed only after both commitments, or after the commit window is closed. It must match `blake2b(player ‖ salt ‖ tape)` and replay on that seed with that player's cards. The winner takes exactly both stakes, and the offerer's deposit returns to the offerer.
 - **Pool CKB reaches a player only through a claim cell, or goes back to the sponsor.** A grant pays exactly `grant` into an async-claim-lock cell, which refunds to the sponsor once it expires. The pool cell must be the transaction's only input, and the fee is capped at 0.01 CKB.
 
@@ -66,7 +67,7 @@ Playing needs no server, and no key ships with the site. The optional Fiber boun
 | Tree | Tool | Packages | Result |
 | --- | --- | --- | --- |
 | `engine/` (rules, WebAssembly) | `cargo audit` | 10 crates | 0 vulnerabilities, 0 warnings |
-| `contracts/embers-run`, `embers-mint`, `embers-sponsor`, `embers-duel` (on chain) | `cargo audit` | 25 / 25 / 24 / 25 crates | 0 vulnerabilities, 0 warnings |
+| `contracts/embers-run`, `embers-mint`, `embers-sponsor`, `embers-duel`, `embers-result` (on chain) | `cargo audit` | 25 / 25 / 24 / 25 / 12 crates | 0 vulnerabilities, 0 warnings |
 | `contracts/tests` (test only, never shipped) | `cargo audit` | 204 crates | 0 vulnerabilities; 5 warnings in ckb-testtool's tree (`paste` unmaintained; `faster-hex`, `lru`, `memmap2`, `rand 0.7` unsound) |
 | `game/` (the website) | `npm audit` | 416 packages | 0 high; 24 low, all one root: `elliptic` 6.6.1 |
 | repository root (deploy scripts) | `npm audit` | 141 packages | 0 high; 5 low, same root |
@@ -85,7 +86,7 @@ To repeat the audit:
 
 ```bash
 (cd game && npm audit); npm audit; (cd scripts/ckbfs && npm audit)
-for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/tests; do cargo audit -f $l/Cargo.lock; done
+for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/embers-result contracts/tests; do cargo audit -f $l/Cargo.lock; done
 ```
 
 **Third-party binaries.** `contracts/tests/deps/` holds the xUDT and async-claim-lock binaries, fetched from testnet. Their data hashes match the deployed code cells; see [deps/README](contracts/tests/deps/README.md).

@@ -72,6 +72,7 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 | Duels | `embers-duel`: staked same-seed duels with commit and reveal; both tapes replayed on chain; the Duels screen | `contracts/embers-duel`, `game/src/ui/DuelScreen.tsx` |
 | Wallet play | Open, record, claim, grant, resume from chain; progress panels with explorer links | `game/src/chain/` |
 | UI work without services | Committed engine build; simulated chain (`npm run dev:mock`, or `?mockchain` on the dev server) | `game/` |
+| One signature per run | `embers-result`: result cells under a keyless lock that pays only their player and only with the right mint; the page claims by itself | `contracts/embers-result` |
 | Card trades | A Ledger card sold for EMB: locked on L1 for the buyer, paid over Fiber, claimed with the preimage the payment reveals. Tested on testnet | `game/src/chain/swap.ts`, `operator/market.ts`, `docs/FIBER.md` |
 | Fiber bounties | A bounty per recorded run, in the operator's game coin EMB (or CKB), from the operator's Fiber node through an LSP: over the player's channel when their node is online, otherwise an L1 claim cell (no signature, no CKB), refunded if unclaimed. Tested on testnet; not resident yet | `operator/`, `game/src/chain/fiber.ts`, `docs/FIBER.md` |
 | Site on chain | The whole site as one CKBFS file on testnet, read and checked by a 14 KB loader with a service worker | `game/public/ckbfs/`, `scripts/ckbfs/`, `docs/CKBFS.md` |

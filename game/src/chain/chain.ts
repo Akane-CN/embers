@@ -25,6 +25,18 @@ const dep = (d: { txHash: string; index: number }) => ccc.CellDep.from({ outPoin
 const deps = [dep(deployment.run.cellDep), dep(deployment.mint.cellDep), dep(deployment.xudt.cellDep)];
 export const runType = ccc.Script.from({ codeHash: deployment.run.codeHash, hashType: "data2", args: deployment.run.args });
 const mintLock = (t: number) => ccc.Script.from({ codeHash: deployment.mint.codeHash, hashType: "data2", args: deployment.tokens[t].mintLockArgs });
+/**
+ * The keyless result lock (contracts/embers-result), when deployed: anyone may claim a result
+ * cell under it with no signature, but its CKB only goes back to the player, and its reward
+ * only with the right mint. Args: player lock hash ‖ xUDT code hash ‖ xUDT hash type ‖ mint code hash.
+ */
+const resultInfo = (deployment as { result?: { codeHash: string; cellDep: { txHash: string; index: number } } }).result ?? null;
+export const KEYLESS_CLAIM = !!resultInfo;
+export const resultLock = (playerLockHash: string) => {
+  const runArgs = ccc.bytesFrom(deployment.run.args);
+  return ccc.Script.from({ codeHash: resultInfo!.codeHash, hashType: "data2", args: ccc.hexFrom(ccc.bytesConcat(playerLockHash, runArgs.slice(32, 65), runArgs.slice(0, 32))) });
+};
+const resultDep = () => dep(resultInfo!.cellDep);
 export const tokenType = (t: number) => ccc.Script.from({ codeHash: deployment.xudt.codeHash, hashType: "type", args: deployment.tokens[t].mintLockHash });
 export const txLink = (hash: string) => (MOCK ? "#mock-transaction" : `${EXPLORER}/transaction/${hash}`);
 
@@ -86,6 +98,8 @@ export async function readAccount(): Promise<Account | null> {
     Promise.all(deployment.tokens.map((_, t) => collect(lock, tokenType(t)))),
     collect(lock, runType),
   ]);
+  // Results recorded under the keyless result lock (where recording now puts them).
+  if (resultInfo) runCells.push(...(await collect(resultLock(lock.hash()), runType)));
   return {
     address,
     lockHash: lock.hash(),
@@ -203,7 +217,8 @@ export async function closeRun(openTx: string, blockHash: string, tape: Uint8Arr
   const { script: lock } = await signer.getRecommendedAddressObj();
   const tx = ccc.Transaction.from({
     inputs: [{ previousOutput: { txHash: openTx, index: 0 } }],
-    outputs: [{ lock, type: runType }],
+    // Under the keyless result lock the claim that follows needs no signature.
+    outputs: [{ lock: resultInfo ? resultLock(lock.hash()) : lock, type: runType }],
     outputsData: [resultData],
     cellDeps: deps,
     headerDeps: [blockHash],
@@ -214,6 +229,61 @@ export async function closeRun(openTx: string, blockHash: string, tape: Uint8Arr
   const { hash } = await submit(tx, progress);
   return { closeTx: hash, result: { txHash: hash, index: 0, data: resultData } as CellRef };
 }
+
+/** What a keyless claim may keep as fee (the result lock allows at most 0.01 CKB). */
+const KEYLESS_FEE = 100_000n;
+
+/**
+ * Claims a result under the keyless result lock: burns it, spends the token's mint cell (given
+ * back) and mints the payout, with the result cell's own CKB paying for the token cell and the
+ * change. No signature: the page sends it right after the run is recorded. With `token` null
+ * (a result that pays nothing) the CKB simply goes back to the player.
+ */
+export async function claimKeyless(result: CellRef, payout: { token: number; amount: bigint } | null, progress: Progress) {
+  if (MOCK) return payout ? mock.claim(result, payout.token, payout.amount, progress) : { claimTx: "" };
+  progress("build");
+  const got = await client.getTransaction(result.txHash);
+  const cell = got?.transaction?.outputs[result.index];
+  if (!cell) throw new Error("result cell not found");
+  const playerHash = ccc.hexFrom(ccc.bytesFrom(cell.lock.args).slice(0, 32));
+  const owner = signer ? (await signer.getRecommendedAddressObj()).script : null;
+  if (!owner || owner.hash() !== playerHash) throw new Error("this result belongs to another wallet");
+  for (let attempt = 0; ; attempt++) {
+    const tx = ccc.Transaction.from({ cellDeps: [...deps, resultDep()] });
+    if (payout) {
+      const mints = (await collect(mintLock(payout.token), undefined)).filter(isPlain);
+      const mint = mints[Math.floor(Math.random() * mints.length)];
+      if (!mint) throw new Error("mint cell not found");
+      tx.inputs.push(ccc.CellInput.from({ previousOutput: mint.outPoint }));
+      tx.addOutput({ lock: mintLock(payout.token), capacity: mint.cellOutput.capacity }, "0x");
+    }
+    tx.inputs.push(ccc.CellInput.from({ previousOutput: { txHash: result.txHash, index: result.index } }));
+    let left = cell.capacity - KEYLESS_FEE;
+    if (payout) {
+      tx.addOutput({ lock: owner, type: tokenType(payout.token) }, ccc.numLeToBytes(payout.amount, 16));
+      left -= tx.outputs[tx.outputs.length - 1].capacity;
+    }
+    tx.addOutput({ lock: owner, capacity: left }, "0x");
+    progress("send");
+    try {
+      const hash = await client.sendTransaction(tx);
+      progress("commit", { hash });
+      await client.waitTransaction(hash, 0, 900_000, 3000);
+      return { claimTx: hash };
+    } catch (e) {
+      const msg = String((e as Error).message ?? e);
+      if (payout && attempt < 2 && /Dead|Unknown|Resolve|conflict/i.test(msg)) continue;
+      throw e;
+    }
+  }
+}
+
+/** Whether a result cell is under the keyless result lock. */
+export const isKeyless = async (result: CellRef) => {
+  if (!resultInfo) return false;
+  const got = await client.getTransaction(result.txHash);
+  return got?.transaction?.outputs[result.index]?.lock.codeHash === resultInfo.codeHash;
+};
 
 /** Claims a result: burns it, spends the token's mint cell (given back) and mints the payout. */
 export async function claim(result: CellRef, token: number, amount: bigint, progress: Progress) {

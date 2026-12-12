@@ -49,6 +49,7 @@ const STATUS: { item: { en: string; zh: string }; state: "done" | "wip" | "plan"
   { item: { en: "The whole site stored on chain as one CKBFS file, with a small loader page", zh: "整个网站作为一个 CKBFS 文件存在链上，另配一个小加载页" }, state: "done" },
   { item: { en: "Fiber bounties: over the player's channel through an LSP, or claimed on L1 with no signature and no CKB; tested on testnet", zh: "Fiber 赏金：经 LSP 转进玩家的通道，或在 L1 免签名、无需 CKB 领取；测试网已跑通" }, state: "done" },
   { item: { en: "The operator's game coin EMB for bounties and prices, over Fiber channels or claimed on L1", zh: "运营方的游戏币 EMB 用于赏金和标价，走 Fiber 通道，或在 L1 领取" }, state: "done" },
+  { item: { en: "One signature per run: the result cell under a keyless lock, claimed by the page itself", zh: "每局只签一次：结果 Cell 放在免签名 lock 下，由页面自动领取" }, state: "done" },
   { item: { en: "Card trades: the card locked on L1, paid in EMB over Fiber, claimed with the preimage the payment reveals", zh: "卡牌交易：卡锁在 L1，用 EMB 经 Fiber 付款，凭付款公开的原像领卡" }, state: "done" },
 ];
 

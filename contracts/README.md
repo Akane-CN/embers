@@ -16,6 +16,7 @@ Four CKB scripts; `embers-run`, `embers-mint` and `embers-duel` are built from t
 | `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` index 0 | 46,120 B |
 | `embers-mint` | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | `0x43a00903…1d8d` index 1 | 26,320 B |
 | `embers-duel` | `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5` | `0x412b0fd2…4792` index 0 | 60,344 B |
+| `embers-result` | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | `0xb0d74bdb…5460` index 0 | 4,912 B |
 | xUDT (standard, by type id) | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` index 0 | |
 
 Both scripts use `hash_type = data2` (CKB-VM v2) and are referenced by data hash, not type id: a code hash names exactly one binary and ruleset, and nobody can swap it. A new ruleset is a new deployment. The full record, including every token's type hash and its mint lock args, is in [deployments/testnet.json](deployments/testnet.json); it also keeps the first deployment (v1, without tokens) under `previous`.
@@ -47,6 +48,13 @@ End-to-end on testnet: [reports/chain-e2e.json](../reports/chain-e2e.json).
 | Cleared with no Debt | 1 × the commission card |
 | Cleared with Debt | One tier lower: Legendary → a Rare, Rare → a Common (picked by the first byte of the final state hash), Common → 3 Ash shards |
 | Not cleared | 1 Ash shard per Night passed (every 3 fights) |
+
+**One signature.** Closing puts the result cell under `embers-result`, a lock that needs no signature (args: player lock hash ‖ xUDT code hash ‖ xUDT hash type ‖ mint lock code hash, 97 bytes). Anyone may then submit the claim, but only so that:
+- every input is a cell of this lock with these args, or a mint cell, so no other script that counts outputs can share the transaction;
+- the outputs to the player that count, plain cells or standard xUDT cells (32-byte args, 16-byte data) the player can always spend, return the cells' capacity less at most 0.01 CKB;
+- a result that pays tokens (by `cells::payout`, for a result whose type is this game's run type) is spent only together with the mint cell for exactly that token and run, so the mint lock pays it in full.
+
+So the page sends the claim by itself right after the close, and a run costs the player one signature. The claim's CKB comes from the result cell: it pays for the token cell, and the rest goes back to the player as change. A result that pays nothing is simply released to the player. Results recorded earlier under the player's own lock are still claimed with a signature.
 
 Without its mint cell in the inputs, xUDT refuses any minting. Burning the result cell makes sure each result is paid once. Both rules live in [`embers-core/src/cells.rs`](../engine/crates/embers-core/src/cells.rs), shared by the scripts, the tests and the browser.
 
@@ -138,6 +146,13 @@ Deployed: code hash `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d
 | 74 | duel | the match's block missing from `header_deps` |
 | 75 | duel (lock) | a stake moved with no duel cell in the transaction |
 | 76 | duel | the duel cell lost capacity |
+| 80 | result | bad args (not 97 bytes) |
+| 81 | result | an input that is neither this lock's cell nor a mint cell |
+| 82 | result | the player is not paid back the cells' capacity (less 0.01 CKB), in cells they can spend |
+| 83 | result | arithmetic overflow |
+| 84 | result | a malformed script |
+| 85 | result | a result that pays tokens, spent without the mint cell for that token |
+| 86 | result | unreadable result cell data |
 
 ## Cost
 
@@ -150,6 +165,7 @@ A whole run replays in about 0.6–1.2 M cycles in the tests, and a claim takes 
 (cd embers-mint && cargo build --release)
 (cd embers-duel && cargo build --release)
 (cd embers-sponsor && cargo build --release)
+(cd embers-result && cargo build --release)
 (cd tests && cargo test --release -- --nocapture)
 ```
 
@@ -160,16 +176,19 @@ The tests run the binaries and the real xUDT binary (`tests/deps/xudt_rce`, the 
 - honest claims of a card and of shards for several players at once;
 - claims that mint too much, mint to the wrong lock, keep the mint cell, mint with nothing burned, or mint the wrong token;
 - xUDT refusing to mint without the mint cell;
-- a whole close-then-claim flow;
+- a whole close-then-claim flow, signed and keyless;
+- the keyless result lock: a claim with no signature; the CKB going elsewhere, or as too much fee; change in a cell the player might not spend; a foreign input; a paying result burned with no mint or another token's mint; a result that pays nothing released to its player;
 - a whole duel (offer, accept, commit, reveal, resolve), and each way to cheat it: staking less, bringing a card not held, offering or cancelling in someone else's name, accepting as someone not named, changing the terms, committing for the other side or twice, faking the seed source, revealing a copied tape or one on another seed, recording a result the replay does not give, closing or resolving early, paying the loser, dropping a stake, and moving a stake without its duel.
 
 On-chain scripts in [`scripts/chain/`](../scripts/chain/):
 
 - `deploy.mts` deploys both binaries and creates one mint cell per token.
-- `deploy-duel.mts` deploys the duel script; `duel-cleanup.mts` withdraws a wallet's open offers and settles its matches that can be settled; `duel-e2e.mts` plays a whole duel between two wallets with the game's own builders and shows the node refusing a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73).
+- `deploy-result.mts` deploys the keyless result lock. `deploy-duel.mts` deploys the duel script; `duel-cleanup.mts` withdraws a wallet's open offers and settles its matches that can be settled; `duel-e2e.mts` plays a whole duel between two wallets with the game's own builders and shows the node refusing a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73).
 - `e2e.mts` plays runs on testnet until one wins a card, opens a run that brings that card, and shows the node refusing a forged result, an over-mint and a card not held.
 
 Built with rustc 1.97.0 and clang 18. Another toolchain may not give a byte-identical binary, so compare the data hash of your own build before relying on it.
+
+`embers-result` uses raw syscalls into fixed buffers and no allocator, which keeps it at 4.9 KB.
 
 Build notes: CKB-VM has no atomic instructions, so the scripts read molecule data through readers and never clone a `bytes::Bytes` (its reference count is atomic). Script hashes are computed without the molecule library (`cells::script_hash`, checked against ckb-types in the tests). The linker drops the unwind tables (`discard.ld`), about 6 KB of capacity per script.
 
