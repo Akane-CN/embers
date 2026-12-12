@@ -3,12 +3,13 @@
 // anything about the rules.
 
 import gsap from "gsap";
-import { Application, Assets, Container, Graphics, Sprite, Text, TextureStyle, type Spritesheet, type Texture } from "pixi.js";
+import { Application, Assets, ColorMatrixFilter, Container, Graphics, Sprite, Text, TextureStyle, type Spritesheet, type Texture } from "pixi.js";
 import { sfx } from "../audio";
 import { ARCANA, COLLECTORS, HAND_TYPES, PAGES, SEAL_KEYS, SEALS, cardKey, collectorId, rankLabel, SUIT_NAMES, type Lang } from "../content";
 import type { CardView as CardData, GameEvent, State } from "../engine";
 import { act, discard, play, toggleSelect, type Board } from "../game";
 import { t } from "../i18n";
+import { equippedOf } from "../cosmetics";
 import { useStore } from "../store";
 
 export const W = 640;
@@ -105,11 +106,25 @@ class Button extends Container {
   }
 }
 
+/** The equipped cosmetic's colour of a kind, if any (cosmetics.ts). */
+const cosmeticColor = (kind: "ember" | "table" | "frame") => equippedOf(useStore.getState().profile.cosmetics, kind)?.color;
+
+/** An ember cosmetic: a filter turning the orange embers to its colour, or none. */
+function emberFilter() {
+  const hue = equippedOf(useStore.getState().profile.cosmetics, "ember")?.hue;
+  if (hue === undefined) return null;
+  const f = new ColorMatrixFilter();
+  f.hue(hue, false);
+  f.saturate(0.25, true);
+  return f;
+}
+
 class CardSprite extends Container {
   face: Sprite;
   seal: Sprite;
   shade = new Graphics();
   outline = new Graphics();
+  frame = new Graphics();
   data!: CardData;
   constructor(
     private sheet: Spritesheet,
@@ -120,7 +135,10 @@ class CardSprite extends Container {
     this.seal = new Sprite();
     this.outline.rect(-2, -2, 100, 148).stroke({ width: 2, color: C.o });
     this.outline.visible = false;
-    this.addChild(this.outline, this.face, this.seal, this.shade);
+    // A card frame cosmetic: a thin border around the face.
+    const frame = cosmeticColor("frame");
+    if (frame !== undefined) this.frame.rect(-1, -1, 98, 146).stroke({ width: 2, color: frame, alignment: 0 });
+    this.addChild(this.outline, this.face, this.seal, this.shade, this.frame);
     this.set(data);
     this.eventMode = "static";
     this.cursor = "pointer";
@@ -347,7 +365,12 @@ export class BattleBoard implements Board {
     this.tip(this.btnExtra, () => ({ title: t("extra", this.lang), body: this.lang === "zh" ? "5 余烬：本场出牌 +1（每场 1 次）" : "5 Embers: +1 hand this fight (once per fight)" }));
   }
 
+  /** The equipped ember cosmetic's filter, shared by the ambient embers and ember bursts. */
+  private emberFx: ColorMatrixFilter | null = null;
+
   private startAmbient() {
+    this.emberFx = emberFilter();
+    this.ambient.filters = this.emberFx ? [this.emberFx] : [];
     const frames = ["fx/ember-0.png", "fx/ember-1.png", "fx/ember-2.png", "fx/ember-3.png"].map((k) => this.sheet.textures[k]);
     const motes: { s: Sprite; vy: number; vx: number; life: number; age: number }[] = [];
     const spawn = () => {
@@ -388,6 +411,7 @@ export class BattleBoard implements Board {
     for (const l of this.labels) l.node.text = t(l.key, lang);
     const auction = state.phase === "auction";
     this.bg.texture = this.bgs.get(auction ? "auction" : `night-${Math.min(3, Math.floor(state.fight / 3) + 1)}`)!;
+    this.bg.tint = cosmeticColor("table") ?? 0xffffff;
     this.board.visible = !auction;
     this.hand.visible = !auction;
 
@@ -648,6 +672,7 @@ export class BattleBoard implements Board {
     for (let i = 0; i < n; i++) {
       const s = new Sprite(frames[i % frames.length]);
       s.anchor.set(0.5);
+      if (color === "ember" && this.emberFx) s.filters = [this.emberFx];
       s.position.set(x, y);
       this.fx.addChild(s);
       const ang = Math.random() * Math.PI * 2;

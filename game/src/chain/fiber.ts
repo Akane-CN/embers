@@ -43,7 +43,9 @@ const MIN_MARGIN_SECONDS = 60n;
 export type Bounties = { cleared: bigint; base: bigint; perNight: bigint; minFights: number; perPlayerPerDay: number };
 /** The operator's game coin: every bounty, price and stake is in it, never CKB. */
 export type CoinInfo = { name: string; decimals: number; script: ccc.ScriptLike; cellDeps: ccc.CellDepLike[] };
-type OperatorInfo = { lsp: string; operatorNode: string; bounty: Record<keyof Bounties, string | number>; coin?: CoinInfo };
+/** The operator's cosmetics, each a token of its own type (game/src/cosmetics.ts has how they look). */
+export type CosmeticTokens = { items: { id: number; script: ccc.ScriptLike }[]; cellDeps: ccc.CellDepLike[] };
+type OperatorInfo = { lsp: string; operatorNode: string; bounty: Record<keyof Bounties, string | number>; coin?: CoinInfo; cosmetics?: CosmeticTokens };
 type LspInfo = {
   claimLock: Deployment & { hashType: string };
   nodePubkey: string;
@@ -125,6 +127,7 @@ export async function operatorInfo() {
     lsp: info.lsp,
     operatorNode: info.operatorNode,
     coin: info.coin,
+    cosmetics: info.cosmetics,
     unit: info.coin.name,
     bounty: { cleared: BigInt(b.cleared), base: BigInt(b.base), perNight: BigInt(b.perNight), minFights: Number(b.minFights), perPlayerPerDay: Number(b.perPlayerPerDay) } as Bounties,
   };
@@ -391,6 +394,20 @@ export async function nodeCoinBalance(nodeUrl: string, coin: CoinInfo) {
 
 export async function nodePubkey(nodeUrl: string) {
   return (await nodeRpc<{ pubkey: string }>(nodeUrl, "node_info")).pubkey;
+}
+
+/** Which cosmetics a lock holds on L1. */
+export async function ownedCosmetics(client: ccc.Client, lock: ccc.ScriptLike, cosmetics: CosmeticTokens) {
+  const owned: number[] = [];
+  for (const item of cosmetics.items) {
+    for await (const c of client.findCellsOnChain({ script: lock, scriptType: "lock", scriptSearchMode: "exact", filter: { script: item.script } }, "asc", 10)) {
+      if (ccc.numLeFromBytes(ccc.bytesFrom(c.outputData).slice(0, 16)) > 0n) {
+        owned.push(item.id);
+        break;
+      }
+    }
+  }
+  return owned;
 }
 
 /** How much of the coin a lock holds on L1. */

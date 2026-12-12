@@ -8,7 +8,7 @@
 // clientDataJSON), in the witness format of @joyid/ckb's buildSignedTx. The real
 // JoyID lock on testnet then accepts or rejects:
 //
-//   starter grant to a JoyID address (no signature) → open a run → play →
+//   starter grant to a JoyID address (no signature, once per address) → open a run → play →
 //   close (signature in witness 0, tape in witness 1, same lock group) → claim.
 //
 //   TESTNET_KEY_FILE=…  (only to read the deployment; it signs nothing here)
@@ -18,6 +18,7 @@ import { ccc } from "@ckb-ccc/core";
 import { createHash, createPrivateKey, generateKeyPairSync, sign } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { alreadyGranted, grantTx, partitionOf, poolLockOf } from "../../game/src/chain/grant.ts";
 import { A, Engine } from "../../game/src/engine.ts";
 import { EXPLORER, allDeps, dep, loadDeployment, mintLock, root, runType, tokenType } from "./common.mts";
 
@@ -117,29 +118,16 @@ async function complete(tx: ccc.Transaction) {
 const sponsor = d.sponsor!;
 let balance = await reader.getBalance();
 if (balance < 700n * 100_000_000n) {
-  const grant = BigInt(sponsor.grant);
-  const poolLock = ccc.Script.from({ codeHash: sponsor.codeHash, hashType: "data2", args: sponsor.args });
+  // One grant per address, paid straight to it: the pool cell serving this address, back with it listed.
+  const partitions = sponsor.partitions ?? 1;
   let pool: ccc.Cell | undefined;
-  for await (const c of client.findCellsByLock(poolLock, null, true)) if (c.cellOutput.capacity >= grant * 2n) pool = c;
-  const preimage = crypto.getRandomValues(new Uint8Array(32));
-  const tip = await client.getTipHeader();
-  const expiry = (1n << 62n) | (tip.timestamp / 1000n + 7n * 86400n);
-  const claimLock = ccc.Script.from({
-    codeHash: sponsor.claimLock.codeHash,
-    hashType: "data2",
-    args: ccc.hexFrom(ccc.bytesConcat([0], ccc.hashCkb(preimage), ccc.bytesFrom(lock.hash()).slice(0, 20), ccc.bytesFrom(sponsor.args).slice(32, 52), ccc.numLeToBytes(expiry, 8), ccc.numLeToBytes(grant, 8))),
-  });
-  const g = ccc.Transaction.from({
-    inputs: [{ previousOutput: pool!.outPoint }],
-    outputs: [{ lock: pool!.cellOutput.lock, capacity: pool!.cellOutput.capacity - grant - 1_000_000n - 100_000n }, { lock: claimLock, capacity: grant + 1_000_000n }],
-    outputsData: ["0x", "0x"],
-    cellDeps: [dep(sponsor.cellDep)],
-    headerDeps: [tip.hash],
-  });
-  const gh = await submit("grant (pool → claim cell)", g, false);
-  const c = ccc.Transaction.from({ inputs: [{ previousOutput: { txHash: gh, index: 1 } }], outputs: [{ lock, capacity: grant }], outputsData: ["0x"], cellDeps: [dep(sponsor.claimLock.cellDep)] });
-  c.setWitnessArgsAt(0, ccc.WitnessArgs.from({ lock: ccc.hexFrom(preimage) }));
-  await submit("claim the grant into the JoyID address", c, false);
+  for await (const c of client.findCellsByLock(poolLockOf(sponsor), null, true)) {
+    const data = ccc.bytesFrom(c.outputData);
+    if (data.length >= 2 && data[0] === partitionOf(lock, partitions) && data[1] === partitions) pool = c;
+  }
+  if (!pool) throw new Error("no pool cell serves this address");
+  if (alreadyGranted(pool.outputData, lock)) throw new Error("this JoyID address has had its grant; fund it from the faucet");
+  await submit("grant (pool → this JoyID address)", grantTx(sponsor, pool, lock), false);
   balance = await reader.getBalance();
 }
 console.log(`balance ${ccc.fixedPointToString(balance)} CKB`);

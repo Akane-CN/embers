@@ -1,0 +1,32 @@
+{
+  "scenario": "a new player with no CKB: one starter grant, then a run on chain",
+  "network": "ckb-testnet",
+  "grantTx": "0x87aab7b00d928fe957e4dcba4c73c6b8003c3cb77ae739ff71d46f97e9d415c6",
+  "secondGrantRefusedByPage": true,
+  "secondGrantError": "这个地址已经领过新手赞助了（每个地址只能领一次）。",
+  "runs": [
+    {
+      "openTx": "0x9ff9b1abc873d79d6f07645c68c8479689e471201ac855bc607ab58f7badfc88",
+      "blockHash": "0xaaddb80749d5c09c8f696a6305eaabee44acf3305ca35bdeca763d7c12f1df2e",
+      "runData": "0x0003940ea97cb7befccef79d62fc471346194465443227cf8c7abe531de30c85021800",
+      "result": {
+        "txHash": "0xd2e961b4c323ab026cc7269a6acb654025cb6f19f38b7b626ab30ae5d2806193",
+        "index": 0,
+        "data": "0x0103940ea97cb7befccef79d62fc471346194465443227cf8c7abe531de30c850218009ff9b1abc873d79d6f07645c68c8479689e471201ac855bc607ab58f7badfc8800000000000009000000000e000000d2500000000000000fbc658dc9b5e12cd4e81386a1b461eb30bafa2b7cc397fbc77061587e79a38e6efc4e405d749a6d5263ab4cacc5bd8f3ccaa9137b0beb6dd8d37507c26abf2e"
+      },
+      "payout": {
+        "token": 6,
+        "amount": "3"
+      },
+      "closeTx": "0xd2e961b4c323ab026cc7269a6acb654025cb6f19f38b7b626ab30ae5d2806193",
+      "claimTx": "0xa169a166987c56b05caa3fb00ca8c058d67af71e4df1df94dc93af5958e9b054"
+    }
+  ],
+  "pageErrors": [],
+  "secondGrantOnChain": {
+    "refused": true,
+    "errorCode52": true,
+    "poolCell": "0x87aab7b00d928fe957e4dcba4c73c6b8003c3cb77ae739ff71d46f97e9d415c6:0",
+    "message": "Client request error TransactionFailedToVerify: Verification failed Script(TransactionScriptError { source: Inputs[0].Lock, cause: ValidationFailure: see error code 52 on page https://nervosnetwork.github.io/ckb-script-error-codes/by-data-hash/d2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f.html#52 })"
+  }
+}

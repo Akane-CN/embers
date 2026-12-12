@@ -1,0 +1,22 @@
+[package]
+name = "embers-offer"
+description = "CKB lock for Embers card offers: anyone may take the card by paying its price in the game coin to the seller in the same transaction"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/Akane-CN/embers"
+
+[dependencies]
+ckb-std = { version = "1.1", default-features = false, features = ["dummy-atomic"] }
+
+# A workspace of its own: this crate only builds for riscv64imac-unknown-none-elf.
+[workspace]
+
+[profile.release]
+overflow-checks = true
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+debug = false

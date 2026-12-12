@@ -7,7 +7,7 @@ Four CKB scripts; `embers-run`, `embers-mint` and `embers-duel` are built from t
 - **`embers-run`** (type script) replays a run's tape on chain and certifies the result in a cell. It also checks, when a run opens, that the player holds the Ledger cards the run brings.
 - **`embers-mint`** (lock) guards the token mints. Each Ledger card and the Ash shards are xUDT tokens whose owner is this lock. Anyone can spend a mint cell without a signature, but only to mint exactly what the result cells burned in the same transaction earn. No operator holds a key that can mint.
 - **`embers-duel`** (type and lock) runs same-seed duels with staked Ledger cards: commit, reveal (replayed on chain), and the winner takes both stakes (see [below](#duels-same-seed-staked-ledger-cards)).
-- **`embers-sponsor`** (lock) holds a sponsor's pool of testnet CKB, so that a player with none can start: anyone can turn a pool cell into a fixed grant paid through a fiber-claim-cell claim cell (see [below](#new-players-with-no-ckb-the-sponsor-pool)).
+- **`embers-sponsor`** (lock) holds a sponsor's pool of testnet CKB, so that a player with none can start: anyone, with no signature, can pay a fixed grant from a pool cell straight to a player's address, once per address (see [below](#new-players-with-no-ckb-the-sponsor-pool)).
 
 ## Deployed on testnet
 
@@ -60,39 +60,52 @@ Without its mint cell in the inputs, xUDT refuses any minting. Burning the resul
 
 ## New players with no CKB: the sponsor pool
 
-A player who holds no CKB at all can still play on chain and be paid. **`embers-sponsor`** is a lock for pool cells funded by a sponsor. It works with fiber-claim-cell's **async-claim-lock** (RFC 0001), the claim cell from Chest Hunt, already deployed on testnet:
+A player who holds no CKB at all can still play on chain and be paid. **`embers-sponsor`** is a lock for pool cells funded by a sponsor.
 
-1. **Grant.** Anyone, with no signature, turns a pool cell into the pool cell back plus a claim cell. The claim cell pays exactly the grant (1,000 testnet CKB) to the new player, and can be refunded only to the sponsor, after an expiry at most 30 days away. The pool cell must be the transaction's only input, and the fee comes out of the pool, at most 0.01 CKB.
-2. **Claim.** The page claims the claim cell into the player's wallet with a preimage only it knows. The claim lock takes the fee out of the cell itself, so the player needs no CKB and signs nothing.
-3. The player now plays like anyone else: open, record, claim. If nobody claims a grant, the claim cell goes back to the sponsor after its expiry.
+1. **Grant.** Anyone, with no signature, spends the pool cell that serves the player's address, in one transaction with two outputs:
+   - output 0: the pool cell back (same lock, no type), keeping all but the grant and at most 0.01 CKB of fee, with the player's lock hash (first 20 bytes) appended to its data;
+   - output 1: exactly the grant (1,000 testnet CKB), in a plain cell under the player's lock, which may be any lock but the pool's own.
 
-The pool can also be returned whole to the sponsor, by anyone, in a transaction with one output to the sponsor's lock.
+   The pool cell must be the transaction's only input. The player needs no CKB and signs nothing.
+2. **One grant per address.** The lock refuses a player whose lock hash is already listed in the pool cell's data (52).
+3. The player now plays like anyone else: open, record, claim.
+
+**Why straight to the address.** Anyone may start a grant for anyone. The first version paid grants into a claim cell that the page then claimed with a preimage. With one grant per address, that would let an attacker start a grant to your address locked by a hash only the attacker knows, and use up your grant. Paid straight to your address, a grant started by someone else just gives you your grant.
+
+**Partitions.** The list is global because each pool cell serves its own share of addresses. Pool data is partition (1 byte) ‖ partitions (1 byte) ‖ 20-byte lock hash prefixes. A pool cell grants only to locks whose lock hash's first byte, modulo `partitions`, equals `partition` (53 otherwise), and the sponsor funds one pool cell per partition. Anyone can create other cells under this lock, but those spend only their creator's own CKB.
+
+The pool can also be returned whole to the sponsor, by anyone, in a transaction with one output to the sponsor's lock (less at most 0.01 CKB).
+
+**What the grant pays for.** A run's L1 state, not Fiber channels or claim cells. A run cell, then its result cell, holds about 390 CKB while the run is open and recorded, and that CKB comes back to the player when the result is claimed. Each reward goes into a token cell of about 142 CKB, which stays with the card or shards. With small fees on top, 1,000 CKB covers a run with room for a couple of rewards. Fiber bounties need none of it: on path B the claim cell pays its own fee and the LSP fronts the coin cell's capacity, and channels are opened by the LSP.
 
 | | |
 | --- | --- |
-| `embers-sponsor` code hash | `0x1289ce237f2f1a7a5467de2f46f835b3debdaa2fd63b1d1bcc16e55d3eb8d52a` (`data2`, 17,592 B) |
-| Cell dep | `0x31e0eda8…6fda` index 0 |
-| Pool cells | 3 × 10,000 testnet CKB ([funding tx](https://testnet.explorer.nervos.org/transaction/0x0035c6d5683a6d2c2dbba25eeee3ae194ef75c260c37ff02e886945c5f668e58)) |
-| async-claim-lock | `0x8db24f4d…e623` (`data2`), cell dep `0xb367c3c1…e186` index 0, from [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell) |
-| Grant | 1,000 CKB per claim cell, refundable to the sponsor after 7 days (the script allows at most 30) |
+| `embers-sponsor` code hash | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` (`data2`, 4,048 B) |
+| Cell dep | `0x0eb3e23a…fd3e` index 0 |
+| Pool cells | 1 × 10,000 testnet CKB, partitions = 1 ([funding tx](https://testnet.explorer.nervos.org/transaction/0x302f3fa9c2bd0e3afba68f50bb35faa132f01fac4f6557c0263750c24a0d23a5)) |
+| Grant | 1,000 CKB, once per address |
+| Cycles | about 15,700 per grant; about 63,000 with 120 addresses already listed |
 
-Pool args (68 bytes): claim lock code hash ‖ the sponsor's lock hash, first 20 bytes ‖ grant (u64 LE, shannons) ‖ maximum window in seconds (u64 LE). The expiry is bounded by the header in `header_deps[0]`: an old header only brings the refund earlier, which favours the sponsor.
+The first version (claim-cell grants) is kept under `previous` in [deployments/testnet.json](deployments/testnet.json); its pools' 26,999.967 CKB went back to the sponsor before the new pool was funded. End-to-end on testnet, from a brand-new wallet with 0 CKB: [reports/newcomer-grant.json](../reports/newcomer-grant.json).
+
+Pool args (28 bytes): the sponsor's lock hash, first 20 bytes ‖ grant (u64 LE, shannons).
 
 | Code | Meaning |
 | --- | --- |
+| 1 | syscall error |
 | 40 | bad args |
 | 41 | the pool cell is not the only input |
-| 42 | wrong number of outputs |
-| 43 | the pool is not given back, or keeps too little |
-| 44 | output 1 is not an async-claim-lock claim cell |
-| 45 | the claim cell refunds to someone other than the sponsor |
-| 46 | the claim cell does not pay exactly the grant |
-| 47 | expiry not an absolute timestamp, or too late |
-| 48 | no header in `header_deps` |
-| 49 | type or data where none is allowed |
+| 42 | bad shape: wrong number of outputs, or a grant to the pool itself |
+| 43 | the pool cell is not returned properly: wrong lock or type, keeps too little, or its list is not exactly the old list plus the receiver |
+| 46 | the grant is not exactly `grant` |
+| 49 | the grant cell (or a return) has a type or data |
 | 50 | a return that does not go to the sponsor |
+| 51 | bad pool data: head changed, or malformed |
+| 52 | this address already had its grant |
+| 53 | this pool cell does not serve this address's share |
+| 54 | arithmetic overflow |
 
-Anyone can draw grants, and there is no per-player limit: that is fine on testnet, where the sponsor refills the pool from the faucet. Mainnet would need a limit, for example one grant per run cell.
+**Limits.** One grant per *address*, not per person. Making a new address is free, so this stops a wallet from drawing twice, not someone with many wallets. A per-person limit needs an identity check off chain, for example the sponsor signing grants after a login or a captcha. That is fine on testnet; mainnet would need it, and smaller grants. The list grows 20 bytes per grant (20 CKB of the pool's capacity), and a grant transaction carries the whole list of its partition, so a big pool should use more partitions.
 
 ## Duels: same seed, staked Ledger cards
 
@@ -178,17 +191,19 @@ The tests run the binaries and the real xUDT binary (`tests/deps/xudt_rce`, the 
 - xUDT refusing to mint without the mint cell;
 - a whole close-then-claim flow, signed and keyless;
 - the keyless result lock: a claim with no signature; the CKB going elsewhere, or as too much fee; change in a cell the player might not spend; a foreign input; a paying result burned with no mint or another token's mint; a result that pays nothing released to its player;
-- a whole duel (offer, accept, commit, reveal, resolve), and each way to cheat it: staking less, bringing a card not held, offering or cancelling in someone else's name, accepting as someone not named, changing the terms, committing for the other side or twice, faking the seed source, revealing a copied tape or one on another seed, recording a result the replay does not give, closing or resolving early, paying the loser, dropping a stake, and moving a stake without its duel.
+- a whole duel (offer, accept, commit, reveal, resolve), and each way to cheat it: staking less, bringing a card not held, offering or cancelling in someone else's name, accepting as someone not named, changing the terms, committing for the other side or twice, faking the seed source, revealing a copied tape or one on another seed, recording a result the replay does not give, closing or resolving early, paying the loser, dropping a stake, and moving a stake without its duel;
+- the sponsor pool: a grant pays the player directly and lists them; the same address gets one grant (also when it is found deep in a list of 120, past the chunk the script reads at once); the list cannot be rewritten; each pool cell serves its share of addresses; grants must be exactly as the pool says (the amount, the pool keeping enough, no data on the grant cell, no grant to the pool itself, no third output, no second input); the pool can only go back to the sponsor.
 
 On-chain scripts in [`scripts/chain/`](../scripts/chain/):
 
 - `deploy.mts` deploys both binaries and creates one mint cell per token.
 - `deploy-result.mts` deploys the keyless result lock. `deploy-duel.mts` deploys the duel script; `duel-cleanup.mts` withdraws a wallet's open offers and settles its matches that can be settled; `duel-e2e.mts` plays a whole duel between two wallets with the game's own builders and shows the node refusing a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73).
+- `deploy-sponsor.mts [partitions] [CKB per pool]` deploys the sponsor lock and funds one pool cell per partition (defaults 1 and 10,000), after returning any old pool cells to the sponsor. `grant-twice.mts` takes a wallet that already had its grant and shows the node refusing a second one (52).
 - `e2e.mts` plays runs on testnet until one wins a card, opens a run that brings that card, and shows the node refusing a forged result, an over-mint and a card not held.
 
 Built with rustc 1.97.0 and clang 18. Another toolchain may not give a byte-identical binary, so compare the data hash of your own build before relying on it.
 
-`embers-result` uses raw syscalls into fixed buffers and no allocator, which keeps it at 4.9 KB.
+`embers-result` and `embers-sponsor` use raw syscalls into fixed buffers and no allocator, which keeps them at 4.9 KB and 4.0 KB.
 
 Build notes: CKB-VM has no atomic instructions, so the scripts read molecule data through readers and never clone a `bytes::Bytes` (its reference count is atomic). Script hashes are computed without the molecule library (`cells::script_hash`, checked against ckb-types in the tests). The linker drops the unwind tables (`discard.ld`), about 6 KB of capacity per script.
 

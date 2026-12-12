@@ -12,7 +12,7 @@ To report a problem, open an issue. If the problem could cost someone funds, use
 | --- | --- | --- |
 | Player | Their own wallet; the CKB testnet; the script code hashes in [contracts/deployments/testnet.json](contracts/deployments/testnet.json) | The website, the operator, any server. Every reward is checked by a script that replays the run |
 | Operator | The deploy key (only used to deploy and to fund the sponsor pool) | Players. A forged result is refused on chain |
-| Sponsor | That the pool only pays through claim cells or back to the sponsor | Players, the page |
+| Sponsor | That the pool pays only a grant straight to an address not yet granted, or everything back to the sponsor | Players, the page |
 | Player, for a Fiber bounty (optional) | The operator to choose to pay: a bounty is a gift, not something a script owes | The LSP. Once paid, a bounty reaches the player or returns to the operator |
 | Operator, paying bounties | Its own Fiber node and API; the chain, to tell real results apart | The LSP and the player. A payment completes only with the player's preimage, which is the operator's receipt |
 | Card seller (optional) | That the buyer pays within 48 hours, or the card waits until then | The buyer, the LSP and the market. The card can only go to the named buyer, and only once the seller has been paid |
@@ -28,7 +28,7 @@ Playing needs no server, and no key ships with the site. The optional Fiber boun
 - **A Ledger card must be held to be brought.** Opening a run that names a card must spend at least one of that card's tokens from the player's own lock.
 - **A result's CKB and reward reach only its player, with no signature.** `embers-result` lets anyone claim a result cell under it, but only in a transaction whose inputs are its cells and mint cells, that pays the cells' capacity back to the player (less at most 0.01 CKB) in cells the player can spend, and that, for a result paying tokens, includes the mint cell for exactly that token, so `embers-mint` pays it in full. Anyone may submit the claim; the outcome is the same.
 - **A duel cannot be won without playing its seed.** `embers-duel` lets stake cells move only in a transaction that spends the duel cell, and checks every stake in it. The seed is the block that committed the match, recorded from `header_deps`. A tape is revealed only after both commitments, or after the commit window is closed. It must match `blake2b(player ‖ salt ‖ tape)` and replay on that seed with that player's cards. The winner takes exactly both stakes, and the offerer's deposit returns to the offerer.
-- **Pool CKB reaches a player only through a claim cell, or goes back to the sponsor.** A grant pays exactly `grant` into an async-claim-lock cell, which refunds to the sponsor once it expires. The pool cell must be the transaction's only input, and the fee is capped at 0.01 CKB.
+- **Pool CKB reaches a player only as one grant per address, or goes back to the sponsor.** A grant pays exactly `grant`, in a plain cell, straight to the receiver's lock, and appends that lock's hash to the list in the pool cell's data; a lock already listed is refused. Anyone may start a grant for anyone, but it only ever pays the address it names, so starting one for someone else just gives them their grant. The pool cell must be the transaction's only input, it must come back with all but the grant, and the fee is capped at 0.01 CKB.
 
 - **A Fiber bounty cannot be kept by the LSP.** This is RFC 0001 in fiber-claim-cell. The LSP holds the incoming payment with a hold invoice and can settle it only with the player's preimage. On path A, it gets that preimage only by paying the player over their channel. On path B, it gets it only when the player claims the claim cell, whose lock pays only the player's lock before expiry and only the LSP after. The operator pays only a receiver id that it recomputed from the result cell's player lock, so a bounty cannot be redirected to another player.
 
@@ -39,7 +39,7 @@ Playing needs no server, and no key ships with the site. The optional Fiber boun
 | Item | Impact | Status |
 | --- | --- | --- |
 | **The seed is known when the run opens.** Once the open transaction is committed, the player knows the seed. They can replay it offline, look ahead at draws, and choose which runs to finish. That includes rolling for a better commission tier. | Rewards can be farmed faster than by honest play. They cannot be forged. | By design for a solo game; listed under Limits in the README. A fix would take its randomness from a block *after* each night (commit and reveal). |
-| **The sponsor pool has no per-person limit.** Anyone can start a grant, so a script can empty the pool one grant at a time. | The testnet pool runs dry. Funds cannot be stolen: they go to a claim cell or back to the sponsor. | Accepted for testnet. Mainnet would need a voucher signed by the sponsor, or proof of personhood. |
+| **The sponsor pool limits addresses, not people.** Each address gets one grant, but a new address is free, so a script with many wallets can still empty the pool one grant at a time. | The testnet pool runs dry. Funds cannot be stolen: they go only to new addresses or back to the sponsor. | Accepted for testnet. Mainnet would need an identity check off chain (for example, the sponsor signing grants after a login or captcha) and smaller grants. |
 | **Anyone can return a pool to the sponsor.** The "return" shape needs no signature. | The pool is emptied; the sponsor gets everything back. | Accepted (griefing, no loss). |
 | **Mint and pool cells are shared.** Anyone can spend a mint cell back to itself, or add cells under the mint or pool lock. | A busy attacker can make claims retry. Junk cells could break a naive client. | The client takes only plain cells (no type, no data), picks among mint cells at random, and retries. More mint cells per token would spread the load. |
 | **Cells locked to you that name another player.** Anyone can create a run cell under your lock whose reward names someone else. | You would play a run that pays them. | The client lists only runs and results that name your own lock. |
@@ -52,7 +52,6 @@ Playing needs no server, and no key ships with the site. The optional Fiber boun
 | **A card can wait 48 hours for a buyer who never pays.** | The seller cannot sell it elsewhere until the lock expires. | Accepted: before expiry the lock cannot tell a paid trade from an unpaid one. The market only lets one buyer take an offer at a time, and a buyer who does not lock in 15 minutes loses it. |
 | **Buying lets the page pay from the player's node.** | The page calls `send_payment` on the node for the taken offer's invoice, after checking the locked card. | Players should allow only the game's origin on the node's RPC. |
 | **Path B in EMB still spends CKB.** The player's coin cell needs 142 CKB, which the LSP fronts and charges back in EMB. | Each path-B bounty moves 142 CKB of the LSP's capacity to a player. | Bounded by one bounty per recorded run and 5 a day per player. Path A (channels) has no such cost. |
-| **The grant preimage lives in the page.** If the tab closes between grant and claim, the grant cannot be claimed. | The grant refunds to the sponsor after 7 days. | Accepted. |
 
 ## Website
 
@@ -67,7 +66,7 @@ Playing needs no server, and no key ships with the site. The optional Fiber boun
 | Tree | Tool | Packages | Result |
 | --- | --- | --- | --- |
 | `engine/` (rules, WebAssembly) | `cargo audit` | 10 crates | 0 vulnerabilities, 0 warnings |
-| `contracts/embers-run`, `embers-mint`, `embers-sponsor`, `embers-duel`, `embers-result` (on chain) | `cargo audit` | 25 / 25 / 24 / 25 / 12 crates | 0 vulnerabilities, 0 warnings |
+| `contracts/embers-run`, `embers-mint`, `embers-sponsor`, `embers-duel`, `embers-result` (on chain) | `cargo audit` | 25 / 25 / 12 / 25 / 12 crates | 0 vulnerabilities, 0 warnings |
 | `contracts/tests` (test only, never shipped) | `cargo audit` | 204 crates | 0 vulnerabilities; 5 warnings in ckb-testtool's tree (`paste` unmaintained; `faster-hex`, `lru`, `memmap2`, `rand 0.7` unsound) |
 | `game/` (the website) | `npm audit` | 416 packages | 0 high; 24 low, all one root: `elliptic` 6.6.1 |
 | repository root (deploy scripts) | `npm audit` | 141 packages | 0 high; 5 low, same root |

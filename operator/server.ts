@@ -19,6 +19,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import { ccc } from "fiber-claim-cell";
 import { bountyFor, DEFAULT_POLICY, receiverIdFor, type Coin, type Policy } from "./bounty.js";
 import { Market, MarketError } from "./market.js";
+import type { Shop } from "./shop.js";
 import { BountyStore } from "./store.js";
 import { NotARecordedRun, verifyResult, type RunScript } from "./verify.js";
 
@@ -41,6 +42,10 @@ export type OperatorDeps = {
   operatorNode: () => Promise<string>;
   /** The card market's notice board (optional). */
   market?: Market;
+  /** The operator's card shop on that board (optional): buys cards back, sells them again. */
+  shop?: Shop;
+  /** The cosmetics' token types, shown to the page so it can read what a wallet holds. */
+  cosmetics?: { items: { id: number; script: ccc.ScriptLike }[]; cellDeps: ccc.CellDepLike[] };
   log?: (message: string) => void;
 };
 
@@ -125,7 +130,7 @@ export function createOperatorServer(deps: OperatorDeps): Server {
     "access-control-allow-methods": "GET, POST, OPTIONS",
   };
   const policy = deps.policy ?? DEFAULT_POLICY;
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     const send = (status: number, body: unknown) => {
       response.writeHead(status, { "content-type": "application/json", ...cors });
       response.end(JSON.stringify(body));
@@ -147,6 +152,7 @@ export function createOperatorServer(deps: OperatorDeps): Server {
             script: (({ codeHash, hashType, args }) => ({ codeHash, hashType, args }))(ccc.Script.from(deps.coin.script)),
             cellDeps: deps.coin.cellDeps,
           },
+          cosmetics: deps.cosmetics,
           bounty: {
             cleared: policy.cleared.toString(),
             base: policy.base.toString(),
@@ -177,4 +183,10 @@ export function createOperatorServer(deps: OperatorDeps): Server {
       send(500, { error: "internal error" });
     }
   });
+  if (deps.shop) {
+    const shop = deps.shop;
+    const timer = setInterval(() => void shop.tick().catch((e) => deps.log?.(`shop: ${(e as Error).message}`)), 10_000);
+    server.on("close", () => clearInterval(timer));
+  }
+  return server;
 }

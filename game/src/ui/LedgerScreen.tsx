@@ -154,7 +154,7 @@ export function LedgerScreen() {
         <span className="muted grow">
           {!onChain && `${t("seed_source", lang)}: ${t("seed_sim", lang)}`}
           {onChain && !wallet && (zh ? "连接钱包后开局：种子来自开局交易所在的区块。" : "Connect a wallet to open a run: the seed comes from the block that commits it.")}
-          {onChain && wallet && !lowFunds && (zh ? `开局需签名一次，结束与领奖各一次。余额 ${ckbText(wallet.ckb)} CKB。` : `One signature to open, one to record, one to claim. Balance ${ckbText(wallet.ckb)} CKB.`)}
+          {onChain && wallet && !lowFunds && (zh ? `开局签名一次，记录结果签名一次，领奖不用签名。余额 ${ckbText(wallet.ckb)} CKB。` : `One signature to open, one to record; claiming needs none. Balance ${ckbText(wallet.ckb)} CKB.`)}
           {lowFunds && (
             <span className="red">
               {zh ? "测试网 CKB 不足（约需 700）。" : "Not enough testnet CKB (about 700 needed). "}

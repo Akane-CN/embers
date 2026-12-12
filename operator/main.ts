@@ -8,6 +8,8 @@
  *   OPERATOR_PORT       default 18400
  *   OPERATOR_STATE      where paid bounties are recorded (default ./operator-state.json)
  *   EMBERS_COIN         the coin's JSON (scripts/fiber/coin.mts writes it): required
+ *   SHOP_KEY_FILE       an L1 key holding EMB and CKB: runs the card shop (buy-back and resale)
+ *   EMBERS_COSMETICS    the cosmetics' JSON (scripts/fiber/cosmetics.mts writes it): the shop sells them
  *
  *   npx tsx operator/main.ts
  */
@@ -16,7 +18,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { callLsp, ccc, FiberRpc, type Hex } from "fiber-claim-cell";
 import { Market } from "./market.js";
+import { Shop } from "./shop.js";
 import type { Coin } from "./bounty.js";
+
+/** The cosmetics issued as tokens: their types, and the cell deps to move them. */
+export type Cosmetics = { items: { id: number; script: ccc.ScriptLike }[]; cellDeps: ccc.CellDepLike[] };
 import { createOperatorServer, type OperatorDeps } from "./server.js";
 import { BountyStore } from "./store.js";
 
@@ -28,11 +34,16 @@ export function operatorDeps(params: {
   lspPublicUrl?: string;
   client: ccc.Client;
   statePath: string;
-  /** The operator's coin (see scripts/fiber/coin.mts): every bounty, price and stake is in it. */
+  /** The operator's coin (see scripts/fiber/coin.mts): every bounty and price is in it. */
   coin: Coin;
+  /** The shop's L1 wallet: with it, the operator buys cards back and sells them again. */
+  shopSigner?: ccc.Signer;
+  /** The cosmetics' token types (scripts/fiber/cosmetics.mts writes them). */
+  cosmetics?: Cosmetics;
   log?: (m: string) => void;
 }): OperatorDeps {
   const deployment = JSON.parse(readFileSync(join(here, "../contracts/deployments/testnet.json"), "utf8"));
+  const tokenType = (t: number) => ccc.Script.from({ codeHash: deployment.xudt.codeHash, hashType: deployment.xudt.hashType, args: deployment.tokens[t].mintLockHash });
   const requestInvoice: OperatorDeps["requestInvoice"] = (receiverId, amount, description, udt) =>
     callLsp(params.lspUrl, "lsp_async_request_invoice", {
       receiver_id: receiverId,
@@ -40,8 +51,33 @@ export function operatorDeps(params: {
       description,
       udt: (({ codeHash, hashType, args }) => ({ codeHash, hashType, args }))(ccc.Script.from(udt)),
     });
+  const market = new Market(params.statePath.replace(/\.json$/, "") + "-market.json", params.client, params.coin.name, {
+    offerCodeHash: deployment.offer.codeHash,
+    coinTypeHash: ccc.Script.from(params.coin.script).hash(),
+    tokenTypeHash: (t) => tokenType(t).hash(),
+    itemTypeHash: (id) => {
+      const it = params.cosmetics?.items.find((x) => x.id === id);
+      return it && ccc.Script.from(it.script).hash();
+    },
+  });
+  const shop = params.shopSigner
+    ? new Shop({
+        client: params.client,
+        signer: params.shopSigner,
+        coin: params.coin,
+        market,
+        offer: { codeHash: deployment.offer.codeHash, cellDep: { outPoint: deployment.offer.cellDep, depType: "code" } },
+        xudtCellDep: { outPoint: deployment.xudt.cellDep, depType: "code" },
+        tokenType,
+        cosmetics: params.cosmetics?.items,
+        authPath: params.statePath.replace(/\.json$/, "") + "-shop.auth",
+        log: params.log,
+      })
+    : undefined;
+  if (shop) market.shopInfo = () => shop.info();
   return {
     client: params.client,
+    cosmetics: params.cosmetics,
     run: { codeHash: deployment.run.codeHash, hashType: "data2", args: deployment.run.args },
     store: new BountyStore(params.statePath),
     lspUrl: params.lspPublicUrl ?? params.lspUrl,
@@ -50,7 +86,8 @@ export function operatorDeps(params: {
     pay: async (invoice) => (await params.fiber.sendPayment({ invoice })).payment_hash,
     paymentStatus: async (hash) => (await params.fiber.getPayment(hash as Hex)).status,
     operatorNode: async () => (await params.fiber.nodeInfo()).pubkey,
-    market: new Market(params.statePath.replace(/\.json$/, "") + "-market.json", params.client, params.coin.name),
+    market,
+    shop,
     log: params.log,
   };
 }
@@ -61,13 +98,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     if (!v) throw new Error(`set ${name}`);
     return v;
   };
+  const client = new ccc.ClientPublicTestnet({ url: process.env.CKB_RPC_URL ?? "https://testnet.ckb.dev/" });
   const deps = operatorDeps({
     fiber: new FiberRpc(need("OPERATOR_FIBER_RPC")),
     lspUrl: need("LSP_URL"),
     lspPublicUrl: process.env.LSP_PUBLIC_URL,
-    client: new ccc.ClientPublicTestnet({ url: process.env.CKB_RPC_URL ?? "https://testnet.ckb.dev/" }),
+    client,
     statePath: process.env.OPERATOR_STATE ?? "operator-state.json",
     coin: JSON.parse(readFileSync(need("EMBERS_COIN"), "utf8")),
+    cosmetics: process.env.EMBERS_COSMETICS ? JSON.parse(readFileSync(process.env.EMBERS_COSMETICS, "utf8")) : undefined,
+    shopSigner: process.env.SHOP_KEY_FILE ? new ccc.SignerCkbPrivateKey(client, readFileSync(process.env.SHOP_KEY_FILE, "utf8").trim()) : undefined,
     log: (m) => console.log(`[${new Date().toISOString()}] ${m}`),
   });
   const port = Number(process.env.OPERATOR_PORT ?? 18400);

@@ -24,7 +24,7 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 - **Cards are tokens nobody can print.** Each Ledger card and the Ash shards are xUDT tokens. Their only minter is `embers-mint`, a lock that anyone may use without a signature, but only to mint exactly what the result cells burned in the same transaction earn, to the players they belong to. A run can bring only the cards the player's wallet holds.
 - **One signature per run.** Recording a run puts its result cell under `embers-result`, a lock that needs no signature but lets the cell's CKB go only back to its player, and lets a reward-paying result go only together with the mint that pays it. The page claims the reward right after the record with no signature, so the player signs once.
 - **Duels with staked cards.** `embers-duel` lets two players stake Ledger cards on the same seed. Each commits a hash of their tape, then reveals it; the script replays both, and the winner takes both stakes. Nobody can copy a tape they have not seen, and nobody can change the seed.
-- **Newcomers need no CKB.** `embers-sponsor` lets any page turn a sponsor's pool cell into a claim cell paying 1,000 testnet CKB to a new player. The claim cell is fiber-claim-cell's async-claim-lock: it pays only the player, refunds only the sponsor after expiry, and takes its fee from itself. No signature is needed, and nothing is lost if nobody claims.
+- **Newcomers need no CKB.** `embers-sponsor` lets anyone pay 1,000 testnet CKB from a sponsor's pool cell straight to a new player's address, in one transaction with no signature. The pool lists every address it has paid and refuses a second grant to the same one. The CKB holds a run's cells on L1 and mostly comes back when the result is claimed; the rest stays in the reward's token cell ([how](contracts/README.md#new-players-with-no-ckb-the-sponsor-pool)).
 - **Rewards over Fiber, with L1 as the fallback.** On top of the card, a recorded run earns a bounty in EMB, the operator's own game coin (an xUDT), from the operator's Fiber node. It is routed through an LSP and locked by a payment hash the player registered. A player whose Fiber node is online gets it over their channel in seconds. Anyone else, even with no node, no channel and no CKB, claims it on L1 with no signature. Unclaimed, it returns to the operator. The LSP can never keep it. All money is EMB, never CKB: a bot farming bounties drains no CKB, and a player needs no CKB to be paid ([docs/FIBER.md](docs/FIBER.md); videos: [demo](reports/demo/embers-fiber-demo.mp4), [how it works](reports/demo/embers-fiber-explainer.mp4), [in EMB](reports/demo/embers-coin-demo.mp4)).
 - **Card trades with no one to trust.** A Ledger card is sold for EMB: the card is locked on L1 for the buyer, and the buyer pays over Fiber. The seller collecting the money reveals the key that lets the buyer claim the card, with no signature. If either side stops, both get back what they had. The operator's market only passes messages ([docs/FIBER.md](docs/FIBER.md#card-trades-the-card-on-l1-the-payment-over-fiber); videos: [demo](reports/demo/embers-trade-demo.mp4), [how it works](reports/demo/embers-trade-explainer.mp4)).
 - **No server for play.** The site is static: it talks to the public testnet RPC and to the player's wallet through the CCC connector (JoyID, MetaMask, UniSat, OKX and others). A copy of the whole site is also stored on testnet as one CKBFS file, which a 14 KB loader page reads, checks and runs ([docs/CKBFS.md](docs/CKBFS.md)).
@@ -32,7 +32,7 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 ## Try it in three minutes
 
 1. Open https://akane-cn.github.io/embers/ and press **Connect wallet (testnet)**.
-2. **Start a run.** The Black Ledger is **On chain**. If the wallet has under about 700 CKB, press **Get a starter grant**: two transactions, no signature.
+2. **Start a run.** The Black Ledger is **On chain**. If the wallet has under about 700 CKB, press **Get a starter grant**: one transaction, no signature, once per address.
 3. Press **Open on chain** and sign once. When the block lands, the run starts on its seed, and the commission shows.
 4. Play: select cards and **Play** or **Discard**; burn Embers to **Stoke**; shop at the Midnight Auction between fights. Settings → Animation speed ×4 speeds things up. **Menu → Abandon run** ends a run at once.
 5. On the result screen, press **Record and claim** and sign once. The script replays your tape. The page then claims the reward by itself with no signature, and the mint lock mints it. Each step links to the testnet explorer.
@@ -49,7 +49,7 @@ flowchart LR
   B --> C["Play in the browser<br/>Rust engine as WebAssembly"]
   C --> D["Close<br/>tape in witness → embers-run replays it<br/>→ result cell"]
   D --> E["Claim<br/>burn result → embers-mint mints<br/>the card or shards"]
-  G["Sponsor pool<br/>embers-sponsor"] -- "claim cell, no signature" --> H["New player's wallet"]
+  G["Sponsor pool<br/>embers-sponsor"] -- "paid straight to the address,<br/>no signature, once per address" --> H["New player's wallet"]
   H --> A
   E -- "cards won" --> F["Duel · embers-duel<br/>stake cards, same seed<br/>commit → reveal (replayed) → winner takes both"]
 ```
@@ -60,7 +60,7 @@ flowchart LR
 | --- | --- | --- |
 | `embers-run` (type) | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | 46,120 B |
 | `embers-mint` (lock) | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | 26,320 B |
-| `embers-sponsor` (lock) | `0x1289ce237f2f1a7a5467de2f46f835b3debdaa2fd63b1d1bcc16e55d3eb8d52a` | 17,592 B |
+| `embers-sponsor` (lock) | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | 4,048 B |
 | `embers-duel` (type and lock) | `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5` | 60,344 B |
 | `embers-result` (lock) | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | 4,912 B |
 
@@ -69,7 +69,7 @@ Cell deps, token type hashes and the sponsor pool are in [contracts/deployments/
 | What | Transactions |
 | --- | --- |
 | A run cleared, its L1 card minted; the next run brought that L1 | [open](https://testnet.explorer.nervos.org/transaction/0x5e55e8f866b110705490433e25c126d2e177833d64dad05ac7e2838e54bda2ee) · [close](https://testnet.explorer.nervos.org/transaction/0x6c5a7b0ec5446758f4b875ab153e1cecbbf07a552d5baeb6c4c59b2c10447616) · [claim](https://testnet.explorer.nervos.org/transaction/0x5ae5b6ef15454b1c8bb61f930ce90f746339752926fe304464a80a84bed8b65b) · [open with L1](https://testnet.explorer.nervos.org/transaction/0xe46e5f034c941fb7123750df1a425fcc44636827f089609f6c30aba59d547246) |
-| A wallet with 0 CKB: grant, then a run with its reward | [grant](https://testnet.explorer.nervos.org/transaction/0xa4f0164cff73b4e82bb24f328fdbe6f602a9fa4505f78bda2c883fe091e07778) · [claim the grant](https://testnet.explorer.nervos.org/transaction/0xdfe7f5a9ce763f26c832e7cf742a317f9ec743e1fd5e8d777f5782672289a02f) · [reward](https://testnet.explorer.nervos.org/transaction/0x5bd0eb413298ebbc306ac07cc9cdf3a6c9ae447591caa1b0cb3842d6b26fa7e9) |
+| A brand-new wallet with 0 CKB: grant, a second grant refused, then a run and its reward, all with no CKB of its own | [grant](https://testnet.explorer.nervos.org/transaction/0x87aab7b00d928fe957e4dcba4c73c6b8003c3cb77ae739ff71d46f97e9d415c6) · second grant refused by the page and by the lock (52) · [open](https://testnet.explorer.nervos.org/transaction/0x9ff9b1abc873d79d6f07645c68c8479689e471201ac855bc607ab58f7badfc88) · [record](https://testnet.explorer.nervos.org/transaction/0xd2e961b4c323ab026cc7269a6acb654025cb6f19f38b7b626ab30ae5d2806193) · [3 shards claimed, no signature](https://testnet.explorer.nervos.org/transaction/0xa169a166987c56b05caa3fb00ca8c058d67af71e4df1df94dc93af5958e9b054) · [report](reports/newcomer-grant.json) |
 | A duel: A stakes an L2, B stakes 2 shards, both play the same seed; the script replays both reveals; the winner takes both | [offer](https://testnet.explorer.nervos.org/transaction/0xe2bc64e533a38fbdfcd32f47aaaf984c59a1aefe342af8a8a7303471a82a52de) · [accept](https://testnet.explorer.nervos.org/transaction/0xdec63a00d2ed48038ad8773c7b16bf16cef2e0c3719744507369f5bef407ab92) · [reveal A](https://testnet.explorer.nervos.org/transaction/0x6dac7a57cf0c8d23aaf1867f21085b3acd696f97fb3fa29e3b823f180d83455c) · [reveal B](https://testnet.explorer.nervos.org/transaction/0xd65e7e13a7c321191cc43504079a2fa47b0d015b41c9fe02191ba10580d0a10f) · [resolve](https://testnet.explorer.nervos.org/transaction/0xf793aaf2db61b1d539caba5817406ad07d1b9cc60c36d21546f3e82486c81d5d) · [all the ways a duel ends](reports/chain-duel-paths.json) · [another duel B won](https://testnet.explorer.nervos.org/transaction/0x02e05afbc423b465ef930461afae18b0155e1f505b9effd61ea7235cdc345c14) |
 | The whole site (141 files, 2.33 MB gzipped) as one CKBFS file, read back byte for byte | [publish](https://testnet.explorer.nervos.org/transaction/0x55dd042e2e72e4b2903ca63f39c322ecd30b4b0f77d7b88f450be73113f4dc7c) · 10 appends · [last append](https://testnet.explorer.nervos.org/transaction/0x32b59b44f5794cdf69f6e5f4a175df8dc01fb3c44297801b51dd2ef11652cb23) · [record](reports/ckbfs-mirror.json) |
 | A bounty in EMB, and a card sold for EMB, through the real pages | Bounty, path B: [claim cell](https://testnet.explorer.nervos.org/transaction/0x1274274e1aaa83e91936a144cfd58ad862754f6e222b2b5d13a864d2673438df) → [856 EMB claimed, no signature](https://testnet.explorer.nervos.org/transaction/0xc5cc1cb1a1bcc39dcf409905ebb2b1712148446b29697d4573ff174fb0ab4396) · Trade: [card locked](https://testnet.explorer.nervos.org/transaction/0x9385758d710c5eef2a3603bdb0328966f3acdef4c2880db8b305e90a214c222e) → [seller collected](https://testnet.explorer.nervos.org/transaction/0x4002df28881071ed4099c5fa84ae2d2714ee2ec44affa0da7a18feed0f6a9a43) → [buyer claimed the card](https://testnet.explorer.nervos.org/transaction/0x908a91973095576e2b729f2ba395b91f8296cefed98f9f22c82c77264ed04310) · [all records](docs/FIBER.md#on-testnet) |
@@ -84,7 +84,7 @@ The node refused, as it should: a forged result (script error 14), an over-mint 
 | Suite | Count | What |
 | --- | --- | --- |
 | Rules engine (`engine/`) | 19 | Hands, scoring, Embers, tapes, cell layouts, payouts, commission odds, duel layouts and ranking |
-| Scripts in CKB-VM (`contracts/tests`) | 34 | Every accepted and refused shape of open, close, claim (signed and keyless), grant and duel, with the real xUDT and claim-lock binaries |
+| Scripts in CKB-VM (`contracts/tests`) | 41 | Every accepted and refused shape of open, close, claim (signed and keyless), grant (once per address) and duel, with the real xUDT binary |
 | Operator (`operator/`) | 5 | Bounty table, a real result cell decoded, one payment per result, the receiver bound to the player's lock, confirmations, daily cap, retry |
 | Game (`game/`) | 10 | Whole runs through the WebAssembly interface (every tape verifies); duel cell data and ranking |
 | Browser, on testnet | 7 scripts | Two players' runs; a 0-CKB newcomer; a duel between two wallets; the JoyID popup up to its gate; the site loaded from CKBFS; a Fiber bounty's three endings (in CKB and EMB); a card trade between two pages |
@@ -112,7 +112,7 @@ Balance was tuned by simulating thousands of runs (`engine/crates/embers-sim`). 
 
 ## Limits
 
-- **Testnet only.** The sponsor pool has no per-player limit; that is fine on testnet and would need one on mainnet.
+- **Testnet only.** The sponsor pool gives one grant per address, not per person: a new address is free, so someone with many wallets can draw many grants. That is fine on testnet; mainnet would need an identity check off chain and smaller grants.
 - **A solo seed can be searched.** A player can replay a solo run's public seed offline before closing it. The result is still exactly what the tape says, but the best line can be found. In a duel both players get the same seed and the same time, so there the search is fair.
 - **JoyID's popup is tested by hand.** It rejects automated (virtual) passkeys. The on-chain JoyID lock is tested automatically and accepts the game's transactions.
 - **The Fiber features are not live yet.** Bounties and trades ran on testnet with Fiber nodes started for each test and each video. The live site shows them once an operator deploys the service ([DEPLOY step 7](DEPLOY.md#7-fiber-bounties-optional)).

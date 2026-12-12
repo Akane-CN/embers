@@ -44,7 +44,7 @@ const STATUS: { item: { en: string; zh: string }; state: "done" | "wip" | "plan"
   { item: { en: "Play on chain from the browser: connect a wallet (JoyID and others via CCC), open, record and claim", zh: "在浏览器里直接上链：连接钱包（经 CCC 支持 JoyID 等），开局、记录结果、领奖" }, state: "done" },
   { item: { en: "Ledger cards and Ash shards as xUDT tokens; commission minted on chain by a keyless mint lock", zh: "账本卡与灰烬碎片上链为 xUDT 代币；委托奖励由无私钥的铸币 lock 链上发放" }, state: "done" },
   { item: { en: "Opening a run checks the Ledger card tokens you hold", zh: "开局时检查你持有的账本卡代币" }, state: "done" },
-  { item: { en: "New players with no CKB: a sponsor pool grant through a fiber-claim-cell claim cell, no signature", zh: "没有 CKB 的新玩家：赞助池经 fiber-claim-cell 的 claim cell 发放，无需签名" }, state: "done" },
+  { item: { en: "New players with no CKB: a sponsor pool grant paid straight to the address, no signature, one per address", zh: "没有 CKB 的新玩家：赞助池直接付到地址，无需签名，每个地址只能领一次" }, state: "done" },
   { item: { en: "Same-seed duels with staked Ledger cards: commit, reveal, replayed and paid out on chain", zh: "同种子押卡对决：承诺、揭示，链上重放并结算" }, state: "done" },
   { item: { en: "The whole site stored on chain as one CKBFS file, with a small loader page", zh: "整个网站作为一个 CKBFS 文件存在链上，另配一个小加载页" }, state: "done" },
   { item: { en: "Fiber bounties: over the player's channel through an LSP, or claimed on L1 with no signature and no CKB; tested on testnet", zh: "Fiber 赏金：经 LSP 转进玩家的通道，或在 L1 免签名、无需 CKB 领取；测试网已跑通" }, state: "done" },

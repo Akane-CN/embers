@@ -114,14 +114,12 @@ export const mock = {
   },
 
   async requestGrant(onStep: (i: number, state: "active" | "done", hash?: string) => void) {
-    for (const i of [0, 1]) {
-      onStep(i, "active");
-      await delay(600);
-      const h = hash();
-      onStep(i, "active", h);
-      await delay(1200);
-      onStep(i, "done", h);
-    }
+    onStep(0, "active");
+    await delay(600);
+    const h = hash();
+    onStep(0, "active", h);
+    await delay(1200);
+    onStep(0, "done", h);
     const t = load();
     t.ckb = String(BigInt(t.ckb) + 1000n * CKB);
     save(t);

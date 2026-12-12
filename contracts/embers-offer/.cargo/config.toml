@@ -1,0 +1,10 @@
+[build]
+target = "riscv64imac-unknown-none-elf"
+
+[target.riscv64imac-unknown-none-elf]
+rustflags = ["-C", "target-feature=+zba,+zbb,+zbc,+zbs"]
+
+# ckb-std compiles a little C; clang can target RISC-V without a separate GCC toolchain.
+[env]
+CC_riscv64imac_unknown_none_elf = "clang"
+AR_riscv64imac_unknown_none_elf = "llvm-ar-18"

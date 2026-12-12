@@ -1,43 +1,58 @@
-// Deploys the sponsor pool lock and funds pool cells, so that new players with no
-// CKB can get a grant through a fiber-claim-cell claim cell (see contracts/README).
+// Deploys the sponsor pool lock and funds its pool cells, so that new players with no
+// CKB can get one grant per address (see contracts/README). If a sponsor pool is already
+// deployed, its pool cells are first returned to the sponsor (the lock's return shape,
+// which needs no signature) and the old record is kept under `previous`.
 //
 //   (cd contracts/embers-sponsor && cargo build --release)
-//   TESTNET_KEY_FILE=… NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-sponsor.mts [pools] [CKB per pool]
+//   TESTNET_KEY_FILE=… NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-sponsor.mts [partitions] [CKB per pool]
 import { ccc } from "@ckb-ccc/core";
 import { readFileSync } from "node:fs";
-import { SPONSOR_BIN, loadDeployment, saveDeployment, send, setup } from "./common.mts";
+import { SPONSOR_BIN, dep, loadDeployment, saveDeployment, send, setup } from "./common.mts";
 
-const POOLS = Number(process.argv[2] ?? 3);
+const PARTITIONS = Number(process.argv[2] ?? 1);
 const PER_POOL = BigInt(process.argv[3] ?? 10_000) * 100_000_000n;
 const GRANT = 1_000n * 100_000_000n;
-const WINDOW = 30n * 24n * 3600n;
-// fiber-claim-cell async-claim-lock on testnet (RFC 0001), deployed by that project.
-const CLAIM_LOCK = {
-  codeHash: "0x8db24f4dc53d59e572397ee60c9fb1783f7a15cb22908b85ce329edca71de623",
-  hashType: "data2" as const,
-  cellDep: { txHash: "0xb367c3c1a9b840df3c4ea5838ec2190a1a6a16f61da9961912c38d5dd520e186", index: 0, depType: "code" as const },
-};
+const RETURN_FEE = 100_000n;
 
 const d = loadDeployment();
-const { signer } = setup();
+const { signer, client } = setup();
+const { script: owner } = await signer.getRecommendedAddressObj();
+
+// 1. Return the old pool cells, if any, to the sponsor.
+if (d.sponsor) {
+  const old = d.sponsor;
+  const oldLock = ccc.Script.from({ codeHash: old.codeHash, hashType: "data2", args: old.args });
+  for await (const cell of client.findCellsOnChain({ script: oldLock, scriptType: "lock", scriptSearchMode: "exact" }, "asc", 50)) {
+    const back = ccc.Transaction.from({
+      inputs: [{ previousOutput: cell.outPoint }],
+      outputs: [{ lock: owner, capacity: cell.cellOutput.capacity - RETURN_FEE }],
+      outputsData: ["0x"],
+      cellDeps: [dep(old.cellDep)],
+    });
+    const hash = await client.sendTransaction(back);
+    console.log(`returned ${ccc.fixedPointToString(cell.cellOutput.capacity)} CKB from an old pool cell: ${hash}`);
+    await client.waitTransaction(hash, 0, 600_000);
+  }
+  d.previous = [...(d.previous ?? []), { sponsor: old }];
+}
+
+// 2. Deploy the lock.
 const bin = readFileSync(SPONSOR_BIN);
 const codeHash = ccc.hashCkb(bin);
-const { script: owner } = await signer.getRecommendedAddressObj();
 console.log(`embers-sponsor ${bin.length} bytes ${codeHash}; balance ${ccc.fixedPointToString(await signer.getBalance())} CKB`);
-
-const args = ccc.hexFrom(ccc.bytesConcat(CLAIM_LOCK.codeHash, ccc.bytesFrom(owner.hash()).slice(0, 20), ccc.numLeToBytes(GRANT, 8), ccc.numLeToBytes(WINDOW, 8)));
+const args = ccc.hexFrom(ccc.bytesConcat(ccc.bytesFrom(owner.hash()).slice(0, 20), ccc.numLeToBytes(GRANT, 8)));
 const poolLock = ccc.Script.from({ codeHash, hashType: "data2", args });
-
 const codeTx = ccc.Transaction.from({ outputs: [{ lock: owner }], outputsData: [ccc.hexFrom(bin)] });
 await codeTx.completeInputsByCapacity(signer);
 const code = await send(signer, codeTx, "deploy sponsor lock");
 
+// 3. One pool cell per partition: data = partition ‖ partitions, then the granted list grows.
 const poolTx = ccc.Transaction.from({
-  outputs: Array.from({ length: POOLS }, () => ({ lock: poolLock, capacity: PER_POOL })),
-  outputsData: Array.from({ length: POOLS }, () => "0x"),
+  outputs: Array.from({ length: PARTITIONS }, () => ({ lock: poolLock, capacity: PER_POOL })),
+  outputsData: Array.from({ length: PARTITIONS }, (_, i) => ccc.hexFrom([i, PARTITIONS])),
 });
 await poolTx.completeInputsByCapacity(signer);
-await send(signer, poolTx, `fund ${POOLS} pool cells`);
+const pools = await send(signer, poolTx, `fund ${PARTITIONS} pool cell(s)`);
 
 d.sponsor = {
   codeHash,
@@ -46,9 +61,9 @@ d.sponsor = {
   size: bin.length,
   args,
   grant: GRANT.toString(),
-  windowSecs: Number(WINDOW),
+  partitions: PARTITIONS,
+  fundedIn: pools.hash,
   sponsorLockHash: owner.hash(),
-  claimLock: CLAIM_LOCK,
   deployedAt: new Date().toISOString(),
 };
 saveDeployment(d);

@@ -3,6 +3,7 @@ import type { Lang } from "./content";
 import type { Preview, State } from "./engine";
 import type { Account, CellRef } from "./chain/chain";
 import type { DuelCell } from "./chain/duelTx";
+import type { Equipped } from "./cosmetics";
 import type { BountyView } from "./chain/fiber";
 
 export type Screen = "loading" | "title" | "ledger" | "game" | "result" | "codex" | "logic" | "history" | "settings" | "duel" | "fiber" | "market";
@@ -17,6 +18,8 @@ export type Profile = {
   shards: number;
   /** The player's own Fiber node RPC (with CORS allowed for this page), for path A. */
   fiberNode?: string;
+  /** Equipped cosmetics, by kind (only ones the wallet holds can be equipped). */
+  cosmetics?: Equipped;
 };
 
 export const DEFAULT_PROFILE: Profile = {
@@ -43,8 +46,13 @@ export type MarketOffer = {
   amount: string;
   price: string;
   seller: { lock: LockLike; lockHash: string };
-  state: "open" | "taken" | "locked" | "done" | "cancelled";
+  state: "open" | "taken" | "locked" | "done" | "cancelled" | "closed";
   createdAtMs: number;
+  /** The offer cell on L1 that holds the card while it is listed. */
+  l1?: { txHash: string; index: number };
+  paidVia?: "L1" | "Fiber";
+  /** A cosmetic for sale (token is then -1). */
+  item?: number;
   buyer?: { lock: LockLike; lockHash: string; takenAtMs: number };
   lock?: { txHash: string; index: number };
   invoice?: string;
@@ -127,7 +135,9 @@ type Store = {
   /** Fiber bounties: off until the player registers this wallet with the LSP. */
   fiber: { state: "off" | "connecting" | "ready" | "error"; receiverId?: string; node?: string; error?: string; bounties: BountyView[] };
   /** The card market: offers on the operator's board, and what this page is doing about each. */
-  market: { offers: MarketOffer[]; status: Record<string, string>; error?: string };
+  market: { offers: MarketOffer[]; status: Record<string, string>; error?: string; shop?: { lockHash: string; buyBack: string[]; sell: string[] } };
+  /** Cosmetic ids this wallet holds (read from L1 against the operator's catalog). */
+  ownedCosmetics: number[];
   set: (p: Partial<Store>) => void;
   setProfile: (p: Partial<Profile>) => void;
   go: (screen: Screen) => void;
@@ -161,6 +171,7 @@ export const useStore = create<Store>((set, get) => ({
   duelsLoading: false,
   fiber: { state: "off", bounties: [] },
   market: { offers: [], status: {} },
+  ownedCosmetics: [],
   set: (p) => set(p),
   setProfile: (p) => set({ profile: { ...get().profile, ...p } }),
   go: (screen) => set({ prev: get().screen, screen, tooltip: null, modal: null }),

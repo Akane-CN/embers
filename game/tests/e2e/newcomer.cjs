@@ -3,7 +3,8 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 // A brand-new player with no CKB: starter grant, then one run on chain.
 // Usage: npm run build:test && npx vite preview --outDir dist-test --port 4174
-//        NEWCOMER_KEY_FILE=<a fresh key> HTTPS_PROXY=… node tests/e2e/newcomer.cjs
+//        NEWCOMER_KEY_FILE=<a fresh key> [REPORT=../reports/newcomer-grant.json] HTTPS_PROXY=… node tests/e2e/newcomer.cjs
+// Then scripts/chain/grant-twice.mts tries a second grant to the same address on chain, past the page.
 const dir = (process.env.SHOTS_DIR || 'e2e-shots/') + 'nc-';
 fs.mkdirSync(process.env.SHOTS_DIR || 'e2e-shots/', { recursive: true });
 const key = fs.readFileSync(process.env.NEWCOMER_KEY_FILE, 'utf8').trim();
@@ -44,6 +45,15 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
   await p.evaluate(() => embers.game.refreshWallet());
   await waitFor((s) => s.wallet && BigInt(s.wallet.ckb) > 0n, 60000, 'funded');
   log('wallet after grant', JSON.stringify((await state()).wallet));
+  const grantTx = (g.op.steps[0].match(/0x[0-9a-f]{64}/) || [])[0];
+
+  // One grant per address: asking again is refused by the page, which reads the pool's list.
+  await p.evaluate(() => embers.game.getGrant());
+  const again = await waitFor((s) => s.op && (s.op.done || s.op.error), 120000, 'second grant');
+  log('second grant op', JSON.stringify(again.op));
+  const refusedByPage = !!again.op.error && /已经领过|already/.test(again.op.error);
+  await shot('13-grant-again-refused');
+  await p.evaluate(() => embers.store.getState().set({ op: null }));
   const results = [];
   for (const round of [2]) {
     await p.evaluate(() => embers.store.getState().go('title'));
@@ -128,5 +138,6 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
   }
   console.log('errors:\n' + errs.slice(0, 15).join('\n'));
   fs.writeFileSync(dir + 'result.json', JSON.stringify(results, null, 2));
+  if (process.env.REPORT) fs.writeFileSync(process.env.REPORT, JSON.stringify({ scenario: 'a new player with no CKB: one starter grant, then a run on chain', network: 'ckb-testnet', grantTx, secondGrantRefusedByPage: refusedByPage, secondGrantError: again.op.error, runs: results.map((r) => r.fin), pageErrors: errs.slice(0, 15) }, null, 2));
   await b.close();
 })().catch((e) => { console.error('FAILED', e.message); process.exit(1); });

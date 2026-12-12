@@ -13,7 +13,7 @@ Work through the steps in order. Each step says how to check it before you go on
 ## Pick the scope
 
 - **Site only.** Use the scripts already on testnet: skip steps 3–4 and keep `contracts/deployments/testnet.json` as it is. No CKB is needed.
-- **Everything (default).** Deploy your own copies of the scripts and fund your own sponsor pool, then publish the site against them. Needs about 195,000 testnet CKB, which is free from the faucet (step 2).
+- **Everything (default).** Deploy your own copies of the scripts and fund your own sponsor pool, then publish the site against them. Needs about 162,000 testnet CKB, which is free from the faucet (step 2).
 
 Do the full deployment unless your user asked for site only.
 
@@ -101,7 +101,7 @@ Check the remaining allowance:
 curl -s "https://faucet-api.nervos.org/claim_events?address_hash=$ADDR" | grep -o '"remaining":[0-9]*'
 ```
 
-**Check:** the balance reaches about 195,000 CKB. Claims arrive within a few minutes.
+**Check:** the balance reaches about 162,000 CKB. Claims arrive within a few minutes.
 
 What the CKB pays for:
 
@@ -109,9 +109,9 @@ What the CKB pays for:
 | --- | --- |
 | Code cells for `embers-run` and `embers-mint` | about 72,600 |
 | 7 mint cells | about 750 |
-| Code cell for `embers-sponsor` | about 17,700 |
+| Code cell for `embers-sponsor` | about 4,100 |
 | Code cell for `embers-duel` | about 60,500 |
-| Sponsor pools (default: 3 × 10,000) | 30,000 |
+| Sponsor pools (default: 1 × 10,000) | 10,000 |
 | End-to-end tests (runs and a duel) | about 3,000 |
 
 Code cells cost one CKB per byte. To spend less, fund smaller pools in step 3.
@@ -124,11 +124,13 @@ Deploy `embers-run` and `embers-mint`, and create one mint cell for each token:
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy.mts
 ```
 
-Deploy `embers-sponsor` and fund the pool cells. The arguments are the number of pools and the CKB in each:
+Deploy `embers-sponsor` and fund the pool cells. The arguments are the number of partitions (one pool cell each, so each serves its own share of addresses) and the CKB in each pool; the defaults are 1 and 10000. If a sponsor pool is already deployed, the script first returns its old pool cells to the sponsor:
 
 ```bash
-NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-sponsor.mts 3 10000
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-sponsor.mts 1 10000
 ```
+
+Each grant pays 1,000 CKB straight to a new player's address, in one transaction with no signature, and only once per address.
 
 Deploy `embers-duel` (same-seed duels with staked cards):
 
@@ -231,14 +233,20 @@ Two runs with your funded key: open, play, record, claim:
 (cd game && TESTNET_KEY_FILE=$TESTNET_KEY_FILE node tests/e2e/chain-ui.cjs)
 ```
 
-A brand-new player with no CKB: starter grant, then a run:
+A brand-new player with no CKB: starter grant (one transaction, no signature), a second grant refused by the page, then a run and its reward:
 
 ```bash
 npx tsx scripts/chain/new-key.mts ~/.embers/newcomer.key
 ```
 
 ```bash
-(cd game && NEWCOMER_KEY_FILE=~/.embers/newcomer.key node tests/e2e/newcomer.cjs)
+(cd game && NEWCOMER_KEY_FILE=~/.embers/newcomer.key REPORT=../reports/newcomer-grant.json node tests/e2e/newcomer.cjs)
+```
+
+`REPORT` is optional and records the transactions. Then check that the lock itself refuses a second grant to the same address, sent straight to the chain past the page (error 52):
+
+```bash
+NEWCOMER_KEY_FILE=~/.embers/newcomer.key REPORT=reports/newcomer-grant.json NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/grant-twice.mts
 ```
 
 A duel, one page per wallet: offer, accept, both play, commit, reveal, settle (the second wallet needs a few Ash shards; the duel script in step 4 gives it some):
@@ -296,7 +304,7 @@ Tell your user:
 
 - the site URL;
 - the code hashes of `embers-run`, `embers-mint` and `embers-sponsor`, and the transactions that deployed them (from `contracts/deployments/testnet.json`);
-- the sponsor pool: how many cells, and how much CKB;
+- the sponsor pool: how many cells (partitions), and how much CKB;
 - the transactions of the step 4 run (from `reports/chain-e2e.json`);
 - anything that failed, with its output.
 

@@ -1,0 +1,41 @@
+{
+  "mode": "Fiber",
+  "network": "ckb-testnet",
+  "token": "L2",
+  "price": "250 EMB",
+  "offer": "a80f8012ec0e0d3b",
+  "offerCell": "https://testnet.explorer.nervos.org/transaction/0x41994474dd07a624ade6251b36d14c49a3bd56a91bdeec7b3e2a1b58d29bc86c",
+  "lock": "https://testnet.explorer.nervos.org/transaction/0x20675f64d90b858a42b493b177bc37e3fb43b94778cb0cfd34ea72bd2dab4d1c",
+  "claim": "https://testnet.explorer.nervos.org/transaction/0x40d73285d8b7112887c1e5712fef553aef8013f2d17fa5b9d0eddcd9e06ccdd8",
+  "payment": "0x75a634e30c4edf3d9d9282ea3879aa5049eb03b290ca0a68799d03d64e2a9c34",
+  "checks": [
+    {
+      "name": "the card is listed in an offer cell on L1, at the listed price",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x41994474dd07a624ade6251b36d14c49a3bd56a91bdeec7b3e2a1b58d29bc86c; 292 CKB"
+    },
+    {
+      "name": "the seller's page moved the card from the offer cell into a claim lock for this buyer",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x20675f64d90b858a42b493b177bc37e3fb43b94778cb0cfd34ea72bd2dab4d1c"
+    },
+    {
+      "name": "the buyer paid over Fiber and claimed the card with the preimage",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x40d73285d8b7112887c1e5712fef553aef8013f2d17fa5b9d0eddcd9e06ccdd8"
+    },
+    {
+      "name": "the card moved from seller to buyer",
+      "ok": true,
+      "detail": "seller L2 2→1, buyer 0→1"
+    },
+    {
+      "name": "no script errors on either page",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "passed": 5,
+  "failed": 0,
+  "finishedAt": "2026-12-12T21:52:00.152Z"
+}

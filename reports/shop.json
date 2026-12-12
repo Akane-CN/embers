@@ -1,0 +1,65 @@
+{
+  "network": "ckb-testnet",
+  "shop": {
+    "lockHash": "0x53de0fcf2baabecbd928862a7279cb890df45ad726ed2b5724888b0e55da6eb1",
+    "buyBack": [
+      "20000000000",
+      "20000000000",
+      "20000000000",
+      "40000000000",
+      "40000000000",
+      "100000000000"
+    ],
+    "sell": [
+      "30000000000",
+      "30000000000",
+      "30000000000",
+      "60000000000",
+      "60000000000",
+      "150000000000"
+    ]
+  },
+  "soldToShop": "https://testnet.explorer.nervos.org/transaction/0xc67dd2a978cbaae731c01f772ff2a3b1443835e27534c9ac8bde3266775f150c",
+  "resale": "53dcf9b3b1b4f2dd",
+  "cosmetic": 0,
+  "checks": [
+    {
+      "name": "the operator's shop is on the board, with its prices",
+      "ok": true,
+      "detail": "buy-back 200/200/200/400/400/1000; sell 300/300/300/600/600/1500"
+    },
+    {
+      "name": "the shop bought the card on L1 at its buy-back price, in one transaction",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0xc67dd2a978cbaae731c01f772ff2a3b1443835e27534c9ac8bde3266775f150c"
+    },
+    {
+      "name": "the shop lists that card again at its selling price",
+      "ok": true,
+      "detail": "offer 53dcf9b3b1b4f2dd: 600 EMB"
+    },
+    {
+      "name": "the cosmetic is in the wallet",
+      "ok": true,
+      "detail": "cosmetic 0"
+    },
+    {
+      "name": "equipped",
+      "ok": true,
+      "detail": "{\"ember\":0}"
+    },
+    {
+      "name": "the card left the player's wallet",
+      "ok": true,
+      "detail": "L4 1→0"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "passed": 7,
+  "failed": 0,
+  "finishedAt": "2026-12-12T21:54:12.300Z"
+}

@@ -11,6 +11,8 @@
  * Environment:
  *   CLAIM_EXPIRY_SECONDS  shorten the L1 claim window (to show a refund); default: real (hours)
  *   TWAKE_SECONDS         how long the LSP waits for a player's node before going on chain (default 20)
+ *   SHOP=1                run the operator's card shop with its own L1 wallet (FIBER_E2E_DIR/shop.key),
+ *                         funded from TESTNET_PRIVATE_KEY with CKB and EMB on first use
  *
  * Node keys, channels and LSP state live in FIBER_E2E_DIR (default /home/user/.fiber-e2e) and
  * are reused across runs.
@@ -65,6 +67,7 @@ async function ensureCoinChannel(from: FiberNode, to: FiberNode, coin: Coin, amo
   await waitFor(`${coin.name} channel ${from.name} → ${to.name}`, async () => (await mine()).some(isReady), 15 * 60_000, 5000);
   log(`${coin.name} channel ${from.name} → ${to.name} ready`);
 }
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AsyncReceiveLsp, ccc, createLspServer } from "fiber-claim-cell";
@@ -78,7 +81,38 @@ export const LSP_PORT = 18300;
 export const OPERATOR_PORT = 18400;
 const log = (m: string) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 
-export async function startFiberSide(opts: { claimExpirySeconds?: bigint; tWakeSeconds?: bigint; statePrefix?: string } = {}) {
+/** The shop's L1 wallet: a key of its own, given 3,000 CKB and 20,000 EMB from the funder on first use. */
+async function shopSigner(client: ccc.Client, funder: ccc.Signer, coin: Coin) {
+  const path = join(WORK_DIR, "shop.key");
+  if (!existsSync(path)) writeFileSync(path, ccc.hexFrom(randomBytes(32)) + "\n", { mode: 0o600 });
+  const shop = new ccc.SignerCkbPrivateKey(client, readFileSync(path, "utf8").trim());
+  if ((await shop.getBalance()) > 0n) return shop;
+  const to = (await shop.getRecommendedAddressObj()).script;
+  const from = (await funder.getRecommendedAddressObj()).script;
+  const want = 20_000n * EMB;
+  const coins: ccc.Cell[] = [];
+  let have = 0n;
+  for await (const c of client.findCellsOnChain({ script: from, scriptType: "lock", scriptSearchMode: "exact", filter: { script: coin.script } }, "asc", 50)) {
+    coins.push(c);
+    have += ccc.numLeFromBytes(ccc.bytesFrom(c.outputData).slice(0, 16));
+    if (have >= want) break;
+  }
+  if (have < want) throw new Error("the funder holds too little EMB to stock the shop");
+  const tx = ccc.Transaction.from({
+    inputs: coins.map((c) => ({ previousOutput: c.outPoint })),
+    outputs: [{ lock: to, capacity: 3_000n * 100_000_000n }, { lock: to, type: coin.script }, { lock: from, type: coin.script }],
+    outputsData: ["0x", ccc.hexFrom(ccc.numLeToBytes(want, 16)), ccc.hexFrom(ccc.numLeToBytes(have - want, 16))],
+    cellDeps: coin.cellDeps,
+  });
+  await tx.completeInputsByCapacity(funder);
+  await tx.completeFeeBy(funder, 1000);
+  const hash = await funder.sendTransaction(tx);
+  log(`funding the shop's wallet with 3,000 CKB and 20,000 EMB: ${hash}`);
+  await client.waitTransaction(hash, 0, 600_000, 3000);
+  return shop;
+}
+
+export async function startFiberSide(opts: { claimExpirySeconds?: bigint; tWakeSeconds?: bigint; statePrefix?: string; shop?: boolean } = {}) {
   if (!existsSync(COIN_PATH)) throw new Error(`issue the game coin first (scripts/fiber/coin.mts writes ${COIN_PATH})`);
   const coin: Coin & { script: { codeHash: string; hashType: string; args: string } } = JSON.parse(readFileSync(COIN_PATH, "utf8"));
   // testnet-env reads the template path when it is loaded, so set it first.
@@ -124,6 +158,8 @@ export async function startFiberSide(opts: { claimExpirySeconds?: bigint; tWakeS
     client,
     statePath: join(WORK_DIR, `${opts.statePrefix ?? "embers"}-operator-state.json`),
     coin,
+    shopSigner: opts.shop ? await shopSigner(client, funder, coin) : undefined,
+    cosmetics: existsSync(join(WORK_DIR, "embers-cosmetics.json")) ? JSON.parse(readFileSync(join(WORK_DIR, "embers-cosmetics.json"), "utf8")) : undefined,
     log: (m) => log(`operator: ${m}`),
   });
   const operator = createOperatorServer(deps);
@@ -148,6 +184,7 @@ if (process.argv[1]?.endsWith("env.mts")) {
   const side = await startFiberSide({
     claimExpirySeconds: process.env.CLAIM_EXPIRY_SECONDS ? BigInt(process.env.CLAIM_EXPIRY_SECONDS) : undefined,
     tWakeSeconds: process.env.TWAKE_SECONDS ? BigInt(process.env.TWAKE_SECONDS) : undefined,
+    shop: process.env.SHOP === "1",
   });
   writeFileSync(join(WORK_DIR, "embers-env.json"), JSON.stringify({ ...side.urls, operatorNode: side.nodes.payer.pubkey, lspNode: side.nodes.lsp.pubkey, playerNode: side.nodes.receiver.pubkey }, null, 2));
   log("ready; Ctrl-C to stop");

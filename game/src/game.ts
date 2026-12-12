@@ -265,6 +265,50 @@ export async function refreshWallet() {
   } finally {
     st().set({ walletLoading: false });
   }
+  void refreshCosmetics();
+}
+
+// ---------------------------------------------------------------- cosmetics
+
+/** Reads which cosmetics the wallet holds, and takes off any it no longer holds. */
+export async function refreshCosmetics() {
+  const signer = chain.getSigner();
+  if (!fiber.enabled() || !signer) return;
+  try {
+    const info = await fiber.operatorInfo();
+    if (!info.cosmetics) return;
+    const lock = (await signer.getRecommendedAddressObj()).script;
+    const owned = await fiber.ownedCosmetics(chain.client, lock, info.cosmetics);
+    st().set({ ownedCosmetics: owned });
+    const eq = { ...(st().profile.cosmetics ?? {}) };
+    let changed = false;
+    for (const k of Object.keys(eq) as (keyof typeof eq)[]) {
+      if (eq[k] !== undefined && !owned.includes(eq[k]!)) {
+        delete eq[k];
+        changed = true;
+      }
+    }
+    if (changed) await saveProfile({ cosmetics: eq });
+  } catch (e) {
+    console.warn("cosmetics:", (e as Error).message);
+  }
+}
+
+/** Equips a cosmetic the wallet holds, or takes one kind off. Only how the table looks changes. */
+export async function equipCosmetic(kind: "ember" | "table" | "frame", id: number | undefined) {
+  if (id !== undefined && !st().ownedCosmetics.includes(id)) return;
+  const eq = { ...(st().profile.cosmetics ?? {}) };
+  if (id === undefined) delete eq[kind];
+  else eq[kind] = id;
+  await saveProfile({ cosmetics: eq });
+}
+
+/** The token type an offer holds: a card's, or a cosmetic's. */
+async function offerType(o: MarketOffer) {
+  if (o.item === undefined) return undefined;
+  const item = (await fiber.operatorInfo()).cosmetics?.items.find((x) => x.id === o.item);
+  if (!item) throw new Error("unknown cosmetic");
+  return item.script;
 }
 
 const L = () => st().profile.lang;
@@ -399,11 +443,8 @@ export async function getGrant() {
   const zh = L() === "zh";
   const op: ChainOp = {
     title: zh ? "新手赞助" : "Starter grant",
-    steps: [
-      { label: zh ? "赞助池生成 claim cell" : "The pool makes a claim cell for you", state: "todo" },
-      { label: zh ? "用原像领进你的钱包" : "Claim it into your wallet", state: "todo" },
-    ],
-    note: zh ? "两笔交易都不需要你签名，也不需要你有 CKB。" : "Neither transaction needs your signature or any CKB.",
+    steps: [{ label: zh ? "赞助池直接付到你的地址" : "The pool pays your address", state: "todo" }],
+    note: zh ? "不需要你签名，也不需要你有 CKB。每个地址只能领一次。" : "No signature and no CKB needed. Each address gets one grant.",
   };
   st().set({ op });
   try {
@@ -416,7 +457,8 @@ export async function getGrant() {
     sfx("coin");
   } catch (e) {
     const cur = st().op!;
-    st().set({ op: { ...cur, steps: cur.steps.map((s) => (s.state === "active" ? { ...s, state: "error" } : s)), error: String((e as Error).message ?? e).slice(0, 400) } });
+    const text = e instanceof chain.AlreadyGranted ? (zh ? "这个地址已经领过新手赞助了（每个地址只能领一次）。" : "This address has already had its starter grant (one per address).") : String((e as Error).message ?? e).slice(0, 400);
+    st().set({ op: { ...cur, steps: cur.steps.map((s) => (s.state === "active" || s.state === "todo" ? { ...s, state: "error" } : s)), error: text } });
   }
   void refreshWallet();
 }
@@ -769,34 +811,74 @@ const myLock = async () => {
 export async function refreshMarket() {
   if (!fiber.enabled()) return;
   try {
-    const { offers } = await api<{ offers: MarketOffer[] }>("/api/market");
-    st().set({ market: { ...st().market, offers, error: undefined } });
+    const { offers, shop } = await api<{ offers: MarketOffer[]; shop?: { lockHash: string; buyBack: string[]; sell: string[] } }>("/api/market");
+    st().set({ market: { ...st().market, offers, shop, error: undefined } });
   } catch (e) {
     st().set({ market: { ...st().market, error: String((e as Error).message ?? e) } });
   }
 }
 
-/** Lists a card for sale. Registers with the LSP first, so the seller can be paid. */
-export async function sellCard(token: number, priceCkb: number) {
+/**
+ * Lists a card for sale: the card goes into an offer cell on L1 (one signature), so it can be
+ * bought with coin on L1 or over Fiber. Registers with the LSP first, so the seller can be paid over Fiber too.
+ */
+export async function sellCard(token: number, priceCoins: number) {
+  const zh = L() === "zh";
   const r = await connectFiber();
   if (!r) return st().notify(st().fiber.error ?? "Fiber unavailable", "error");
   try {
     const me = await myLock();
-    await api("/api/market/offers", { token, amount: "1", price: (BigInt(Math.round(priceCkb)) * 100_000_000n).toString(), seller_lock: me.lock, market_auth_hash: r.marketAuth().authHash });
+    const coin = (await fiber.operatorInfo()).coin;
+    const price = BigInt(Math.round(priceCoins)) * 100_000_000n;
+    const listed = await withOp(zh ? "挂单：把卡锁进 L1 上的挂单 Cell" : "List: lock the card in an offer cell on L1", (p) => swap.listCard({ token, amount: 1n, price, coin: coin.script, progress: p }));
+    if (!listed) return;
+    st().set({ op: null });
+    await api("/api/market/offers", { token, amount: "1", price: price.toString(), seller_lock: me.lock, market_auth_hash: r.marketAuth().authHash, offer: { tx_hash: listed.txHash, index: listed.index } });
     await refreshMarket();
   } catch (e) {
     st().notify(String((e as Error).message ?? e), "error");
   }
 }
 
+/** Seller: withdraws an open offer from the board and takes the card back out of its offer cell (one signature). */
 export async function cancelOffer(o: MarketOffer) {
+  const zh = L() === "zh";
   const r = await connectFiber();
   if (!r) return;
-  await api(`/api/market/offers/${o.id}/cancel`, { market_token: r.marketAuth().token }).catch((e) => st().notify(String(e.message ?? e), "error"));
+  try {
+    await api(`/api/market/offers/${o.id}/cancel`, { market_token: r.marketAuth().token });
+    if (o.l1) {
+      const back = await withOp(zh ? "撤下：把卡从挂单 Cell 取回" : "Withdraw: take the card back from the offer cell", (p) => swap.withdrawOffer({ offer: o.l1!, progress: p }));
+      if (back) st().set({ op: null });
+    }
+  } catch (e) {
+    st().notify(String((e as Error).message ?? e), "error");
+  }
   await refreshMarket();
+  void refreshWallet();
 }
 
-/** Takes an offer. Paying needs the player's own Fiber node (set on the Fiber screen). */
+/** Buys an offer with the coin this wallet holds on L1: one transaction, one signature, the seller need not be online. */
+export async function buyOfferOnL1(o: MarketOffer) {
+  const zh = L() === "zh";
+  try {
+    const coin = (await fiber.operatorInfo()).coin;
+    const type = await offerType(o);
+    const bought = await withOp(zh ? "用 L1 上的 EMB 买卡" : "Buy with EMB on L1", (p) =>
+      swap.buyOnL1({ offer: o.l1!, sellerLock: o.seller.lock as chain.ccc.ScriptLike, coin, price: BigInt(o.price), token: o.token, amount: BigInt(o.amount), type, progress: p }),
+    );
+    if (!bought) return;
+    await api(`/api/market/offers/${o.id}/done`, { claim_tx: bought.hash }).catch(() => undefined);
+    marketStatus(o.id, zh ? "卡已到手（L1 一笔交易成交）" : "The card is yours (one L1 transaction)");
+    sfx("coin");
+  } catch (e) {
+    st().notify(String((e as Error).message ?? e), "error");
+  }
+  await refreshMarket();
+  void refreshWallet();
+}
+
+/** Takes an offer to pay over Fiber. Paying needs the player's own Fiber node (set on the Fiber screen). */
 export async function buyOffer(o: MarketOffer) {
   const zh = L() === "zh";
   if (!st().profile.fiberNode) return st().notify(zh ? "先在「Fiber 赏金」页填好你的 Fiber 节点，用它付款" : "Set your Fiber node on the Fiber screen first: it pays", "error");
@@ -816,9 +898,10 @@ async function lockForBuyer(o: MarketOffer) {
   if (!r) return;
   marketStatus(o.id, zh ? "有人要买：向 LSP 要一张收款发票，再把卡锁给买家" : "A buyer: asking the LSP for an invoice, then locking the card for them");
   const coin = (await fiber.operatorInfo()).coin;
-  const { invoice, paymentHash } = await r.requestOwnInvoice(BigInt(o.price), `Embers card L${o.token + 1} ${o.id}`, coin.script);
+  const type = await offerType(o);
+  const { invoice, paymentHash } = await r.requestOwnInvoice(BigInt(o.price), o.item === undefined ? `Embers card L${o.token + 1} ${o.id}` : `Embers cosmetic ${o.item} ${o.id}`, coin.script);
   const locked = await withOp(zh ? "把卡锁给买家" : "Lock the card for the buyer", (p) =>
-    swap.lockCard({ token: o.token, amount: BigInt(o.amount), buyerLock: o.buyer!.lock as chain.ccc.ScriptLike, paymentHash, progress: p }),
+    swap.lockCard({ token: o.token, amount: BigInt(o.amount), buyerLock: o.buyer!.lock as chain.ccc.ScriptLike, paymentHash, progress: p, from: o.l1, type }),
   );
   if (!locked) throw new Error(st().op?.error ?? (zh ? "没有锁卡" : "the card was not locked"));
   st().set({ op: null });
@@ -837,7 +920,7 @@ async function payAndClaim(o: MarketOffer) {
   if (!paid && (await fiber.nodePayment(node, o.paymentHash!).then((x) => x.status !== "Failed", () => false))) paid = o.paymentHash!;
   if (!paid) {
     marketStatus(o.id, zh ? "在链上核对锁住的卡" : "Checking the locked card on chain");
-    const v = await swap.verifyLockedCard({ lock: o.lock!, token: o.token, amount: BigInt(o.amount), buyerLock: me.lock as chain.ccc.ScriptLike, sellerLockHash: o.seller.lockHash, paymentHash: o.paymentHash! });
+    const v = await swap.verifyLockedCard({ lock: o.lock!, token: o.token, amount: BigInt(o.amount), buyerLock: me.lock as chain.ccc.ScriptLike, sellerLockHash: o.seller.lockHash, paymentHash: o.paymentHash!, type: await offerType(o) });
     const inv = await fiber.parseInvoiceAt(node, o.invoice!);
     const coin = (await fiber.operatorInfo()).coin;
     const unit = chain.ccc.hexFrom(chain.ccc.Script.from(coin.script).toBytes());

@@ -3,6 +3,7 @@
 #[cfg(test)]
 mod duel;
 #[cfg(test)]
+mod offer;
 mod sponsor;
 #[cfg(test)]
 mod tests;

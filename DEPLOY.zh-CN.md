@@ -13,7 +13,7 @@
 ## 选择范围
 
 - **只部署网站：** 使用测试网上已有的脚本：跳过第 3–4 步，`contracts/deployments/testnet.json` 保持不变。不需要 CKB。
-- **全部部署（默认）：** 部署自己的一套脚本，给自己的赞助池注资，再发布连接这套脚本的网站。约需 195,000 测试网 CKB，可以从水龙头免费领取（第 2 步）。
+- **全部部署（默认）：** 部署自己的一套脚本，给自己的赞助池注资，再发布连接这套脚本的网站。约需 162,000 测试网 CKB，可以从水龙头免费领取（第 2 步）。
 
 除非用户只要网站，否则做全部部署。
 
@@ -101,7 +101,7 @@ for i in $(seq 1 19); do curl -s -X POST https://faucet-api.nervos.org/claim_eve
 curl -s "https://faucet-api.nervos.org/claim_events?address_hash=$ADDR" | grep -o '"remaining":[0-9]*'
 ```
 
-**检查：** 余额达到约 195,000 CKB。领取通常几分钟内到账。
+**检查：** 余额达到约 162,000 CKB。领取通常几分钟内到账。
 
 CKB 的用途：
 
@@ -109,9 +109,9 @@ CKB 的用途：
 | --- | --- |
 | `embers-run` 和 `embers-mint` 的代码 Cell | 约 72,600 |
 | 7 个铸币 Cell | 约 750 |
-| `embers-sponsor` 的代码 Cell | 约 17,700 |
+| `embers-sponsor` 的代码 Cell | 约 4,100 |
 | `embers-duel` 的代码 Cell | 约 60,500 |
-| 赞助池（默认 3 × 10,000） | 30,000 |
+| 赞助池（默认 1 × 10,000） | 10,000 |
 | 端到端测试（单人局和一场对决） | 约 3,000 |
 
 代码 Cell 每字节占 1 CKB。想少花一些，第 3 步给池子注资时用小一点的数额。
@@ -124,11 +124,13 @@ CKB 的用途：
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy.mts
 ```
 
-部署 `embers-sponsor` 并给池子 Cell 注资。参数是池子数量和每个池子的 CKB：
+部署 `embers-sponsor` 并给池子 Cell 注资。参数是分片数（每片一个池子 Cell，各自负责一部分地址）和每个池子的 CKB，默认是 1 和 10000。如果已经部署过赞助池，脚本会先把旧的池子 Cell 退回赞助方：
 
 ```bash
-NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-sponsor.mts 3 10000
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-sponsor.mts 1 10000
 ```
+
+每次发放把 1,000 CKB 直接付到新玩家的地址：一笔交易，不用签名，每个地址只能领一次。
 
 部署 `embers-duel`（同种子押卡对决）：
 
@@ -231,14 +233,20 @@ JOYID_TEST_KEY_FILE=~/.embers/joyid-test.pem NODE_USE_ENV_PROXY=1 npx tsx script
 (cd game && TESTNET_KEY_FILE=$TESTNET_KEY_FILE node tests/e2e/chain-ui.cjs)
 ```
 
-一个没有 CKB 的全新玩家：先领新手赞助，再打一局：
+一个没有 CKB 的全新玩家：先领新手赞助（一笔交易，不用签名），再领一次会被页面拒绝，然后打一局拿奖励：
 
 ```bash
 npx tsx scripts/chain/new-key.mts ~/.embers/newcomer.key
 ```
 
 ```bash
-(cd game && NEWCOMER_KEY_FILE=~/.embers/newcomer.key node tests/e2e/newcomer.cjs)
+(cd game && NEWCOMER_KEY_FILE=~/.embers/newcomer.key REPORT=../reports/newcomer-grant.json node tests/e2e/newcomer.cjs)
+```
+
+`REPORT` 可以不加，加上会把交易记下来。再绕过页面、直接向链上发第二次领取，确认 lock 本身会拒绝（错误 52）：
+
+```bash
+NEWCOMER_KEY_FILE=~/.embers/newcomer.key REPORT=reports/newcomer-grant.json NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/grant-twice.mts
 ```
 
 一场对决，两个钱包各开一个页面：发起、接受、各打一局、承诺、揭示、结算（第二个钱包需要一些灰烬碎片，第 4 步的对决脚本会转给它）：
@@ -296,7 +304,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
 - 网站地址；
 - `embers-run`、`embers-mint`、`embers-sponsor` 的 code hash，以及部署它们的交易（见 `contracts/deployments/testnet.json`）；
-- 赞助池：几个 Cell，各多少 CKB；
+- 赞助池：几个 Cell（分片），各多少 CKB；
 - 第 4 步那一局的交易（见 `reports/chain-e2e.json`）；
 - 任何失败的步骤，附上输出。
 

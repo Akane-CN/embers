@@ -15,7 +15,7 @@ Judges should leave remembering three things:
 
 1. The browser and the chain run the **same Rust engine**, so a run's result is a fact anyone can recompute.
 2. Reward cards are **tokens no one can print**: a keyless script mints exactly what verified results earn.
-3. A newcomer with **no CKB at all** can start, through a claim cell that pays only them and returns to the sponsor if unclaimed.
+3. A newcomer with **no CKB at all** can start, with a grant from a sponsor pool paid straight to their address, once per address.
 
 ## 2. Constraints and decisions
 
@@ -28,7 +28,7 @@ Judges should leave remembering three things:
 | Randomness | From the chain: the block hash of the run-opening transaction plus the run cell's out point |
 | Cards | Fungible xUDT tokens, one per Ledger card kind (6) plus Ash shards |
 | Rewards | Declared by a commission drawn from the seed; paid by burning the verified result |
-| Newcomers | A sponsor pool hands out claim cells; no signature, no CKB needed |
+| Newcomers | A sponsor pool pays a grant straight to the player's address, once per address; no signature, no CKB needed |
 | Hosting | A static site; no server, no database, no API key |
 | Wallets | The CCC connector: JoyID, MetaMask, UniSat, OKX and others; private keys only in tests |
 | Languages | Everything in English and Chinese |
@@ -43,7 +43,7 @@ Open the site → connect a wallet → take the starter grant if needed → open
 ### 3.2 A new player with no CKB
 
 1. Connects JoyID; the Black Ledger shows 0 CKB and no cards.
-2. Presses **Get a starter grant**: a pool cell becomes a claim cell paying 1,000 CKB to them, and the page claims it with a preimage only it knows. No signature.
+2. Presses **Get a starter grant**: the pool pays 1,000 CKB straight to their address in one transaction. No signature, no CKB. An address that already had its grant is told so.
 3. Plays like everyone else.
 
 ### 3.3 A returning player
@@ -68,7 +68,7 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 | Engine | Deterministic rules, tape format, cell layouts, payouts; simulator for balance | `engine/` |
 | Verification | `embers-run`: opening checks the cards held; closing checks the tape's seed, out point and cards, replays it, and requires the exact result cell | `contracts/embers-run` |
 | Tokens and rewards | `embers-mint`: keyless minting of exactly what burned results earn | `contracts/embers-mint` |
-| Newcomers | `embers-sponsor` with fiber-claim-cell's async-claim-lock | `contracts/embers-sponsor` |
+| Newcomers | `embers-sponsor`: one grant per address, paid straight to it, listed in the pool cell | `contracts/embers-sponsor` |
 | Duels | `embers-duel`: staked same-seed duels with commit and reveal; both tapes replayed on chain; the Duels screen | `contracts/embers-duel`, `game/src/ui/DuelScreen.tsx` |
 | Wallet play | Open, record, claim, grant, resume from chain; progress panels with explorer links | `game/src/chain/` |
 | UI work without services | Committed engine build; simulated chain (`npm run dev:mock`, or `?mockchain` on the dev server) | `game/` |
@@ -83,7 +83,7 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 
 - Cancelling a card trade before its 48-hour lock expires.
 - Duels staked over Fiber. Built and withdrawn: a Fiber payment cannot depend on a game result, so it needs a referee who could withhold the winner's payout. Duels stay on L1 (`embers-duel`), where the chain referees.
-- Mainnet, and limits on the sponsor pool.
+- Mainnet, and a per-person (not per-address) limit on the sponsor pool.
 - Crafting cards from shards on chain (offline practice only).
 - Card faces in Chinese (the tooltips are bilingual).
 
@@ -103,8 +103,8 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 - C2. Closing a run checks the seed source (the header in `header_deps`, the out point), the cards and the rules version; it replays the tape and accepts only the exact result cell.
 - C3. A run cell cannot disappear without its result; a result cell cannot exist without a closed run.
 - C4. Minting happens only by burning result cells, for exactly the payout, to the player.
-- C5. The mint cells and pool cells must come back unchanged; nobody can take their capacity or block them.
-- C6. A grant pays only its receiver, refunds only the sponsor, and needs no signature and no CKB.
+- C5. The mint cells must come back unchanged, and a pool cell with all but the grant; nobody can take their capacity or block them.
+- C6. A grant pays exactly its amount straight to its receiver's address, at most once per address, and needs no signature and no CKB; otherwise a pool can only go back to the sponsor.
 - C7. Scripts are referenced by data hash (`data2`), so a code hash names one ruleset.
 - C8. A duel's stakes move only with the duel; its seed is the match's block, recorded from `header_deps`; a tape is revealed only after both commit (or the window closes), must match its commitment, is replayed on chain, and the winner takes exactly both stakes.
 
@@ -127,7 +127,7 @@ flowchart TB
   subgraph Chain["CKB testnet"]
     RUN["embers-run (type)<br/>same Rust engine, RISC-V"]
     MINT["embers-mint (lock)<br/>owner of the xUDT cards"]
-    SP["embers-sponsor (lock)"] --> CL["async-claim-lock<br/>(fiber-claim-cell)"]
+    SP["embers-sponsor (lock)"] -- "grant, once per address" --> PL["Player's address"]
   end
   RPC --> Chain
 ```
@@ -139,9 +139,9 @@ flowchart TB
 | Starting Embers | 20 |
 | Dues | 300 / 500 / 700, 1,200 / 1,800 / 2,400, 4,000 / 6,000 / 8,000; +5% per card brought |
 | Rewards | Commission card for a clean clear; one tier lower with debt; 1 Ash shard per night otherwise |
-| Starter grant | 1,000 testnet CKB; refundable to the sponsor after 7 days (script maximum 30) |
+| Starter grant | 1,000 testnet CKB, paid straight to the player's address, once per address |
 | A run's cost to a player | About 700 CKB of working capital; about 142 CKB stays in each reward's token cell |
-| Verification cost | About 0.6–1.2 M cycles per run; a claim about 0.11 M; a grant about 31 K |
+| Verification cost | About 0.6–1.2 M cycles per run; a claim about 0.11 M; a grant about 15.7 K (about 63 K with 120 addresses already listed) |
 
 ## 8. Acceptance
 
@@ -149,7 +149,7 @@ flowchart TB
 | --- | --- |
 | The site is public and playable | Done: https://akane-cn.github.io/embers/ |
 | A run opened, played, recorded and claimed on testnet through the site | Done: browser end-to-end, two players |
-| A wallet with 0 CKB goes from the grant to a claimed reward | Done: browser end-to-end |
+| A wallet with 0 CKB goes from the grant to a claimed reward, and a second grant to it is refused | Done: browser end-to-end; the lock refuses the second grant with code 52 ([report](../reports/newcomer-grant.json)) |
 | The node refuses a forged result, an over-mint and a card not held | Done: error codes 14, 35, 16 |
 | A duel between two wallets on testnet, and the node refusing a commit for the other side, a copied tape and a resolution paying the loser | Done: codes 63, 71, 73 ([report](../reports/chain-duel-e2e.json)) |
 | The JoyID lock accepts the game's transactions | Done: open, close, claim on testnet |
@@ -162,7 +162,7 @@ flowchart TB
 | Risk | Handling |
 | --- | --- |
 | A player searches a public seed offline for the best line | Accepted for solo runs; in duels both sides get the same seed and the same windows |
-| The sponsor pool is drained | Testnet only; refill from the faucet; unclaimed grants return after 7 days |
+| The sponsor pool is drained by many wallets (one grant per address, not per person) | Testnet only; refill from the faucet; mainnet would need an identity check off chain and smaller grants |
 | JoyID changes its popup or cell deps | The game uses CCC's known scripts; the JoyID canary flags popup changes |
 | Testnet slowness | Progress panels show each step; runs can be resumed from chain |
 
