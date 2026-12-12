@@ -51,8 +51,7 @@ export function lspConfig(p: {
     wMinMs: 6n * HOUR,
     deltaMarginMs: 1n * HOUR,
     minConfirmations: 4,
-    // A duel's winnings invoice is paid when the duel ends: up to 10 min + 4 h + 1 h after it is issued.
-    invoiceExpirySeconds: 6n * 3600n,
+    invoiceExpirySeconds: 3600n,
     testClaimExpirySeconds: p.testClaimExpirySeconds,
     udts: [{ name: p.coin.name, script: p.coin.script, cellDeps: p.coin.cellDeps, unitsPerCkb: 100_000_000n }],
     wake: async () => {},

@@ -73,7 +73,6 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 | Wallet play | Open, record, claim, grant, resume from chain; progress panels with explorer links | `game/src/chain/` |
 | UI work without services | Committed engine build; simulated chain (`npm run dev:mock`, or `?mockchain` on the dev server) | `game/` |
 | One signature per run | `embers-result`: result cells under a keyless lock that pays only their player and only with the right mint; the page claims by itself | `contracts/embers-result` |
-| EMB duels over Fiber | Two players stake EMB from their own Fiber nodes; the operator replays both tapes and pays the winner through the LSP. Stakes are crossed hold invoices, each locked by the opponent's hash (checked with the LSP), so the operator cannot keep one. No L1 cell, no signature. Tested on testnet | `operator/duel.ts`, `game/src/chain/fiberDuel.ts`, `docs/FIBER.md` |
 | Card trades | A Ledger card sold for EMB: locked on L1 for the buyer, paid over Fiber, claimed with the preimage the payment reveals. Tested on testnet | `game/src/chain/swap.ts`, `operator/market.ts`, `docs/FIBER.md` |
 | Fiber bounties | A bounty per recorded run, in the operator's game coin EMB (never CKB: a player needs no CKB to be paid), from the operator's Fiber node through an LSP: over the player's channel when their node is online, otherwise an L1 claim cell (no signature, no CKB), refunded if unclaimed. Tested on testnet; not resident yet | `operator/`, `game/src/chain/fiber.ts`, `docs/FIBER.md` |
 | Site on chain | The whole site as one CKBFS file on testnet, read and checked by a 14 KB loader with a service worker | `game/public/ckbfs/`, `scripts/ckbfs/`, `docs/CKBFS.md` |
@@ -83,6 +82,7 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 ### Not in this edition
 
 - Cancelling a card trade before its 48-hour lock expires.
+- Duels staked over Fiber. Built and withdrawn: a Fiber payment cannot depend on a game result, so it needs a referee who could withhold the winner's payout. Duels stay on L1 (`embers-duel`), where the chain referees.
 - Mainnet, and limits on the sponsor pool.
 - Crafting cards from shards on chain (offline practice only).
 - Card faces in Chinese (the tooltips are bilingual).

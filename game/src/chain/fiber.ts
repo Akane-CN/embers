@@ -246,16 +246,6 @@ export class Receiver {
     return deriveAuth(this.seed, "embers-market");
   }
 
-  /** A secret for the operator's duels, from the same seed: it proves a commit or reveal is this player's. */
-  duelAuth() {
-    return deriveAuth(this.seed, "embers-duel");
-  }
-
-  /** Asks the LSP which receiver, and which lock, registered a payment hash. */
-  paymentOwner(paymentHash: string) {
-    return lsp<{ receiverId: string; lockHash: string }>(this.lspUrl, "payment_owner", { payment_hash: paymentHash });
-  }
-
   /** Asks the operator for a recorded run's bounty. */
   async requestBounty(result: CellRef) {
     return json<{ paymentHash: string; amount: string }>(`${OPERATOR_URL}/api/bounty`, {

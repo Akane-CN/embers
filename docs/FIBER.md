@@ -1,21 +1,19 @@
 English | [中文](FIBER.zh-CN.md)
 
-# Fiber: bounties, card trades and duels
+# Fiber: bounties and card trades
 
 A run recorded on chain earns two rewards:
 - **The Ledger card or shards** are minted on L1 by the keyless mint lock, as before.
 - **A bounty** is paid over [Fiber](https://github.com/nervosnetwork/fiber) by the game's operator, in the operator's own game coin, EMB (余烬币).
 
-**All money is EMB, never CKB.** Bounties, card prices and duel stakes are all in EMB. CKB pays only for state on L1 (cells and fees). So a player needs no CKB to be paid. The first testnet runs below paid in CKB, before this rule.
+**All money is EMB, never CKB.** Bounties and card prices are in EMB. CKB pays only for state on L1 (cells and fees). So a player needs no CKB to be paid. The first testnet runs below paid in CKB, before this rule.
 
 The bounty reaches every player:
 - **With a Fiber node and a channel to the LSP:** in seconds, over the channel.
 - **Without one:** on L1. This includes players with no node, no channel or no CKB at all.
 - **Unclaimed:** it returns to the operator.
 
-Players can also:
-- **Trade Ledger cards for EMB.** The card is locked on L1 and the payment goes over Fiber, and the two happen together or not at all ([Card trades](#card-trades-the-card-on-l1-the-payment-over-fiber)).
-- **Duel for EMB.** The stakes are Fiber payments and the operator referees. Nothing goes on L1, nothing is signed, and the operator cannot keep a stake ([Duels for EMB](#duels-for-emb-the-stakes-over-fiber)).
+Players can also trade Ledger cards for EMB. The card is locked on L1 and the payment goes over Fiber, and the two happen together or not at all ([Card trades](#card-trades-the-card-on-l1-the-payment-over-fiber)). Duels stay on L1, where the chain referees them ([why](#why-duels-and-ledger-cards-stay-on-l1)).
 
 **Videos.** All have Chinese and English captions.
 
@@ -26,18 +24,16 @@ Players can also:
 | [Bounty in EMB](../reports/demo/embers-coin-demo.mp4) | about 1 min | A bounty in the game coin, claimed on L1 by a player with no node |
 | [Card trade, operation](../reports/demo/embers-trade-demo.mp4) | 1 min | Two real pages on testnet: a seller with no node, a buyer paying EMB from their node |
 | [Card trade, how it works](../reports/demo/embers-trade-explainer.mp4) | 1 min 10 s | An animation of the atomic swap |
-| [EMB duel, operation](../reports/demo/embers-duel-demo.mp4) | 1 min | Two real pages, each with its own Fiber node: offer, stakes, both runs, payout |
-| [EMB duel, how it works](../reports/demo/embers-duel-explainer.mp4) | 1 min 30 s | An animation: crossed stake locks, and why the operator cannot keep a stake |
 
 ## Who runs what
 
 | Part | Who | What it is |
 | --- | --- | --- |
-| The game | static site (GitHub Pages) | Unchanged. It calls the operator API for bounties, the market board and duels |
-| Operator API | the game's operator | [operator/](../operator/): checks a result on chain, then pays from the operator's node; the market board; the duel referee |
-| Operator Fiber node | the game's operator | Pays bounties and duel winnings, holds duel stakes; has a channel to the LSP |
+| The game | static site (GitHub Pages) | Unchanged. It calls the operator API for bounties and the market board |
+| Operator API | the game's operator | [operator/](../operator/): checks a result on chain, then pays from the operator's node; the market board |
+| Operator Fiber node | the game's operator | Pays bounties; has a channel to the LSP |
 | LSP | the operator or a third party | An always-online Fiber node running the [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell) LSP module (RFC 0001: async receive) |
-| Player | browser + wallet; a Fiber node is optional (needed to buy a card or stake in a duel) | Holds the preimages; claims on L1 or receives over a channel |
+| Player | browser + wallet; a Fiber node is optional (needed to buy a card) | Holds the preimages; claims on L1 or receives over a channel |
 
 ## The flow
 
@@ -86,7 +82,7 @@ These first runs paid in CKB, before EMB became the only currency:
 | B: claimed on L1 | 300 CKB ([result](https://testnet.explorer.nervos.org/transaction/0xae87bb4b5102699afc7a7b3e1ef24b44df5c169aa8c3c582d6fd27fd0956e901)) → [claim cell](https://testnet.explorer.nervos.org/transaction/0x004f68dc543dd4921221a4a1ad9437fbdbf634500949fa6b337804cc8f711ba2) → [claim](https://testnet.explorer.nervos.org/transaction/0x56c064e0f0bb78cfd045b176f71f890d2b2bdb28af776985074a26de98429ce0): one input, one output of 298.7 CKB to the player, no signature. The operator's payment then succeeded | 8/8 |
 | C: unclaimed | 200 CKB → [claim cell](https://testnet.explorer.nervos.org/transaction/0x6835cfa9ed1d79e6c79945a7129803cd703974159a6c810f4472bd2797a367a6) → [refund](https://testnet.explorer.nervos.org/transaction/0x0756ed42de1a0995119da78f14345fa159a1f154aa5b3d6798b42a6305c4e3a9). The operator's payment failed cleanly and its channel balance was exactly as before. (Claim window shortened to 150 s with the LSP module's test-only switch) | 6/6 |
 
-In the game coin, card trades and duels (records: [fiber-bounty-coin-A](../reports/fiber-bounty-coin-A.json), [fiber-bounty-coin-B](../reports/fiber-bounty-coin-B.json), [fiber-swap-coin](../reports/fiber-swap-coin.json), [fiber-swap](../reports/fiber-swap.json), [fiber-duel](../reports/fiber-duel.json), [fiber-duel-b-wins](../reports/fiber-duel-b-wins.json)):
+In the game coin, and card trades (records: [fiber-bounty-coin-A](../reports/fiber-bounty-coin-A.json), [fiber-bounty-coin-B](../reports/fiber-bounty-coin-B.json), [fiber-swap-coin](../reports/fiber-swap-coin.json), [fiber-swap](../reports/fiber-swap.json)):
 
 | What | What happened | Checks |
 | --- | --- | --- |
@@ -94,12 +90,8 @@ In the game coin, card trades and duels (records: [fiber-bounty-coin-A](../repor
 | Bounty in EMB, path B | 1,000 EMB ([result](https://testnet.explorer.nervos.org/transaction/0xafa518e67948c3a0c882b85fcb81bfaf8dd9cd2313ca9fe673023bb3b562af59)) → [claim cell](https://testnet.explorer.nervos.org/transaction/0x1274274e1aaa83e91936a144cfd58ad862754f6e222b2b5d13a864d2673438df) → [claim](https://testnet.explorer.nervos.org/transaction/0xc5cc1cb1a1bcc39dcf409905ebb2b1712148446b29697d4573ff174fb0ab4396): 856 EMB in a 142 CKB cell for the player, 69 CKB back to the LSP, no signature | 8/8 |
 | Card trade for EMB | L4 for 250 EMB (the one in the video; an earlier L1 trade for 250 EMB also passed 9/9): [card locked](https://testnet.explorer.nervos.org/transaction/0x9385758d710c5eef2a3603bdb0328966f3acdef4c2880db8b305e90a214c222e) → buyer paid over Fiber → seller [collected on L1](https://testnet.explorer.nervos.org/transaction/0x4002df28881071ed4099c5fa84ae2d2714ee2ec44affa0da7a18feed0f6a9a43) → buyer [claimed the card](https://testnet.explorer.nervos.org/transaction/0x908a91973095576e2b729f2ba395b91f8296cefed98f9f22c82c77264ed04310) with the preimage, no signature | 9/9 |
 | Card trades for CKB | Three more trades (L4, L2, L1), each locked, paid, collected and claimed; e.g. [lock](https://testnet.explorer.nervos.org/transaction/0xdb35e98046d537c09b005fd14b875daedf8bf04041caea575b626555e75fcb33) → [claim](https://testnet.explorer.nervos.org/transaction/0xec4272df198b6499bfe239f25619d5569e413d8d0ccd35f66177f7b5323034aa) | 8/9 (a page logged a 404 for a resource; the trade itself passed every check) |
-| EMB duel, A wins | 500 EMB each, seed block [23365828](https://testnet.explorer.nervos.org/block/23365828). A cleared (settlement 24,344), B was extinguished (3,773). A's channel +499.5 EMB, B's −500.5 EMB; B's stake settled with A's preimage. 0 transactions signed. This is the run in the video; the test runs took about 50 s from offer to payout | 11/11 |
-| EMB duel, B wins | 300 EMB each, seed block [23365842](https://testnet.explorer.nervos.org/block/23365842). B cleared (22,631), A did not (748). B's channel +299.7 EMB, A's −300.3 EMB | 11/11 |
 
-Each bounty ending in CKB ran twice: once as a test, once for the video. The EMB duel passed four times: A won three (one test and two recordings, the second of which is the video) and B won one. The operator's own logic has 14 unit tests (`npm run test:operator`):
-- **Bounties (5):** policy, decoding a real result cell, one payment per result, the receiver binding, confirmations, the daily cap, and retry after a failed payment.
-- **The duel referee (9), with the real engine and bot tapes:** crossed stake locks; the winner paid and the loser's stake settled with the winner's preimage; a tape on another seed or with other cards refused; a side that does not reveal loses; a draw and an idle duel return both stakes; a missing stake voids the duel; embers-duel's order; and a restart never pays twice.
+Each bounty ending in CKB ran twice: once as a test, once for the video. The operator's own logic has 5 unit tests (`npm run test:operator`): policy, decoding a real result cell, one payment per result, the receiver binding, confirmations, the daily cap, and retry after a failed payment.
 
 ## The bounty table
 
@@ -118,7 +110,7 @@ The LSP keeps its fee:
 
 ## The game coin (EMB)
 
-EMB is an xUDT the operator issues ([mint](https://testnet.explorer.nervos.org/transaction/0x6953024046982d03d9b1fd08f856014f612fce1ee213cd3282221db7e0212cba)); only the operator's issuer key can mint it. Bounties, card prices and duel stakes are in EMB, and the operator service refuses to start without it:
+EMB is an xUDT the operator issues ([mint](https://testnet.explorer.nervos.org/transaction/0x6953024046982d03d9b1fd08f856014f612fce1ee213cd3282221db7e0212cba)); only the operator's issuer key can mint it. Bounties and card prices are in EMB, and the operator service refuses to start without it:
 - **It has no CKB value.** A bot farming bounties gets EMB, not the operator's CKB, and the operator decides how much EMB exists.
 - **It moves over Fiber like CKB.** Every node whitelists it (`udt_whitelist` in the node config), and EMB channels run operator → LSP → player beside the CKB ones.
 - **Path A costs nothing on L1.** The bounty lands in the player's EMB channel.
@@ -131,7 +123,7 @@ This needed xUDT support in the LSP module. It was written on fiber-claim-cell's
 - path A forwarding only to an invoice in the same UDT;
 - xUDT claim cells with fronting, and their refunds;
 - receiver-side checks for UDT claim cells;
-- `lsp_async_payment_owner`: anyone can ask which receiver, and which L1 lock, registered a payment hash (used by duel stakes, below).
+- `lsp_async_payment_owner`: anyone can ask which receiver, and which L1 lock, registered a payment hash, so that a payer handed an invoice by a third party can check whose preimage settles it.
 
 ## Card trades: the card on L1, the payment over Fiber
 
@@ -164,60 +156,22 @@ What it costs and needs:
 - **The buyer.** A Fiber node with an EMB channel to the LSP, which the page reaches through its RPC (CORS), as for path A.
 - **A buyer who never pays.** The card stays locked for up to 48 hours.
 
-## Duels for EMB: the stakes over Fiber
+## Why duels and Ledger cards stay on L1
 
-Two players stake the same amount of EMB, each plays one run on the same seed, and the better run takes both stakes. Nothing goes on L1, nothing is signed, and no CKB is needed. The code is in [operator/duel.ts](../operator/duel.ts) (the referee) and [game/src/chain/fiberDuel.ts](../game/src/chain/fiberDuel.ts) (the page).
+**Duels.** A duel pays the winner, and on Fiber a payment settles on a preimage or expires: an HTLC cannot read a game result. Whatever the arrangement, someone must declare the winner and release the payment, and whoever does so can also decline to, sending the stakes back as if the duel had never happened:
+- **Paying the stakes to each other first** does not work. A stake locked by the opponent's hash can be taken by the opponent at once, so both take both and nothing is at stake.
+- **Paying after the game** does not work either. The loser simply does not pay.
+- **A direct channel between the players** has the same gap. The loser can refuse to sign the state that pays the winner, and when the channel closes, its L1 script understands balances and HTLCs, not the game.
 
-1. **Offer.** A sets the stake (200–100,000 EMB), the Ledger cards A brings (checked on L1), and the time to play and commit (15 minutes to 4 hours). This only registers the duel with the operator.
-2. **Accept.** B accepts with its own cards.
-   - The operator asks the LSP for one invoice per player that pays that player if they win. These are locked by `H_A` and `H_B`: hashes the players registered, whose preimages only their own pages hold.
-   - It then opens one hold invoice per player at its own node for the stake, crossed: **A's stake is locked by `H_B`, B's by `H_A`.**
-3. **Check, then stake.** Before paying, each page asks the LSP whose hash locks its stake invoice (`lsp_async_payment_owner`). It pays from the player's own node only if the answer is the opponent's lock. Both stakes are then held at the operator's node, which can settle neither: it knows neither preimage.
-4. **Seed.** At accept the operator fixes a block number two blocks above the tip. The seed is that block's hash plus the duel id: nobody knows it at accept, and nobody can choose it.
-5. **Commit, then reveal.**
-   - When a run ends, the page sends `blake2b(lock hash ‖ salt ‖ tape)`.
-   - Once both have committed (or time is up), each page reveals its salt and tape.
-   - The operator replays both with the same Rust engine, compiled to WebAssembly, and applies `embers-duel`'s order: a cleared run first, then total settlement, then Embers left.
-   - A side that does not reveal loses; a draw returns both stakes.
-6. **Pay the winner.** Say B wins.
-   - The operator pays the LSP's invoice for B, which is locked by `H_B`. The LSP forwards it over B's channel, or locks it in an L1 claim cell for B.
-   - Taking it reveals `r_B`, which comes back to the operator, and `r_B` is exactly what settles A's stake.
-   - The operator cancels B's own stake, which returns to B.
+An EMB duel over Fiber with the operator as referee was built and tested here (devlog [part 7](devlog/2026-12-12-g.md)). It was withdrawn ([part 8](devlog/2026-12-12-h.md)). The operator could not keep a stake, but it could withhold a winner's payout, and so give itself, playing under another name, a free option. Only the chain can replay the tapes and pay the winner without anyone's cooperation, so duels stay in [`embers-duel`](../contracts/README.md) on L1. Making the referee unnecessary would take an L1 arbitration fallback, which costs about as much to deploy as `embers-duel` itself.
 
-```mermaid
-flowchart LR
-    A["A's node"] -- "stake, locked by H_B" --> O["operator node: holds both"]
-    B["B's node"] -- "stake, locked by H_A" --> O
-    O -- "B wins: pay B, locked by H_B" --> L["LSP"] --> B
-    B -. "r_B comes back" .-> O
-    O -. "r_B settles A's stake; B's own stake is cancelled" .-> A
-```
-
-What the operator can and cannot do:
-- **It names the winner.** Every input is public at `GET /api/duels/:id`: the seed block, both commitments, salts and tapes. Anyone can replay them with the engine.
-- **It cannot keep a stake.** The loser's stake settles only with the winner's preimage. The operator learns that only by paying the winner first.
-- **Doing nothing returns both stakes.** If the operator never pays, both stakes fail back to their payers when their TLCs expire.
-- **It cannot use a hash of its own.** The paying page checks with the LSP whose hash it is. An LSP that colludes with the operator could lie here; the LSP can be a third party for exactly this reason.
-
-Timings:
-- **Stakes:** 10 minutes to pay. A duel missing a stake is void, and any stake that did arrive is returned.
-- **Reveals:** 10 minutes.
-- **Holding a stake:** the operator holds one for up to 36 hours. That covers the match plus the LSP's 24 hours to reach the winner, 20 of them on L1.
-- **The payer's limit:** the page lets its stake expire up to 48 hours out (36 hours plus the LSP's 4-hour forwarding delta and the node's random offset). With 40 hours, testnet found no route.
-- **LSP invoices** now last 6 hours instead of 1, because the winner's invoice is paid when the duel ends.
-
-Card stakes stay on L1, in [`embers-duel`](../contracts/README.md), where the chain itself is the referee. The next section says why.
-
-## Card stakes and card payouts over Fiber?
-
-Ledger cards are xUDT, like EMB. So yes, a card can move over Fiber: whitelist each card type on the nodes and open channels in it. The duel protocol above needs nothing new for a card type, though the code today stakes only EMB. Nothing in the protocol stops it; what it costs is the reason it is not done:
-- **Channels per card type, per player.** Paying a card means having that card in a channel with the LSP. Receiving one means the LSP has that card on its side of the receiver's channel, so the LSP must hold an inventory of every card type.
-  - Each such channel has a funding cell on L1, with CKB capacity on both sides. A player who wants to stake cards over Fiber needs CKB and an L1 transaction per card type: more L1 work than staking the card in `embers-duel` once.
+**Ledger cards.** Cards are xUDT, like EMB, so they could move over Fiber. What it costs is the reason they do not:
+- **Channels per card type, per player.** Paying a card means having it in a channel with the LSP. Receiving one means the LSP has that card on its side of the receiver's channel, so the LSP must hold an inventory of every card type. Every such channel has a funding cell on L1 with CKB on both sides.
   - One channel per card type between the operator and the LSP is fine: 7 types make 7 channels, and both nodes are ours. The trouble is the LSP → player leg.
 - **No-channel fallback.** Path B for a token needs an xUDT claim cell of about 211 CKB, of which the LSP fronts 142 CKB and recovers it in the token (RFC 0001). One card cannot pay 142 CKB, so somebody pays about 142 CKB per card. That is the cost EMB avoids.
-- **Payouts.** Rewards are different from stakes. Today only the keyless mint lock can create a card, and only for a result cell burned in the same transaction. Paying rewards in cards over Fiber means the operator holds an inventory and decides who gets cards.
+- **Supply.** Today only the keyless mint lock can create a card, and only for a result cell burned in the same transaction. Paying rewards in cards over Fiber means the operator holds an inventory and decides who gets cards.
 
-So cards stay where they are verifiable without trust, and the money moves over Fiber: bounties, the price of a card, and duel stakes. Card stakes over Fiber become worth it once players keep card channels open anyway; the duel would then take a card's type script where it now takes EMB's.
+So cards stay where they are verifiable without trust, and the money moves over Fiber: bounties, and the price of a card.
 
 ## Run it yourself (not resident)
 
@@ -233,7 +187,7 @@ TESTNET_PRIVATE_KEY=0x… npx tsx scripts/fiber/coin.mts
 TESTNET_PRIVATE_KEY=0x… FNN_BIN=…/fnn FNN_CONFIG_TEMPLATE=…/fiber/config/testnet/config.yml npm run fiber:env
 ```
 
-`env.mts` whitelists EMB on every node, opens EMB channels, and the LSP and the operator use it. With `SECOND_PLAYER=1` it also runs a second player node (RPC on port 18257) with an EMB channel, and puts EMB in both player nodes' channels so that both can stake in a duel.
+`env.mts` whitelists EMB on every node, opens EMB channels, and the LSP and the operator use it.
 
 Serve a test build of the game:
 
@@ -257,12 +211,6 @@ A card trade, with two pages. The seller needs a card; the buyer pays from the p
 (cd game && SELLER_KEY=… BUYER_KEY=… TOKEN=0 PRICE=250 node tests/e2e/swap-ui.cjs)
 ```
 
-An EMB duel, with two pages and two player nodes (the env with `SECOND_PLAYER=1`). `STRONG=B` lets B play the stronger bot:
-
-```bash
-(cd game && KEY_A=… KEY_B=… STAKE=500 node tests/e2e/fiber-duel.cjs)
-```
-
 For a resident deployment, see [DEPLOY.md](../DEPLOY.md#7-fiber-bounties-optional).
 
 ## What you are trusting
@@ -272,8 +220,7 @@ For a resident deployment, see [DEPLOY.md](../DEPLOY.md#7-fiber-bounties-optiona
 - **The player's node RPC.** For path A, the page talks to the player's own Fiber node, which must allow the game's origin (`rpc.cors_enabled` with `cors_allowed_origins`). The page asks it only for `node_info` and `new_invoice`. Still, any page on an allowed origin can call that RPC, so allow only the game's origin.
 - **The coin is the operator's.** Only its issuer key can mint EMB, so its supply and what it buys are the operator's decisions. Neither the LSP nor a player can create or take any.
 - **The market board only passes messages.** A dishonest board can delay a trade or show a false offer. It cannot take a card or a payment: the buyer checks the lock cell on chain before paying.
-- **Buying or staking lets the page pay from your node.** After you press Buy, the page calls `send_payment` on your Fiber node for that offer's invoice, and only after checking the locked card. For a duel stake, the page pays only after the LSP confirms that the stake is locked by your opponent's hash. Allow only the game's origin on the node's RPC.
-- **The duel referee is the operator.** It decides who won, from inputs anyone can replay. It cannot keep a stake, and if it stalls, the stakes return. A referee that lies about a result is caught by anyone who replays the published tapes. A colluding LSP could let it swap the hash a stake is locked by.
+- **Buying lets the page pay from your node.** After you press Buy, the page calls `send_payment` on your Fiber node for that offer's invoice, and only after checking the locked card. Allow only the game's origin on the node's RPC.
 - **Where the receive seed lives.** It is kept in the browser (`localStorage`). Wallets that sign deterministically recover it on another device. Passkey wallets such as JoyID do not, so their receiving identity lives in the browser that registered.
 
 ## Limits
@@ -282,6 +229,5 @@ For a resident deployment, see [DEPLOY.md](../DEPLOY.md#7-fiber-bounties-optiona
 - The page forwards over path A only while it is open, within the LSP's wake window (20 s in the demo). Otherwise the bounty goes to path B.
 - A registration's node cannot be changed. Adding a node registers a second receiver id with its own hashes.
 - A card stays locked for up to 48 hours if its buyer never pays. The page offers no early cancel, because the lock cannot tell an unpaid trade from a paid one before expiry.
-- Buying a card and staking in a duel need the player's own Fiber node with an EMB channel. Selling needs neither a node nor CKB beyond the lock cell (about 211 CKB, 142 of which goes with the card).
+- Buying needs the buyer's own Fiber node with an EMB channel. Selling needs neither a node nor CKB beyond the lock cell (about 211 CKB, 142 of which goes with the card).
 - Path B ties up the LSP's own L1 CKB until the claim or the refund. The claim cell holds the bounty plus about 130 CKB of cell capacity. The LSP is repaid by the settled Fiber payment and gets the capacity back.
-- A duel's stakes can be held for up to 36 hours if the winner is paid on L1 and claims late, or if the operator stalls. A duel waits for the reveal window before it settles when a player never reveals.

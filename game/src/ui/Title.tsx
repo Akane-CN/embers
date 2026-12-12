@@ -27,9 +27,9 @@ export function Title() {
         <button className={`btn menu ${hasSaved ? "" : "orange"}`} onClick={() => go("ledger")}>
           {t("start", lang)}
         </button>
-        {(DUELS || fiberEnabled()) && (
-          <button className="btn menu" id="duel-menu" onClick={() => go("duel")}>
-            {lang === "zh" ? "对决" : "Duels"}
+        {DUELS && (
+          <button className="btn menu" onClick={() => go("duel")}>
+            {lang === "zh" ? "押卡对决" : "Duels"}
           </button>
         )}
         <button className="btn menu" onClick={() => go("codex")}>

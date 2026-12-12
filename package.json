@@ -11,7 +11,7 @@
     "demo:record": "tsx scripts/demo-record.ts",
     "chain:deploy": "tsx scripts/chain/deploy.mts",
     "chain:e2e": "tsx scripts/chain/e2e.mts",
-    "test:operator": "tsx --test operator/operator.test.ts operator/duel.test.ts",
+    "test:operator": "tsx --test operator/operator.test.ts",
     "fiber:env": "tsx scripts/fiber/env.mts",
     "operator": "tsx operator/main.ts"
   },

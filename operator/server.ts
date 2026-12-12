@@ -1,9 +1,9 @@
 /**
  * The operator's API. The game site stays static; it calls this service only
- * to ask for a run's Fiber bounty, for the card market and for Fiber duels.
+ * to ask for a run's Fiber bounty, and for the card market.
  *
  * Every amount is in the operator's game coin (EMB). CKB is never a bounty, a
- * price or a stake, so a player needs no CKB to be paid.
+ * or a price, so a player needs no CKB to be paid.
  *
  *   GET  /api/info                    the LSP to register with, the bounty table
  *   POST /api/bounty                  { receiver_id, auth_hash, result: { tx_hash, index } }
@@ -18,7 +18,6 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { ccc } from "fiber-claim-cell";
 import { bountyFor, DEFAULT_POLICY, receiverIdFor, type Coin, type Policy } from "./bounty.js";
-import { DuelError, type Duels } from "./duel.js";
 import { Market, MarketError } from "./market.js";
 import { BountyStore } from "./store.js";
 import { NotARecordedRun, verifyResult, type RunScript } from "./verify.js";
@@ -42,8 +41,6 @@ export type OperatorDeps = {
   operatorNode: () => Promise<string>;
   /** The card market's notice board (optional). */
   market?: Market;
-  /** Duels with EMB stakes over Fiber (optional). */
-  duels?: Duels;
   log?: (message: string) => void;
 };
 
@@ -98,13 +95,13 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
   }
 }
 
-function readJson(request: IncomingMessage, limit = 4096): Promise<Record<string, unknown>> {
+function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     request.on("data", (chunk: Buffer) => {
       size += chunk.length;
-      if (size > limit) {
+      if (size > 4096) {
         reject(new OperatorError(413, "request too large"));
         request.destroy();
       } else chunks.push(chunk);
@@ -128,7 +125,7 @@ export function createOperatorServer(deps: OperatorDeps): Server {
     "access-control-allow-methods": "GET, POST, OPTIONS",
   };
   const policy = deps.policy ?? DEFAULT_POLICY;
-  const server = createServer(async (request, response) => {
+  return createServer(async (request, response) => {
     const send = (status: number, body: unknown) => {
       response.writeHead(status, { "content-type": "application/json", ...cors });
       response.end(JSON.stringify(body));
@@ -173,22 +170,11 @@ export function createOperatorServer(deps: OperatorDeps): Server {
         const out = await deps.market.route(request.method ?? "GET", url.pathname, () => readJson(request));
         if (out !== undefined) return send(200, out);
       }
-      if (deps.duels && url.pathname.startsWith("/api/duels")) {
-        // A reveal carries a whole tape.
-        const out = await deps.duels.route(request.method ?? "GET", url.pathname, () => readJson(request, 32_768));
-        if (out !== undefined) return send(200, out);
-      }
       send(404, { error: "not found" });
     } catch (err) {
-      if (err instanceof OperatorError || err instanceof MarketError || err instanceof DuelError) return send(err.status, { error: err.message });
+      if (err instanceof OperatorError || err instanceof MarketError) return send(err.status, { error: err.message });
       deps.log?.(`error: ${(err as Error).stack ?? err}`);
       send(500, { error: "internal error" });
     }
   });
-  if (deps.duels) {
-    const duels = deps.duels;
-    const timer = setInterval(() => void duels.tick(), 3000);
-    server.on("close", () => clearInterval(timer));
-  }
-  return server;
 }

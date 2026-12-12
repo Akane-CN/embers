@@ -72,22 +72,16 @@ export function Result() {
             <div className="col">
               {result.duel ? (
                 <>
-                  <span className="orange">{lang === "zh" ? "对决：奖品是双方押注" : "Duel: the prize is both stakes"}</span>
+                  <span className="orange">{lang === "zh" ? "对决：奖品是双方押的卡" : "Duel: the prize is both stakes"}</span>
                   <span className="muted">
-                    {result.duel.fiber
-                      ? lang === "zh"
-                        ? "磁带和盐值保存在这台设备上。页面已自动把承诺（一个哈希）交给运营方；双方都承诺后自动揭示，运营方用同一个引擎重放裁判。赢家经 Fiber 收到对方的 EMB 押注。不用签名。"
-                        : "Your tape and salt stay on this device. The page has sent the operator your commitment (a hash); once both have committed it reveals by itself, and the operator replays both with the same engine. The winner gets the other EMB stake over Fiber. No signature."
-                      : lang === "zh"
-                        ? "磁带和盐值保存在这台设备上。先提交承诺（只公开哈希），双方都承诺后再揭示，由链上脚本重放比较。"
-                        : "Your tape and salt stay on this device. Commit first (only a hash goes on chain); once both have committed, reveal it and the script replays it."}
+                    {lang === "zh"
+                      ? "磁带和盐值保存在这台设备上。先提交承诺（只公开哈希），双方都承诺后再揭示，由链上脚本重放比较。"
+                      : "Your tape and salt stay on this device. Commit first (only a hash goes on chain); once both have committed, reveal it and the script replays it."}
                   </span>
                   <div className="row" style={{ marginTop: 4 }}>
-                    {!result.duel.fiber && (
-                      <button className="btn orange" onClick={() => void commitDuel(result.duel!.id)}>
-                        {lang === "zh" ? "提交承诺" : "Commit"}
-                      </button>
-                    )}
+                    <button className="btn orange" onClick={() => void commitDuel(result.duel!.id)}>
+                      {lang === "zh" ? "提交承诺" : "Commit"}
+                    </button>
                     <button className="btn" onClick={() => go("duel")}>
                       {lang === "zh" ? "去对决页" : "Open Duels"}
                     </button>
