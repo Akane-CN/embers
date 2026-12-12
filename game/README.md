@@ -65,6 +65,12 @@ About 700 testnet CKB covers a run. A wallet with less gets a **starter grant** 
 
 The wallet signs in witness 0 on a plain cell of the player's; the run cell's own witness carries only the tape, so no wallet can disturb it. The code is in `src/chain/chain.ts`. Pages hosted inside a sandbox that blocks outside requests (such as a claude.ai artifact) cannot reach the network and offer practice only.
 
+## Market and cosmetics
+
+With an operator configured, the title screen offers **Market** (`src/ui/MarketScreen.tsx`). Listing a card locks it on L1 in an offer cell, with one signature. Every listing can be bought two ways: with EMB the wallet holds on L1, in one transaction and one signature, with no channel and no step from the seller; or over Fiber, from the EMB in the buyer's own node's channel, with the seller's page locking the card for that buyer. The seller can withdraw an offer nobody has taken. The operator's shop shows its offers with a tag, and a card at its buy-back price can be sold to it with one button ([docs/FIBER.md](../docs/FIBER.md#card-trades-buy-on-l1-or-over-fiber)).
+
+Cosmetics (`src/cosmetics.ts`) change looks, never rules: ember colours, table tints and card frames, bought for EMB like a card. The player equips one per kind under "My cosmetics"; the page applies only what the wallet holds, and drops one the wallet no longer holds.
+
 ## Testing with JoyID
 
 JoyID's popup cannot be driven to the end automatically: it rejects the WebAuthn credential of a virtual authenticator by its AAGUID. `tests/e2e/joyid-canary.cjs` checks everything up to that point on the live page (connector, popup, `window.opener`, WebAuthn) and expects JoyID's gate. `../scripts/chain/joyid-lock.mts` signs as a JoyID native key would and checks that the real JoyID lock accepts the game's open, close and claim transactions. See the [devlog](../docs/devlog/2026-12-12.md).
@@ -83,5 +89,7 @@ Practice runs offline: the seed is random, the collection lives on this device, 
 | `src/ui/` | React screens and overlays; `Auction.tsx` is the Midnight Auction |
 | `src/content.ts`, `src/i18n.ts` | Names and texts in both languages |
 | `src/chain/fiber.ts`, `src/ui/FiberScreen.tsx` | Fiber bounties: register with the LSP, ask the operator, forward over the player's node (path A) or claim on L1 (path B) ([docs/FIBER.md](../docs/FIBER.md)) |
+| `src/chain/offerTx.ts`, `src/chain/swap.ts`, `src/ui/MarketScreen.tsx` | The market: offer cells on L1 (pure transaction builders, shared with the operator's shop), purchases on L1 or over Fiber |
+| `src/cosmetics.ts` | The cosmetics catalog and what is equipped |
 | `public/ckbfs/` | The loader for the copy on chain: it reads the site from a CKBFS file and serves it with a service worker ([docs/CKBFS.md](../docs/CKBFS.md)) |
 | `public/fonts/fusion-pixel-12/` | [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font) 12px, SIL Open Font License 1.1 (`OFL.txt`) |

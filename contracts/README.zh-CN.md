@@ -2,12 +2,14 @@
 
 # 余烬 · 链上脚本
 
-四个 CKB 脚本；`embers-run`、`embers-mint` 和 `embers-duel` 都用浏览器里跑的那份 Rust 规则引擎构建（浏览器里是 WebAssembly）：
+六个 CKB 脚本；`embers-run`、`embers-mint` 和 `embers-duel` 都用浏览器里跑的那份 Rust 规则引擎构建（浏览器里是 WebAssembly）：
 
 - **`embers-run`**（type script）：在链上重放一局的磁带，把结果认证进一个 Cell；开局时还检查玩家确实持有这局带的账本卡。
 - **`embers-mint`**（lock）：守住代币的铸造。每种账本卡和灰烬碎片都是 xUDT 代币，owner 都是这个 lock。任何人不用签名就能花费铸币 Cell，但只能铸出同一笔交易里销毁的结果 Cell 应得的数量。没有任何运营方持有能增发的私钥。
 - **`embers-duel`**（type 和 lock）：同种子押卡对决。承诺、揭示（链上重放），赢家拿走双方押注（见[下文](#押卡对决同一个种子押账本卡)）。
 - **`embers-sponsor`**（lock）：保管赞助方的测试网 CKB 池子，让没有 CKB 的玩家也能开始。任何人不用签名，都可以从池子 Cell 里把固定额度的赞助直接付到玩家地址，每个地址一次（见[下文](#没有-ckb-的新玩家赞助池)）。
+- **`embers-result`**（lock）：保管记上链的结果，任何人不用签名就能领取，但只能领给它的玩家，而且只能和铸出这份奖励的铸币 Cell 一起：一局只签一次名（见[下文](#一局在链上怎么走)）。
+- **`embers-offer`**（lock）：保管挂出出售的卡。任何人都能拿走它，不需要卖家签名，只要在同一笔交易里按价格用游戏币付给卖家；卖家自己的输入可以把卡收回（见[下文](#l1-上的卡牌挂单)）。
 
 ## 测试网部署
 
@@ -16,10 +18,12 @@
 | `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` 第 0 个 | 46,120 B |
 | `embers-mint` | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | `0x43a00903…1d8d` 第 1 个 | 26,320 B |
 | `embers-duel` | `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5` | `0x412b0fd2…4792` 第 0 个 | 60,344 B |
+| `embers-sponsor` | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | `0x0eb3e23a…fd3e` 第 0 个 | 4,048 B |
 | `embers-result` | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | `0xb0d74bdb…5460` 第 0 个 | 4,912 B |
+| `embers-offer` | `0x11b67e5c600707ff25d26d1acf755664da4149e3a714125f4430ea2c927d6d36` | `0xded10dbf…fb08` 第 0 个 | 4,296 B |
 | xUDT（标准脚本，按 type id 引用） | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` 第 0 个 | |
 
-两个脚本都用 `hash_type = data2`（CKB-VM v2），按 data hash 引用而不是 type id：code hash 唯一对应一个二进制和一套规则，谁也换不掉。规则改版就重新部署。完整记录见 [deployments/testnet.json](deployments/testnet.json)，包括每种代币的 type hash 和铸币 lock 的 args；`previous` 里保留了第一版部署（v1，不含代币）。
+六个脚本都用 `hash_type = data2`（CKB-VM v2），按 data hash 引用而不是 type id：code hash 唯一对应一个二进制和一套规则，谁也换不掉。规则改版就重新部署。完整记录见 [deployments/testnet.json](deployments/testnet.json)，包括每种代币的 type hash 和铸币 lock 的 args；`previous` 里保留了第一版部署（v1，不含代币）。
 
 对局 type script 的 args：`embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type`（65 字节）。
 
@@ -120,11 +124,47 @@
 
 部署：code hash `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5`，cell dep `0x412b0fd2…4792` 第 0 个，60,344 B。测试网端到端（用游戏自己的交易构建代码、两个钱包）：[reports/chain-duel-e2e.json](../reports/chain-duel-e2e.json)。
 
+## L1 上的卡牌挂单
+
+**`embers-offer`** 是**挂单 Cell** 的 lock：一张账本卡（或任何代币）以游戏币标价挂出出售。玩家的游戏币可能在 Fiber 通道里，也可能在 L1 上，谁都不该为了买卡去开通道或关通道，所以每张挂单都能用两种方式买（[docs/FIBER.zh-CN.md](../docs/FIBER.zh-CN.md#卡牌交易在-l1-或经-fiber-购买)）。这个 lock 负责 L1 那一种。
+
+1. **挂单。** 卖家把卡转进挂单 Cell，签名一次。这个 Cell 装着卡自己的代币 Cell 所需的容量，再加 150 CKB 的余量：标准 lock 下的一张卡约 292 CKB。
+2. **购买。** 任何人都可以，不需要卖家签名，一笔交易完成：输入是挂单 Cell 和买家的游戏币 Cell；输出是给买家的卡、按价格付给卖家的游戏币、找回给买家的游戏币。买家签名一次（为自己的游戏币 Cell），卖家不必在线。卖家拿回一个装着货款的 142 CKB Cell。挂单 Cell 剩下的 CKB 扣掉手续费，留在买家的卡 Cell 里，所以手里只有游戏币 Cell、没有多余 CKB 的买家也能买。
+3. **撤回，或经 Fiber 卖出。** 任何带有卖家自己 lock 输入的交易都能放出挂单 Cell。卖家靠它把卡收回；买家经 Fiber 付款时，卖家的页面也靠它把卡转进为这个买家锁卡的 claim lock。这个输入找回的零钱以一个普通 Cell 退回。
+
+规则：
+- **卖家。** 只要有一个输入是卖家的 lock，什么都可以：卖家签过名了。
+- **购买。** 否则：
+  - 交易里这个 lock 代码（不论 args）的输入恰好只有一个，所以一笔付款不能同时算给两张挂单；
+  - 付给卖家的输出里，只有普通 Cell（无 type、无 data）和游戏币 Cell（type hash 为该币、data 恰好 16 字节）才算数，这些卖家总能花掉；
+  - 它们的游戏币数量合计不少于价格，容量合计不少于挂单 Cell 的容量减去余量。
+- **卡可以去任何地方。** 谁付钱，谁拿卡。
+
+args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖ 价格（u128 小端，16）‖ 余量，单位 shannon（u64 小端，8）。
+
+| 代码 | 含义 |
+| --- | --- |
+| 1 | syscall 错误 |
+| 90 | args 不对（不是 88 字节） |
+| 91 | 交易里有不止一张挂单 |
+| 92 | 付款不足，包括用别的代币付款，或者游戏币 Cell 的 data 不标准 |
+| 93 | 挂单 Cell 的 CKB 没有退给卖家，超出了余量 |
+| 94 | 算术溢出 |
+| 95 | 脚本格式错误 |
+
+| | |
+| --- | --- |
+| `embers-offer` code hash | `0x11b67e5c600707ff25d26d1acf755664da4149e3a714125f4430ea2c927d6d36`（`data2`，4,296 B） |
+| Cell dep | `0xded10dbfa929d051dc43c4f9bcf1db6668009cbb0c6056f781164dd12f4ffb08` 第 0 个 |
+| 部署 | 约 4,300 CKB：`TESTNET_KEY_FILE=… NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-offer.mts` |
+
+测试网上经真实页面的端到端：一张卡在 L1 上一笔交易买下，一张从挂单 Cell 经 Fiber 买下，一张卖给运营方的商店（[reports/market-l1.json](../reports/market-l1.json)、[reports/market-fiber.json](../reports/market-fiber.json)、[reports/shop.json](../reports/shop.json)）。
+
 ## 退出码
 
 | 代码 | 脚本 | 含义 |
 | --- | --- | --- |
-| 1 | 两者 | syscall 错误（例如 `header_deps` 里缺开局区块） |
+| 1 | 全部 | syscall 错误（例如 `header_deps` 里缺开局区块） |
 | 5 | run | 交易形状不允许 |
 | 6 | run | 对局 Cell 数据无效 |
 | 8、9 | run | witness 里没有磁带；磁带无法解码 |
@@ -166,6 +206,7 @@
 | 84 | result | 格式错误的 script |
 | 85 | result | 应得代币的结果被花掉，却没有对应代币的铸币 Cell |
 | 86 | result | 结果 Cell 数据无法解析 |
+| 90–95 | offer | 见 [L1 上的卡牌挂单](#l1-上的卡牌挂单) |
 
 ## 成本
 
@@ -179,6 +220,7 @@
 (cd embers-duel && cargo build --release)
 (cd embers-sponsor && cargo build --release)
 (cd embers-result && cargo build --release)
+(cd embers-offer && cargo build --release)
 (cd tests && cargo test --release -- --nocapture)
 ```
 
@@ -192,6 +234,7 @@
 - 完整的「结束 → 领奖」流程，签名领取和免签名领取各一次；
 - 免签名的结果 lock：无需签名的领取；CKB 被转走或被当成过多的手续费；找零放进玩家可能花不掉的 Cell；混入外部输入；应得奖励的结果在没有铸币 Cell、或用别的代币的铸币 Cell 时被销毁；没有奖励的结果退回给玩家；
 - 完整的一场对决（发起、接受、承诺、揭示、结算），以及每一种作弊：少押、带未持有的卡、冒名发起或撤回、未被指定的人接受、篡改条款、替对方承诺或重复承诺、伪造种子来源、揭示抄来的或别的种子的磁带、记录与重放不符的结果、提前结束承诺期或提前结算、把押注付给输家、漏掉一份押注、没有对决 Cell 就移动押注；
+- L1 挂单：任何人付钱给卖家就能拿走卡；卖家必须以自己能花掉的 Cell 足额收款（少付一个单位、用别的代币付、买家留下超出余量的 CKB、游戏币 data 不标准，都被拒绝）；一笔付款只能拿走一张挂单；不付钱时只有卖家能把卡收回；格式错误的 args 被拒绝；
 - 赞助池：发放直接付给玩家并把玩家记进名单；同一个地址只能领一次（名单有 120 个地址、它排在脚本一次读入的那一段之后时也能查到）；名单不能改写；每个池子 Cell 只负责自己那份地址；发放必须完全照池子的规定（金额、池子留够、赞助 Cell 不带 data、不能付给池子自己、不能有第三个输出、不能有第二个输入）；池子只能退回给赞助方。
 
 链上脚本在 [`scripts/chain/`](../scripts/chain/)：
@@ -199,11 +242,12 @@
 - `deploy.mts` 部署两个二进制，并为每种代币创建一个铸币 Cell。
 - `deploy-result.mts` 部署免签名的结果 lock。`deploy-duel.mts` 部署对决脚本；`duel-cleanup.mts` 撤回一个钱包未被接受的发起，并结算它可以结算的对局；`duel-e2e.mts` 用游戏自己的交易构建代码在两个钱包之间打完整一场对决，并展示节点拒绝替对方承诺（63）、抄袭磁带（71）和把押注付给输家的结算（73）。
 - `deploy-sponsor.mts [分片数] [每个池子的 CKB]` 部署赞助池 lock，并给每个分片存一个池子 Cell（默认 1 和 10,000）；如果已有旧池子，先把它们退回赞助方。`grant-twice.mts` 拿一个已经领过的钱包再领一次，展示节点拒绝（52）。
+- `deploy-offer.mts` 部署挂单 lock。`withdraw-offers.mts` 撤回一个钱包的全部挂单；`tidy-tokens.mts` 取回卡在过大代币 Cell 里的 CKB。
 - `e2e.mts` 在测试网上连续打局直到赢到一张卡，再带这张卡开一局；过程中展示节点拒绝伪造结果、超额铸币和不持有的卡。
 
 用 rustc 1.97.0 和 clang 18 构建；换一套工具链不一定得到字节完全相同的二进制，使用前请先比对自己构建的 data hash。
 
-`embers-result` 和 `embers-sponsor` 直接用系统调用读入固定缓冲区、不带内存分配器，所以分别只有 4.9 KB 和 4.0 KB。
+`embers-result`、`embers-sponsor` 和 `embers-offer` 直接用系统调用读入固定缓冲区、不带内存分配器，所以分别只有 4.9 KB、4.0 KB 和 4.3 KB。
 
 构建备注：CKB-VM 不支持原子指令，所以脚本用 reader 读 molecule 数据，从不克隆 `bytes::Bytes`（它的引用计数是原子操作）。脚本哈希不经 molecule 库计算（`cells::script_hash`，测试中已和 ckb-types 的结果核对）。链接时去掉了 unwind 表（`discard.ld`），每个脚本省下约 6 KB 容量。
 

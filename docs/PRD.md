@@ -73,7 +73,9 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 | Wallet play | Open, record, claim, grant, resume from chain; progress panels with explorer links | `game/src/chain/` |
 | UI work without services | Committed engine build; simulated chain (`npm run dev:mock`, or `?mockchain` on the dev server) | `game/` |
 | One signature per run | `embers-result`: result cells under a keyless lock that pays only their player and only with the right mint; the page claims by itself | `contracts/embers-result` |
-| Card trades | A Ledger card sold for EMB: locked on L1 for the buyer, paid over Fiber, claimed with the preimage the payment reveals. Tested on testnet | `game/src/chain/swap.ts`, `operator/market.ts`, `docs/FIBER.md` |
+| Card trades | A Ledger card listed for EMB in an offer cell on L1 (`embers-offer`), bought either way: with EMB on L1 in one transaction (one signature, no channel, the seller offline), or over Fiber from the buyer's channel (locked for the buyer, claimed with the preimage the payment reveals). The board checks every offer cell on chain. Tested on testnet | `contracts/embers-offer`, `game/src/chain/offerTx.ts`, `game/src/chain/swap.ts`, `operator/market.ts`, `docs/FIBER.md` |
+| The operator's shop | Buys back any card listed at or under its buy-back price and resells it, through the same offer cells, with its own L1 wallet. It mints nothing: its stock is what it bought back or the operator won playing. Tested on testnet | `operator/shop.ts`, `game/src/ui/MarketScreen.tsx` |
+| Cosmetics | 8 items that change looks, never rules (ember colours, table tints, card frames), each a token the operator issues and the shop sells for EMB; equipped in the market screen, applied only while the wallet holds them. The sink for the EMB bounties issue | `game/src/cosmetics.ts`, `scripts/fiber/cosmetics.mts` |
 | Fiber bounties | A bounty per recorded run, in the operator's game coin EMB (never CKB: a player needs no CKB to be paid), from the operator's Fiber node through an LSP: over the player's channel when their node is online, otherwise an L1 claim cell (no signature, no CKB), refunded if unclaimed. Tested on testnet; not resident yet | `operator/`, `game/src/chain/fiber.ts`, `docs/FIBER.md` |
 | Site on chain | The whole site as one CKBFS file on testnet, read and checked by a 14 KB loader with a service worker | `game/public/ckbfs/`, `scripts/ckbfs/`, `docs/CKBFS.md` |
 | Deployment | GitHub Pages workflow; agent-oriented instructions | `.github/workflows/pages.yml`, `DEPLOY.md` |
@@ -81,7 +83,7 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 
 ### Not in this edition
 
-- Cancelling a card trade before its 48-hour lock expires.
+- Cancelling a trade over Fiber once the card is locked for the buyer, before its 48-hour lock expires (an offer nobody has taken can be withdrawn at any time).
 - Duels staked over Fiber. Built and withdrawn: a Fiber payment cannot depend on a game result, so it needs a referee who could withhold the winner's payout. Duels stay on L1 (`embers-duel`), where the chain referees.
 - Mainnet, and a per-person (not per-address) limit on the sponsor pool.
 - Crafting cards from shards on chain (offline practice only).
@@ -107,6 +109,7 @@ They paste one line from the README to their AI agent, which follows [DEPLOY.md]
 - C6. A grant pays exactly its amount straight to its receiver's address, at most once per address, and needs no signature and no CKB; otherwise a pool can only go back to the sponsor.
 - C7. Scripts are referenced by data hash (`data2`), so a code hash names one ruleset.
 - C8. A duel's stakes move only with the duel; its seed is the match's block, recorded from `header_deps`; a tape is revealed only after both commit (or the window closes), must match its commitment, is replayed on chain, and the winner takes exactly both stakes.
+- C9. A card leaves an offer cell only in a transaction that pays the seller the full price in cells the seller can spend, or one the seller signs; one payment takes one offer.
 
 ### 5.3 Site and wallets
 
@@ -128,6 +131,7 @@ flowchart TB
     RUN["embers-run (type)<br/>same Rust engine, RISC-V"]
     MINT["embers-mint (lock)<br/>owner of the xUDT cards"]
     SP["embers-sponsor (lock)"] -- "grant, once per address" --> PL["Player's address"]
+    OF["embers-offer (lock)<br/>a card for sale"] -- "whoever pays the seller" --> PL
   end
   RPC --> Chain
 ```
@@ -141,6 +145,8 @@ flowchart TB
 | Rewards | Commission card for a clean clear; one tier lower with debt; 1 Ash shard per night otherwise |
 | Starter grant | 1,000 testnet CKB, paid straight to the player's address, once per address |
 | A run's cost to a player | About 700 CKB of working capital; about 142 CKB stays in each reward's token cell |
+| A card listing | An offer cell of about 292 CKB (the card's 142 plus a 150 allowance); after a sale on L1 the seller gets back 142 CKB with the payment |
+| The shop's prices (EMB, buy-back / sell) | Common 200 / 300, Rare 400 / 600, Legendary 1,000 / 1,500 |
 | Verification cost | About 0.6–1.2 M cycles per run; a claim about 0.11 M; a grant about 15.7 K (about 63 K with 120 addresses already listed) |
 
 ## 8. Acceptance
@@ -153,6 +159,8 @@ flowchart TB
 | The node refuses a forged result, an over-mint and a card not held | Done: error codes 14, 35, 16 |
 | A duel between two wallets on testnet, and the node refusing a commit for the other side, a copied tape and a resolution paying the loser | Done: codes 63, 71, 73 ([report](../reports/chain-duel-e2e.json)) |
 | The JoyID lock accepts the game's transactions | Done: open, close, claim on testnet |
+| A card bought with EMB on L1 in one transaction, and one bought over Fiber, through the real pages | Done: 6/6 and 5/5 ([L1](../reports/market-l1.json), [Fiber](../reports/market-fiber.json)) |
+| The shop buys a card back on L1, and a cosmetic is bought, equipped and shown | Done: 7/7 ([report](../reports/shop.json)) |
 | JoyID's popup signs a run end to end with a real passkey | Manual check by the maintainer |
 | All tests pass | Done: engine and game tests run in CI before every publish; the script tests run locally (they need clang and the RISC-V target) |
 | An agent can deploy the whole system from one line | Instructions written ([DEPLOY.md](../DEPLOY.md)) |

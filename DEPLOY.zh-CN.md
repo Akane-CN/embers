@@ -4,7 +4,7 @@
 
 你要部署的是**余烬（Embers）**：一个对局结果在 CKB 上验证的卡牌构筑游戏。部署分两半：
 
-- **链上（CKB 测试网）：** 三个脚本，外加一个给新玩家的赞助池。
+- **链上（CKB 测试网）：** 六个脚本，外加一个给新玩家的赞助池。
 - **链下：** 一个静态网站。没有服务器、没有数据库、没有 API key：页面直接连公共测试网 RPC 和玩家的钱包。
 - **可选：** 运营方的 Fiber 赏金服务（第 7 步）：服务器上的一个 Fiber 节点、一个 LSP 和一个小 API。
 
@@ -47,10 +47,10 @@ git clone https://github.com/Akane-CN/embers && cd embers
 (cd engine && cargo test --release -p embers-core && cargo build -p embers-wasm --release --target wasm32-unknown-unknown)
 ```
 
-构建三个脚本（每个 `.cargo/config.toml` 都已把 C 编译器指向 clang）：
+构建六个脚本（每个 `.cargo/config.toml` 都已把 C 编译器指向 clang）：
 
 ```bash
-for s in embers-run embers-mint embers-sponsor embers-duel; do (cd contracts/$s && cargo build --release) || break; done
+for s in embers-run embers-mint embers-sponsor embers-duel embers-result embers-offer; do (cd contracts/$s && cargo build --release) || break; done
 ```
 
 在 CKB-VM 里跑脚本测试：
@@ -67,8 +67,8 @@ npm ci
 ```
 
 **检查：**
-- 引擎 16 项、脚本 18 项、游戏 6 项测试全部通过；
-- 三个二进制都在 `contracts/*/target/riscv64imac-unknown-none-elf/release/` 下。
+- 引擎 19 项、脚本 41 项、游戏 10 项测试全部通过；
+- 六个二进制都在 `contracts/*/target/riscv64imac-unknown-none-elf/release/` 下。
 
 ## 2. 测试网私钥和测试网 CKB（仅全部部署）
 
@@ -111,6 +111,8 @@ CKB 的用途：
 | 7 个铸币 Cell | 约 750 |
 | `embers-sponsor` 的代码 Cell | 约 4,100 |
 | `embers-duel` 的代码 Cell | 约 60,500 |
+| `embers-result` 的代码 Cell | 约 5,000 |
+| `embers-offer` 的代码 Cell | 约 4,300 |
 | 赞助池（默认 1 × 10,000） | 10,000 |
 | 端到端测试（单人局和一场对决） | 约 3,000 |
 
@@ -144,12 +146,18 @@ NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-duel.mts
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-result.mts
 ```
 
+部署 `embers-offer`，也就是 L1 卡牌挂单的 lock，这样挂出的卡可以用 L1 上的 EMB 一笔交易买下（约 4,300 CKB）：
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-offer.mts
+```
+
 这些脚本都会等交易上链，并写入 `contracts/deployments/testnet.json`，游戏就是按这个文件构建的。被替换的旧记录保存在 `previous` 下。
 
 脚本按二进制的 data hash 引用，而不是 type id。如果你构建出的二进制与原版字节完全相同，code hash 就和原版一样：你的代码 Cell 只是多出来的副本，你的铸币 Cell 铸的也是同一批代币。这是预期行为，因为脚本里没有任何私钥。换一套工具链构建，hash 会不同，代币也就各自独立。赞助池则总是你自己的：池子的 args 里带着你的 lock hash。
 
 **检查：**
-- `contracts/deployments/testnet.json` 里有 `run`、`mint`、`tokens`（7 项）、`sponsor`、`duel` 和 `result`；
+- `contracts/deployments/testnet.json` 里有 `run`、`mint`、`tokens`（7 项）、`sponsor`、`duel`、`result` 和 `offer`；
 - 脚本打印的每个交易链接，在 https://testnet.explorer.nervos.org 上都显示已上链（committed）。
 
 ## 4. 链上验证（仅全部部署）
@@ -265,13 +273,13 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
 ## 7. Fiber 赏金（可选）
 
-这会加上：每一局记上链的对局一笔 EMB 赏金，以及卡牌市场，钱都经 Fiber 支付，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)。网站仍然是静态的。运营方需要在服务器上长期运行三个进程：
+这会加上：每一局记上链的对局一笔经 Fiber 支付的 EMB 赏金；卡牌市场，卡可以用 L1 上的 EMB 或经 Fiber 购买；以及可选的运营方商店和外观。见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)。网站仍然是静态的。运营方需要在服务器上长期运行三个进程：
 
 | 进程 | 命令 | 需要 |
 | --- | --- | --- |
 | 运营方 Fiber 节点 | `fnn -c config.yml -d <目录>`（[Fiber v0.10.1](https://github.com/nervosnetwork/fiber)） | 一个有 CKB 的 L1 钱包，用来开通道 |
 | LSP 节点 + LSP 模块 | 节点用 `fnn …`，模块用 `npx tsx operator/lsp.ts` | 一个持有 CKB 和 EMB 的 L1 私钥（`LSP_KEY_FILE`），用来建 claim Cell：一笔 EMB 的 B 路付款会占用这笔 EMB 和约 211 CKB，其中 142 CKB 是替玩家垫付的代币 Cell，按 EMB 扣回 |
-| 运营方 API | `npx tsx operator/main.ts` | 运营方节点的 RPC 和 LSP 的 API。记录保存在 `OPERATOR_STATE` 及其旁边（`-market.json`） |
+| 运营方 API | `npx tsx operator/main.ts` | 运营方节点的 RPC 和 LSP 的 API。记录保存在 `OPERATOR_STATE` 及其旁边（`-market.json`）。开商店还需要一把持有 CKB 和 EMB 的 L1 私钥（`SHOP_KEY_FILE`） |
 
 步骤：
 1. **发行游戏币。** 赏金和卡价都用 EMB 计，它是运营方自己的 xUDT，从不用 CKB；没有它，运营方 API 和 LSP 模块都不启动。参照 `scripts/fiber/coin.mts` 修改：它用单独的发行私钥给运营方节点钱包、LSP 节点钱包和 LSP 模块的钱包（`LSP_KEY_FILE`）铸造 EMB，并写出 `embers-coin.json`。发行私钥要离线保存。
@@ -289,14 +297,19 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    EMBERS_COIN=embers-coin.json OPERATOR_FIBER_RPC=http://127.0.0.1:8227 LSP_URL=http://127.0.0.1:18300 LSP_PUBLIC_URL=https://lsp.example.org npx tsx operator/main.ts
    ```
 
-6. 给两个 API 都加上 HTTPS：浏览器会调用运营方 API（`/api/info`、`/api/bounty`、`/api/market`）和 LSP 的 API。两者都对任意来源返回 CORS 头，不使用 cookie。
-7. 构建网站时设置 `VITE_OPERATOR_URL=https://operator.example.org`。用 GitHub Pages 的话，设置仓库变量 `OPERATOR_URL`，工作流会把它传给构建。
+   L1 挂单要求 `contracts/deployments/testnet.json` 里有 `embers-offer`（第 3 步）；公告板会在链上核对每张挂单的挂单 Cell。
+6. **可选：商店与外观。**
+   - 商店回收价格不高于它回收价的挂单卡，再转卖出去，全部经挂单 Cell，用它自己的 L1 钱包。它不铸任何东西：库存只来自回收。用 `scripts/chain/new-key.mts` 生成一把私钥，给它的地址转入 CKB（用于挂单 Cell 和手续费；测试环境给 3,000）和发行方的 EMB（测试环境给 20,000），然后在运营方 API 的命令里加上 `SHOP_KEY_FILE=~/.embers/shop.key`。价格在 `operator/shop.ts` 的 `SHOP_PRICES` 里。
+   - 要卖外观，先用游戏币的发行私钥发行一次：参照 `scripts/fiber/cosmetics.mts`，它给商店的钱包把 8 种外观各铸 10 个，并写出 `embers-cosmetics.json`。在运营方 API 的命令里加上 `EMBERS_COSMETICS=embers-cosmetics.json`。商店每种保持一张挂单，`/api/info` 会列出目录。
+7. 给两个 API 都加上 HTTPS：浏览器会调用运营方 API（`/api/info`、`/api/bounty`、`/api/market`）和 LSP 的 API。两者都对任意来源返回 CORS 头，不使用 cookie。
+8. 构建网站时设置 `VITE_OPERATOR_URL=https://operator.example.org`。用 GitHub Pages 的话，设置仓库变量 `OPERATOR_URL`，工作流会把它传给构建。
 
 赏金规则和每位玩家的每日上限在 `operator/bounty.ts`。想先在本地不用服务器试一遍，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#自己跑一遍不常驻)。
 
 **检查：**
 - `curl https://operator.example.org/api/info` 返回 LSP 地址、游戏币和赏金规则。
 - 网站标题页出现 **Fiber 赏金** 和 **卡牌交易**；一局记上链之后，结算页会提供领取赏金。
+- 开了商店的话：`curl https://operator.example.org/api/market` 返回的 `shop` 里有它的 lock hash 和价格，公告板上也能看到商店的挂单。
 
 ## 汇报
 

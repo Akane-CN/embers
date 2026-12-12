@@ -15,9 +15,11 @@
 | 赞助方 | 赞助池只会把一份赞助直接付给还没领过的地址，或整个退回赞助方 | 玩家、网页 |
 | 玩家，领取 Fiber 赏金时（可选） | 运营方愿意付款：赏金是馈赠，不是脚本强制的义务 | LSP。钱一旦付出，只会到玩家手里，或者退回运营方 |
 | 运营方，支付赏金时 | 自己的 Fiber 节点和 API；靠链上数据分辨真实的结果 | LSP 和玩家。付款只有拿到玩家的原像才算完成，原像就是运营方的收据 |
-| 卖卡的人（可选） | 买家在 48 小时内付款；否则卡要等到那时才退回 | 买家、LSP 和市场。卡只能给指定的买家，而且要等卖家收到钱 |
-| 买卡的人（可选） | 自己的 Fiber 节点 | 卖家、LSP 和市场。页面先在链上核对锁住的卡才付款，而付款就交出了领卡的钥匙 |
-| 持有 EMB 的人 | 运营方，决定 EMB 值什么：只有它的发行私钥能铸造 | LSP 和其他玩家 |
+| 卖卡的人（可选） | 在 L1 上成交时，什么都不用信任。经 Fiber 成交时：买家在 48 小时内付款，否则卡要等到那时才退回 | 买家、LSP、市场和商店。卡离开挂单 Cell，只能在足额付给卖家的交易里，或者卖家签名的交易里。经 Fiber 时，卡只能给指定的买家，而且要等卖家收到钱 |
+| 在 L1 上买卡的人（可选） | 自己的钱包 | 卖家、市场和商店。页面签名前先在链上核对挂单 Cell，卡和付款在同一笔交易里交割 |
+| 经 Fiber 买卡的人（可选） | 自己的 Fiber 节点；卖家的页面会为他锁卡 | 卖家、LSP 和市场。页面先在链上核对锁住的卡才付款，而付款就交出了领卡的钥匙 |
+| 和商店交易的玩家（可选） | 运营方的定价：这是它自己的规则，它可以改价，也可以不再回收 | 商店。它和所有人用同一个挂单 lock 交易，所以不付足价格就拿不走卡；从它那里买的卡，也和付款在同一笔交易里交割 |
+| 持有 EMB 或外观的人 | 运营方，决定它们值什么：只有它的发行私钥能铸造 EMB，只有由它推导出的私钥能铸造外观 | LSP 和其他玩家。外观只改变样子，不改变规则，也不影响一局能得到什么 |
 
 游玩不需要服务器，网站也不附带任何私钥。可选的 Fiber 赏金服务运行运营方自己的 Fiber 节点，节点持有运营方的私钥，用运营方的资金付款。网页通过玩家自己的钱包签名（CCC：JoyID、MetaMask、私钥等）。
 
@@ -32,7 +34,9 @@
 
 - **LSP 留不下 Fiber 赏金。** 这是 fiber-claim-cell 的 RFC 0001。LSP 用 hold invoice 扣住付款，只有拿到玩家的原像才能结算。在 A 路，它只有经通道付给玩家才能拿到原像。在 B 路，它只有等玩家领取 claim Cell 才能拿到；这个 Cell 的 lock 过期前只能付给玩家的 lock，过期后只能退给 LSP。运营方只向它根据结果 Cell 里的玩家 lock 重新算出的接收方 id 付款，所以赏金不会被转给别的玩家。
 
-- **卡牌交易要么整笔完成，要么完全不发生。** 卡锁在 async-claim-lock Cell 里：拿出卖家支付哈希的原像，卡只能给买家的 lock；48 小时后只能退回卖家。卖家要收买家的 Fiber 付款，就必须拿出这个原像，原像随即作为付款凭证到达买家。买家的页面把付款的有效期限制在锁卡到期前 12 小时以内，所以付过款的买家总有时间领卡。
+- **卡离开挂单 Cell，只能是卖家收到了足额货款，或者卖家签了名。** 没有卖家 lock 输入的交易要花挂单 Cell，`embers-offer` 要求：它是交易里唯一的挂单 Cell；付给卖家的输出（普通 Cell，或带标准 16 字节 data 的指定币种 Cell）合计不少于价格，容量合计不少于挂单 Cell 的容量减去余量。一笔付款不能同时算给两张挂单。谁付钱谁拿卡；卖家不必在线。
+
+- **经 Fiber 的卡牌交易要么整笔完成，要么完全不发生。** 卡锁在 async-claim-lock Cell 里：拿出卖家支付哈希的原像，卡只能给买家的 lock；48 小时后只能退回卖家。卖家要收买家的 Fiber 付款，就必须拿出这个原像，原像随即作为付款凭证到达买家。买家的页面把付款的有效期限制在锁卡到期前 12 小时以内，所以付过款的买家总有时间领卡。
 
 ## 已知限制
 
@@ -49,8 +53,11 @@
 | **赏金可以像奖励一样被刷。** 每笔赏金都要一局真实上链的对局，但任何人都能开很多钱包。 | 测试网 CKB 消耗得更快。 | 每个结果只付一次，每个玩家 lock 每天最多 5 笔（`operator/bounty.ts`）。上主网需要更多限制，和赞助池一样。 |
 | **A 路把玩家节点的 RPC 交给了网页。** 节点必须对游戏的源开启 CORS。 | 被允许的源上的任何页面都能调用这个 RPC，而它能发起付款。 | 页面只调用 `node_info` 和 `new_invoice`。玩家应只允许游戏自己的源；Fiber 页面也说明节点是可选的。 |
 | **收款种子存在浏览器里**（`localStorage`）。 | 读到它的人能替玩家领取等待中的赏金，但钱只会到玩家自己的 lock 或登记的节点。 | 与 fiber-claim-cell 的收款页相同。passkey 钱包无法在另一台设备上恢复它。 |
-| **买家一直不付款，卡最多要等 48 小时。** | 锁到期前，卖家不能把卡卖给别人。 | 接受：到期之前，锁分辨不出这笔交易有没有付过款。市场一次只允许一个买家接单，买家接单后 15 分钟内卖家没锁卡，挂单就重新开放。 |
-| **购买时页面会用玩家的节点付款。** | 核对锁住的卡之后，页面会在节点上为所接挂单的发票调用 `send_payment`。 | 玩家应只允许游戏自己的源访问节点 RPC。 |
+| **经 Fiber 接单的买家一直不付款，卡最多要等 48 小时。** | 锁到期前，卖家不能把卡卖给别人。 | 接受：到期之前，锁分辨不出这笔交易有没有付过款。市场一次只允许一个买家接单，买家接单后 15 分钟内卖家没锁卡，挂单就重新开放。还没人接的挂单 Cell 随时可以撤回。 |
+| **在 L1 上买卡的人最多能留下挂单 Cell 里余量那部分 CKB。** | 卖家拿回的是挂单 Cell 的容量减去最多 150 CKB。 | 每张挂单最多 150 CKB，正好是卡自己的代币 Cell 需要的容量。这部分是卖家挂单时放进去的，撤回时会拿回。 |
+| **商店的价格是运营方的规则。** | 它出多少、要多少，由运营方决定，也可以改。 | 接受：没有脚本规定价格。和商店的每一笔交易仍然经过挂单 lock，它不付钱就拿不走卡。 |
+| **公告板不等于挂单本身。** 不诚实的公告板可能显示一张与 Cell 不符的挂单。 | 买家可能看到错误的价格或卡。 | 公告板显示每张挂单前都会从链上读回它的 Cell，买家的页面签名前还会再核对一次；价格写在 Cell 的 args 里，由 lock 强制执行。 |
+| **经 Fiber 购买时页面会用玩家的节点付款。** | 核对锁住的卡之后，页面会在节点上为所接挂单的发票调用 `send_payment`。 | 玩家应只允许游戏自己的源访问节点 RPC。 |
 | **用 EMB 走 B 路仍然要花 CKB。** 玩家的代币 Cell 需要 142 CKB，由 LSP 垫付，再按 EMB 扣回。 | 每笔 B 路赏金会把 LSP 的 142 CKB 容量转给一位玩家。 | 上限是：每局上链的对局只付一次，每位玩家每天最多 5 笔。A 路（走通道）没有这笔开销。 |
 
 ## 网站
@@ -66,7 +73,7 @@
 | 依赖树 | 工具 | 包数 | 结果 |
 | --- | --- | --- | --- |
 | `engine/`（规则、WebAssembly） | `cargo audit` | 10 个 crate | 0 漏洞，0 警告 |
-| `contracts/embers-run`、`embers-mint`、`embers-sponsor`、`embers-duel`、`embers-result`（链上） | `cargo audit` | 25 / 25 / 12 / 25 / 12 个 crate | 0 漏洞，0 警告 |
+| `contracts/embers-run`、`embers-mint`、`embers-sponsor`、`embers-duel`、`embers-result`、`embers-offer`（链上） | `cargo audit` | 25 / 25 / 12 / 25 / 12 / 12 个 crate | 0 漏洞，0 警告 |
 | `contracts/tests`（仅测试，不发布） | `cargo audit` | 204 个 crate | 0 漏洞；ckb-testtool 依赖树里有 5 条警告（`paste` 不再维护；`faster-hex`、`lru`、`memmap2`、`rand 0.7` 存在 unsound） |
 | `game/`（网站） | `npm audit` | 416 个包 | 0 高危；24 个低危，同一个根源：`elliptic` 6.6.1 |
 | 仓库根目录（部署脚本） | `npm audit` | 141 个包 | 0 高危；5 个低危，同一根源 |
@@ -85,7 +92,7 @@
 
 ```bash
 (cd game && npm audit); npm audit; (cd scripts/ckbfs && npm audit)
-for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/embers-result contracts/tests; do cargo audit -f $l/Cargo.lock; done
+for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/embers-result contracts/embers-offer contracts/tests; do cargo audit -f $l/Cargo.lock; done
 ```
 
 **第三方二进制。** `contracts/tests/deps/` 里的 xUDT 和 async-claim-lock 二进制是从测试网取下来的，数据哈希与已部署的代码 cell 一致，见 [deps/README](contracts/tests/deps/README.md)。

@@ -1,0 +1,79 @@
+{
+  "network": "ckb-testnet",
+  "what": "cosmetics issued by the operator, one xUDT each, minted 10 of each to the shop's wallet; the shop's first offer of each",
+  "mintTx": "https://testnet.explorer.nervos.org/transaction/0x4546c2ca7fb9070c3c6af6300c6ba0fc11f91df188bda0b4ca31a744c8e51e6c",
+  "items": [
+    {
+      "id": 0,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0x434a0b85ee92dd64abc8bb5e30fef5f1d1257d81921ca6b5fedc1cab93784a75"
+      },
+      "shopOffer": "https://testnet.explorer.nervos.org/transaction/0x3ac0f144c463e8bb026009382e644b57db58e3e11ca395df84864c843564774a"
+    },
+    {
+      "id": 1,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0x06f18b8831b5fee73fa270c21b1e23569e66d6fa051d7d220e66702ea6f24851"
+      },
+      "shopOffer": "https://testnet.explorer.nervos.org/transaction/0x3460926a28adaecf776f10dfca8103c5da40ce2bbaa9c01575b84df659c35b91"
+    },
+    {
+      "id": 2,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0xde70437893ac114c4bfdd002ea0e03b6d256c4c02a389f70cf03b38e757d3ca4"
+      },
+      "shopOffer": "https://testnet.explorer.nervos.org/transaction/0x9904a829a65027996968628ec890bf1ebe4d2e70047343414b0107efccbad378"
+    },
+    {
+      "id": 3,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0xfd3801098a3634dfc0c03b7281f1c999d1501f8bb0001f8d21284bcf7832f82b"
+      },
+      "shopOffer": "https://testnet.explorer.nervos.org/transaction/0xead412a06123b48a7d5d2e6fbec909694ccab28a55a268d65228ad1edf7c65ed"
+    },
+    {
+      "id": 4,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0x48fe77c3313de14d25ab6da51ad5ee8e106ba5c5fb2671745702114987c54a46"
+      },
+      "shopOffer": "https://testnet.explorer.nervos.org/transaction/0xafe620a0a764d4ea4b589cc0b2e5b8cdd713c3e8dbf67b942d8b95a1e2dfa891"
+    },
+    {
+      "id": 5,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0x0e440eb62dc5848d43c53a46fe153b9ca0b34342c24091265503dbe7c9753304"
+      },
+      "shopOffer": "https://testnet.explorer.nervos.org/transaction/0x7b679b3d42bfc6c66fcc8da84fe69f3d9d23602ad25d960385b2b8e46abf089f"
+    },
+    {
+      "id": 6,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0xaf9a41bf0ddbf4657734a1dd2e43357722bd8d82a5dcf4cf716d5918f68d872e"
+      },
+      "shopOffer": "https://testnet.explorer.nervos.org/transaction/0xb43cbe826a6fcaf56da319758a17b9815ae0427227dd9c52dd41ff1c11542fdc"
+    },
+    {
+      "id": 7,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0x6d00583e2b04aad9c6cfc6345a856b994be05e0ba06630ce94a3e5ce354d71b8"
+      },
+      "shopOffer": "https://testnet.explorer.nervos.org/transaction/0x8f93fb28a428f58c2792485911cad8db26f15b3727fad797053ba291ba55d50f"
+    }
+  ]
+}

@@ -26,7 +26,9 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 - **押卡对决。** 用 `embers-duel`，两位玩家可以在同一个种子上押账本卡。双方先提交磁带的哈希，再揭示；脚本重放两盘磁带，赢家拿走双方押注。没看到的磁带抄不了，种子也改不了。
 - **新玩家不需要 CKB。** 借助 `embers-sponsor`，任何人都能从赞助方的池子 Cell 里直接往新玩家的地址付 1,000 测试网 CKB，一笔交易，不用签名。池子记下每个领过的地址，同一个地址不能再领。这些 CKB 用来占住一局在 L1 上的 Cell，领奖时大部分回到玩家手里，其余留在装奖励的代币 Cell 里（[原理](contracts/README.zh-CN.md#没有-ckb-的新玩家赞助池)）。
 - **奖励走 Fiber，L1 兜底。** 除了卡，记上链的一局还能得到运营方 Fiber 节点付的一笔赏金，币种是运营方自己发行的游戏币 EMB（一种 xUDT）。它经 LSP 转发，锁在玩家登记的支付哈希上。玩家的 Fiber 节点在线，就经通道几秒到账。其他人，哪怕没有节点、没有通道、没有 CKB，也能在 L1 免签名领取。没人领就退回运营方。LSP 始终拿不走这笔钱。钱一律用 EMB，不用 CKB：机器人刷赏金刷不走 CKB，玩家收钱也不需要 CKB（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)；视频：[操作演示](reports/demo/embers-fiber-demo.mp4)、[原理](reports/demo/embers-fiber-explainer.mp4)、[EMB 赏金](reports/demo/embers-coin-demo.mp4)）。
-- **卡牌交易，谁也不用信任。** 账本卡可以卖 EMB：卡在 L1 上锁给买家，买家经 Fiber 付款。卖家收到钱的那一刻，买家就拿到领卡的钥匙，领卡不用签名。任何一方中途停下，双方都原样拿回。运营方的市场只负责传话（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#卡牌交易卡锁在-l1钱走-fiber)；视频：[操作演示](reports/demo/embers-trade-demo.mp4)、[原理](reports/demo/embers-trade-explainer.mp4)）。
+- **卡牌交易，谁也不用信任；EMB 在哪儿就从哪儿付。** 挂出的账本卡放在 L1 上一个由 `embers-offer` 锁住的挂单 Cell 里。EMB 在 L1 上的买家，一笔交易付给卖家就拿走卡：签名一次，不需要通道，卖家也不必在线。EMB 在通道里的买家经 Fiber 付款：卖家的页面把卡锁给这个买家，卖家收到钱的那一刻，买家就拿到领卡的钥匙，领卡不用签名。两种方式下，卡和钱都是要么一起完成，要么都不发生。运营方的市场只负责传话（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#卡牌交易在-l1-或经-fiber-购买)；Fiber 方式的视频：[操作演示](reports/demo/embers-trade-demo.mp4)、[原理](reports/demo/embers-trade-explainer.mp4)）。
+- **运营方的商店不造卡。** 任何挂单只要不高于它的回收价，它就买下，再按自己的价格卖出。它和所有人用同样的挂单 Cell，所以不付钱就拿不走卡。它的库存只来自回收，或者运营方自己打出来的卡；运营方要是能铸卡，玩家的卡就卖不出去了（[原理](docs/FIBER.zh-CN.md#运营方的商店)）。
+- **外观：EMB 的去处。** 余烬颜色、牌桌色调和牌框，每件都是运营方发行的代币，由商店卖 EMB。它们只改变外观，绝不改变规则：局内物品（借页和秘术）在一局里用余烬买，能带进下一局的只有账本卡。赏金发出的 EMB，靠商店的差价和外观收回来（[原理](docs/FIBER.zh-CN.md#外观)）。
 - **游玩不需要服务器。** 网站是纯静态的：直接连公共测试网 RPC，并通过 CCC 连接器连接玩家的钱包（JoyID、MetaMask、UniSat、OKX 等）。整个网站另有一份作为一个 CKBFS 文件存在测试网上，由一个 14 KB 的加载页读出、校验并运行（[docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)）。
 
 ## 三分钟上手
@@ -63,6 +65,7 @@ flowchart LR
 | `embers-sponsor`（lock） | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | 4,048 B |
 | `embers-duel`（type 和 lock） | `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5` | 60,344 B |
 | `embers-result`（lock） | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | 4,912 B |
+| `embers-offer`（lock） | `0x11b67e5c600707ff25d26d1acf755664da4149e3a714125f4430ea2c927d6d36` | 4,296 B |
 
 cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.json](contracts/deployments/testnet.json)。证据（都可在测试网浏览器查看）：
 
@@ -73,6 +76,9 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 | 一场对决：A 押一张 L2，B 押 2 枚碎片，打同一个种子；脚本重放双方揭示的磁带，赢家拿走两份押注 | [发起](https://testnet.explorer.nervos.org/transaction/0xe2bc64e533a38fbdfcd32f47aaaf984c59a1aefe342af8a8a7303471a82a52de) · [接受](https://testnet.explorer.nervos.org/transaction/0xdec63a00d2ed48038ad8773c7b16bf16cef2e0c3719744507369f5bef407ab92) · [A 揭示](https://testnet.explorer.nervos.org/transaction/0x6dac7a57cf0c8d23aaf1867f21085b3acd696f97fb3fa29e3b823f180d83455c) · [B 揭示](https://testnet.explorer.nervos.org/transaction/0xd65e7e13a7c321191cc43504079a2fa47b0d015b41c9fe02191ba10580d0a10f) · [结算](https://testnet.explorer.nervos.org/transaction/0xf793aaf2db61b1d539caba5817406ad07d1b9cc60c36d21546f3e82486c81d5d) · [对决的各种结局](reports/chain-duel-paths.json) · [另一场 B 赢的](https://testnet.explorer.nervos.org/transaction/0x02e05afbc423b465ef930461afae18b0155e1f505b9effd61ea7235cdc345c14) |
 | 整个网站（141 个文件，gzip 后 2.33 MB）作为一个 CKBFS 文件上链，逐字节读回一致 | [发布](https://testnet.explorer.nervos.org/transaction/0x55dd042e2e72e4b2903ca63f39c322ecd30b4b0f77d7b88f450be73113f4dc7c) · 10 笔追加 · [最后一笔追加](https://testnet.explorer.nervos.org/transaction/0x32b59b44f5794cdf69f6e5f4a175df8dc01fb3c44297801b51dd2ef11652cb23) · [记录](reports/ckbfs-mirror.json) |
 | 经真实页面：一笔 EMB 赏金，以及用 EMB 卖出一张卡 | 赏金 B 路：[claim Cell](https://testnet.explorer.nervos.org/transaction/0x1274274e1aaa83e91936a144cfd58ad862754f6e222b2b5d13a864d2673438df) → [免签名领到 856 EMB](https://testnet.explorer.nervos.org/transaction/0xc5cc1cb1a1bcc39dcf409905ebb2b1712148446b29697d4573ff174fb0ab4396) · 交易：[锁卡](https://testnet.explorer.nervos.org/transaction/0x9385758d710c5eef2a3603bdb0328966f3acdef4c2880db8b305e90a214c222e) → [卖家收款](https://testnet.explorer.nervos.org/transaction/0x4002df28881071ed4099c5fa84ae2d2714ee2ec44affa0da7a18feed0f6a9a43) → [买家领卡](https://testnet.explorer.nervos.org/transaction/0x908a91973095576e2b729f2ba395b91f8296cefed98f9f22c82c77264ed04310) · [全部记录](docs/FIBER.zh-CN.md#测试网结果) |
+| 用 L1 上的 EMB 买卡：一笔交易，卖家一次名都没签，买家签一次 | L1 卡，250 EMB：[挂单 Cell](https://testnet.explorer.nervos.org/transaction/0xe8139c19ee1917e8b525d9f7f976064ce208676163116f2ee9a9b9a04588c520) → [买下](https://testnet.explorer.nervos.org/transaction/0x6cde4de04a5f2d5a2949aae71150730b0d64229647a7d05abb0b7e5a0e145306) · 另一张挂单被撤回（[挂单 Cell](https://testnet.explorer.nervos.org/transaction/0x0cb8ec609dba8453612e914bb9e5e71894cc1447b211a8c00d0da94d951aeee3)） · [记录](reports/market-l1.json) |
+| 从挂单 Cell 经 Fiber 买卡 | L2，250 EMB：[挂单 Cell](https://testnet.explorer.nervos.org/transaction/0x41994474dd07a624ade6251b36d14c49a3bd56a91bdeec7b3e2a1b58d29bc86c) → [锁给买家](https://testnet.explorer.nervos.org/transaction/0x20675f64d90b858a42b493b177bc37e3fb43b94778cb0cfd34ea72bd2dab4d1c) → 经 Fiber 付款 → [用原像领卡](https://testnet.explorer.nervos.org/transaction/0x40d73285d8b7112887c1e5712fef553aef8013f2d17fa5b9d0eddcd9e06ccdd8) · [记录](reports/market-fiber.json) |
+| 运营方的商店与一件外观 | 商店[在 L1 以 400 EMB 买下一张 L4](https://testnet.explorer.nervos.org/transaction/0xc67dd2a978cbaae731c01f772ff2a3b1443835e27534c9ac8bde3266775f150c)，再以 600 挂出 · 玩家在 L1 买下「冷焰」并装备 · 外观的[铸造](https://testnet.explorer.nervos.org/transaction/0x4546c2ca7fb9070c3c6af6300c6ba0fc11f91df188bda0b4ca31a744c8e51e6c) · [记录](reports/shop.json) |
 | CKB 赏金（改用 EMB 之前）的三种结局，经真实页面和真实 Fiber 节点 | A：[结果](https://testnet.explorer.nervos.org/transaction/0x8b820755aa37c5e1bb9429d9bd52ac032714b29141e526dce1b7b51951587fe7)，经玩家通道到账 · B：[claim Cell](https://testnet.explorer.nervos.org/transaction/0x004f68dc543dd4921221a4a1ad9437fbdbf634500949fa6b337804cc8f711ba2) → [免签名领取](https://testnet.explorer.nervos.org/transaction/0x56c064e0f0bb78cfd045b176f71f890d2b2bdb28af776985074a26de98429ce0) · C：[claim Cell](https://testnet.explorer.nervos.org/transaction/0x6835cfa9ed1d79e6c79945a7129803cd703974159a6c810f4472bd2797a367a6) → [退回](https://testnet.explorer.nervos.org/transaction/0x0756ed42de1a0995119da78f14345fa159a1f154aa5b3d6798b42a6305c4e3a9) · [全部记录](reports/fiber-bounties.json) |
 | 每局只签一次：结果 Cell 放在免签名的结果 lock 下，领取无需签名 | [记录（唯一的一次签名）](https://testnet.explorer.nervos.org/transaction/0x4638c5f7aaaff0ed2a3c755d7f9ed8a187e8361b2b688dacfa04dddb00b4d620) → [领取，没有任何 witness](https://testnet.explorer.nervos.org/transaction/0xbd7fe31cf878ca75d21f78e8db37f995a6ef0630cdead5f9d8a8ec4365ae6a97) · [记录](reports/one-signature.json) |
 | JoyID lock 接受游戏的交易结构（签名在 witness 0，磁带在 witness 1） | [结束](https://testnet.explorer.nervos.org/transaction/0xe0fbf40bfb358a2b53165f3a4ff4eb49ca87648ae77fce04b74395925c571cff) |
@@ -84,10 +90,10 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 | 测试 | 数量 | 内容 |
 | --- | --- | --- |
 | 规则引擎（`engine/`） | 19 | 牌型、计分、余烬、磁带、Cell 布局、奖励、委托概率、对决布局与胜负 |
-| CKB-VM 中的脚本（`contracts/tests`） | 41 | 开局、结束、领奖（签名与免签名）、赞助（每个地址一次）、对决各种被接受和被拒绝的情形，使用真实的 xUDT 二进制 |
-| 运营方（`operator/`） | 5 | 赏金规则、解码真实结果 Cell、每个结果只付一次、接收方绑定玩家 lock、确认数、每日上限、失败重试 |
+| CKB-VM 中的脚本（`contracts/tests`） | 41 | 开局、结束、领奖（签名与免签名）、赞助（每个地址一次）、对决、挂单各种被接受和被拒绝的情形，使用真实的 xUDT 二进制 |
+| 运营方（`operator/`） | 8 | 赏金（5 项）：赏金规则、解码真实结果 Cell、每个结果只付一次、接收方绑定玩家 lock、确认数、每日上限、失败重试。公告板（3 项）：挂单必须与挂单 Cell 一致，L1 购买足额付款才记录，Cell 已被花掉的挂单离开公告板 |
 | 游戏（`game/`） | 10 | 通过 WebAssembly 接口完整打局（每盘磁带都验证通过）；对决 Cell 数据与胜负 |
-| 浏览器，测试网 | 7 个脚本 | 两位玩家的对局；一位 0 CKB 的新玩家；两个钱包之间的对决；JoyID 弹窗测到被拦截为止；从 CKBFS 加载网站；Fiber 赏金的三种结局（CKB 与 EMB）；两个页面之间的一次卡牌交易 |
+| 浏览器，测试网 | 10 个脚本 | 两位玩家的对局；每局只签一次；一位 0 CKB 的新玩家；两个钱包之间的对决；JoyID 弹窗测到被拦截为止；从 CKBFS 加载网站；Fiber 赏金的三种结局（CKB 与 EMB）；两个页面之间的一次卡牌交易（早先的交换）；经挂单 Cell 的市场，在 L1 或经 Fiber 购买；商店回收卡牌，以及买下并装备一件外观 |
 
 数值平衡靠成千上万局模拟调出（`engine/crates/embers-sim`）：能力合格的机器人不带账本卡约 52% 通关，带三张约 78%，见 [RULES §15](docs/RULES.zh-CN.md)。
 
@@ -97,11 +103,11 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 | --- | --- |
 | [game/](game/README.zh-CN.md) | 游戏：React、PixiJS、GSAP、Howler；钱包与链上代码在 `src/chain/` |
 | [engine/](engine/README.zh-CN.md) | Rust 规则引擎、WebAssembly 封装、数值模拟器 |
-| [contracts/](contracts/README.zh-CN.md) | `embers-run`、`embers-mint`、`embers-sponsor`、`embers-duel`、`embers-result` 及其 CKB-VM 测试 |
+| [contracts/](contracts/README.zh-CN.md) | `embers-run`、`embers-mint`、`embers-sponsor`、`embers-duel`、`embers-result`、`embers-offer` 及其 CKB-VM 测试 |
 | [art/](art/README.zh-CN.md) | 162 个精灵图，按世界观的 12 色调色板用代码绘制 |
 | [scripts/chain/](scripts/chain/) | 测试网部署与端到端脚本 |
-| [operator/](operator/) | 运营方 API（Fiber 赏金、卡牌市场公告板）和 LSP 启动程序（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)） |
-| [scripts/fiber/](scripts/fiber/) | 连测试网的本地 Fiber 节点，供测试和演示；发行游戏币；视频拼接脚本和原理动画 |
+| [operator/](operator/) | 运营方 API（Fiber 赏金、卡牌市场公告板、商店）和 LSP 启动程序（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)） |
+| [scripts/fiber/](scripts/fiber/) | 连测试网的本地 Fiber 节点，供测试和演示；发行游戏币和外观；视频拼接脚本和原理动画 |
 | [scripts/ckbfs/](scripts/ckbfs/) | 把网站打包、发布为 CKBFS 文件并校验（[docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)） |
 | [docs/](docs/) | [规则](docs/RULES.zh-CN.md)、[产品需求](docs/PRD.zh-CN.md)、[开发日志](docs/devlog/) |
 | [DEPLOY.zh-CN.md](DEPLOY.zh-CN.md) | 完整部署说明，写给 AI Agent |
@@ -115,7 +121,7 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 - **只在测试网。** 赞助池每个地址只能领一次，但不是每人一次：新建地址不花钱，开很多钱包就能领很多次。测试网上没问题；上主网需要在链下核验身份，并调小赞助额。
 - **单人局的种子可以被搜索。** 玩家可以在结束前离线反复重放单人局的公开种子：结果仍然完全由磁带决定，但可以找到最优打法。对决里双方同一个种子、同样的时间，搜索是公平的。
 - **JoyID 弹窗需要人工测试。** 它会拒绝自动化（虚拟）passkey。链上的 JoyID lock 已自动测试，并接受游戏的交易。
-- **Fiber 功能还没有上线。** 赏金和卡牌交易都在测试网上跑通了，但 Fiber 节点是每次测试和每段视频临时启动的。运营方部署好服务后，线上网站才会显示它（[DEPLOY 第 7 步](DEPLOY.zh-CN.md#7-fiber-赏金可选)）。
+- **Fiber 功能还没有上线。** 赏金、卡牌交易、商店和外观都在测试网上跑通了，但 Fiber 节点和运营方 API 是每次测试和每段视频临时启动的。运营方部署好服务后，线上网站才会显示它（[DEPLOY 第 7 步](DEPLOY.zh-CN.md#7-fiber-赏金可选)）。
 - **卡面美术只有英文。** 卡名和说明在悬停提示里有中文，游戏其他部分都是中英双语。
 
 ## 致谢

@@ -4,7 +4,7 @@ English | [中文](DEPLOY.zh-CN.md)
 
 You are deploying **Embers**, a deck-building game whose runs are verified on CKB. The deployment has two halves:
 
-- **On chain (CKB testnet):** three scripts, plus a sponsor pool for new players.
+- **On chain (CKB testnet):** six scripts, plus a sponsor pool for new players.
 - **Off chain:** one static website. There is no server, no database and no API key: the page talks to the public testnet RPC and to the player's wallet.
 - **Optional:** the operator's Fiber bounty service (step 7): a Fiber node, an LSP and a small API on a server.
 
@@ -47,10 +47,10 @@ Build and test the rules engine:
 (cd engine && cargo test --release -p embers-core && cargo build -p embers-wasm --release --target wasm32-unknown-unknown)
 ```
 
-Build the three scripts. Every `.cargo/config.toml` already points the C compiler at clang:
+Build the six scripts. Every `.cargo/config.toml` already points the C compiler at clang:
 
 ```bash
-for s in embers-run embers-mint embers-sponsor embers-duel; do (cd contracts/$s && cargo build --release) || break; done
+for s in embers-run embers-mint embers-sponsor embers-duel embers-result embers-offer; do (cd contracts/$s && cargo build --release) || break; done
 ```
 
 Run the script tests in CKB-VM:
@@ -67,8 +67,8 @@ npm ci
 ```
 
 **Check:**
-- 16 engine tests, 18 script tests and 6 game tests pass.
-- The three binaries exist under `contracts/*/target/riscv64imac-unknown-none-elf/release/`.
+- 19 engine tests, 41 script tests and 10 game tests pass.
+- The six binaries exist under `contracts/*/target/riscv64imac-unknown-none-elf/release/`.
 
 ## 2. A testnet key and testnet CKB (full deployment only)
 
@@ -111,6 +111,8 @@ What the CKB pays for:
 | 7 mint cells | about 750 |
 | Code cell for `embers-sponsor` | about 4,100 |
 | Code cell for `embers-duel` | about 60,500 |
+| Code cell for `embers-result` | about 5,000 |
+| Code cell for `embers-offer` | about 4,300 |
 | Sponsor pools (default: 1 × 10,000) | 10,000 |
 | End-to-end tests (runs and a duel) | about 3,000 |
 
@@ -144,12 +146,18 @@ Deploy `embers-result`, the keyless result lock, so that a run is recorded and c
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-result.mts
 ```
 
+Deploy `embers-offer`, the lock of card offers on L1, so that a listed card can be bought with EMB on L1 in one transaction (about 4,300 CKB):
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-offer.mts
+```
+
 The scripts wait until their transactions commit, and write `contracts/deployments/testnet.json`. The game is built against that file. The record it replaces is kept under `previous`.
 
 Scripts are referenced by the data hash of the binary, not by type id. If your build is byte-identical to the original, your code hashes equal the original ones: your code cells are extra copies, and your mint cells mint the same tokens. That is expected, because the scripts hold no keys. A different toolchain gives different hashes and separate tokens. The sponsor pool is always yours: its args carry your lock hash.
 
 **Check:**
-- `contracts/deployments/testnet.json` has `run`, `mint`, `tokens` (7 entries), `sponsor`, `duel` and `result`.
+- `contracts/deployments/testnet.json` has `run`, `mint`, `tokens` (7 entries), `sponsor`, `duel`, `result` and `offer`.
 - Every transaction link the scripts printed shows "committed" on https://testnet.explorer.nervos.org.
 
 ## 4. Verify on chain (full deployment only)
@@ -265,13 +273,13 @@ The JoyID popup itself cannot be automated: JoyID rejects a virtual authenticato
 
 ## 7. Fiber bounties (optional)
 
-This adds an EMB bounty per recorded run and the card market, both paid over Fiber; see [docs/FIBER.md](docs/FIBER.md). The site stays static. The operator runs three long-lived processes on a server:
+This adds an EMB bounty per recorded run, paid over Fiber; the card market, where a card is bought with EMB on L1 or over Fiber; and, optionally, the operator's shop and cosmetics. See [docs/FIBER.md](docs/FIBER.md). The site stays static. The operator runs three long-lived processes on a server:
 
 | Process | Command | Needs |
 | --- | --- | --- |
 | Operator Fiber node | `fnn -c config.yml -d <dir>` ([Fiber v0.10.1](https://github.com/nervosnetwork/fiber)) | An L1 wallet with CKB for its channel |
 | LSP node + LSP module | `fnn …` for the node, then `npx tsx operator/lsp.ts` | An L1 key (`LSP_KEY_FILE`) holding CKB and EMB for claim cells: a path-B payment in EMB ties up its EMB and about 211 CKB (142 of which it fronts for the player's coin cell, charged back in EMB) |
-| Operator API | `npx tsx operator/main.ts` | The operator node's RPC and the LSP's API. It keeps its records in `OPERATOR_STATE` and beside it (`-market.json`) |
+| Operator API | `npx tsx operator/main.ts` | The operator node's RPC and the LSP's API. It keeps its records in `OPERATOR_STATE` and beside it (`-market.json`). For the shop, an L1 key (`SHOP_KEY_FILE`) holding CKB and EMB |
 
 Steps:
 1. **Issue the game coin.** Bounties and card prices are in EMB, the operator's own xUDT, never in CKB; the operator API and the LSP module refuse to start without it. Adapt `scripts/fiber/coin.mts`: it mints EMB from a separate issuer key to the operator node's wallet, the LSP node's wallet and the LSP module's wallet (`LSP_KEY_FILE`), and writes `embers-coin.json`. Keep the issuer key offline.
@@ -289,14 +297,19 @@ Steps:
    EMBERS_COIN=embers-coin.json OPERATOR_FIBER_RPC=http://127.0.0.1:8227 LSP_URL=http://127.0.0.1:18300 LSP_PUBLIC_URL=https://lsp.example.org npx tsx operator/main.ts
    ```
 
-6. Put both APIs behind HTTPS: browsers call the operator API (`/api/info`, `/api/bounty`, `/api/market`) and the LSP API. Both send CORS headers for any origin and use no cookies.
-7. Build the site with `VITE_OPERATOR_URL=https://operator.example.org`. With GitHub Pages, set a repository variable `OPERATOR_URL`; the workflow passes it to the build.
+   Offers on L1 need `embers-offer` in `contracts/deployments/testnet.json` (step 3); the board checks every listing's offer cell on chain.
+6. **Optional: the shop and cosmetics.**
+   - The shop buys back cards listed at or under its buy-back price and resells them, through offer cells, with its own L1 wallet. It mints nothing: its stock is only what it buys back. Make a key with `scripts/chain/new-key.mts`, fund its address with CKB (for offer cells and fees; the test env gives it 3,000) and EMB from the issuer (the test env gives it 20,000), and add `SHOP_KEY_FILE=~/.embers/shop.key` to the operator API's command. Prices are `SHOP_PRICES` in `operator/shop.ts`.
+   - To sell cosmetics, issue them once from the coin's issuer key: adapt `scripts/fiber/cosmetics.mts`, which mints 10 of each of the 8 cosmetics to the shop's wallet and writes `embers-cosmetics.json`. Add `EMBERS_COSMETICS=embers-cosmetics.json` to the operator API's command. The shop keeps one offer of each, and `/api/info` lists the catalog.
+7. Put both APIs behind HTTPS: browsers call the operator API (`/api/info`, `/api/bounty`, `/api/market`) and the LSP API. Both send CORS headers for any origin and use no cookies.
+8. Build the site with `VITE_OPERATOR_URL=https://operator.example.org`. With GitHub Pages, set a repository variable `OPERATOR_URL`; the workflow passes it to the build.
 
 The bounty table and the daily cap per player are in `operator/bounty.ts`. To try everything locally first, without a server, see [docs/FIBER.md](docs/FIBER.md#run-it-yourself-not-resident).
 
 **Check:**
 - `curl https://operator.example.org/api/info` names the LSP and the coin, and shows the bounty table.
 - In the site, the title page shows **Fiber bounties** and **Market**. After a run is recorded on chain, its result screen offers the bounty.
+- With the shop: `curl https://operator.example.org/api/market` returns `shop` with its lock hash and prices, and the shop's offers appear on the board.
 
 ## Report back
 

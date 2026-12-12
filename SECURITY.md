@@ -15,9 +15,11 @@ To report a problem, open an issue. If the problem could cost someone funds, use
 | Sponsor | That the pool pays only a grant straight to an address not yet granted, or everything back to the sponsor | Players, the page |
 | Player, for a Fiber bounty (optional) | The operator to choose to pay: a bounty is a gift, not something a script owes | The LSP. Once paid, a bounty reaches the player or returns to the operator |
 | Operator, paying bounties | Its own Fiber node and API; the chain, to tell real results apart | The LSP and the player. A payment completes only with the player's preimage, which is the operator's receipt |
-| Card seller (optional) | That the buyer pays within 48 hours, or the card waits until then | The buyer, the LSP and the market. The card can only go to the named buyer, and only once the seller has been paid |
-| Card buyer (optional) | Their own Fiber node | The seller, the LSP and the market. The page pays only after checking the locked card on chain, and paying hands over the key to it |
-| Holder of EMB | The operator, for what EMB is worth: only its issuer key mints it | The LSP and other players |
+| Card seller (optional) | Nothing, for a sale on L1. For a sale over Fiber: that the buyer pays within 48 hours, or the card waits until then | The buyer, the LSP, the market and the shop. The card leaves the offer cell only in a transaction that pays the seller in full, or one the seller signs. Over Fiber it can only go to the named buyer, and only once the seller has been paid |
+| Card buyer on L1 (optional) | Their own wallet | The seller, the market and the shop. The page checks the offer cell on chain before signing, and the card comes out in the same transaction as the payment |
+| Card buyer over Fiber (optional) | Their own Fiber node; the seller's page, to lock the card for them | The seller, the LSP and the market. The page pays only after checking the locked card on chain, and paying hands over the key to it |
+| Player trading with the shop (optional) | The operator, for its prices: they are its own policy, and it may change them or stop buying | The shop. It trades through the same offer lock as anyone, so it cannot take a card without paying the price, and a card bought from it comes out in the same transaction as the payment |
+| Holder of EMB or a cosmetic | The operator, for what they are worth: only its issuer key mints EMB, and only keys derived from it mint cosmetics | The LSP and other players. A cosmetic changes looks only, never the rules or what a run earns |
 
 Playing needs no server, and no key ships with the site. The optional Fiber bounty service runs the operator's own Fiber node, which holds the operator's keys and pays from the operator's funds. The page signs through the player's wallet (CCC: JoyID, MetaMask, a private key, …).
 
@@ -32,7 +34,9 @@ Playing needs no server, and no key ships with the site. The optional Fiber boun
 
 - **A Fiber bounty cannot be kept by the LSP.** This is RFC 0001 in fiber-claim-cell. The LSP holds the incoming payment with a hold invoice and can settle it only with the player's preimage. On path A, it gets that preimage only by paying the player over their channel. On path B, it gets it only when the player claims the claim cell, whose lock pays only the player's lock before expiry and only the LSP after. The operator pays only a receiver id that it recomputed from the result cell's player lock, so a bounty cannot be redirected to another player.
 
-- **A card trade happens whole or not at all.** The card is locked in an async-claim-lock cell. With the preimage of the seller's payment hash it can only go to the buyer's lock; after 48 hours it can only go back to the seller. The seller can collect the buyer's Fiber payment only by revealing that preimage, which then reaches the buyer as the proof of payment. The buyer's page limits the payment to expire 12 hours before the card's lock, so a buyer who paid always has time to claim.
+- **A card leaves an offer cell only when the seller is paid in full, or with the seller's signature.** `embers-offer` lets a transaction with no input of the seller's lock spend an offer cell only if it is the transaction's only offer cell, and only if the outputs to the seller, in plain cells or cells of the named coin with standard 16-byte data, add up to at least the price and to the offer cell's capacity less the allowance. One payment cannot count for two offers. Whoever pays takes the card; the seller need not be online.
+
+- **A card trade over Fiber happens whole or not at all.** The card is locked in an async-claim-lock cell. With the preimage of the seller's payment hash it can only go to the buyer's lock; after 48 hours it can only go back to the seller. The seller can collect the buyer's Fiber payment only by revealing that preimage, which then reaches the buyer as the proof of payment. The buyer's page limits the payment to expire 12 hours before the card's lock, so a buyer who paid always has time to claim.
 
 ## Known limits
 
@@ -49,8 +53,11 @@ Playing needs no server, and no key ships with the site. The optional Fiber boun
 | **Bounties can be farmed like rewards.** Each bounty needs a real run recorded on chain, but anyone can create many wallets. | Testnet CKB drains faster. | One bounty per result, at most 5 per player lock per day (`operator/bounty.ts`). Mainnet would need more, the same as for the sponsor pool. |
 | **Path A gives a web page the player's node RPC.** The node must allow the game's origin (CORS). | Any page on an allowed origin can call that RPC, which can send payments. | The page calls only `node_info` and `new_invoice`. Players should allow only the game's origin; the Fiber page says the node is optional. |
 | **The receive seed is kept in the browser** (`localStorage`). | Whoever reads it can claim a waiting bounty, but only to the player's own lock or registered node. | Same model as fiber-claim-cell's receive page. Passkey wallets cannot recover it on another device. |
-| **A card can wait 48 hours for a buyer who never pays.** | The seller cannot sell it elsewhere until the lock expires. | Accepted: before expiry the lock cannot tell a paid trade from an unpaid one. The market only lets one buyer take an offer at a time, and a buyer who does not lock in 15 minutes loses it. |
-| **Buying lets the page pay from the player's node.** | The page calls `send_payment` on the node for the taken offer's invoice, after checking the locked card. | Players should allow only the game's origin on the node's RPC. |
+| **A card can wait 48 hours for a Fiber buyer who never pays.** | The seller cannot sell it elsewhere until the lock expires. | Accepted: before expiry the lock cannot tell a paid trade from an unpaid one. The market only lets one buyer take an offer at a time, and a buyer who does not lock in 15 minutes loses it. An offer cell nobody has taken can be withdrawn at any time. |
+| **A buyer on L1 keeps up to the allowance of the offer cell's CKB.** | The seller gets back the offer cell's capacity less at most 150 CKB. | Bounded at 150 CKB per offer, which is what the card's own token cell needs. The seller put it in when listing, and a withdrawal returns it. |
+| **The shop's prices are policy.** | The operator decides what it pays and asks, and may change it. | Accepted: no script sets prices. Every trade with the shop still goes through the offer lock, so it cannot take a card unpaid. |
+| **The board is not the offer.** A dishonest board could show a listing that does not match its cell. | A buyer could be shown a wrong price or card. | The board reads each offer cell back before showing it, and the buyer's page checks the cell again before signing; the lock enforces the price in the cell's args. |
+| **Buying over Fiber lets the page pay from the player's node.** | The page calls `send_payment` on the node for the taken offer's invoice, after checking the locked card. | Players should allow only the game's origin on the node's RPC. |
 | **Path B in EMB still spends CKB.** The player's coin cell needs 142 CKB, which the LSP fronts and charges back in EMB. | Each path-B bounty moves 142 CKB of the LSP's capacity to a player. | Bounded by one bounty per recorded run and 5 a day per player. Path A (channels) has no such cost. |
 
 ## Website
@@ -66,7 +73,7 @@ Playing needs no server, and no key ships with the site. The optional Fiber boun
 | Tree | Tool | Packages | Result |
 | --- | --- | --- | --- |
 | `engine/` (rules, WebAssembly) | `cargo audit` | 10 crates | 0 vulnerabilities, 0 warnings |
-| `contracts/embers-run`, `embers-mint`, `embers-sponsor`, `embers-duel`, `embers-result` (on chain) | `cargo audit` | 25 / 25 / 12 / 25 / 12 crates | 0 vulnerabilities, 0 warnings |
+| `contracts/embers-run`, `embers-mint`, `embers-sponsor`, `embers-duel`, `embers-result`, `embers-offer` (on chain) | `cargo audit` | 25 / 25 / 12 / 25 / 12 / 12 crates | 0 vulnerabilities, 0 warnings |
 | `contracts/tests` (test only, never shipped) | `cargo audit` | 204 crates | 0 vulnerabilities; 5 warnings in ckb-testtool's tree (`paste` unmaintained; `faster-hex`, `lru`, `memmap2`, `rand 0.7` unsound) |
 | `game/` (the website) | `npm audit` | 416 packages | 0 high; 24 low, all one root: `elliptic` 6.6.1 |
 | repository root (deploy scripts) | `npm audit` | 141 packages | 0 high; 5 low, same root |
@@ -85,7 +92,7 @@ To repeat the audit:
 
 ```bash
 (cd game && npm audit); npm audit; (cd scripts/ckbfs && npm audit)
-for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/embers-result contracts/tests; do cargo audit -f $l/Cargo.lock; done
+for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/embers-result contracts/embers-offer contracts/tests; do cargo audit -f $l/Cargo.lock; done
 ```
 
 **Third-party binaries.** `contracts/tests/deps/` holds the xUDT and async-claim-lock binaries, fetched from testnet. Their data hashes match the deployed code cells; see [deps/README](contracts/tests/deps/README.md).

@@ -73,7 +73,9 @@
 | 钱包游玩 | 开局、记录结果、领奖、领赞助、从链上继续；带浏览器链接的进度面板 | `game/src/chain/` |
 | 不依赖服务调 UI | 引擎构建产物已提交；模拟链（`npm run dev:mock`，或开发服务器上的 `?mockchain`） | `game/` |
 | 每局只签一次 | `embers-result`：结果 Cell 放在免签名 lock 下，只会付给它的玩家、且必须带对应的铸币；页面自动领取 | `contracts/embers-result` |
-| 卡牌交易 | 用 EMB 买卖账本卡：卡在 L1 上锁给买家，经 Fiber 付款，用付款公开的原像领卡。测试网已跑通 | `game/src/chain/swap.ts`、`operator/market.ts`、`docs/FIBER.zh-CN.md` |
+| 卡牌交易 | 账本卡以 EMB 标价挂进 L1 上的挂单 Cell（`embers-offer`），两种方式都能买：用 L1 上的 EMB 一笔交易买下（签名一次，不需要通道，卖家不必在线），或从买家的通道经 Fiber 付款（卡锁给买家，用付款公开的原像领卡）。公告板在链上核对每个挂单 Cell。测试网已跑通 | `contracts/embers-offer`、`game/src/chain/offerTx.ts`、`game/src/chain/swap.ts`、`operator/market.ts`、`docs/FIBER.zh-CN.md` |
+| 运营方的商店 | 任何价格不高于回收价的挂单都由它买下再转卖，用同样的挂单 Cell 和它自己的 L1 钱包。它不铸任何东西：库存只来自回收，或者运营方自己打出来的卡。测试网已跑通 | `operator/shop.ts`、`game/src/ui/MarketScreen.tsx` |
+| 外观 | 8 件只改变外观、绝不改变规则的物品（余烬颜色、牌桌色调、牌框），每件都是运营方发行的代币，由商店卖 EMB；在卡牌交易界面装备，钱包里有才生效。赏金发出的 EMB 由此收回 | `game/src/cosmetics.ts`、`scripts/fiber/cosmetics.mts` |
 | Fiber 赏金 | 每局记上链后，运营方的 Fiber 节点经 LSP 支付一笔赏金，币种是运营方的游戏币 EMB（从不用 CKB：玩家收钱不需要 CKB）：玩家节点在线就经通道到账，否则走 L1 claim Cell（无需签名、无需 CKB），没人领就退回。测试网已跑通，尚未常驻 | `operator/`、`game/src/chain/fiber.ts`、`docs/FIBER.zh-CN.md` |
 | 网站上链 | 整个网站作为一个 CKBFS 文件存在测试网上，由一个 14 KB、带 service worker 的加载页读出并校验 | `game/public/ckbfs/`、`scripts/ckbfs/`、`docs/CKBFS.zh-CN.md` |
 | 部署 | GitHub Pages 工作流；写给 Agent 的部署说明 | `.github/workflows/pages.yml`、`DEPLOY.md` |
@@ -81,7 +83,7 @@
 
 ### 本版不含
 
-- 在 48 小时锁定期满前撤回卡牌交易。
+- 经 Fiber 的交易在卡锁给买家之后、48 小时锁定期满之前撤回（还没人接的挂单随时可以撤回）。
 - 经 Fiber 押注的对决。做过又撤回了：Fiber 付款没法取决于游戏结果，需要一个裁判，而裁判可以扣着赢家的奖金不付。对决留在 L1（`embers-duel`），由链当裁判。
 - 主网，以及赞助池按人（而不是按地址）的限额。
 - 链上用碎片合成卡牌（只在离线练习里有）。
@@ -107,6 +109,7 @@
 - C6. 赞助正好按额度直接付到收款人的地址，每个地址最多一次，不需要签名，也不需要 CKB；除此之外，池子只能退回赞助方。
 - C7. 脚本按 data hash（`data2`）引用，一个 code hash 对应一套规则。
 - C8. 对决的押注只能随对决移动；种子是对局所在区块，从 `header_deps` 记录；磁带只在双方都承诺（或承诺期关闭）后揭示，必须与承诺一致，在链上重放，赢家恰好拿走两份押注。
+- C9. 卡离开挂单 Cell，只能在以卖家能花掉的 Cell 足额付款给卖家的交易里，或者卖家签名的交易里；一笔付款只能拿走一张挂单。
 
 ### 5.3 网站与钱包
 
@@ -128,6 +131,7 @@ flowchart TB
     RUN["embers-run（type）<br/>同一份 Rust 引擎，RISC-V"]
     MINT["embers-mint（lock）<br/>xUDT 卡牌的 owner"]
     SP["embers-sponsor（lock）"] -- "赞助，每个地址一次" --> PL["玩家的地址"]
+    OF["embers-offer（lock）<br/>挂出出售的卡"] -- "谁付钱给卖家就归谁" --> PL
   end
   RPC --> Chain
 ```
@@ -141,6 +145,8 @@ flowchart TB
 | 奖励 | 无债通关得委托卡；有债降一档；未通关每过一夜得 1 片灰烬碎片 |
 | 新手赞助 | 1,000 测试网 CKB，直接付到玩家地址，每个地址一次 |
 | 一局对玩家的成本 | 约 700 CKB 周转资金；每份奖励的代币 Cell 会占约 142 CKB |
+| 挂一张卡 | 挂单 Cell 约 292 CKB（卡的 142 加 150 余量）；在 L1 上卖出后，卖家连同货款拿回 142 CKB |
+| 商店价格（EMB，回收 / 售出） | 普通 200 / 300，稀有 400 / 600，传说 1,000 / 1,500 |
 | 验证成本 | 每局约 60 万–120 万 cycles；领奖约 11 万；领赞助约 1.57 万（名单里已有 120 个地址时约 6.3 万） |
 
 ## 8. 验收
@@ -153,6 +159,8 @@ flowchart TB
 | 节点拒绝伪造结果、超额铸币、不持有的卡 | 已完成：错误码 14、35、16 |
 | 测试网上两个钱包之间的一场对决，以及节点拒绝替对方承诺、抄袭磁带、把押注付给输家 | 已完成：错误码 63、71、73（[记录](../reports/chain-duel-e2e.json)） |
 | JoyID lock 接受游戏的交易 | 已完成：开局、结束、领奖都在测试网上通过 |
+| 经真实页面，用 L1 上的 EMB 一笔交易买下一张卡，再经 Fiber 买下一张 | 已完成：6/6 和 5/5（[L1](../reports/market-l1.json)、[Fiber](../reports/market-fiber.json)） |
+| 商店在 L1 上回收一张卡；买下一件外观、装备并显示出来 | 已完成：7/7（[记录](../reports/shop.json)） |
 | 用真实 passkey 在 JoyID 弹窗里完整签完一局 | 由维护者人工确认 |
 | 全部测试通过 | 已完成：引擎和游戏测试在每次发布前由 CI 运行；脚本测试在本地运行（需要 clang 和 RISC-V target） |
 | Agent 能凭一行指令部署整套系统 | 说明已写好（[DEPLOY.zh-CN.md](../DEPLOY.zh-CN.md)） |

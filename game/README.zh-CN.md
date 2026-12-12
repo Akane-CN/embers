@@ -65,6 +65,12 @@ npm run dev
 
 钱包的签名写在玩家一个普通 Cell 的第 0 个 witness 上；对局 Cell 自己的 witness 只放磁带，任何钱包都不会动到它。代码在 `src/chain/chain.ts`。放在禁止外部请求的沙箱里的页面（例如 claude.ai 的 artifact）连不上网络，只能离线练习。
 
+## 市场与外观
+
+配置了运营方之后，标题页会出现**卡牌交易**（`src/ui/MarketScreen.tsx`）。挂单会把卡锁进 L1 上的一个挂单 Cell，签名一次。每张挂单都能用两种方式买：用钱包在 L1 上的 EMB，一笔交易、签名一次，不需要通道，卖家也不用做任何事；或者经 Fiber，从买家自己节点通道里的 EMB 付款，由卖家的页面把卡锁给这个买家。还没人接的挂单，卖家可以撤回。运营方商店的挂单带有标记；价格在回收价以内的卡，点一个按钮就能卖给它（[docs/FIBER.zh-CN.md](../docs/FIBER.zh-CN.md#卡牌交易在-l1-或经-fiber-购买)）。
+
+外观（`src/cosmetics.ts`）只改变样子，绝不改变规则：余烬颜色、牌桌色调和牌框，和卡一样用 EMB 买。玩家在交易界面的「我的外观」里每类装备一件；页面只应用钱包里真有的，钱包里不再有的就自动卸下。
+
 ## 用 JoyID 测试
 
 JoyID 弹窗无法自动走完：它会按 AAGUID 拒绝虚拟认证器生成的 WebAuthn 凭据。`tests/e2e/joyid-canary.cjs` 在线上页面检查到这一步为止的所有环节（连接器、弹窗、`window.opener`、WebAuthn），并预期遇到 JoyID 的拦截。`../scripts/chain/joyid-lock.mts` 像 JoyID 原生密钥那样签名，检查真实的 JoyID lock 接受游戏的开局、结束和领奖交易。见[开发日志](../docs/devlog/2026-12-12.zh-CN.md)。
@@ -83,5 +89,7 @@ JoyID 弹窗无法自动走完：它会按 AAGUID 拒绝虚拟认证器生成的
 | `src/ui/` | React 界面与浮层；`Auction.tsx` 是午夜拍卖 |
 | `src/content.ts`、`src/i18n.ts` | 双语名称与文字 |
 | `src/chain/fiber.ts`、`src/ui/FiberScreen.tsx` | Fiber 赏金：向 LSP 登记、向运营方请求、经玩家节点到账（A 路）或在 L1 领取（B 路）（[docs/FIBER.zh-CN.md](../docs/FIBER.zh-CN.md)） |
+| `src/chain/offerTx.ts`、`src/chain/swap.ts`、`src/ui/MarketScreen.tsx` | 市场：L1 上的挂单 Cell（纯交易构建函数，和运营方商店共用），在 L1 或经 Fiber 购买 |
+| `src/cosmetics.ts` | 外观目录，以及装备了什么 |
 | `public/ckbfs/` | 链上副本的加载页：从 CKBFS 文件读出网站，用 service worker 提供（[docs/CKBFS.zh-CN.md](../docs/CKBFS.zh-CN.md)） |
 | `public/fonts/fusion-pixel-12/` | [缝合像素字体](https://github.com/TakWolf/fusion-pixel-font) 12px，SIL Open Font License 1.1（`OFL.txt`） |
