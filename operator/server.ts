@@ -1,6 +1,9 @@
 /**
  * The operator's API. The game site stays static; it calls this service only
- * to ask for a run's Fiber bounty.
+ * to ask for a run's Fiber bounty, for the card market and for Fiber duels.
+ *
+ * Every amount is in the operator's game coin (EMB). CKB is never a bounty, a
+ * price or a stake, so a player needs no CKB to be paid.
  *
  *   GET  /api/info                    the LSP to register with, the bounty table
  *   POST /api/bounty                  { receiver_id, auth_hash, result: { tx_hash, index } }
@@ -14,7 +17,8 @@
  */
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { ccc } from "fiber-claim-cell";
-import { bountyFor, COIN_POLICY, DEFAULT_POLICY, receiverIdFor, type Coin, type Policy } from "./bounty.js";
+import { bountyFor, DEFAULT_POLICY, receiverIdFor, type Coin, type Policy } from "./bounty.js";
+import { DuelError, type Duels } from "./duel.js";
 import { Market, MarketError } from "./market.js";
 import { BountyStore } from "./store.js";
 import { NotARecordedRun, verifyResult, type RunScript } from "./verify.js";
@@ -27,10 +31,10 @@ export type OperatorDeps = {
   minConfirmations?: bigint;
   /** Where players register (shown to the page). */
   lspUrl: string;
-  /** When set, bounties are paid in this coin instead of CKB. */
-  coin?: Coin;
-  /** The LSP's lsp_async_request_invoice (in the coin when `udt` is given). */
-  requestInvoice: (receiverId: string, amount: bigint, description: string, udt?: ccc.ScriptLike) => Promise<{ invoice: string; paymentHash: string }>;
+  /** The operator's coin: bounties, prices and stakes are all in it. */
+  coin: Coin;
+  /** The LSP's lsp_async_request_invoice, in the coin. */
+  requestInvoice: (receiverId: string, amount: bigint, description: string, udt: ccc.ScriptLike) => Promise<{ invoice: string; paymentHash: string }>;
   /** Pays an invoice from the operator's Fiber node; returns the payment hash. */
   pay: (invoice: string) => Promise<string>;
   /** The payment's status at the operator's node. */
@@ -38,6 +42,8 @@ export type OperatorDeps = {
   operatorNode: () => Promise<string>;
   /** The card market's notice board (optional). */
   market?: Market;
+  /** Duels with EMB stakes over Fiber (optional). */
+  duels?: Duels;
   log?: (message: string) => void;
 };
 
@@ -71,7 +77,7 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
   if (receiverIdFor(facts.playerLockHash, authHash) !== receiverId) {
     throw new OperatorError(403, "this receiver is not registered with the lock that played this run");
   }
-  const policy = deps.policy ?? (deps.coin ? COIN_POLICY : DEFAULT_POLICY);
+  const policy = deps.policy ?? DEFAULT_POLICY;
   const amount = bountyFor(facts, policy);
   if (amount === 0n) throw new OperatorError(422, "this run earns no bounty");
   if (deps.store.countToday(facts.playerLockHash) >= policy.perPlayerPerDay) {
@@ -81,24 +87,24 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
     throw new OperatorError(409, "this run's bounty has already been sent");
   }
   try {
-    const { invoice } = await deps.requestInvoice(receiverId, amount, `Embers bounty ${key}`, deps.coin?.script);
+    const { invoice } = await deps.requestInvoice(receiverId, amount, `Embers bounty ${key}`, deps.coin.script);
     const paymentHash = await deps.pay(invoice);
     deps.store.update(key, { state: "SENT", paymentHash });
-    deps.log?.(`bounty ${ccc.fixedPointToString(amount)} ${deps.coin?.name ?? "CKB"} for ${key} → ${receiverId.slice(0, 8)}…: ${paymentHash}`);
-    return { paymentHash, amount: amount.toString(), unit: deps.coin?.name ?? "CKB", status: facts.status, fightsPassed: facts.fightsPassed };
+    deps.log?.(`bounty ${ccc.fixedPointToString(amount)} ${deps.coin.name} for ${key} → ${receiverId.slice(0, 8)}…: ${paymentHash}`);
+    return { paymentHash, amount: amount.toString(), unit: deps.coin.name, status: facts.status, fightsPassed: facts.fightsPassed };
   } catch (err) {
     deps.store.update(key, { state: "FAILED", error: (err as Error).message });
     throw new OperatorError(502, `could not send the bounty: ${(err as Error).message}`);
   }
 }
 
-function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
+function readJson(request: IncomingMessage, limit = 4096): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     request.on("data", (chunk: Buffer) => {
       size += chunk.length;
-      if (size > 4096) {
+      if (size > limit) {
         reject(new OperatorError(413, "request too large"));
         request.destroy();
       } else chunks.push(chunk);
@@ -121,8 +127,8 @@ export function createOperatorServer(deps: OperatorDeps): Server {
     "access-control-allow-headers": "content-type",
     "access-control-allow-methods": "GET, POST, OPTIONS",
   };
-  const policy = deps.policy ?? (deps.coin ? COIN_POLICY : DEFAULT_POLICY);
-  return createServer(async (request, response) => {
+  const policy = deps.policy ?? DEFAULT_POLICY;
+  const server = createServer(async (request, response) => {
     const send = (status: number, body: unknown) => {
       response.writeHead(status, { "content-type": "application/json", ...cors });
       response.end(JSON.stringify(body));
@@ -138,7 +144,7 @@ export function createOperatorServer(deps: OperatorDeps): Server {
           network: "testnet",
           lsp: deps.lspUrl,
           operatorNode: await deps.operatorNode(),
-          coin: deps.coin && {
+          coin: {
             name: deps.coin.name,
             decimals: deps.coin.decimals,
             script: (({ codeHash, hashType, args }) => ({ codeHash, hashType, args }))(ccc.Script.from(deps.coin.script)),
@@ -167,11 +173,22 @@ export function createOperatorServer(deps: OperatorDeps): Server {
         const out = await deps.market.route(request.method ?? "GET", url.pathname, () => readJson(request));
         if (out !== undefined) return send(200, out);
       }
+      if (deps.duels && url.pathname.startsWith("/api/duels")) {
+        // A reveal carries a whole tape.
+        const out = await deps.duels.route(request.method ?? "GET", url.pathname, () => readJson(request, 32_768));
+        if (out !== undefined) return send(200, out);
+      }
       send(404, { error: "not found" });
     } catch (err) {
-      if (err instanceof OperatorError || err instanceof MarketError) return send(err.status, { error: err.message });
+      if (err instanceof OperatorError || err instanceof MarketError || err instanceof DuelError) return send(err.status, { error: err.message });
       deps.log?.(`error: ${(err as Error).stack ?? err}`);
       send(500, { error: "internal error" });
     }
   });
+  if (deps.duels) {
+    const duels = deps.duels;
+    const timer = setInterval(() => void duels.tick(), 3000);
+    server.on("close", () => clearInterval(timer));
+  }
+  return server;
 }

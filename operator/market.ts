@@ -19,7 +19,7 @@ export type Offer = {
   id: string;
   token: number;
   amount: string;
-  /** In shannons, paid over Fiber. */
+  /** In the coin's smallest unit (8 decimals), paid over Fiber. */
   price: string;
   seller: { lock: ccc.ScriptLike; lockHash: string };
   marketAuthHash: string;
@@ -63,8 +63,8 @@ export class Market {
   constructor(
     private readonly path: string,
     private readonly client: ccc.Client,
-    /** Prices are in this coin when set (8 decimals), otherwise in CKB. */
-    private readonly unit: string = "CKB",
+    /** The operator's coin (8 decimals): every price is in it. */
+    private readonly unit: string,
   ) {
     this.offers = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
   }
@@ -104,9 +104,9 @@ export class Market {
     const price = BigInt(String(b.price ?? "0"));
     if (!Number.isInteger(token) || token < 0 || token > 6) throw new MarketError(400, "token must be 0–6");
     if (amount < 1n || amount > 1000n) throw new MarketError(400, "amount must be 1–1000");
-    // The LSP pays the seller on L1 (path B) only above a cell's minimum: about
-    // 62 CKB of plain CKB, or about 143 of the coin for fronting a coin cell.
-    const min = this.unit === "CKB" ? 70n : 200n;
+    // The LSP pays a seller with no channel on L1 (path B), and keeps about 143 of
+    // the coin for fronting the seller's coin cell.
+    const min = 200n;
     if (price < min * 100_000_000n || price > 1_000_000n * 100_000_000n) throw new MarketError(400, `price must be ${min}–1,000,000 ${this.unit}`);
     if (!HEX32.test(String(b.market_auth_hash))) throw new MarketError(400, "market_auth_hash must be 32 bytes of hex");
     const lock = script(b.seller_lock);

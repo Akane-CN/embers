@@ -257,16 +257,16 @@ The JoyID popup itself cannot be automated: JoyID rejects a virtual authenticato
 
 ## 7. Fiber bounties (optional)
 
-This adds a CKB bounty per recorded run, paid over Fiber; see [docs/FIBER.md](docs/FIBER.md). The site stays static. The operator runs three long-lived processes on a server:
+This adds an EMB bounty per recorded run, the card market and EMB duels, all paid over Fiber; see [docs/FIBER.md](docs/FIBER.md). The site stays static. The operator runs three long-lived processes on a server:
 
 | Process | Command | Needs |
 | --- | --- | --- |
 | Operator Fiber node | `fnn -c config.yml -d <dir>` ([Fiber v0.10.1](https://github.com/nervosnetwork/fiber)) | An L1 wallet with CKB for its channel |
-| LSP node + LSP module | `fnn …` for the node, then `npx tsx operator/lsp.ts` | An L1 key (`LSP_KEY_FILE`) holding CKB and EMB for claim cells: a path-B payment in EMB ties up its EMB and about 211 CKB (142 of which it fronts for the player's coin cell, charged back in EMB); in CKB, its amount plus about 130 CKB |
-| Operator API | `npx tsx operator/main.ts` | The operator node's RPC and the LSP's API |
+| LSP node + LSP module | `fnn …` for the node, then `npx tsx operator/lsp.ts` | An L1 key (`LSP_KEY_FILE`) holding CKB and EMB for claim cells: a path-B payment in EMB ties up its EMB and about 211 CKB (142 of which it fronts for the player's coin cell, charged back in EMB) |
+| Operator API | `npx tsx operator/main.ts` | The operator node's RPC and the LSP's API. It keeps its records in `OPERATOR_STATE` and beside it (`-market.json`, `-duels.json`) |
 
 Steps:
-1. **Issue the game coin.** Bounties and card prices are in EMB, the operator's own xUDT. Without it, everything is paid in CKB. Adapt `scripts/fiber/coin.mts`: it mints EMB from a separate issuer key to the operator node's wallet, the LSP node's wallet and the LSP module's wallet (`LSP_KEY_FILE`), and writes `embers-coin.json`. Keep the issuer key offline.
+1. **Issue the game coin.** Bounties, card prices and duel stakes are in EMB, the operator's own xUDT, never in CKB; the operator API and the LSP module refuse to start without it. Adapt `scripts/fiber/coin.mts`: it mints EMB from a separate issuer key to the operator node's wallet, the LSP node's wallet and the LSP module's wallet (`LSP_KEY_FILE`), and writes `embers-coin.json`. Keep the issuer key offline.
 2. **Configure both Fiber nodes.** Start them from the testnet config in the Fiber source (`config/testnet/config.yml`), with EMB added to `ckb.udt_whitelist`. The entry needs the coin's script, its cell dep (the xUDT code cell) and an `auto_accept_amount`; `scripts/fiber/env.mts` (`templateWithCoin`) writes the exact entry. Keep the RPCs on `127.0.0.1`.
 3. **Open channels from the operator node to the LSP node.** One in CKB, and one in EMB (`open_channel` with `funding_udt_type_script`). Wait until both are `ChannelReady`. Players who run nodes open channels with the LSP, and the LSP opens EMB channels to them.
 4. **Start the LSP module:**
@@ -275,20 +275,20 @@ Steps:
    EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key npx tsx operator/lsp.ts
    ```
 
-5. **Start the operator API**, which also serves the card market:
+5. **Start the operator API**, which also serves the card market and referees EMB duels (it holds the stakes at its node; keep that node online):
 
    ```bash
    EMBERS_COIN=embers-coin.json OPERATOR_FIBER_RPC=http://127.0.0.1:8227 LSP_URL=http://127.0.0.1:18300 LSP_PUBLIC_URL=https://lsp.example.org npx tsx operator/main.ts
    ```
 
-6. Put both APIs behind HTTPS: browsers call the operator API (`/api/info`, `/api/bounty`, `/api/market`) and the LSP API. Both send CORS headers for any origin and use no cookies.
+6. Put both APIs behind HTTPS: browsers call the operator API (`/api/info`, `/api/bounty`, `/api/market`, `/api/duels`) and the LSP API. Both send CORS headers for any origin and use no cookies.
 7. Build the site with `VITE_OPERATOR_URL=https://operator.example.org`. With GitHub Pages, set a repository variable `OPERATOR_URL`; the workflow passes it to the build.
 
-The bounty table and the daily cap per player are in `operator/bounty.ts`. To try everything locally first, without a server, see [docs/FIBER.md](docs/FIBER.md#run-it-yourself-not-resident).
+The bounty table and the daily cap per player are in `operator/bounty.ts`; duel limits (stakes 200–100,000 EMB, windows) in `operator/duel.ts`. The LSP's invoices last 6 hours (`operator/lsp.ts`), because a duel's winnings invoice is paid when the duel ends. To try everything locally first, without a server, see [docs/FIBER.md](docs/FIBER.md#run-it-yourself-not-resident).
 
 **Check:**
 - `curl https://operator.example.org/api/info` names the LSP and the coin, and shows the bounty table.
-- In the site, the title page shows **Fiber bounties** and **Market**. After a run is recorded on chain, its result screen offers the bounty.
+- In the site, the title page shows **Fiber bounties**, **Market** and **Duels**, whose **EMB stakes (Fiber)** tab lists duels from `/api/duels`. After a run is recorded on chain, its result screen offers the bounty.
 
 ## Report back
 

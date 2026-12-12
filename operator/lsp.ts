@@ -30,7 +30,7 @@ export function lspConfig(p: {
   /** TEST ONLY: shortens the claim window to show a refund in minutes. */
   testClaimExpirySeconds?: bigint;
   /** The operator's coin: accepted at 1 coin per CKB for fronting coin cells on path B. */
-  coin?: Coin;
+  coin: Coin;
   log?: (m: string) => void;
 }): LspConfig {
   return {
@@ -51,9 +51,10 @@ export function lspConfig(p: {
     wMinMs: 6n * HOUR,
     deltaMarginMs: 1n * HOUR,
     minConfirmations: 4,
-    invoiceExpirySeconds: 3600n,
+    // A duel's winnings invoice is paid when the duel ends: up to 10 min + 4 h + 1 h after it is issued.
+    invoiceExpirySeconds: 6n * 3600n,
     testClaimExpirySeconds: p.testClaimExpirySeconds,
-    udts: p.coin ? [{ name: p.coin.name, script: p.coin.script, cellDeps: p.coin.cellDeps, unitsPerCkb: 100_000_000n }] : [],
+    udts: [{ name: p.coin.name, script: p.coin.script, cellDeps: p.coin.cellDeps, unitsPerCkb: 100_000_000n }],
     wake: async () => {},
     log: p.log,
   };
@@ -73,7 +74,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       client,
       signer: new ccc.SignerCkbPrivateKey(client, readFileSync(need("LSP_KEY_FILE"), "utf8").trim()),
       statePath: process.env.LSP_STATE ?? "lsp-state.json",
-      coin: process.env.EMBERS_COIN ? JSON.parse(readFileSync(process.env.EMBERS_COIN, "utf8")) : undefined,
+      coin: JSON.parse(readFileSync(need("EMBERS_COIN"), "utf8")),
       log,
     }),
   );

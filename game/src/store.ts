@@ -3,6 +3,7 @@ import type { Lang } from "./content";
 import type { Preview, State } from "./engine";
 import type { Account, CellRef } from "./chain/chain";
 import type { DuelCell } from "./chain/duelTx";
+import type { FiberDuel } from "./chain/fiberDuel";
 import type { BountyView } from "./chain/fiber";
 
 export type Screen = "loading" | "title" | "ledger" | "game" | "result" | "codex" | "logic" | "history" | "settings" | "duel" | "fiber" | "market";
@@ -34,7 +35,7 @@ export type Commission = { card: number };
 export type Payout = { kind: "card"; card: number; tier: "full" | "lower" } | { kind: "shards"; n: number } | { kind: "none" };
 
 /** A duel run: which match (the accepting transaction) and which side. */
-export type DuelRun = { id: string; side: 0 | 1 };
+export type DuelRun = { id: string; side: 0 | 1; /** Stakes in EMB over Fiber, refereed by the operator; otherwise on L1. */ fiber?: boolean };
 
 type LockLike = { codeHash: string; hashType: string; args: string };
 export type MarketOffer = {
@@ -124,6 +125,8 @@ type Store = {
   op: ChainOp | null;
   duels: DuelCell[] | null;
   duelsLoading: boolean;
+  /** Duels with EMB stakes over Fiber: the operator's list, and what this page last did about each. */
+  fiberDuels: { list: FiberDuel[]; minStake?: string; status: Record<string, string>; error?: string };
   /** Fiber bounties: off until the player registers this wallet with the LSP. */
   fiber: { state: "off" | "connecting" | "ready" | "error"; receiverId?: string; node?: string; error?: string; bounties: BountyView[] };
   /** The card market: offers on the operator's board, and what this page is doing about each. */
@@ -159,6 +162,7 @@ export const useStore = create<Store>((set, get) => ({
   op: null,
   duels: null,
   duelsLoading: false,
+  fiberDuels: { list: [], status: {} },
   fiber: { state: "off", bounties: [] },
   market: { offers: [], status: {} },
   set: (p) => set(p),

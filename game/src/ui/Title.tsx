@@ -27,9 +27,9 @@ export function Title() {
         <button className={`btn menu ${hasSaved ? "" : "orange"}`} onClick={() => go("ledger")}>
           {t("start", lang)}
         </button>
-        {DUELS && (
-          <button className="btn menu" onClick={() => go("duel")}>
-            {lang === "zh" ? "押卡对决" : "Duels"}
+        {(DUELS || fiberEnabled()) && (
+          <button className="btn menu" id="duel-menu" onClick={() => go("duel")}>
+            {lang === "zh" ? "对决" : "Duels"}
           </button>
         )}
         <button className="btn menu" onClick={() => go("codex")}>
@@ -47,7 +47,7 @@ export function Title() {
       </div>
       <div className="row" style={{ position: "absolute", right: 14, top: 12 }}>
         {fiberEnabled() && (
-          <button className="btn" id="fiber-menu" onClick={() => go("fiber")} title={lang === "zh" ? "运营方通过 Fiber 发的 CKB 赏金" : "CKB bounties the operator pays over Fiber"}>
+          <button className="btn" id="fiber-menu" onClick={() => go("fiber")} title={lang === "zh" ? "运营方通过 Fiber 发的 EMB 赏金" : "EMB bounties the operator pays over Fiber"}>
             {lang === "zh" ? "Fiber 赏金" : "Fiber bounties"}
           </button>
         )}

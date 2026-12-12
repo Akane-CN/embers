@@ -1,0 +1,170 @@
+{
+  "scenario": "duel for EMB, stakes over Fiber, refereed by the operator",
+  "network": "ckb-testnet (Fiber)",
+  "duel": "0x2a6f77478a364db2691884ff2ebb425a509a647b14f8f981fdffd2a3afdc50b2",
+  "stake": "500 EMB each",
+  "seedBlock": {
+    "blockNumber": "23365828",
+    "blockHash": "0x301656b9272f5b4e4e8ad3b6ad69594f22e4f9331eac85946d69d2ae2433f57b"
+  },
+  "sides": [
+    {
+      "side": "A",
+      "lockHash": "0xc0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c",
+      "stakeHash": "0xdfe7c898552f1ba3ac086121a21a22989223270bd40e706cab2db7b84b2305bc",
+      "winHash": "0x890fa9e58e012dbe50490f050ebafa9ef6f82c89be31a79dfedf74035614cf0d",
+      "commitment": "0xe6f9599220a382f78bb789aa6d45f91cb6b7a9ead12a87bd4c8db26c617e47ad",
+      "reveal": {
+        "status": "cleared",
+        "fights": 9,
+        "settlement": 24344,
+        "embers": 0,
+        "salt": "0x823c44cf668a46045316d1950d85309dc51dbfd40fe5c783e2e7b13b92816deb",
+        "tapeBytes": 199
+      }
+    },
+    {
+      "side": "B",
+      "lockHash": "0x10f241e4aade839609022343e5cbdb105f753622dbf9e5cf7a3cc0451a04c196",
+      "stakeHash": "0x890fa9e58e012dbe50490f050ebafa9ef6f82c89be31a79dfedf74035614cf0d",
+      "winHash": "0xdfe7c898552f1ba3ac086121a21a22989223270bd40e706cab2db7b84b2305bc",
+      "commitment": "0xf1d05439648c9cb9789da2fe183fbdc96448d54f609b3f40e009c5260ea13dec",
+      "reveal": {
+        "status": "extinguished",
+        "fights": 5,
+        "settlement": 3773,
+        "embers": 0,
+        "salt": "0x2c68d5868c4510a57bff5c4a94ff9e4f19fa74d3f769af62f044ca5de1f7bf23",
+        "tapeBytes": 155
+      }
+    }
+  ],
+  "winner": "A",
+  "payout": {
+    "paymentHash": "0x890fa9e58e012dbe50490f050ebafa9ef6f82c89be31a79dfedf74035614cf0d",
+    "status": "Success",
+    "settledLoserStake": true
+  },
+  "channels": {
+    "before": {
+      "A": "6098.400",
+      "B": "3999.000"
+    },
+    "after": {
+      "A": "6597.900",
+      "B": "3498.500"
+    }
+  },
+  "signatures": [
+    {
+      "tx": 0,
+      "msg": 1
+    },
+    {
+      "tx": 0,
+      "msg": 1
+    }
+  ],
+  "checks": [
+    {
+      "name": "A offered a duel with the operator",
+      "ok": true,
+      "detail": "0x2a6f77478a364db2…, 500 EMB each"
+    },
+    {
+      "name": "B accepted and staked from its own node",
+      "ok": true,
+      "detail": "B's stake held at the operator's node"
+    },
+    {
+      "name": "both stakes held; the seed block was mined after the accept",
+      "ok": true,
+      "detail": "seed block 23365828"
+    },
+    {
+      "name": "the operator replayed both tapes and named a winner",
+      "ok": true,
+      "detail": "winner A: A 24344, B 3773"
+    },
+    {
+      "name": "the winner's channel gained the stake, less the LSP's 0.1% fee",
+      "ok": true,
+      "detail": "+499.500 EMB on http://127.0.0.1:18247"
+    },
+    {
+      "name": "the loser's channel paid the stake (plus a routing fee)",
+      "ok": true,
+      "detail": "-500.500 EMB on http://127.0.0.1:18257"
+    },
+    {
+      "name": "each stake was locked by the other player's hash",
+      "ok": true,
+      "detail": "A stake ← H_B, B stake ← H_A"
+    },
+    {
+      "name": "the LSP says the loser's stake hash is the winner's",
+      "ok": true,
+      "detail": "650e03c9e6f97d77e910ade3317dbce9"
+    },
+    {
+      "name": "the loser's stake was settled with the preimage from the winner's payment",
+      "ok": true,
+      "detail": "0x890fa9e58e012dbe50490f050ebafa9ef6f82c89be31a79dfedf74035614cf0d"
+    },
+    {
+      "name": "no transaction signed; one message each, to register with the LSP",
+      "ok": true,
+      "detail": "[{\"tx\":0,\"msg\":1},{\"tx\":0,\"msg\":1}]"
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "passed": "11/11",
+  "marks": [
+    {
+      "t": 3.032,
+      "speed": 1,
+      "zh": "对决押 EMB，赌注走 Fiber：不上 L1，不用 CKB，不签名。两位玩家各有自己的 Fiber 节点。",
+      "en": "A duel for EMB, staked over Fiber: nothing on L1, no CKB, no signature. Each player has their own Fiber node."
+    },
+    {
+      "t": 9.46,
+      "speed": 1,
+      "zh": "A 发起：每方押 500 EMB。只是在运营方那里登记，不签名。",
+      "en": "A offers a duel: 500 EMB each. It is only registered with the operator; no signature."
+    },
+    {
+      "t": 12.633,
+      "speed": 1,
+      "zh": "B 接受。运营方向 LSP 为两人各要一张「赢了付给你」的发票，再为两人各开一张押注发票：A 的押注锁在 B 的哈希上，B 的锁在 A 的哈希上。B 的页面先问 LSP「这个哈希是谁的」，确认是 A 的才付款。",
+      "en": "B accepts. The operator gets from the LSP one \"pays you if you win\" invoice per player, and opens one stake invoice per player: A's stake is locked by B's hash, B's by A's. B's page first asks the LSP whose hash it is, and pays only once it is A's."
+    },
+    {
+      "t": 21.508,
+      "speed": 1,
+      "zh": "A 也付押注（同样先核对哈希）。两份押注都被运营方的节点扣住：它不知道任何一个原像，结算不了。",
+      "en": "A stakes too, after the same check. Both stakes are held at the operator's node, which knows neither preimage and cannot settle them."
+    },
+    {
+      "t": 38.187,
+      "speed": 8,
+      "zh": "开打：同一个种子（接受之后才出的一个 CKB 区块的哈希 + 对决 id）。两人各打一局。（加速）",
+      "en": "Play: one seed for both, the hash of a CKB block mined after the accept plus the duel's id. Each plays one run. (sped up)"
+    },
+    {
+      "t": 72.276,
+      "speed": 1,
+      "zh": "打完，页面自动把承诺（一个哈希）交给运营方；两人都承诺后自动揭示盐值和磁带，运营方用同一个 Rust 引擎重放。",
+      "en": "Done: each page sends the operator its commitment, a hash. Once both have committed, each reveals its salt and tape, and the operator replays them with the same Rust engine."
+    },
+    {
+      "t": 88.361,
+      "speed": 4,
+      "zh": "运营方付给赢家（经 LSP，走赢家的通道）。赢家收款时交出原像，运营方用它结算输家的押注；赢家自己的押注退回。",
+      "en": "The operator pays the winner through the LSP, over the winner's channel. Taking it reveals the winner's preimage, which settles the loser's stake; the winner's own stake is returned."
+    }
+  ]
+}

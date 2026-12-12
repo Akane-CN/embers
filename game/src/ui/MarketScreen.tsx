@@ -32,7 +32,7 @@ function OfferRow({ o, me, zh }: { o: MarketOffer; me: string; zh: boolean }) {
           L{o.token + 1} {page.name[zh ? "zh" : "en"]}
         </span>
         <span className="orange">
-          {ckb(o.price)} {o.unit ?? "CKB"}
+          {ckb(o.price)} {o.unit ?? "EMB"}
         </span>
         <span className={o.state === "done" ? "green" : "muted"}>{STATE[o.state][zh ? "zh" : "en"]}</span>
         {mine && <span className="tag">{zh ? "我卖的" : "mine"}</span>}
@@ -75,13 +75,12 @@ export function MarketScreen() {
   const held = (t: number) => (wallet ? wallet.tokens[t] : 0n);
   const first = [0, 1, 2, 3, 4, 5].find((t) => held(t) > 0n) ?? 0;
   const [token, setToken] = useState(first);
-  const [unit, setUnit] = useState("CKB");
-  const min = unit === "CKB" ? 70 : 200;
-  const [price, setPrice] = useState(80);
+  const [unit, setUnit] = useState("EMB");
+  const min = 200;
+  const [price, setPrice] = useState(300);
   useEffect(() => {
     fiber.operatorInfo().then((i) => {
       setUnit(i.unit);
-      if (i.unit !== "CKB") setPrice(300);
     }, () => undefined);
   }, []);
   useEffect(() => {

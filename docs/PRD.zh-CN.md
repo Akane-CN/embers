@@ -73,8 +73,9 @@
 | 钱包游玩 | 开局、记录结果、领奖、领赞助、从链上继续；带浏览器链接的进度面板 | `game/src/chain/` |
 | 不依赖服务调 UI | 引擎构建产物已提交；模拟链（`npm run dev:mock`，或开发服务器上的 `?mockchain`） | `game/` |
 | 每局只签一次 | `embers-result`：结果 Cell 放在免签名 lock 下，只会付给它的玩家、且必须带对应的铸币；页面自动领取 | `contracts/embers-result` |
+| 经 Fiber 押 EMB 对决 | 两位玩家各从自己的 Fiber 节点押 EMB；运营方重放两盘磁带，经 LSP 付给赢家。押注是交叉锁住的 hold invoice，每份锁在对手的哈希上（先向 LSP 核实），所以运营方拿不走。不建 L1 Cell，不签名。测试网已跑通 | `operator/duel.ts`、`game/src/chain/fiberDuel.ts`、`docs/FIBER.zh-CN.md` |
 | 卡牌交易 | 用 EMB 买卖账本卡：卡在 L1 上锁给买家，经 Fiber 付款，用付款公开的原像领卡。测试网已跑通 | `game/src/chain/swap.ts`、`operator/market.ts`、`docs/FIBER.zh-CN.md` |
-| Fiber 赏金 | 每局记上链后，运营方的 Fiber 节点经 LSP 支付一笔赏金，币种是运营方的游戏币 EMB（或 CKB）：玩家节点在线就经通道到账，否则走 L1 claim Cell（无需签名、无需 CKB），没人领就退回。测试网已跑通，尚未常驻 | `operator/`、`game/src/chain/fiber.ts`、`docs/FIBER.zh-CN.md` |
+| Fiber 赏金 | 每局记上链后，运营方的 Fiber 节点经 LSP 支付一笔赏金，币种是运营方的游戏币 EMB（从不用 CKB：玩家收钱不需要 CKB）：玩家节点在线就经通道到账，否则走 L1 claim Cell（无需签名、无需 CKB），没人领就退回。测试网已跑通，尚未常驻 | `operator/`、`game/src/chain/fiber.ts`、`docs/FIBER.zh-CN.md` |
 | 网站上链 | 整个网站作为一个 CKBFS 文件存在测试网上，由一个 14 KB、带 service worker 的加载页读出并校验 | `game/public/ckbfs/`、`scripts/ckbfs/`、`docs/CKBFS.zh-CN.md` |
 | 部署 | GitHub Pages 工作流；写给 Agent 的部署说明 | `.github/workflows/pages.yml`、`DEPLOY.md` |
 | 证据 | 每个流程的测试网交易；记录；开发日志 | `reports/`、`docs/devlog/` |

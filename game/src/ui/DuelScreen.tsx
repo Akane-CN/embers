@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import * as duel from "../chain/duel";
+import * as fiber from "../chain/fiber";
 import { PAGES } from "../content";
 import { acceptDuel, cancelDuel, closeDuel, commitDuel, duelSecret, offerDuel, playDuel, refreshDuels, resolveDuel, revealDuel } from "../game";
 import { useStore } from "../store";
+import { FiberDuels } from "./FiberDuels";
 import { Sprite } from "./Sprite";
 import { WalletButton } from "./Wallet";
 
@@ -42,6 +44,8 @@ export function DuelScreen() {
   const [opponent, setOpponent] = useState("");
   const [win, setWin] = useState(900);
   const [secrets, setSecrets] = useState<Record<string, boolean>>({});
+  // EMB stakes over Fiber first: high-frequency play stays off L1. Cards are staked on L1.
+  const [mode, setMode] = useState<"fiber" | "cards">(fiber.enabled() ? "fiber" : "cards");
   const now = useNow();
 
   useEffect(() => {
@@ -94,19 +98,40 @@ export function DuelScreen() {
   return (
     <div className="screen dim" style={{ backgroundImage: "url(bg/night-2.png)" }}>
       <div className="row">
-        <h1>{zh ? "押卡对决" : "Duels"}</h1>
+        <h1>{zh ? "对决" : "Duels"}</h1>
         <span className="muted" style={{ marginLeft: 8 }}>
-          {zh ? "同一个种子，各打一局；比通关、再比清算值、再比余烬。赢家拿走双方押的卡。" : "One seed, one run each: cleared first, then settlement, then Embers. The winner takes both stakes."}
+          {zh ? "同一个种子，各打一局；比通关、再比清算值、再比余烬。赢家拿走双方押注。" : "One seed, one run each: cleared first, then settlement, then Embers. The winner takes both stakes."}
         </span>
         <span className="grow" />
-        <button className="btn" disabled={duelsLoading} onClick={() => void refreshDuels()}>
-          {duelsLoading ? "…" : zh ? "刷新" : "Refresh"}
-        </button>
+        {fiber.enabled() && (
+          <>
+            <button className={`btn ${mode === "fiber" ? "orange" : ""}`} id="duel-mode-fiber" onClick={() => setMode("fiber")}>
+              {zh ? "押 EMB（Fiber）" : "EMB stakes (Fiber)"}
+            </button>
+            <button className={`btn ${mode === "cards" ? "orange" : ""}`} id="duel-mode-cards" onClick={() => setMode("cards")}>
+              {zh ? "押卡（L1）" : "Card stakes (L1)"}
+            </button>
+          </>
+        )}
+        {mode === "cards" && (
+          <button className="btn" disabled={duelsLoading} onClick={() => void refreshDuels()}>
+            {duelsLoading ? "…" : zh ? "刷新" : "Refresh"}
+          </button>
+        )}
         <button className="btn" onClick={() => go("title")}>
           {zh ? "返回" : "Back"}
         </button>
       </div>
-      {!duel.DUELS || chainStatus !== "ready" ? (
+      {mode === "fiber" ? (
+        !wallet ? (
+          <div className="row" style={{ marginTop: 8 }}>
+            <span className="muted grow">{zh ? "连接钱包后可以发起或接受对决。" : "Connect a wallet to offer or accept a duel."}</span>
+            <WalletButton />
+          </div>
+        ) : (
+          <FiberDuels />
+        )
+      ) : !duel.DUELS || chainStatus !== "ready" ? (
         <p className="muted" style={{ marginTop: 8 }}>
           {zh ? "对决只在链上进行：需要能连到测试网。" : "Duels happen on chain: this page needs to reach the testnet."}
         </p>

@@ -257,16 +257,16 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
 ## 7. Fiber 赏金（可选）
 
-这会给每一局记上链的对局加一笔经 Fiber 支付的 CKB 赏金，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)。网站仍然是静态的。运营方需要在服务器上长期运行三个进程：
+这会加上：每一局记上链的对局一笔 EMB 赏金、卡牌市场和 EMB 对决，钱都经 Fiber 支付，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)。网站仍然是静态的。运营方需要在服务器上长期运行三个进程：
 
 | 进程 | 命令 | 需要 |
 | --- | --- | --- |
 | 运营方 Fiber 节点 | `fnn -c config.yml -d <目录>`（[Fiber v0.10.1](https://github.com/nervosnetwork/fiber)） | 一个有 CKB 的 L1 钱包，用来开通道 |
-| LSP 节点 + LSP 模块 | 节点用 `fnn …`，模块用 `npx tsx operator/lsp.ts` | 一个持有 CKB 和 EMB 的 L1 私钥（`LSP_KEY_FILE`），用来建 claim Cell：一笔 EMB 的 B 路付款会占用这笔 EMB 和约 211 CKB，其中 142 CKB 是替玩家垫付的代币 Cell，按 EMB 扣回；CKB 付款则占用金额本身外加约 130 CKB |
-| 运营方 API | `npx tsx operator/main.ts` | 运营方节点的 RPC 和 LSP 的 API |
+| LSP 节点 + LSP 模块 | 节点用 `fnn …`，模块用 `npx tsx operator/lsp.ts` | 一个持有 CKB 和 EMB 的 L1 私钥（`LSP_KEY_FILE`），用来建 claim Cell：一笔 EMB 的 B 路付款会占用这笔 EMB 和约 211 CKB，其中 142 CKB 是替玩家垫付的代币 Cell，按 EMB 扣回 |
+| 运营方 API | `npx tsx operator/main.ts` | 运营方节点的 RPC 和 LSP 的 API。记录保存在 `OPERATOR_STATE` 及其旁边（`-market.json`、`-duels.json`） |
 
 步骤：
-1. **发行游戏币。** 赏金和卡价都用 EMB 计，它是运营方自己的 xUDT；不发行的话，一切都用 CKB 支付。参照 `scripts/fiber/coin.mts` 修改：它用单独的发行私钥给运营方节点钱包、LSP 节点钱包和 LSP 模块的钱包（`LSP_KEY_FILE`）铸造 EMB，并写出 `embers-coin.json`。发行私钥要离线保存。
+1. **发行游戏币。** 赏金、卡价和对决押注都用 EMB 计，它是运营方自己的 xUDT，从不用 CKB；没有它，运营方 API 和 LSP 模块都不启动。参照 `scripts/fiber/coin.mts` 修改：它用单独的发行私钥给运营方节点钱包、LSP 节点钱包和 LSP 模块的钱包（`LSP_KEY_FILE`）铸造 EMB，并写出 `embers-coin.json`。发行私钥要离线保存。
 2. **配置两个 Fiber 节点。** 用 Fiber 源码里的测试网配置（`config/testnet/config.yml`）启动，并在 `ckb.udt_whitelist` 里加上 EMB。这一项需要代币的 script、它的 cell dep（xUDT 代码 Cell）和 `auto_accept_amount`；`scripts/fiber/env.mts` 里的 `templateWithCoin` 会写出这一项的准确内容。RPC 只监听 `127.0.0.1`。
 3. **从运营方节点向 LSP 节点开通道。** 一条 CKB 通道，一条 EMB 通道（`open_channel` 时带上 `funding_udt_type_script`），等两条都变成 `ChannelReady`。自己跑节点的玩家与 LSP 开通道，LSP 也给他们开 EMB 通道。
 4. **启动 LSP 模块：**
@@ -275,20 +275,20 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key npx tsx operator/lsp.ts
    ```
 
-5. **启动运营方 API**（卡牌市场也由它提供）：
+5. **启动运营方 API**（卡牌市场也由它提供，它还给 EMB 对决当裁判，押注扣在它的节点上，所以这个节点要保持在线）：
 
    ```bash
    EMBERS_COIN=embers-coin.json OPERATOR_FIBER_RPC=http://127.0.0.1:8227 LSP_URL=http://127.0.0.1:18300 LSP_PUBLIC_URL=https://lsp.example.org npx tsx operator/main.ts
    ```
 
-6. 给两个 API 都加上 HTTPS：浏览器会调用运营方 API（`/api/info`、`/api/bounty`、`/api/market`）和 LSP 的 API。两者都对任意来源返回 CORS 头，不使用 cookie。
+6. 给两个 API 都加上 HTTPS：浏览器会调用运营方 API（`/api/info`、`/api/bounty`、`/api/market`、`/api/duels`）和 LSP 的 API。两者都对任意来源返回 CORS 头，不使用 cookie。
 7. 构建网站时设置 `VITE_OPERATOR_URL=https://operator.example.org`。用 GitHub Pages 的话，设置仓库变量 `OPERATOR_URL`，工作流会把它传给构建。
 
-赏金规则和每位玩家的每日上限在 `operator/bounty.ts`。想先在本地不用服务器试一遍，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#自己跑一遍不常驻)。
+赏金规则和每位玩家的每日上限在 `operator/bounty.ts`；对决的限制（押注 200–100,000 EMB、各种时限）在 `operator/duel.ts`。LSP 的发票有效期是 6 小时（`operator/lsp.ts`），因为对决赢家的那张发票要等对决结束才付。想先在本地不用服务器试一遍，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#自己跑一遍不常驻)。
 
 **检查：**
 - `curl https://operator.example.org/api/info` 返回 LSP 地址、游戏币和赏金规则。
-- 网站标题页出现 **Fiber 赏金** 和 **卡牌交易**；一局记上链之后，结算页会提供领取赏金。
+- 网站标题页出现 **Fiber 赏金**、**卡牌交易** 和 **对决**，对决页的 **押 EMB（Fiber）** 列出 `/api/duels` 里的对决；一局记上链之后，结算页会提供领取赏金。
 
 ## 汇报
 

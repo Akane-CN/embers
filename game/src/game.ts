@@ -8,6 +8,7 @@ import { ERROR_TEXT } from "./i18n";
 import * as db from "./persist";
 import * as chain from "./chain/chain";
 import * as duel from "./chain/duel";
+import * as fduel from "./chain/fiberDuel";
 import * as fiber from "./chain/fiber";
 import * as swap from "./chain/swap";
 import { DEFAULT_PROFILE, useStore, type MarketOffer, type ChainOp, type ChainRun, type Commission, type DuelRun, type Payout, type Profile, type TapeRecord } from "./store";
@@ -198,6 +199,8 @@ async function finish() {
     // Kept on this device until revealed: the salt hides the tape inside the commitment.
     const secret: DuelSecret = { salt: toHex(random(32)), tape: hex, side: run.duel.side, result };
     await db.set(`duel:${run.duel.id}`, secret);
+    // A Fiber duel needs no signature: the commitment goes to the operator at once.
+    if (run.duel.fiber) void refreshFiberDuels();
   }
   let chainRecord: TapeRecord["chain"];
   if (run.chain) {
@@ -651,6 +654,114 @@ export async function resolveDuel(id: string) {
   return done;
 }
 
+// --------------------------------------------------------- Fiber duels (EMB stakes)
+
+const fstatus = (id: string, text: string) => {
+  const f = st().fiberDuels;
+  st().set({ fiberDuels: { ...f, status: { ...f.status, [id]: text } } });
+};
+
+/** The Fiber receiver, with the player's own node: staking pays from it. */
+async function duelReceiver() {
+  const zh = L() === "zh";
+  const r = await connectFiber();
+  if (!r) throw new Error(st().fiber.error ?? (zh ? "先在 Fiber 页连接（登记一次）" : "Connect on the Fiber screen first (one registration)"));
+  if (!r.node) throw new Error(zh ? "押 EMB 要用你自己的 Fiber 节点付押注：先在 Fiber 页填上节点地址" : "EMB stakes are paid from your own Fiber node: add its address on the Fiber screen");
+  return r;
+}
+
+let advancing = false;
+/** Reads the operator's duels, and commits or reveals this device's tapes when it is time. No signature. */
+export async function refreshFiberDuels() {
+  if (!fiber.enabled()) return;
+  try {
+    const { duels: list, limits } = await fduel.list();
+    st().set({ fiberDuels: { ...st().fiberDuels, list, minStake: limits.minStake, error: undefined } });
+    if (advancing || !receiver) return;
+    advancing = true;
+    try {
+      const me = receiver.lock.hash();
+      for (const d of list) {
+        const side = fduel.sideOf(d, me);
+        if (side === null || d.state !== "playing") continue;
+        const secret = await duelSecret(d.id);
+        const mine = d.sides[side];
+        if (!secret) continue;
+        if (!mine.commitment && Date.now() <= d.commitDeadlineMs!) {
+          await fduel.commit(receiver, d.id, fduel.commitmentOf(me, "0x" + secret.salt, "0x" + secret.tape));
+          fstatus(d.id, L() === "zh" ? "已提交承诺" : "committed");
+        } else if (mine.commitment && !mine.reveal && fduel.revealOpen(d)) {
+          await fduel.reveal(receiver, d.id, "0x" + secret.salt, "0x" + secret.tape);
+          fstatus(d.id, L() === "zh" ? "已揭示，等运营方重放" : "revealed; the operator replays it");
+        }
+      }
+    } finally {
+      advancing = false;
+    }
+  } catch (e) {
+    st().set({ fiberDuels: { ...st().fiberDuels, error: String((e as Error).message ?? e) } });
+  }
+}
+
+async function fiberDuelStep(id: string, what: string, f: () => Promise<unknown>) {
+  fstatus(id, what + "…");
+  try {
+    await f();
+    fstatus(id, "");
+    await refreshFiberDuels();
+    return true;
+  } catch (e) {
+    const text = String((e as Error).message ?? e);
+    fstatus(id, text);
+    st().notify(text, "error");
+    return false;
+  }
+}
+
+export async function offerFiberDuel(o: { stake: bigint; loadout: number[]; commitWindowS: number; revealWindowS: number }) {
+  const zh = L() === "zh";
+  return fiberDuelStep("new", zh ? "发起" : "Offering", async () => {
+    const { id } = await fduel.create(await duelReceiver(), o);
+    fstatus(id, zh ? "等对手接受" : "waiting for a taker");
+  });
+}
+
+export async function cancelFiberDuel(d: fduel.FiberDuel) {
+  return fiberDuelStep(d.id, L() === "zh" ? "撤回" : "Withdrawing", async () => fduel.cancel(await duelReceiver(), d.id));
+}
+
+/** Pays this side's stake from the player's node, after the page has checked whose hash locks it. */
+export async function payFiberStake(d: fduel.FiberDuel) {
+  const zh = L() === "zh";
+  return fiberDuelStep(d.id, zh ? "核对并付押注" : "Checking and paying the stake", async () => {
+    const r = await duelReceiver();
+    const side = fduel.sideOf(d, r.lock.hash());
+    if (side === null) throw new Error(zh ? "你不在这场对决里" : "You are not in this duel");
+    await fduel.payStake(r, d, side);
+    sfx("coin");
+  });
+}
+
+export async function acceptFiberDuel(d: fduel.FiberDuel, loadout: number[]) {
+  const zh = L() === "zh";
+  const ok = await fiberDuelStep(d.id, zh ? "接受" : "Accepting", async () => fduel.accept(await duelReceiver(), d.id, loadout));
+  if (!ok) return;
+  const now = st().fiberDuels.list.find((x) => x.id === d.id);
+  if (now) await payFiberStake(now);
+}
+
+/** Plays a Fiber duel on its seed, once both stakes are in. */
+export async function playFiberDuel(d: fduel.FiberDuel) {
+  const zh = L() === "zh";
+  if (await duelSecret(d.id)) return st().notify(zh ? "这场对决你已经打完了" : "You have already played this duel", "info");
+  const saved = await db.get<SavedRun>("current");
+  if (saved?.duel?.id === d.id) return continueRun();
+  const side = fduel.sideOf(d, st().wallet?.lockHash ?? receiver?.lock.hash() ?? "");
+  if (side === null || d.state !== "playing" || !d.seed?.blockHash) return st().notify(zh ? "这场对决还不能开打" : "This duel cannot be played yet", "error");
+  const seed = fduel.seedOf(d);
+  newRun(d.sides[side].loadout, { blockHash: fromHex(seed.blockHash), outPoint: seed.outPoint, duel: { id: d.id, side, fiber: true } });
+}
+
 // ---------------------------------------------------------------- Fiber bounties
 
 let receiver: fiber.Receiver | null = null;
@@ -685,6 +796,7 @@ export async function pollFiber() {
   polling = true;
   try {
     const bounties = await receiver.poll();
+    void refreshFiberDuels();
     // Proceeds of a card sale are claimed at once: the buyer gets the card only when the seller is paid.
     const sales = new Set(st().market.offers.map((o) => o.paymentHash).filter(Boolean));
     for (const b of bounties) if (b.status === "ready" && sales.has(b.paymentHash)) await receiver.claim(b.paymentHash).catch(() => undefined);
@@ -816,7 +928,7 @@ async function lockForBuyer(o: MarketOffer) {
   if (!r) return;
   marketStatus(o.id, zh ? "有人要买：向 LSP 要一张收款发票，再把卡锁给买家" : "A buyer: asking the LSP for an invoice, then locking the card for them");
   const coin = (await fiber.operatorInfo()).coin;
-  const { invoice, paymentHash } = await r.requestOwnInvoice(BigInt(o.price), `Embers card L${o.token + 1} ${o.id}`, coin?.script);
+  const { invoice, paymentHash } = await r.requestOwnInvoice(BigInt(o.price), `Embers card L${o.token + 1} ${o.id}`, coin.script);
   const locked = await withOp(zh ? "把卡锁给买家" : "Lock the card for the buyer", (p) =>
     swap.lockCard({ token: o.token, amount: BigInt(o.amount), buyerLock: o.buyer!.lock as chain.ccc.ScriptLike, paymentHash, progress: p }),
   );
@@ -840,7 +952,7 @@ async function payAndClaim(o: MarketOffer) {
     const v = await swap.verifyLockedCard({ lock: o.lock!, token: o.token, amount: BigInt(o.amount), buyerLock: me.lock as chain.ccc.ScriptLike, sellerLockHash: o.seller.lockHash, paymentHash: o.paymentHash! });
     const inv = await fiber.parseInvoiceAt(node, o.invoice!);
     const coin = (await fiber.operatorInfo()).coin;
-    const unit = coin ? chain.ccc.hexFrom(chain.ccc.Script.from(coin.script).toBytes()) : undefined;
+    const unit = chain.ccc.hexFrom(chain.ccc.Script.from(coin.script).toBytes());
     if (inv.paymentHash !== o.paymentHash || inv.amount !== BigInt(o.price) || inv.udt !== unit) throw new Error(zh ? "发票和挂单对不上" : "the invoice does not match the offer");
     const limitMs = (v.expirySeconds - swap.CLAIM_MARGIN_SECONDS) * 1000n - BigInt(Date.now());
     marketStatus(o.id, zh ? "卡已在链上锁给你。正在用你的 Fiber 节点付款" : "The card is locked for you on chain. Paying from your Fiber node");

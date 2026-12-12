@@ -1,14 +1,15 @@
 /**
  * What a recorded run earns in Fiber bounty, and the checks behind it.
  *
- * The bounty is the operator's own policy, paid in CKB over Fiber. The Ledger
- * card or shards a run earns stay on L1 and are minted by the keyless mint lock
- * as before; the bounty comes on top.
+ * The bounty is the operator's own policy, paid over Fiber in the operator's game
+ * coin (EMB), never in CKB. The Ledger card or shards a run earns stay on L1 and
+ * are minted by the keyless mint lock as before; the bounty comes on top.
  */
 import { createHash } from "node:crypto";
 import { ccc } from "fiber-claim-cell";
 
-const CKB = 100_000_000n;
+/** One EMB: the coin has 8 decimals. */
+const EMB = 100_000_000n;
 
 export type ResultFacts = {
   playerLockHash: ccc.Hex;
@@ -51,23 +52,16 @@ export type Policy = {
   perPlayerPerDay: number;
 };
 
-export const DEFAULT_POLICY: Policy = {
-  cleared: 300n * CKB,
-  base: 100n * CKB,
-  perNight: 50n * CKB,
-  minFights: 1,
-  perPlayerPerDay: 5,
-};
-
 /**
- * The same table in the operator's game coin (EMB, 8 decimals). The coin has no
- * CKB value, so a bounty cannot drain the operator's CKB. On path B the LSP keeps
- * about 143 EMB for fronting the player's coin cell (at 1 EMB per CKB).
+ * The table, in the operator's game coin (EMB, 8 decimals). The coin has no CKB
+ * value, so a bounty cannot drain the operator's CKB, and a player needs no CKB to
+ * receive it. On path B the LSP keeps about 143 EMB for fronting the player's coin
+ * cell (at 1 EMB per CKB).
  */
-export const COIN_POLICY: Policy = {
-  cleared: 1000n * CKB,
-  base: 300n * CKB,
-  perNight: 150n * CKB,
+export const DEFAULT_POLICY: Policy = {
+  cleared: 1000n * EMB,
+  base: 300n * EMB,
+  perNight: 150n * EMB,
   minFights: 1,
   perPlayerPerDay: 5,
 };

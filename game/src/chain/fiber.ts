@@ -41,7 +41,7 @@ const MIN_CONFIRMATIONS = 4n;
 const MIN_MARGIN_SECONDS = 60n;
 
 export type Bounties = { cleared: bigint; base: bigint; perNight: bigint; minFights: number; perPlayerPerDay: number };
-/** The operator's game coin, when bounties and prices are in it. */
+/** The operator's game coin: every bounty, price and stake is in it, never CKB. */
 export type CoinInfo = { name: string; decimals: number; script: ccc.ScriptLike; cellDeps: ccc.CellDepLike[] };
 type OperatorInfo = { lsp: string; operatorNode: string; bounty: Record<keyof Bounties, string | number>; coin?: CoinInfo };
 type LspInfo = {
@@ -120,11 +120,12 @@ const store = (key: string, value?: string) => {
 export async function operatorInfo() {
   const info = await json<OperatorInfo>(`${OPERATOR_URL}/api/info`);
   const b = info.bounty;
+  if (!info.coin) throw new Error("this operator does not name its game coin; bounties and prices are paid only in it");
   return {
     lsp: info.lsp,
     operatorNode: info.operatorNode,
     coin: info.coin,
-    unit: info.coin?.name ?? "CKB",
+    unit: info.coin.name,
     bounty: { cleared: BigInt(b.cleared), base: BigInt(b.base), perNight: BigInt(b.perNight), minFights: Number(b.minFights), perPlayerPerDay: Number(b.perPlayerPerDay) } as Bounties,
   };
 }
@@ -227,13 +228,13 @@ export class Receiver {
   }
 
   /** An LSP invoice that pays this receiver (for a sale): the LSP picks one of its registered hashes. */
-  async requestOwnInvoice(amount: bigint, description: string, udt?: ccc.ScriptLike) {
-    const u = udt && ccc.Script.from(udt);
+  async requestOwnInvoice(amount: bigint, description: string, udt: ccc.ScriptLike) {
+    const u = ccc.Script.from(udt);
     return lsp<{ invoice: string; paymentHash: ccc.Hex }>(this.lspUrl, "request_invoice", {
       receiver_id: this.receiverId,
       amount: amount.toString(),
       description,
-      ...(u ? { udt: { codeHash: u.codeHash, hashType: u.hashType, args: u.args } } : {}),
+      udt: { codeHash: u.codeHash, hashType: u.hashType, args: u.args },
     });
   }
 
@@ -243,6 +244,16 @@ export class Receiver {
    */
   marketAuth() {
     return deriveAuth(this.seed, "embers-market");
+  }
+
+  /** A secret for the operator's duels, from the same seed: it proves a commit or reveal is this player's. */
+  duelAuth() {
+    return deriveAuth(this.seed, "embers-duel");
+  }
+
+  /** Asks the LSP which receiver, and which lock, registered a payment hash. */
+  paymentOwner(paymentHash: string) {
+    return lsp<{ receiverId: string; lockHash: string }>(this.lspUrl, "payment_owner", { payment_hash: paymentHash });
   }
 
   /** Asks the operator for a recorded run's bounty. */

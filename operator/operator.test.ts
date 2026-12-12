@@ -12,7 +12,8 @@ import { BountyStore } from "./store.js";
 // A real result cell: a cleared run recorded on testnet today (close tx 0xae87bb4b…, output 0).
 const RESULT =
   "0x0103c0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c00d3b85e57beec9eb72ed2eab00c770f7dc3ea2de0f9a42894c6dc945e873b221700000000040009000000000700000015530000000000008abb5d168e2c5799aaa180d73cfee61cc6984419a2f6aab979355bc1b52f9311ae25dabb7aee6017e9506f7de817b7d494b00fbc6ca1eb16bcbd7cc2ef44ecb3";
-const CKB = 100_000_000n;
+const EMB = 100_000_000n;
+const COIN = { name: "EMB", decimals: 8, script: { codeHash: ("0x" + "aa".repeat(32)) as ccc.Hex, hashType: "type" as const, args: ("0x" + "bb".repeat(32)) as ccc.Hex }, cellDeps: [] };
 const RUN = { codeHash: "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a" as ccc.Hex, hashType: "data2" as const, args: "0x01" as ccc.Hex };
 
 test("decodes a real result cell", () => {
@@ -24,11 +25,11 @@ test("decodes a real result cell", () => {
   assert.throws(() => decodeResult("0x00" + RESULT.slice(4)), /not a result/);
 });
 
-test("bounty table", () => {
+test("bounty table, in EMB", () => {
   const base = decodeResult(RESULT);
-  assert.equal(bountyFor(base), 300n * CKB);
-  assert.equal(bountyFor({ ...base, status: "extinguished", fightsPassed: 8 }), 200n * CKB);
-  assert.equal(bountyFor({ ...base, status: "extinguished", fightsPassed: 2 }), 100n * CKB);
+  assert.equal(bountyFor(base), 1000n * EMB);
+  assert.equal(bountyFor({ ...base, status: "extinguished", fightsPassed: 8 }), 600n * EMB);
+  assert.equal(bountyFor({ ...base, status: "extinguished", fightsPassed: 2 }), 300n * EMB);
   assert.equal(bountyFor({ ...base, status: "extinguished", fightsPassed: 0 }), 0n);
   assert.equal(bountyFor({ ...base, status: "abandoned", fightsPassed: 9 }), 0n);
 });
@@ -45,6 +46,7 @@ function deps(overrides: Partial<OperatorDeps> = {}) {
     run: RUN,
     store: new BountyStore(join(mkdtempSync(join(tmpdir(), "op-")), "s.json")),
     lspUrl: "http://lsp",
+    coin: COIN,
     requestInvoice: async (id, amount) => ({ invoice: `inv:${id}:${amount}`, paymentHash: "0x" + "11".repeat(32) }),
     pay: async (invoice) => (paid.push(invoice), "0x" + "22".repeat(32)),
     paymentStatus: async () => "Success",
@@ -61,7 +63,8 @@ const status = async (p: Promise<unknown>) => p.then(() => 200, (e) => (e instan
 test("pays once, to the player who played the run", async () => {
   const { d, paid } = deps();
   const out = await payBounty(d, body());
-  assert.equal(out.amount, (300n * CKB).toString());
+  assert.equal(out.amount, (1000n * EMB).toString());
+  assert.equal(out.unit, "EMB");
   assert.equal(paid.length, 1);
   assert.equal(await status(payBounty(d, body())), 409, "the same result is paid once");
   assert.equal(await status(payBounty(d, body("00".repeat(16)))), 403, "a receiver of another lock is refused");
