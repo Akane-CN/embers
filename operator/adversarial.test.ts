@@ -4,16 +4,15 @@
 // Tests named "refuses: ..." are regression tests for problems an adversarial review found;
 // the others show a defence holding.
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { ccc } from "fiber-claim-cell";
+import { ccc, claimLock, encodeClaimArgs, KNOWN_DEPLOYMENTS, lockHash20 } from "fiber-claim-cell";
 import { amountOf, offerLock, withdrawalTx } from "../game/src/chain/offerTx.js";
 import { DEFAULT_POLICY, receiverIdFor } from "./bounty.js";
-import { Market, MarketError } from "./market.js";
+import { Market, MarketError, type InvoiceCheck } from "./market.js";
 import { createOperatorServer, OperatorError, payBounty, PaymentUnknown, type OperatorDeps } from "./server.js";
 import { Shop } from "./shop.js";
 import { BountyStore } from "./store.js";
@@ -91,24 +90,29 @@ function offerCell(o: { price?: bigint; token?: number; seller?: ccc.Script; all
   });
 }
 
-/** A tiny chain: live cells by out point, transactions by hash. */
+/** A tiny chain: live cells by out point, every cell ever made (for getCell), transactions by hash. */
 function chain() {
   const live = new Map<string, ccc.Cell>();
+  const all = new Map<string, ccc.Cell>();
   const txs = new Map<string, { transaction: ccc.Transaction; status: string; blockNumber?: bigint }>();
   const key = (op: { txHash: string; index: number | bigint }) => `${op.txHash}:${Number(op.index)}`;
+  let n = 0;
   const client = {
     getCellLive: async (op: { txHash: string; index: number | bigint }) => live.get(key(op)),
+    getCell: async (op: { txHash: string; index: number | bigint }) => all.get(key(op)),
     getTransaction: async (h: string) => txs.get(h),
     waitTransaction: async () => undefined,
-    async *findCellsOnChain(q: { script: ccc.ScriptLike; filter?: { script?: ccc.ScriptLike } }) {
-      const lockH = ccc.Script.from(q.script).hash();
+    async *findCellsOnChain(q: { script: ccc.ScriptLike; scriptSearchMode?: string; filter?: { script?: ccc.ScriptLike } }) {
+      const s = ccc.Script.from(q.script);
       const typeH = q.filter?.script ? ccc.Script.from(q.filter.script).hash() : undefined;
-      for (const c of live.values()) {
-        if (c.cellOutput.lock.hash() === lockH && (typeH === undefined || c.cellOutput.type?.hash() === typeH)) yield c;
+      for (const c of [...live.values()]) {
+        const l = c.cellOutput.lock;
+        const lockMatches = q.scriptSearchMode === "prefix" ? l.codeHash === s.codeHash && l.hashType === s.hashType && l.args.startsWith(s.args) : l.hash() === s.hash();
+        if (lockMatches && (typeH === undefined || c.cellOutput.type?.hash() === typeH)) yield c;
       }
     },
   } as unknown as ccc.Client;
-  const add = (c: ccc.Cell) => live.set(key(c.outPoint), c);
+  const add = (c: ccc.Cell) => (live.set(key(c.outPoint), c), all.set(key(c.outPoint), c));
   /** Applies a transaction: spends its inputs, creates its outputs. */
   const apply = (tx: ccc.Transaction, status = "committed") => {
     const h = tx.hash();
@@ -117,25 +121,82 @@ function chain() {
     txs.set(h, { transaction: tx, status, blockNumber: 1n });
     return h;
   };
-  return { client, live, txs, add, apply, key };
+  /** Puts an offer cell on chain, made by a transaction that spent a cell of `creator` (its seller, by default). */
+  const offer = (o: Parameters<typeof offerCell>[0] & { creator?: ccc.Script } = {}) => {
+    const cell = offerCell(o);
+    const funds = ccc.Cell.from({ outPoint: { txHash: hash(0xf00000 + n++), index: 0 }, cellOutput: { capacity: 1000n * CKB, lock: o.creator ?? o.seller ?? SELLER }, outputData: "0x" });
+    all.set(key(funds.outPoint), funds);
+    txs.set(cell.outPoint.txHash, { transaction: ccc.Transaction.from({ inputs: [{ previousOutput: funds.outPoint }], outputs: [cell.cellOutput], outputsData: [cell.outputData] }), status: "committed" });
+    add(cell);
+    return cell;
+  };
+  return { client, live, txs, add, apply, key, offer };
+}
+
+/** The LSP's node, and invoices as the operator's node would parse them (here: JSON). */
+const LSP_NODE = "02" + "1a".repeat(32);
+const STRANGER_NODE = "03" + "66".repeat(32);
+const COIN_UDT = ccc.hexFrom(COIN_SCRIPT.toBytes());
+const invoices: InvoiceCheck = {
+  parse: async (s) => {
+    const j = JSON.parse(s);
+    return { paymentHash: j.paymentHash, amount: BigInt(j.amount), udt: j.udt, payee: j.payee };
+  },
+  lspNode: async () => LSP_NODE,
+};
+const invoice = (o: { paymentHash: ccc.Hex; amount?: bigint; udt?: string | null; payee?: string }) =>
+  JSON.stringify({ paymentHash: o.paymentHash, amount: (o.amount ?? 250n * EMB).toString(), udt: o.udt === null ? undefined : (o.udt ?? COIN_UDT), payee: o.payee ?? LSP_NODE });
+const CLAIM = KNOWN_DEPLOYMENTS.testnet!;
+const PREIMAGE = ("0x" + "5e".repeat(32)) as ccc.Hex;
+const PAYMENT_HASH = ccc.hashCkb(PREIMAGE); // async-claim-lock, as the page locks it (ckb_hash)
+
+/**
+ * The seller's lock transaction for a Fiber buyer: spends the offer cell (at `offer`) into a claim
+ * lock for `buyer`, refundable to the seller. Each field can be made wrong. Returns the body for locked().
+ */
+function lockFor(
+  c: ReturnType<typeof chain>,
+  o: {
+    buyer: ccc.Script;
+    seller?: ccc.Script;
+    offer?: ccc.Hex;
+    paymentHash?: ccc.Hex;
+    receiver?: ccc.Script;
+    refund?: ccc.Script;
+    token?: number;
+    amount?: bigint;
+    lock?: ccc.ScriptLike;
+    spends?: boolean;
+    status?: string;
+    invoice?: Parameters<typeof invoice>[0] | string;
+  },
+) {
+  const paymentHash = o.paymentHash ?? PAYMENT_HASH;
+  const lock =
+    o.lock ??
+    claimLock(CLAIM, {
+      hashAlgorithm: "ckb_hash",
+      paymentHash,
+      receiverLockHash: lockHash20(o.receiver ?? o.buyer),
+      refundLockHash: lockHash20(o.refund ?? o.seller ?? SELLER),
+      expirySeconds: BigInt(Math.floor(Date.now() / 1000) + 48 * 3600),
+      receiverCapacity: 142n * CKB,
+    });
+  const tx = ccc.Transaction.from({
+    inputs: [{ previousOutput: { txHash: o.spends === false ? hash(0xdead) : (o.offer ?? hash(1)), index: 0 } }],
+    outputs: [{ capacity: 292n * CKB, lock, type: CARD(o.token ?? 0) }],
+    outputsData: [le(o.amount ?? 1n, 16)],
+  });
+  const txHash = c.apply(tx, o.status);
+  return { lock: { tx_hash: txHash, index: 0 }, invoice: typeof o.invoice === "string" ? o.invoice : invoice(o.invoice ?? { paymentHash }) };
 }
 
 function market(client: ccc.Client) {
-  return new Market(join(tmp("adv-mk-"), "m.json"), client, "EMB", {
-    offerCodeHash: OFFER_CODE,
-    coinTypeHash: COIN_SCRIPT.hash(),
-    tokenTypeHash: (t) => CARD(t).hash(),
-  });
+  return new Market(join(tmp("adv-mk-"), "m.json"), client, "EMB", RULES, {}, invoices);
 }
-const listing = (over: Record<string, unknown> = {}) => ({
-  token: 0,
-  amount: "1",
-  price: (250n * EMB).toString(),
-  seller_lock: plain(SELLER),
-  market_auth_hash: "0x" + "ab".repeat(32),
-  offer: { tx_hash: hash(1), index: 0 },
-  ...over,
-});
+const RULES = { offerCodeHash: OFFER_CODE, coinTypeHash: COIN_SCRIPT.hash(), tokenTypeHash: (t: number) => CARD(t).hash(), claimLockCodeHash: CLAIM.codeHash };
+/** "Index this offer cell now": all a post may say. */
+const post = (at: ccc.Hex = hash(1), over: Record<string, unknown> = {}) => ({ offer: { tx_hash: at, index: 0 }, ...over });
 
 // ---------------------------------------------------------------- HTTP helpers
 
@@ -333,53 +394,58 @@ test("HTTP: CORS is * with no credentials; OPTIONS answered", async () => {
 
 // ================================================================ market board
 
-test("market: fake cards, someone else's cell paid to me, wrong coin/price/amount are refused", async () => {
+test("market: fake cards, look-alike locks, someone else's cell, wrong coin/price/amount are not listed", async () => {
   const c = chain();
-  c.add(offerCell({}));
+  c.offer({});
   // A cell under the offer code but holding another (fake) token type.
   const fake = offerCell({ at: hash(2) });
+  c.offer({ at: hash(2) });
   c.add(ccc.Cell.from({ outPoint: fake.outPoint, cellOutput: { ...fake.cellOutput, type: { codeHash: "0x" + "ee".repeat(32), hashType: "type", args: "0x" } }, outputData: fake.outputData }));
   // A cell under a lock that merely looks like an offer (other code hash, same args).
   const mimic = offerCell({ at: hash(3) });
+  c.offer({ at: hash(3) });
   c.add(ccc.Cell.from({ outPoint: mimic.outPoint, cellOutput: { ...mimic.cellOutput, lock: { ...mimic.cellOutput.lock, codeHash: "0x" + "ff".repeat(32) } }, outputData: mimic.outputData }));
+  // A cell naming the seller, made by the attacker (it could not spend the seller's cells): not the seller's offer.
+  c.offer({ at: hash(4), creator: ATTACKER });
+  c.offer({ at: hash(5), amount: 0n });
+  c.offer({ at: hash(6), price: 199n * EMB });
   const m = market(c.client);
-  assert.equal(await mkStatus(m.create(listing({ offer: { tx_hash: hash(2), index: 0 } }))), 422, "fake token type");
-  assert.equal(await mkStatus(m.create(listing({ offer: { tx_hash: hash(3), index: 0 } }))), 422, "not the offer lock");
-  assert.equal(await mkStatus(m.create(listing({ seller_lock: plain(ATTACKER) }))), 422, "claiming someone else's cell for my lock");
-  assert.equal(await mkStatus(m.create(listing({ amount: "2" }))), 422);
-  assert.equal(await mkStatus(m.create(listing({ token: 7 }))), 400);
-  assert.equal(await mkStatus(m.create(listing({ item: 0 }))), 400, "no cosmetics configured");
+  assert.equal(await mkStatus(m.create(post(hash(2)))), 422, "fake token type");
+  assert.equal(await mkStatus(m.create(post(hash(3)))), 422, "not the offer lock");
+  assert.equal(await mkStatus(m.create(post(hash(4)))), 422, "the seller's lock is not among the creating tx's inputs");
+  assert.equal(await mkStatus(m.create(post(hash(5)))), 422, "amount 0");
+  assert.equal(await mkStatus(m.create(post(hash(6)))), 422, "price under 200");
+  // Claiming someone else's cell for my lock: the body's seller is ignored; the cell's seller is listed.
+  const { id } = await m.create(post(hash(1), { seller_lock: plain(ATTACKER), token: 7, item: 0, amount: "2" }));
+  const all = await m.list();
+  assert.deepEqual(all.map((o) => o.id), [id], "only the standard cell is on the board");
+  assert.equal(all[0].seller.lockHash, SELLER.hash());
+  assert.equal(all[0].token, 0);
+  assert.equal(all[0].amount, "1");
 });
 
-test("market: price/amount edge cases", async () => {
+test("market: a post is only an out point; garbage in other fields is ignored", async () => {
   const c = chain();
-  c.add(offerCell({}));
+  c.offer({});
   const m = market(c.client);
-  for (const price of ["0", "-1", "199" + "9".repeat(8), (1_000_001n * EMB).toString(), "1" + "0".repeat(60)]) {
-    assert.equal(await mkStatus(m.create(listing({ price }))), 400, `price ${price}`);
+  for (const offer of [undefined, null, "x", { tx_hash: hash(1), index: -1 }, { tx_hash: hash(1), index: "0" }, { tx_hash: "0x12", index: 0 }, { index: 0 }]) {
+    assert.equal(await mkStatus(m.create({ offer })), 400, JSON.stringify(offer));
   }
-  for (const amount of ["0", "-5", "1001"]) assert.equal(await mkStatus(m.create(listing({ amount }))), 400, `amount ${amount}`);
-  assert.equal(await mkStatus(m.create(listing({ offer: { tx_hash: hash(1), index: -1 } }))), 422);
-  assert.equal(await mkStatus(m.create(listing({ market_auth_hash: "nope" }))), 400);
+  const junk = { price: "1e999", amount: [], token: { x: 1 }, market_auth_hash: "nope", seller_lock: "me", __proto__: { offer: 1 } };
+  const { id } = await m.create(post(hash(1), junk));
+  const [o] = await m.list();
+  assert.equal(o.id, id);
+  assert.equal(o.price, (250n * EMB).toString());
 });
 
-test("refuses: non-integer price/amount strings with a 400", async () => {
+test("market: anyone may post a cell (it is indexed as the cell says); the cancel route answers 410; done needs a tx that really takes the card", async () => {
   const c = chain();
-  c.add(offerCell({}));
+  c.offer({});
   const m = market(c.client);
-  for (const price of ["abc", "1.5", "1e10", { x: 1 }, "", " 1"]) assert.equal(await mkStatus(m.create(listing({ price }))), 400, `price ${JSON.stringify(price)}`);
-  for (const amount of ["1.0", "0x1", "1e3", []]) assert.equal(await mkStatus(m.create(listing({ amount }))), 400, `amount ${JSON.stringify(amount)}`);
-});
-
-test("market: only the seller can cancel or report a lock; done needs a tx that really takes the card", async () => {
-  const c = chain();
-  c.add(offerCell({}));
-  const m = market(c.client);
-  const { id } = await m.create(listing());
-  assert.equal(await mkStatus(() => m.cancel(id, { market_token: "guess" })), 403);
-  assert.equal(await mkStatus(() => m.cancel(id, {})), 403);
-  m.take(id, { buyer_lock: plain(ATTACKER) });
-  assert.equal(await mkStatus(() => m.locked(id, { market_token: "guess", lock: { tx_hash: hash(5), index: 0 }, invoice: "x", payment_hash: hash(6) })), 403);
+  const { id } = await m.create(post()); // posted by anyone: the seller is still SELLER
+  assert.equal(await mkStatus(m.route("POST", `/api/market/offers/${id}/cancel`, async () => ({ market_token: "guess" }))), 410);
+  assert.equal(await mkStatus(m.route("POST", `/api/market/offers/${id}/cancel`, async () => ({}))), 410);
+  assert.equal((await m.list())[0].state, "open", "nobody can take an offer off the board but the chain");
   // A tx that does not spend the offer cell.
   c.txs.set(hash(7), { transaction: ccc.Transaction.from({ inputs: [{ previousOutput: { txHash: hash(99), index: 0 } }] }), status: "committed" });
   assert.equal(await mkStatus(m.done(id, { claim_tx: hash(7) })), 422);
@@ -392,13 +458,25 @@ test("market: only the seller can cancel or report a lock; done needs a tx that 
   assert.equal(await m.route("POST", `/api/market/offers/${id}/take/extra`, async () => ({})), undefined);
 });
 
+test("market: the cancel route answers 410 over HTTP", async () => {
+  const c = chain();
+  c.offer({});
+  const m = market(c.client);
+  const { id } = await m.create(post());
+  const { d } = bountyDeps({ market: m });
+  const { post: httpPost } = await serve(d);
+  const r = await httpPost(`/api/market/offers/${id}/cancel`, JSON.stringify({ market_token: "x" }));
+  assert.equal(r.status, 410);
+  assert.match(r.body.error, /on L1/);
+});
+
 test("refuses: one party taking every open offer (one take per buyer lock, a few per address), and the shop's offers", async () => {
   const c = chain();
   const m = market(c.client);
   const ids: string[] = [];
   for (let i = 0; i < 6; i++) {
-    c.add(offerCell({ at: hash(100 + i), seller: person((0x20 + i).toString(16)) }));
-    ids.push((await m.create(listing({ seller_lock: plain(person((0x20 + i).toString(16))), offer: { tx_hash: hash(100 + i), index: 0 } }))).id);
+    c.offer({ at: hash(100 + i), seller: person((0x20 + i).toString(16)) });
+    ids.push((await m.create(post(hash(100 + i)))).id);
   }
   const nobody = { codeHash: "0x" + "00".repeat(32), hashType: "data", args: "0x" };
   // One buyer lock: one take at a time.
@@ -418,12 +496,12 @@ test("refuses: one party taking every open offer (one take per buyer lock, a few
   } finally {
     Date.now = realNow;
   }
-  // A lock reported for the buyer holds the buyer's take for at most 72 h, even if its lock cell never shows up.
-  const token = "s";
-  c.add(offerCell({ at: hash(110), seller: person("30") }));
-  const lockedId = (await m.create(listing({ seller_lock: plain(person("30")), market_auth_hash: "0x" + createHash("sha256").update(token).digest("hex"), offer: { tx_hash: hash(110), index: 0 } }))).id;
+  // A locked offer holds its buyer's take for at most 72 h, even if the sweep never sees its lock cell spent.
+  const seller30 = person("30");
+  c.offer({ at: hash(110), seller: seller30 });
+  const lockedId = (await m.create(post(hash(110)))).id;
   m.take(lockedId, { buyer_lock: fresh(20) });
-  m.locked(lockedId, { market_token: token, lock: { tx_hash: hash(111), index: 0 }, invoice: "inv", payment_hash: hash(112) });
+  assert.deepEqual(await m.locked(lockedId, lockFor(c, { buyer: ccc.Script.from(fresh(20)), seller: seller30, offer: hash(110) })), { state: "locked" });
   assert.equal(await mkStatus(() => m.take(ids[4], { buyer_lock: fresh(20) })), 429);
   try {
     Date.now = () => realNow() + 73 * 3600_000;
@@ -432,89 +510,263 @@ test("refuses: one party taking every open offer (one take per buyer lock, a few
     Date.now = realNow;
   }
   // The limits are configurable.
-  const strict = new Market(join(tmp("adv-mk-"), "m.json"), c.client, "EMB", { offerCodeHash: OFFER_CODE, coinTypeHash: COIN_SCRIPT.hash(), tokenTypeHash: (t) => CARD(t).hash() }, { perClient: 1, windowMs: 60_000 });
-  c.add(offerCell({ at: hash(120), seller: person("40") }));
-  c.add(offerCell({ at: hash(121), seller: person("41") }));
-  const a = (await strict.create(listing({ seller_lock: plain(person("40")), offer: { tx_hash: hash(120), index: 0 } }))).id;
-  const b = (await strict.create(listing({ seller_lock: plain(person("41")), offer: { tx_hash: hash(121), index: 0 } }))).id;
+  const strict = new Market(join(tmp("adv-mk-"), "m.json"), c.client, "EMB", RULES, { perClient: 1, windowMs: 60_000 }, invoices);
+  c.offer({ at: hash(120), seller: person("40") });
+  c.offer({ at: hash(121), seller: person("41") });
+  const a = (await strict.create(post(hash(120)))).id;
+  const b = (await strict.create(post(hash(121)))).id;
   strict.take(a, { buyer_lock: fresh(9) }, "5.6.7.8");
   assert.equal(await mkStatus(() => strict.take(b, { buyer_lock: fresh(10) }, "5.6.7.8")), 429);
   // The shop sells on L1 only.
-  c.add(offerCell({ at: hash(130), seller: SHOP_LOCK }));
-  const shopOffer = (await strict.create(listing({ seller_lock: plain(SHOP_LOCK), offer: { tx_hash: hash(130), index: 0 } }))).id;
+  c.offer({ at: hash(130), seller: SHOP_LOCK });
+  const shopOffer = (await strict.create(post(hash(130)))).id;
   strict.shopLockHash = SHOP_LOCK.hash();
   assert.equal(await mkStatus(() => strict.take(shopOffer, { buyer_lock: fresh(11) }, "9.9.9.9")), 409);
 });
 
 test("refuses: takes over HTTP beyond the per-address limit", async () => {
   const c = chain();
-  const m = new Market(join(tmp("adv-mk-"), "m.json"), c.client, "EMB", { offerCodeHash: OFFER_CODE, coinTypeHash: COIN_SCRIPT.hash(), tokenTypeHash: (t) => CARD(t).hash() }, { perClient: 2 });
+  const m = new Market(join(tmp("adv-mk-"), "m.json"), c.client, "EMB", RULES, { perClient: 2 }, invoices);
   const ids: string[] = [];
   for (let i = 0; i < 3; i++) {
-    c.add(offerCell({ at: hash(140 + i), seller: person((0x50 + i).toString(16)) }));
-    ids.push((await m.create(listing({ seller_lock: plain(person((0x50 + i).toString(16))), offer: { tx_hash: hash(140 + i), index: 0 } }))).id);
+    c.offer({ at: hash(140 + i), seller: person((0x50 + i).toString(16)) });
+    ids.push((await m.create(post(hash(140 + i)))).id);
   }
   const { d } = bountyDeps({ market: m });
-  const { post } = await serve(d);
-  const take = (id: string, i: number) => post(`/api/market/offers/${id}/take`, JSON.stringify({ buyer_lock: plain(person((0x70 + i).toString(16))) }));
+  const { post: httpPost } = await serve(d);
+  const take = (id: string, i: number) => httpPost(`/api/market/offers/${id}/take`, JSON.stringify({ buyer_lock: plain(person((0x70 + i).toString(16))) }));
   assert.equal((await take(ids[0], 0)).status, 200);
   assert.equal((await take(ids[1], 1)).status, 200);
   assert.equal((await take(ids[2], 2)).status, 429);
 });
 
-test("refuses: a locked offer staying 'locked' after its lock cell was spent (claimed or refunded)", async () => {
+// ---------------------------------------------------------------- locked: the lock is checked on chain, the invoice against it
+
+/** An open offer of SELLER's at hash(1), taken by ATTACKER (a Fiber buyer). */
+async function takenOffer(o: Parameters<typeof offerCell>[0] = {}) {
   const c = chain();
-  c.add(offerCell({}));
+  c.offer(o);
   const m = market(c.client);
-  const token = "seller-secret";
-  const { id } = await m.create(listing({ market_auth_hash: "0x" + createHash("sha256").update(token).digest("hex") }));
+  const { id } = await m.create(post(o.at ?? hash(1)));
   m.take(id, { buyer_lock: plain(ATTACKER) });
-  m.locked(id, { market_token: token, lock: { tx_hash: hash(50), index: 0 }, invoice: "inv", payment_hash: hash(51), expiry: "1" });
-  c.live.delete(`${hash(1)}:0`); // the offer cell was spent to lock the card
-  // The lock transaction is not known yet: the offer stays locked (the lock is on its way).
-  assert.equal((await m.list()).find((o) => o.id === id)?.state, "locked");
-  // Committed, and its lock cell already spent (refunded after 48 h): off the board.
-  c.txs.set(hash(50), { transaction: ccc.Transaction.from({}), status: "committed" });
+  return { c, m, id };
+}
+const stateOf = async (m: Market, id: string) => (await m.list()).find((o) => o.id === id)?.state;
+
+test("market: a lock that matches the offer, its buyer, its seller and the LSP's invoice is recorded as locked", async () => {
+  const { c, m, id } = await takenOffer();
+  const body = lockFor(c, { buyer: ATTACKER });
+  assert.deepEqual(await m.locked(id, body), { state: "locked" });
+  const o = (await m.list()).find((x) => x.id === id)!;
+  assert.equal(o.state, "locked");
+  assert.deepEqual(o.lock, { txHash: body.lock.tx_hash, index: 0 });
+  assert.equal(o.paymentHash, PAYMENT_HASH);
+  assert.equal(o.invoice, body.invoice);
+  assert.ok(BigInt(o.expiry!) > BigInt(Math.floor(Date.now() / 1000)));
+});
+
+test("refuses: a lock whose transaction is still pending (409); once committed it is recorded", async () => {
+  const { c, m, id } = await takenOffer();
+  const body = lockFor(c, { buyer: ATTACKER, status: "pending" });
+  assert.equal(await mkStatus(m.locked(id, body)), 409);
+  assert.equal(await mkStatus(m.locked(id, { ...body, lock: { tx_hash: hash(0xabc), index: 0 } })), 409, "an unknown transaction");
+  assert.equal(await stateOf(m, id), "taken");
+  c.txs.get(body.lock.tx_hash)!.status = "committed";
+  assert.deepEqual(await m.locked(id, body), { state: "locked" });
+});
+
+test("refuses: a lock transaction that does not spend the offer's cell", async () => {
+  const { c, m, id } = await takenOffer();
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, spends: false }))), 422);
+  // Spending another offer cell of the same seller is not this offer's lock either.
+  c.offer({ at: hash(2) });
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, offer: hash(2) }))), 422);
+  assert.equal(await stateOf(m, id), "taken");
+});
+
+test("refuses: a lock output that is not a claim lock", async () => {
+  const { c, m, id } = await takenOffer();
+  const args = encodeClaimArgs({ hashAlgorithm: "ckb_hash", paymentHash: PAYMENT_HASH, receiverLockHash: lockHash20(ATTACKER), refundLockHash: lockHash20(SELLER), expirySeconds: 2_000_000_000n, receiverCapacity: 0n });
+  const lookAlike = { codeHash: ("0x" + "cc".repeat(32)) as ccc.Hex, hashType: "data2" as const, args };
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, lock: lookAlike }))), 422, "a look-alike script with the claim lock's args");
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, lock: { codeHash: CLAIM.codeHash, hashType: "type", args } }))), 422, "the claim code hash as a type hash");
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, lock: ATTACKER }))), 422, "the buyer's own lock");
+  const good = lockFor(c, { buyer: ATTACKER });
+  assert.equal(await mkStatus(m.locked(id, { ...good, lock: { ...good.lock, index: 1 } })), 422, "no such output");
+  assert.equal(await stateOf(m, id), "taken");
+});
+
+test("refuses: a claim lock with malformed args", async () => {
+  const { c, m, id } = await takenOffer();
+  const good = encodeClaimArgs({ hashAlgorithm: "ckb_hash", paymentHash: PAYMENT_HASH, receiverLockHash: lockHash20(ATTACKER), refundLockHash: lockHash20(SELLER), expirySeconds: 2_000_000_000n, receiverCapacity: 0n });
+  const bytes = ccc.bytesFrom(good);
+  const flags = ccc.hexFrom(ccc.bytesConcat([2], bytes.slice(1)));
+  const relative = ccc.hexFrom(ccc.bytesConcat(bytes.slice(0, 73), ccc.numLeToBytes(2_000_000_000n, 8), bytes.slice(81)));
+  for (const [why, args] of [["too short", "0x1234"], ["one byte long", ccc.hexFrom(ccc.bytesConcat(bytes, [0]))], ["reserved flag bits", flags], ["expiry not an absolute timestamp", relative]] as const) {
+    assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, lock: { codeHash: CLAIM.codeHash, hashType: "data2", args: args as ccc.Hex } }))), 422, why);
+  }
+  assert.equal(await stateOf(m, id), "taken");
+});
+
+test("refuses: a claim lock for another receiver than the offer's buyer", async () => {
+  const { c, m, id } = await takenOffer();
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, receiver: person("77") }))), 422);
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, receiver: SELLER }))), 422, "the seller locking the card for itself");
+  assert.equal(await stateOf(m, id), "taken");
+});
+
+test("refuses: a claim lock that refunds to someone else than the seller", async () => {
+  const { c, m, id } = await takenOffer();
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, refund: ATTACKER }))), 422, "refunds to the buyer");
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, refund: person("77") }))), 422, "refunds to a third party");
+  assert.equal(await stateOf(m, id), "taken");
+});
+
+test("refuses: a claim lock holding another card, or less of it", async () => {
+  const { c, m, id } = await takenOffer({ amount: 3n });
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, token: 1, amount: 3n }))), 422, "another card type");
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, token: 0, amount: 2n }))), 422, "less of it");
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, token: 0, amount: 0n }))), 422, "none of it");
+  assert.equal(await stateOf(m, id), "taken");
+  assert.deepEqual(await m.locked(id, lockFor(c, { buyer: ATTACKER, token: 0, amount: 3n })), { state: "locked" });
+});
+
+test("refuses: an invoice on another payment hash than the lock's", async () => {
+  const { c, m, id } = await takenOffer();
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, invoice: { paymentHash: hash(0x1234) } }))), 422);
+  assert.equal(await stateOf(m, id), "taken");
+});
+
+test("refuses: an invoice for another amount than the price", async () => {
+  const { c, m, id } = await takenOffer();
+  for (const amount of [1n, 250n * EMB - 1n, 250n * EMB + 1n, 0n]) {
+    assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, invoice: { paymentHash: PAYMENT_HASH, amount } }))), 422, `amount ${amount}`);
+  }
+  assert.equal(await stateOf(m, id), "taken");
+});
+
+test("refuses: an invoice in another UDT than the coin, or in CKB", async () => {
+  const { c, m, id } = await takenOffer();
+  const other = ccc.hexFrom(ccc.Script.from({ ...plain(COIN_SCRIPT), args: "0x" + "c2".repeat(32) }).toBytes());
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, invoice: { paymentHash: PAYMENT_HASH, udt: other } }))), 422, "another UDT");
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, invoice: { paymentHash: PAYMENT_HASH, udt: null } }))), 422, "CKB");
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, invoice: { paymentHash: PAYMENT_HASH, udt: COIN_SCRIPT.hash() } }))), 422, "the coin's type hash, not its script");
+  assert.equal(await stateOf(m, id), "taken");
+});
+
+test("refuses: an invoice whose payee is not the LSP's node", async () => {
+  const { c, m, id } = await takenOffer();
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, invoice: { paymentHash: PAYMENT_HASH, payee: STRANGER_NODE } }))), 422);
+  assert.equal(await mkStatus(m.locked(id, lockFor(c, { buyer: ATTACKER, invoice: "not an invoice" }))), 422, "unparseable");
+  assert.equal(await stateOf(m, id), "taken");
+});
+
+test("refuses: reporting a lock for an offer that is not taken", async () => {
+  const c = chain();
+  c.offer({});
+  const m = market(c.client);
+  const { id } = await m.create(post());
+  const body = lockFor(c, { buyer: ATTACKER });
+  assert.equal(await mkStatus(m.locked(id, body)), 409, "open: nobody to lock it for");
+  // Taken and then lapsed: open again.
+  m.take(id, { buyer_lock: plain(ATTACKER) });
+  const realNow = Date.now;
+  try {
+    Date.now = () => realNow() + 16 * 60_000;
+    assert.equal(await mkStatus(m.locked(id, body)), 409, "the take lapsed");
+  } finally {
+    Date.now = realNow;
+  }
+  assert.equal(await mkStatus(m.locked("0123456789abcdef", body)), 404);
+  // A board that cannot check invoices records no lock.
+  const blind = new Market(join(tmp("adv-mk-"), "m.json"), c.client, "EMB", RULES);
+  c.offer({ at: hash(2) });
+  const other = (await blind.create(post(hash(2)))).id;
+  blind.take(other, { buyer_lock: plain(ATTACKER) });
+  assert.equal(await mkStatus(blind.locked(other, lockFor(c, { buyer: ATTACKER, offer: hash(2) }))), 503);
+});
+
+test("market: a stranger may report the genuine lock and the LSP's invoice (it pays the seller); the same offer again is 409", async () => {
+  const { c, m, id } = await takenOffer();
+  const { d } = bountyDeps({ market: m });
+  const { post: httpPost } = await serve(d);
+  const genuine = lockFor(c, { buyer: ATTACKER });
+  // The stranger's own invoice for the lock's payment hash would pay the stranger: refused.
+  const own = { ...genuine, invoice: invoice({ paymentHash: PAYMENT_HASH, payee: STRANGER_NODE }) };
+  assert.equal((await httpPost(`/api/market/offers/${id}/locked`, JSON.stringify(own))).status, 422);
+  // The genuine lock and the LSP's invoice, posted with no token by someone who is neither party.
+  const r = await httpPost(`/api/market/offers/${id}/locked`, JSON.stringify({ ...genuine, market_token: "whatever" }));
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { state: "locked" });
+  const o = (await m.list()).find((x) => x.id === id)!;
+  assert.equal(JSON.parse(o.invoice!).payee, LSP_NODE, "the invoice on the board is the LSP's, which pays the seller");
+  // Once locked, nobody can report another lock or invoice for it.
+  assert.equal((await httpPost(`/api/market/offers/${id}/locked`, JSON.stringify(genuine))).status, 409);
+  const again = lockFor(c, { buyer: ATTACKER, amount: 2n });
+  assert.equal((await httpPost(`/api/market/offers/${id}/locked`, JSON.stringify(again))).status, 409);
+  assert.equal((await m.list()).find((x) => x.id === id)!.lock!.txHash, genuine.lock.tx_hash);
+});
+
+test("refuses: a locked offer staying 'locked' after its lock cell was spent (claimed or refunded)", async () => {
+  const { c, m, id } = await takenOffer();
+  const body = lockFor(c, { buyer: ATTACKER });
+  await m.locked(id, body);
+  // The lock cell is live: the offer stays locked.
+  assert.equal(await stateOf(m, id), "locked");
+  // Its lock cell spent (refunded after 48 h): off the board.
+  c.live.delete(`${body.lock.tx_hash}:0`);
   const realNow = Date.now;
   try {
     Date.now = () => realNow() + 16_000; // past the 15 s re-check interval
-    assert.equal((await m.list()).find((o) => o.id === id)?.state, "closed");
+    assert.equal(await stateOf(m, id), "closed");
     // A day later it is off the board entirely.
     Date.now = () => realNow() + 25 * 3600_000;
-    assert.equal((await m.list()).find((o) => o.id === id), undefined);
+    assert.equal(await stateOf(m, id), undefined);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("market: the sweep does not close a locked offer while its lock transaction is not committed", async () => {
+  const { c, m, id } = await takenOffer();
+  const body = lockFor(c, { buyer: ATTACKER });
+  await m.locked(id, body);
+  // As if the lock transaction were rolled back to the pool: its cell is not live, but that tells nothing yet.
+  c.txs.get(body.lock.tx_hash)!.status = "pending";
+  c.live.delete(`${body.lock.tx_hash}:0`);
+  const realNow = Date.now;
+  try {
+    Date.now = () => realNow() + 16_000;
+    assert.equal(await stateOf(m, id), "locked");
   } finally {
     Date.now = realNow;
   }
 });
 
 test("refuses: done() taking the seller's refund of a locked card as a Fiber sale; a claim with the preimage counts", async () => {
-  const c = chain();
-  c.add(offerCell({}));
-  const m = market(c.client);
-  const preimage = ("0x" + "5e".repeat(32)) as ccc.Hex;
-  const paymentHash = ccc.hashCkb(preimage); // async-claim-lock, as the page locks it (ckb_hash)
-  const { id } = await m.create(listing({ market_auth_hash: "0x" + createHash("sha256").update("t").digest("hex") }));
-  m.take(id, { buyer_lock: plain(ATTACKER) });
-  m.locked(id, { market_token: "t", lock: { tx_hash: hash(50), index: 0 }, invoice: "inv", payment_hash: paymentHash });
+  const { c, m, id } = await takenOffer();
+  const body = lockFor(c, { buyer: ATTACKER });
+  await m.locked(id, body);
+  const lockAt = body.lock.tx_hash;
   // The refund: spends the lock cell back to the seller, reveals no preimage.
-  c.txs.set(hash(52), { transaction: ccc.Transaction.from({ inputs: [{ previousOutput: { txHash: hash(50), index: 0 } }], outputs: [{ lock: SELLER, type: CARD(0) }], outputsData: [le(1n, 16)], witnesses: ["0x"] }), status: "committed" });
+  c.txs.set(hash(52), { transaction: ccc.Transaction.from({ inputs: [{ previousOutput: { txHash: lockAt, index: 0 } }], outputs: [{ lock: SELLER, type: CARD(0) }], outputsData: [le(1n, 16)], witnesses: ["0x"] }), status: "committed" });
   assert.equal(await mkStatus(m.done(id, { claim_tx: hash(52) })), 422);
   // A "claim" revealing some other 32 bytes is not a sale either.
   const witness = (p: ccc.Hex) => ccc.hexFrom(ccc.WitnessArgs.from({ lock: p }).toBytes());
-  c.txs.set(hash(53), { transaction: ccc.Transaction.from({ inputs: [{ previousOutput: { txHash: hash(50), index: 0 } }], outputs: [{ lock: ATTACKER, type: CARD(0) }], outputsData: [le(1n, 16)], witnesses: [witness(("0x" + "00".repeat(32)) as ccc.Hex)] }), status: "committed" });
+  c.txs.set(hash(53), { transaction: ccc.Transaction.from({ inputs: [{ previousOutput: { txHash: lockAt, index: 0 } }], outputs: [{ lock: ATTACKER, type: CARD(0) }], outputsData: [le(1n, 16)], witnesses: [witness(("0x" + "00".repeat(32)) as ccc.Hex)] }), status: "committed" });
   assert.equal(await mkStatus(m.done(id, { claim_tx: hash(53) })), 422);
-  assert.equal((await m.list()).find((o) => o.id === id)?.state, "locked");
+  assert.equal(await stateOf(m, id), "locked");
   // The buyer's claim with the preimage is.
-  c.txs.set(hash(54), { transaction: ccc.Transaction.from({ inputs: [{ previousOutput: { txHash: hash(50), index: 0 } }], outputs: [{ lock: ATTACKER, type: CARD(0) }], outputsData: [le(1n, 16)], witnesses: [witness(preimage)] }), status: "committed" });
+  c.txs.set(hash(54), { transaction: ccc.Transaction.from({ inputs: [{ previousOutput: { txHash: lockAt, index: 0 } }], outputs: [{ lock: ATTACKER, type: CARD(0) }], outputsData: [le(1n, 16)], witnesses: [witness(PREIMAGE)] }), status: "committed" });
   assert.deepEqual(await m.done(id, { claim_tx: hash(54) }), { state: "done" });
   assert.equal((await m.list()).find((o) => o.id === id)?.paidVia, "Fiber");
 });
 
 test("refuses: done() on a transaction that is only pending (not committed)", async () => {
   const c = chain();
-  c.add(offerCell({}));
+  c.offer({});
   const m = market(c.client);
-  const { id } = await m.create(listing());
+  const { id } = await m.create(post());
   const tx = ccc.Transaction.from({
     inputs: [{ previousOutput: { txHash: hash(1), index: 0 } }],
     outputs: [{ lock: ATTACKER, type: CARD(0) }, { lock: SELLER, type: COIN_SCRIPT }],
@@ -528,29 +780,72 @@ test("refuses: done() on a transaction that is only pending (not committed)", as
   assert.deepEqual(await m.done(id, { claim_tx: hash(60) }), { state: "done" });
 });
 
-test("refuses: posting the same offer cell to the board twice; and offers whose allowance or capacity is not standard", async () => {
+test("refuses: listing the same offer cell twice; and offers whose allowance or capacity is not standard", async () => {
   const c = chain();
-  c.add(offerCell({}));
+  c.offer({});
   const m = market(c.client);
-  await m.create(listing());
-  for (let i = 0; i < 5; i++) assert.equal(await mkStatus(m.create(listing({ market_auth_hash: "0x" + i.toString(16).padStart(64, "0") }))), 409);
+  const { id } = await m.create(post());
+  for (let i = 0; i < 5; i++) assert.deepEqual(await m.create(post(hash(1), { seller_lock: plain(person((0x80 + i).toString(16))) })), { id }, "the same id, whoever posts it");
+  await m.scan(true);
   assert.equal((await m.list()).length, 1);
-  // Allowance other than 150 CKB, or a cell too small to pay the seller's coin cell.
-  c.add(offerCell({ at: hash(70), allowance: 0n, capacity: 210n * CKB }));
-  assert.equal(await mkStatus(m.create(listing({ offer: { tx_hash: hash(70), index: 0 } }))), 422);
-  c.add(offerCell({ at: hash(71), allowance: 1000n * CKB, capacity: 1142n * CKB }));
-  assert.equal(await mkStatus(m.create(listing({ offer: { tx_hash: hash(71), index: 0 } }))), 422);
-  c.add(offerCell({ at: hash(72), capacity: 200n * CKB }));
-  assert.equal(await mkStatus(m.create(listing({ offer: { tx_hash: hash(72), index: 0 } }))), 422);
+  // Allowance other than 150 CKB, or a cell too small to pay the seller's coin cell: neither posted nor scanned.
+  c.offer({ at: hash(70), allowance: 0n, capacity: 210n * CKB });
+  assert.equal(await mkStatus(m.create(post(hash(70)))), 422);
+  c.offer({ at: hash(71), allowance: 1000n * CKB, capacity: 1142n * CKB });
+  assert.equal(await mkStatus(m.create(post(hash(71)))), 422);
+  c.offer({ at: hash(72), capacity: 200n * CKB });
+  assert.equal(await mkStatus(m.create(post(hash(72)))), 422);
+  await m.scan(true);
+  assert.equal((await m.list()).length, 1);
+});
+
+test("market: the scan lists cells nobody posted, and closes them when withdrawn", async () => {
+  const c = chain();
+  const cell = c.offer({ at: hash(80), seller: person("81") });
+  c.offer({ at: hash(81), seller: person("82"), token: 5, price: 900n * EMB });
+  const m = market(c.client);
+  const got = await m.list();
+  assert.equal(got.length, 2);
+  const o = got.find((x) => x.l1?.txHash === hash(80))!;
+  assert.equal(o.seller.lockHash, person("81").hash());
+  // The seller withdraws on L1.
+  c.apply(withdrawalTx({ offer: cell, seller: person("81"), cellDeps: [] }) as unknown as ccc.Transaction);
+  const realNow = Date.now;
+  try {
+    Date.now = () => realNow() + 16_000;
+    assert.equal((await m.list()).find((x) => x.id === o.id)?.state, "closed");
+    assert.equal((await m.list()).find((x) => x.l1?.txHash === hash(81))?.state, "open");
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("market: a scan that fails half-way loses nothing, and lists the rest next time", async () => {
+  const c = chain();
+  c.offer({ at: hash(90) });
+  c.offer({ at: hash(91), seller: person("91") });
+  let fail = true;
+  const client = {
+    ...c.client,
+    getTransaction: async (h: string) => {
+      if (fail && h === hash(91)) throw new Error("rpc down");
+      return c.txs.get(h);
+    },
+  } as unknown as ccc.Client;
+  const m = market(client);
+  assert.equal((await m.list()).length, 1);
+  fail = false;
+  await m.scan(true);
+  assert.equal((await m.list()).length, 2, "an RPC error is not a verdict on the cell");
 });
 
 test("market: sweep marks an open offer closed only when its cell is really gone; an RPC error leaves it", async () => {
   const c = chain();
-  c.add(offerCell({}));
+  c.offer({});
   let fail = false;
   const client = { ...c.client, getCellLive: async (op: { txHash: string; index: number }, _d: boolean) => { if (fail) throw new Error("rpc down"); return c.live.get(`${op.txHash}:${op.index}`); } } as unknown as ccc.Client;
   const m = market(client);
-  const { id } = await m.create(listing());
+  const { id } = await m.create(post());
   fail = true;
   assert.equal((await m.list()).find((o) => o.id === id)?.state, "open");
 });
@@ -593,7 +888,6 @@ function shopWorld() {
     offer: { codeHash: OFFER_CODE, cellDep: { outPoint: { txHash: hash(0xd1), index: 0 }, depType: "code" } },
     xudtCellDep: { outPoint: { txHash: hash(0xd2), index: 0 }, depType: "code" },
     tokenType: CARD,
-    authPath: join(tmp("adv-shop-"), "shop.auth"),
     log: (l) => logs.push(l),
   });
   let n = 0;
@@ -644,18 +938,18 @@ test("refuses: the shop buying back an offer that does not fund the sale's cells
     const { c, m, shop, sent, give } = shopWorld();
     give(SHOP_LOCK, COIN_SCRIPT, 1000n * EMB);
     // Listed with a standard cell, then (as if the board were bypassed) the cell at that out point keeps no allowance.
-    c.add(offerCell({ price: 400n * EMB, token: 3, at: hash(0x77) }));
-    await m.create(listing({ token: 3, price: (400n * EMB).toString(), offer: { tx_hash: hash(0x77), index: 0 } }));
+    c.offer({ price: 400n * EMB, token: 3, at: hash(0x77) });
+    await m.create(post(hash(0x77)));
     c.add(offerCell({ price: 400n * EMB, token: 3, allowance: 0n, capacity: 210n * CKB, at: hash(0x77) }));
     // A standard allowance, but too little left for the seller's coin cell.
-    c.add(offerCell({ price: 400n * EMB, token: 3, at: hash(0x78), seller: person("12") }));
-    await m.create(listing({ token: 3, price: (400n * EMB).toString(), seller_lock: plain(person("12")), offer: { tx_hash: hash(0x78), index: 0 } }));
+    c.offer({ price: 400n * EMB, token: 3, at: hash(0x78), seller: person("12") });
+    await m.create(post(hash(0x78)));
     c.add(offerCell({ price: 400n * EMB, token: 3, capacity: 200n * CKB, at: hash(0x78), seller: person("12") }));
     await shop.tick();
     assert.ok(!sent.some((tx) => tx.inputs.some((i) => i.previousOutput.txHash === hash(0x77) || i.previousOutput.txHash === hash(0x78))), "neither bought");
     // A standard offer is bought, and the shop adds no CKB of its own to the sale's two cells.
-    c.add(offerCell({ price: 400n * EMB, token: 3, at: hash(0x79), seller: person("13") }));
-    await m.create(listing({ token: 3, price: (400n * EMB).toString(), seller_lock: plain(person("13")), offer: { tx_hash: hash(0x79), index: 0 } }));
+    c.offer({ price: 400n * EMB, token: 3, at: hash(0x79), seller: person("13") });
+    await m.create(post(hash(0x79)));
     await shop.tick();
     const buy = sent.find((tx) => tx.inputs.some((i) => i.previousOutput.txHash === hash(0x79)))!;
     assert.ok(buy, "bought");
@@ -673,12 +967,12 @@ test("shop: skips fake/forged offers and its own; one failing offer does not sto
     // Three honest offers at the buy-back price; the first one's cell lookup will throw.
     for (let i = 0; i < 3; i++) {
       const seller = person((0x30 + i).toString(16));
-      c.add(offerCell({ price: 200n * EMB, token: 0, seller, at: hash(0x300 + i) }));
-      await m.create(listing({ price: (200n * EMB).toString(), seller_lock: plain(seller), offer: { tx_hash: hash(0x300 + i), index: 0 } }));
+      c.offer({ price: 200n * EMB, token: 0, seller, at: hash(0x300 + i) });
+      await m.create(post(hash(0x300 + i)));
     }
     // An offer above the buy-back price is ignored.
-    c.add(offerCell({ price: 201n * EMB, token: 0, at: hash(0x310) }));
-    await m.create(listing({ price: (201n * EMB).toString(), offer: { tx_hash: hash(0x310), index: 0 } }));
+    c.offer({ price: 201n * EMB, token: 0, at: hash(0x310) });
+    await m.create(post(hash(0x310)));
     const realLive = c.client.getCellLive.bind(c.client);
     (c.client as unknown as { getCellLive: unknown }).getCellLive = async (op: { txHash: string; index: number }, d: boolean) => {
       if (op.txHash === hash(0x300) && d) throw new Error("boom");
@@ -703,8 +997,8 @@ test("shop: an attacker listing a cell typed as a card but under another lock co
   try {
     const { c, m, shop, sent, give } = shopWorld();
     give(SHOP_LOCK, COIN_SCRIPT, 5000n * EMB);
-    c.add(offerCell({ price: 200n * EMB, token: 6, at: hash(0x400) }));
-    await m.create(listing({ token: 6, price: (200n * EMB).toString(), offer: { tx_hash: hash(0x400), index: 0 } }));
+    c.offer({ price: 200n * EMB, token: 6, at: hash(0x400) });
+    await m.create(post(hash(0x400)));
     await shop.tick();
     assert.equal(sent.filter((tx) => tx.inputs.some((i) => i.previousOutput.txHash === hash(0x400))).length, 0, "shards are not bought back");
   } finally {

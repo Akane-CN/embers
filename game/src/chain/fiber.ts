@@ -294,14 +294,6 @@ export class Receiver {
     return got;
   }
 
-  /**
-   * A secret for the operator's market, from the same seed: it proves an offer is
-   * this seller's. The LSP's bearer token is never shown to the operator.
-   */
-  marketAuth() {
-    return deriveAuth(this.seed, "embers-market");
-  }
-
   /** Asks the operator for a recorded run's bounty. */
   async requestBounty(result: CellRef) {
     return json<{ paymentHash: string; amount: string }>(`${OPERATOR_URL}/api/bounty`, {
@@ -442,7 +434,26 @@ export async function nodePayment(nodeUrl: string, paymentHash: string) {
 export async function parseInvoiceAt(nodeUrl: string, invoice: string) {
   const r = await nodeRpc<{ invoice: { amount?: string | null; currency: string; data: { payment_hash: ccc.Hex; attrs: Record<string, unknown>[] } } }>(nodeUrl, "parse_invoice", { invoice });
   const attr = (name: string) => r.invoice.data.attrs.find((a) => name in a)?.[name];
-  return { amount: r.invoice.amount ? BigInt(r.invoice.amount) : 0n, paymentHash: r.invoice.data.payment_hash, udt: attr("udt_script") as string | undefined };
+  return {
+    amount: r.invoice.amount ? BigInt(r.invoice.amount) : 0n,
+    paymentHash: r.invoice.data.payment_hash,
+    udt: attr("udt_script") as string | undefined,
+    /** The node the payment is routed to. */
+    payee: attr("payee_public_key") as string | undefined,
+  };
+}
+
+let lspNode: Promise<string> | undefined;
+/** The operator's LSP's node: a card's invoice must be payable to it, where the payment is held for the seller. */
+export function lspNodePubkey() {
+  lspNode ??= operatorInfo()
+    .then((op) => lsp<LspInfo>(op.lsp, "get_info"))
+    .then((i) => i.nodePubkey)
+    .catch((e) => {
+      lspNode = undefined;
+      throw e;
+    });
+  return lspNode;
 }
 
 /** The coin on the player's own node: its side of every channel funded in the coin. */

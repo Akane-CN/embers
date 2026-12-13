@@ -28,12 +28,12 @@ vi.mock("../src/chain/chain", async () => {
     client: { getTransaction: async () => ({ status: "committed" }) },
   };
 });
+const { LSP_NODE } = vi.hoisted(() => ({ LSP_NODE: "0x02" + "77".repeat(32) }));
 vi.mock("../src/chain/fiber", async () => {
   const receiver = {
     receiverId: "rid",
     node: undefined,
     requestOwnInvoice: vi.fn(async () => ({ invoice: "fibt1seller", paymentHash: "0x" + "44".repeat(32) })),
-    marketAuth: () => ({ token: "t", authHash: "0x" + "00".repeat(32) }),
     expect: vi.fn(),
     isSale: () => false,
     poll: async () => [],
@@ -47,6 +47,7 @@ vi.mock("../src/chain/fiber", async () => {
     receiver,
     nodePayment: vi.fn(),
     parseInvoiceAt: vi.fn(),
+    lspNodePubkey: async () => LSP_NODE,
     payFromNode: vi.fn(async () => ({ payment_hash: "0x", status: "Created" })),
   };
 });
@@ -163,7 +164,7 @@ describe("buyer side against a lying board", () => {
     // this page ever took it, at the board's current price.
     h.offers = [{ ...lockedFor(offer({ id: "b1", amount: "0", price: (5000n * EMB).toString() })), invoice: "fibt1attacker" }];
     vi.mocked(fiber.nodePayment).mockRejectedValue(new Error("payment not found"));
-    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit });
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE });
     await marketTick();
     await new Promise((r) => setTimeout(r, 20));
     expect(swap.verifyLockedCard).not.toHaveBeenCalled();
@@ -177,7 +178,7 @@ describe("buyer side against a lying board", () => {
     expect(h.posts.some((p) => p.path === "/api/market/offers/b2/take")).toBe(true);
     h.offers = [lockedFor(o)];
     vi.mocked(fiber.nodePayment).mockRejectedValueOnce(new Error("payment not found")).mockResolvedValue({ status: "Inflight" });
-    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit });
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE });
     await marketTick();
     await vi.waitFor(() => expect(fiber.payFromNode).toHaveBeenCalled());
     const v = vi.mocked(swap.verifyLockedCard).mock.calls[0][0];
@@ -190,9 +191,23 @@ describe("buyer side against a lying board", () => {
     await buyOffer(o);
     h.offers = [{ ...lockedFor(o), price: (5000n * EMB).toString() }];
     vi.mocked(fiber.nodePayment).mockRejectedValue(new Error("payment not found"));
-    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit });
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE });
     await marketTick();
     await vi.waitFor(() => expect(useStore.getState().market.status.b3).toMatch(/not the one this page took/));
+    expect(fiber.payFromNode).not.toHaveBeenCalled();
+  });
+
+  it("refuses: an invoice on the lock's hash, at the price, in the coin, but routed to another node than the LSP", async () => {
+    // Anyone may report a lock to the board. An invoice from the reporter's own node on the same hash
+    // could never be settled (only the seller has the preimage): the buyer's money would only be held
+    // up. The page pays only an invoice routed to the operator's LSP, which holds it for the seller.
+    const o = offer({ id: "b9" });
+    await buyOffer(o);
+    h.offers = [lockedFor(o)];
+    vi.mocked(fiber.nodePayment).mockRejectedValue(new Error("payment not found"));
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: "0x02" + "66".repeat(32) });
+    await marketTick();
+    await vi.waitFor(() => expect(useStore.getState().market.status.b9).toMatch(/invoice does not match/));
     expect(fiber.payFromNode).not.toHaveBeenCalled();
   });
 
@@ -201,7 +216,7 @@ describe("buyer side against a lying board", () => {
     await buyOffer(o);
     h.offers = [lockedFor(o)];
     vi.mocked(fiber.nodePayment).mockRejectedValue(new Error("payment not found"));
-    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit });
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE });
     await marketTick();
     await vi.waitFor(() => expect(useStore.getState().market.status.b4).toMatch(/invoice does not match/));
     expect(fiber.payFromNode).not.toHaveBeenCalled();
@@ -212,7 +227,7 @@ describe("buyer side against a lying board", () => {
     await buyOffer(o);
     h.offers = [lockedFor(o)];
     vi.mocked(fiber.nodePayment).mockRejectedValueOnce(new Error("payment not found")).mockResolvedValue({ status: "Inflight" });
-    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit });
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE });
     await marketTick();
     await vi.waitFor(() => expect(useStore.getState().market.status.b5).toMatch(/waiting for the seller/));
     // The seller collects (the preimage is out) and the board drops the offer.

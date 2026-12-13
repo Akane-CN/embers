@@ -23,7 +23,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { callLsp, ccc, FiberRpc, type Hex } from "fiber-claim-cell";
+import { callLsp, ccc, FiberRpc, KNOWN_DEPLOYMENTS, type Hex } from "fiber-claim-cell";
 import { Market, type TakeLimits } from "./market.js";
 import { Shop } from "./shop.js";
 import type { Coin } from "./bounty.js";
@@ -77,7 +77,20 @@ export function operatorDeps(params: {
       const it = params.cosmetics?.items.find((x) => x.id === id);
       return it && ccc.Script.from(it.script).hash();
     },
-  }, params.takeLimits);
+    items: params.cosmetics ? Math.max(-1, ...params.cosmetics.items.map((x) => x.id)) + 1 : 0,
+    claimLockCodeHash: KNOWN_DEPLOYMENTS.testnet!.codeHash,
+  }, params.takeLimits, {
+    // An invoice for a locked card is read on the operator's own node; it must be the LSP's.
+    parse: async (invoice) => {
+      const r = await params.fiber.parseInvoice(invoice);
+      const attr = (name: string) => r.invoice.data.attrs.find((a: Record<string, unknown>) => name in a)?.[name] as string | undefined;
+      return { paymentHash: r.invoice.data.payment_hash, amount: r.invoice.amount ? BigInt(r.invoice.amount) : 0n, udt: attr("udt_script"), payee: attr("payee_public_key") };
+    },
+    lspNode: (() => {
+      let node: Promise<string> | undefined;
+      return () => (node ??= callLsp<{ nodePubkey: string }>(params.lspUrl, "lsp_async_get_info", {}).then((i) => i.nodePubkey).catch((e) => ((node = undefined), Promise.reject(e))));
+    })(),
+  });
   const shop = params.shopSigner
     ? new Shop({
         client: params.client,
@@ -88,7 +101,6 @@ export function operatorDeps(params: {
         xudtCellDep: { outPoint: deployment.xudt.cellDep, depType: "code" },
         tokenType,
         cosmetics: params.cosmetics?.items,
-        authPath: params.statePath.replace(/\.json$/, "") + "-shop.auth",
         maxOfferCapacity: params.shopMaxOfferCapacity,
         log: params.log,
       })

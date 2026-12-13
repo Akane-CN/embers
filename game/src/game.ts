@@ -887,7 +887,8 @@ export async function sellCard(token: number, price: bigint) {
     const listed = await withOp(zh ? "挂单：把卡锁进 L1 上的挂单 Cell" : "List: lock the card in an offer cell on L1", (p) => swap.listCard({ token, amount: 1n, price, coin: coin.script, progress: p }));
     if (!listed) return;
     st().set({ op: null });
-    const { id } = await api<{ id: string }>("/api/market/offers", { token, amount: "1", price: price.toString(), seller_lock: me.lock, market_auth_hash: r.marketAuth().authHash, offer: { tx_hash: listed.txHash, index: listed.index } });
+    // The board follows the chain and would find the offer cell anyway; this only saves the wait.
+    const { id } = await api<{ id: string }>("/api/market/offers", { offer: { tx_hash: listed.txHash, index: listed.index } });
     records<SellRecord>("sell", me.lockHash).put({ id, l1: { txHash: listed.txHash, index: listed.index }, token, amount: "1", price: price.toString() });
     await refreshMarket();
   } catch (e) {
@@ -895,14 +896,11 @@ export async function sellCard(token: number, price: bigint) {
   }
 }
 
-/** Seller: withdraws an open offer from the board and takes the card back out of its offer cell (one signature). */
+/** Seller: takes the card back out of its offer cell (one signature). The board follows the chain. */
 export async function cancelOffer(o: MarketOffer) {
   const zh = L() === "zh";
-  const r = await connectFiber();
-  if (!r) return;
   try {
     const me = await myLock();
-    await api(`/api/market/offers/${o.id}/cancel`, { market_token: r.marketAuth().token });
     const l1 = listing(me.lockHash, o.id)?.l1 ?? o.l1;
     if (l1) {
       // withdrawOffer signs only for an offer cell that names this wallet as seller.
@@ -1005,7 +1003,17 @@ export async function lockForBuyer(o: MarketOffer) {
   );
   if (!locked) throw new Error(st().op?.error ?? (zh ? "没有锁卡" : "the card was not locked"));
   st().set({ op: null });
-  await api(`/api/market/offers/${o.id}/locked`, { market_token: r.marketAuth().token, lock: { tx_hash: locked.txHash, index: locked.index }, invoice, payment_hash: paymentHash, expiry: locked.expirySeconds.toString() });
+  // The board checks the lock on chain and the invoice against it, so this needs no secret. Its
+  // node may lag a few seconds behind the one that saw the lock committed: try again on a 409.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await api(`/api/market/offers/${o.id}/locked`, { lock: { tx_hash: locked.txHash, index: locked.index }, invoice });
+      break;
+    } catch (e) {
+      if (attempt >= 5 || !/not committed/.test(String((e as Error).message ?? e))) throw e;
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+  }
   marketStatus(o.id, zh ? "卡已锁给买家，等买家经 Fiber 付款" : "Card locked for the buyer; waiting for their Fiber payment");
 }
 
@@ -1040,7 +1048,11 @@ async function payAndClaim(start: BuyRecord, o?: MarketOffer) {
     const inv = await fiber.parseInvoiceAt(node, rec.invoice!);
     const coin = (await fiber.operatorInfo()).coin;
     const unit = chain.ccc.hexFrom(chain.ccc.Script.from(coin.script).toBytes());
-    if (inv.paymentHash !== paymentHash || inv.amount !== BigInt(rec.price) || inv.udt !== unit) throw new Error(zh ? "发票和挂单对不上" : "the invoice does not match the offer");
+    // The invoice must also be the LSP's: there the payment is held for the receiver that owns the
+    // lock's hash (the seller). One routed to any other node could not pay the seller.
+    if (inv.paymentHash !== paymentHash || inv.amount !== BigInt(rec.price) || inv.udt !== unit || inv.payee !== (await fiber.lspNodePubkey())) {
+      throw new Error(zh ? "发票和挂单对不上" : "the invoice does not match the offer");
+    }
     const limitMs = (v.expirySeconds - swap.CLAIM_MARGIN_SECONDS) * 1000n - BigInt(Date.now());
     // Recorded before paying: from here on the card is claimed from this record, whatever the board says.
     book.put(rec);

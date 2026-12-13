@@ -13,8 +13,6 @@
  * goods, issued as tokens of their own, which change how the table looks and nothing else. Anyone can see the shop's offers and prices on the board, and both sides
  * of every trade are the offer lock's: the shop cannot take a card without paying for it.
  */
-import { createHash, randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { ccc } from "fiber-claim-cell";
 import { ALLOWANCE, amountOf, decodeOffer, listingTx, PURCHASE_CARD_OUTPUT, purchaseTx, tokenCellCapacity } from "../game/src/chain/offerTx.js";
 import { COSMETICS } from "../game/src/cosmetics.js";
@@ -39,8 +37,6 @@ export type ShopDeps = {
   tokenType: (token: number) => ccc.Script;
   /** The cosmetics' token types, if issued (scripts/fiber/cosmetics.mts). */
   cosmetics?: { id: number; script: ccc.ScriptLike }[];
-  /** Where the shop keeps its market token (it proves the shop's offers are its own). */
-  authPath: string;
   keepListed?: number;
   /**
    * Most CKB (shannons) the shop keeps in its own offer cells at once, counting every offer of its
@@ -55,14 +51,11 @@ export class Shop {
   /** The last "not listing more" note, so it is logged once rather than every tick. */
   private capNote = "";
   private lock?: ccc.Script;
-  private token: string;
   private busy = false;
   readonly prices: typeof SHOP_PRICES;
 
   constructor(private readonly deps: ShopDeps) {
     this.prices = deps.prices ?? SHOP_PRICES;
-    if (!existsSync(deps.authPath)) writeFileSync(deps.authPath, randomBytes(32).toString("hex"), { mode: 0o600 });
-    this.token = readFileSync(deps.authPath, "utf8").trim();
   }
 
   async lockScript() {
@@ -162,14 +155,8 @@ export class Shop {
           const tx = listingTx({ offerCodeHash: this.deps.offer.codeHash, seller: me, cards: [stock[0]], amount: 1n, price: this.prices.sell[token], coin: this.deps.coin.script, cellDeps: [this.deps.xudtCellDep] });
           const hash = await this.send(tx);
           inOffers += perOffer;
-          await this.deps.market.create({
-            token,
-            amount: "1",
-            price: this.prices.sell[token].toString(),
-            seller_lock: { codeHash: me.codeHash, hashType: me.hashType, args: me.args },
-            market_auth_hash: "0x" + createHash("sha256").update(this.token).digest("hex"),
-            offer: { tx_hash: hash, index: 0 },
-          });
+          // The board follows the chain; this only lists the new offer cell without waiting for its scan.
+          await this.deps.market.create({ offer: { tx_hash: hash, index: 0 } });
           this.deps.log?.(`shop: listed L${token + 1} at ${this.prices.sell[token] / EMB} ${this.deps.coin.name}: ${hash}`);
         } catch (err) {
           this.deps.log?.(`shop: listing L${token + 1} failed: ${(err as Error).message}`);
@@ -186,14 +173,8 @@ export class Shop {
           const tx = listingTx({ offerCodeHash: this.deps.offer.codeHash, seller: me, cards: [stock[0]], amount: 1n, price, coin: this.deps.coin.script, cellDeps: [this.deps.xudtCellDep] });
           const hash = await this.send(tx);
           inOffers += perOffer;
-          await this.deps.market.create({
-            item: item.id,
-            amount: "1",
-            price: price.toString(),
-            seller_lock: { codeHash: me.codeHash, hashType: me.hashType, args: me.args },
-            market_auth_hash: "0x" + createHash("sha256").update(this.token).digest("hex"),
-            offer: { tx_hash: hash, index: 0 },
-          });
+          // The board follows the chain; this only lists the new offer cell without waiting for its scan.
+          await this.deps.market.create({ offer: { tx_hash: hash, index: 0 } });
           this.deps.log?.(`shop: listed cosmetic ${item.id} at ${price / EMB} ${this.deps.coin.name}: ${hash}`);
         } catch (err) {
           this.deps.log?.(`shop: listing cosmetic ${item.id} failed: ${(err as Error).message}`);

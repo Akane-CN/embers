@@ -1,21 +1,24 @@
 /**
  * The operator's card market: a notice board, not an escrow. It never holds a card
- * or a payment. Every listing is a card already locked on L1 in an offer cell
- * (contracts/embers-offer), which the board checks on chain. A buyer then either pays
- * on L1 in the same transaction that takes the card, or pays over Fiber: the seller's
- * page locks the card for that buyer and the card can only reach the buyer with the
- * preimage that paying reveals (see game/src/chain/swap.ts).
+ * or a payment. The board is a view of the chain: every live offer cell
+ * (contracts/embers-offer) with standard terms is on it, found by scanning the chain,
+ * and nobody posts or claims a listing. The seller is whoever the offer cell's args name;
+ * withdrawing is spending the cell on L1. A buyer then either pays on L1 in the same
+ * transaction that takes the card, or pays over Fiber: the seller's page locks the card
+ * for that buyer and the card can only reach the buyer with the preimage that paying
+ * reveals (see game/src/chain/swap.ts).
+ *
+ * No request needs the seller's say-so, so none takes a secret: each is checked on chain.
  *
  *   GET  /api/market                         open and recent offers
- *   POST /api/market/offers                  { token, amount, price, seller_lock, market_auth_hash, offer: {tx_hash,index} }
- *   POST /api/market/offers/:id/take         { buyer_lock }                         a Fiber buyer, first come (rationed; not the shop's)
- *   POST /api/market/offers/:id/locked       { market_token, lock: {tx_hash,index}, invoice, payment_hash, expiry }
- *   POST /api/market/offers/:id/done         { claim_tx }                           anyone; checked on chain (a Fiber claim or an L1 purchase)
- *   POST /api/market/offers/:id/cancel       { market_token }                       while nobody has taken it
+ *   POST /api/market/offers                  { offer: {tx_hash,index} }                   "index this offer cell now" (the scan finds it anyway)
+ *   POST /api/market/offers/:id/take         { buyer_lock }                               a Fiber buyer, first come (rationed; not the shop's)
+ *   POST /api/market/offers/:id/locked       { lock: {tx_hash,index}, invoice }           anyone; the lock is checked on chain, the invoice against it
+ *   POST /api/market/offers/:id/done         { claim_tx }                                 anyone; checked on chain (a Fiber claim or an L1 purchase)
  */
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { ccc, hashPreimage, spendOfClaimCell } from "fiber-claim-cell";
+import { ccc, decodeClaimArgs, hashPreimage, spendOfClaimCell } from "fiber-claim-cell";
 import { ALLOWANCE, tokenCellCapacity } from "../game/src/chain/offerTx.js";
 
 export type Offer = {
@@ -27,8 +30,7 @@ export type Offer = {
   /** In the coin's smallest unit (8 decimals), paid over Fiber. */
   price: string;
   seller: { lock: ccc.ScriptLike; lockHash: string };
-  marketAuthHash: string;
-  /** "closed": the offer cell was spent without a report to the board (sold or withdrawn on L1). */
+  /** "closed": the offer cell was spent without a report to the board (sold or withdrawn on L1). "cancelled" is in older records only. */
   state: "open" | "taken" | "locked" | "done" | "cancelled" | "closed";
   /** The offer cell on L1 that holds the card while it is listed. */
   l1?: { txHash: string; index: number };
@@ -70,7 +72,6 @@ export const DEFAULT_TAKE_LIMITS: TakeLimits = { perBuyer: 1, perClient: 3, wind
 const LOCK_HOLD_MS = 72 * 3600_000;
 /** States in which an offer's card is still on the board (its cell, or the lock for a Fiber buyer, is live). */
 const ACTIVE = ["open", "taken", "locked"] as const;
-const sha256 = (s: string) => "0x" + createHash("sha256").update(s).digest("hex");
 const HEX32 = /^0x[0-9a-f]{64}$/;
 
 function script(v: unknown): ccc.Script {
@@ -85,7 +86,32 @@ function script(v: unknown): ccc.Script {
 const plain = (s: ccc.Script) => ({ codeHash: s.codeHash, hashType: s.hashType, args: s.args });
 
 /** What the board checks an offer cell against. */
-export type OfferRules = { offerCodeHash: string; coinTypeHash: string; tokenTypeHash: (token: number) => string; itemTypeHash?: (item: number) => string | undefined };
+export type OfferRules = {
+  offerCodeHash: string;
+  coinTypeHash: string;
+  tokenTypeHash: (token: number) => string;
+  itemTypeHash?: (item: number) => string | undefined;
+  /** How many cosmetics there are (ids 0…n-1), so the scan can tell an item's type. */
+  items?: number;
+  /** The claim lock (async-claim-lock) a card is locked under for a Fiber buyer. */
+  claimLockCodeHash?: string;
+};
+
+/**
+ * Reads a Fiber invoice (the operator's own node) and names the LSP's node: an invoice for a
+ * locked card must be the LSP's, on the lock's payment hash, for the price, in the coin. Then it
+ * pays the seller whoever posts it: the LSP holds the payment for the receiver that owns the hash.
+ */
+export type InvoiceCheck = {
+  parse: (invoice: string) => Promise<{ paymentHash: string; amount: bigint; udt?: string; payee?: string }>;
+  lspNode: () => Promise<string>;
+};
+
+/** A listing's id: from its offer cell's out point, so the same cell is always the same listing. */
+export const offerId = (at: { txHash: string; index: number }) => createHash("sha256").update(`${at.txHash.toLowerCase()}:${Number(at.index)}`).digest("hex").slice(0, 16);
+const outKey = (at: { txHash: string; index: number | bigint }) => `${at.txHash.toLowerCase()}:${Number(at.index)}`;
+/** The first 20 bytes of a lock hash, as the claim lock's args hold it. */
+const hash20 = (h: string) => h.slice(0, 42);
 
 const amountOf = (data: ccc.HexLike) => ccc.numLeFromBytes(ccc.bytesFrom(data).slice(0, 16));
 
@@ -98,6 +124,10 @@ function integer(v: unknown, name: string): bigint {
 export class Market {
   private offers: Record<string, Offer>;
   private checkedAt = new Map<string, number>();
+  /** Offer cells the scan found not listable (other coin, odd terms…), so it does not read them again. */
+  private ignored = new Set<string>();
+  private scannedAt = 0;
+  private scanning?: Promise<void>;
   /** Recent takes per client address. */
   private takesBy = new Map<string, number[]>();
   private readonly takeLimits: TakeLimits;
@@ -113,6 +143,7 @@ export class Market {
     private readonly unit: string,
     private readonly rules: OfferRules,
     takeLimits: Partial<TakeLimits> = {},
+    private readonly invoices?: InvoiceCheck,
   ) {
     this.offers = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
     this.takeLimits = { ...DEFAULT_TAKE_LIMITS, ...takeLimits };
@@ -134,8 +165,92 @@ export class Market {
     return o;
   }
 
-  private seller(o: Offer, token: unknown) {
-    if (typeof token !== "string" || sha256(token) !== o.marketAuthHash) throw new MarketError(403, "only the seller can do that");
+  /**
+   * Puts every live offer cell with standard terms on the board: the board follows the chain, so
+   * nobody can post someone else's offer, and a seller need not post at all. At most every 10 s.
+   */
+  async scan(force = false) {
+    if (this.scanning) return this.scanning;
+    if (!force && Date.now() - this.scannedAt < 10_000) return;
+    this.scannedAt = Date.now();
+    this.scanning = (async () => {
+      const known = new Set(Object.values(this.offers).flatMap((o) => (o.l1 ? [outKey(o.l1)] : [])));
+      try {
+        const script = { codeHash: this.rules.offerCodeHash as ccc.Hex, hashType: "data2" as const, args: "0x" as ccc.Hex };
+        for await (const cell of this.client.findCellsOnChain({ script, scriptType: "lock", scriptSearchMode: "prefix", withData: true })) {
+          const key = outKey(cell.outPoint);
+          if (known.has(key) || this.ignored.has(key)) continue;
+          try {
+            await this.admit(cell);
+          } catch (e) {
+            // Not a listing (or not yet readable): a 422 is final for this cell, anything else is tried again.
+            if (e instanceof MarketError && e.status === 422) this.ignored.add(key);
+          }
+        }
+      } catch {
+        // An RPC error tells nothing: the next scan tries again.
+      } finally {
+        this.scanning = undefined;
+      }
+    })();
+    return this.scanning;
+  }
+
+  /** Lists one live offer cell, if its terms are standard. Returns its id. */
+  private async admit(cell: ccc.Cell) {
+    const ol = cell.cellOutput.lock;
+    const args = ccc.bytesFrom(ol.args);
+    if (ol.codeHash !== this.rules.offerCodeHash || ol.hashType !== "data2" || args.length !== 88) throw new MarketError(422, "that cell is not an offer cell");
+    if (ccc.hexFrom(args.slice(32, 64)) !== this.rules.coinTypeHash) throw new MarketError(422, "the offer cell asks for another coin");
+    const price = ccc.numLeFromBytes(args.slice(64, 80));
+    if (price < 200n * 100_000_000n || price > 1_000_000n * 100_000_000n) throw new MarketError(422, `the price must be 200–1,000,000 ${this.unit}`);
+    // What the cell holds: a card (0–6) or a cosmetic, by its type.
+    const typeHash = cell.cellOutput.type?.hash();
+    let token = -1;
+    let item: number | undefined;
+    for (let t = 0; t <= 6 && token < 0; t++) if (typeHash === this.rules.tokenTypeHash(t)) token = t;
+    // An untyped cell must not match a cosmetic id whose type is unknown (undefined === undefined).
+    if (token < 0 && typeHash !== undefined) for (let i = 0; i < (this.rules.items ?? 0) && item === undefined; i++) if (typeHash === this.rules.itemTypeHash?.(i)) item = i;
+    if (token < 0 && item === undefined) throw new MarketError(422, "the offer cell holds no card or item of this game");
+    const amount = amountOf(cell.outputData);
+    if (ccc.bytesFrom(cell.outputData).length !== 16 || amount < 1n || amount > 1000n) throw new MarketError(422, "the offer cell must hold 1–1000 of it");
+    // The buyer's allowance must be the standard one, and what is left must pay for the seller's coin cell:
+    // otherwise the buyer (the shop, say) funds the cells of the sale out of its own CKB.
+    const allowance = ccc.numLeFromBytes(args.slice(80, 88));
+    if (allowance !== ALLOWANCE) throw new MarketError(422, `the offer cell's allowance must be ${ALLOWANCE / 100_000_000n} CKB`);
+    // The seller's lock script (a buyer needs it to pay on L1): the args hold only its hash, and the
+    // transaction that made the offer cell spent the seller's own cells.
+    const sellerHash = ccc.hexFrom(args.slice(0, 32));
+    const lock = await this.lockOf(sellerHash, cell.outPoint.txHash);
+    if (cell.cellOutput.capacity < allowance + tokenCellCapacity(lock)) throw new MarketError(422, "the offer cell does not hold enough CKB for the seller's payment");
+    const at = { txHash: cell.outPoint.txHash, index: Number(cell.outPoint.index) };
+    const id = offerId(at);
+    if (this.offers[id]) return id;
+    this.offers[id] = {
+      id,
+      token,
+      amount: amount.toString(),
+      price: price.toString(),
+      seller: { lock: plain(lock), lockHash: sellerHash },
+      state: "open",
+      createdAtMs: Date.now(),
+      unit: this.unit,
+      l1: at,
+      ...(item !== undefined ? { item } : {}),
+    };
+    this.persist();
+    return id;
+  }
+
+  /** A lock script from its hash, among the inputs of `txHash`. */
+  private async lockOf(lockHash: string, txHash: string) {
+    const got = await this.client.getTransaction(txHash as ccc.Hex);
+    if (!got?.transaction) throw new MarketError(503, "the offer's transaction is not readable yet");
+    for (const input of got.transaction.inputs.slice(0, 64)) {
+      const cell = await this.client.getCell(input.previousOutput);
+      if (cell?.cellOutput.lock.hash() === lockHash) return cell.cellOutput.lock;
+    }
+    throw new MarketError(422, "the seller's lock is not among the inputs that made the offer cell");
   }
 
   /**
@@ -181,67 +296,32 @@ export class Market {
   }
 
   async list() {
+    await this.scan();
     await this.sweep();
     const cutoff = Date.now() - 24 * 3600_000;
     return Object.keys(this.offers)
       .map((id) => this.get(id))
       .filter((o) => o.state === "open" || o.state === "taken" || o.state === "locked" || o.createdAtMs > cutoff)
       .sort((a, b) => b.createdAtMs - a.createdAtMs)
-      .map(({ marketAuthHash: _, ...o }) => ({ ...o, unit: o.unit ?? "CKB" }));
+      .map((o) => {
+        const { marketAuthHash: _, ...rest } = o as Offer & { marketAuthHash?: string };
+        return { ...rest, unit: o.unit ?? "CKB" };
+      });
   }
 
+  /**
+   * "Index this offer cell now": the scan finds every offer cell anyway; this only saves the
+   * seller's page the wait. It takes nothing but the cell's out point, so it can list nothing the
+   * scan would not.
+   */
   async create(b: Record<string, unknown>) {
-    const item = b.item === undefined ? undefined : Number(b.item);
-    const itemType = item === undefined ? undefined : this.rules.itemTypeHash?.(item);
-    if (item !== undefined && !itemType) throw new MarketError(400, "no such cosmetic");
-    const token = item === undefined ? Number(b.token) : -1;
-    const amount = integer(b.amount ?? "1", "amount");
-    const price = integer(b.price ?? "0", "price");
-    if (item === undefined && (!Number.isInteger(token) || token < 0 || token > 6)) throw new MarketError(400, "token must be 0–6");
-    if (amount < 1n || amount > 1000n) throw new MarketError(400, "amount must be 1–1000");
-    // The LSP pays a seller with no channel on L1 (path B), and keeps about 143 of
-    // the coin for fronting the seller's coin cell.
-    const min = 200n;
-    if (price < min * 100_000_000n || price > 1_000_000n * 100_000_000n) throw new MarketError(400, `price must be ${min}–1,000,000 ${this.unit}`);
-    if (!HEX32.test(String(b.market_auth_hash))) throw new MarketError(400, "market_auth_hash must be 32 bytes of hex");
-    const lock = script(b.seller_lock);
-    // The card must already be in an offer cell on L1 with exactly these terms.
     const at = b.offer as { tx_hash?: string; index?: number } | undefined;
-    if (!HEX32.test(at?.tx_hash ?? "") || !Number.isInteger(at?.index)) throw new MarketError(400, "offer must be { tx_hash, index } of the offer cell");
+    if (!HEX32.test(at?.tx_hash ?? "") || !Number.isInteger(at?.index) || at!.index! < 0) throw new MarketError(400, "offer must be { tx_hash, index } of the offer cell");
+    const known = this.offers[offerId({ txHash: at!.tx_hash!, index: at!.index! })];
+    if (known) return { id: known.id };
     const cell = await this.client.getCellLive({ txHash: at!.tx_hash as ccc.Hex, index: at!.index! }, true);
     if (!cell) throw new MarketError(422, "the offer cell is not live on chain (yet)");
-    const ol = cell.cellOutput.lock;
-    const args = ccc.bytesFrom(ol.args);
-    if (ol.codeHash !== this.rules.offerCodeHash || ol.hashType !== "data2" || args.length !== 88) throw new MarketError(422, "that cell is not an offer cell");
-    if (ccc.hexFrom(args.slice(0, 32)) !== lock.hash()) throw new MarketError(422, "the offer cell pays someone else than this seller");
-    if (ccc.hexFrom(args.slice(32, 64)) !== this.rules.coinTypeHash) throw new MarketError(422, "the offer cell asks for another coin");
-    if (ccc.numLeFromBytes(args.slice(64, 80)) !== price) throw new MarketError(422, "the offer cell's price is not the listed price");
-    if (cell.cellOutput.type?.hash() !== (itemType ?? this.rules.tokenTypeHash(token)) || amountOf(cell.outputData) !== amount) throw new MarketError(422, "the offer cell does not hold that card or item");
-    // The buyer's allowance must be the standard one, and what is left must pay for the seller's coin cell:
-    // otherwise the buyer (the shop, say) funds the cells of the sale out of its own CKB.
-    const allowance = ccc.numLeFromBytes(args.slice(80, 88));
-    if (allowance !== ALLOWANCE) throw new MarketError(422, `the offer cell's allowance must be ${ALLOWANCE / 100_000_000n} CKB`);
-    if (cell.cellOutput.capacity < allowance + tokenCellCapacity(lock)) throw new MarketError(422, "the offer cell does not hold enough CKB for the seller's payment");
-    // One listing per offer cell.
-    if (Object.values(this.offers).some((o) => !!o.l1 && o.l1.txHash === at!.tx_hash && o.l1.index === at!.index && this.active(o))) {
-      throw new MarketError(409, "that offer cell is already on the board");
-    }
-    const id = randomBytes(8).toString("hex");
-    this.offers[id] = {
-      id,
-      token,
-      amount: amount.toString(),
-      price: price.toString(),
-      seller: { lock: plain(lock), lockHash: lock.hash() },
-      marketAuthHash: String(b.market_auth_hash),
-      state: "open",
-      createdAtMs: Date.now(),
-      unit: this.unit,
-      l1: { txHash: at!.tx_hash!, index: at!.index! },
-      ...(item !== undefined ? { item } : {}),
-    };
-    this.persist();
-    return { id };
+    return { id: await this.admit(cell) };
   }
 
   /**
@@ -273,19 +353,57 @@ export class Market {
     return { state: o.state };
   }
 
-  locked(id: string, b: Record<string, unknown>) {
+  /**
+   * The card of a taken offer is locked for its buyer. Anyone may report it: the lock must be on
+   * chain, made by spending this offer's cell (only the seller can), for this buyer, refundable to
+   * the seller, holding the card; and the invoice must be the LSP's, on the lock's payment hash,
+   * for the price in the coin. Such an invoice pays the seller, whoever posts it.
+   */
+  async locked(id: string, b: Record<string, unknown>) {
     const o = this.get(id);
-    this.seller(o, b.market_token);
     if (o.state !== "taken") throw new MarketError(409, `the offer is ${o.state}`);
-    const lock = b.lock as { tx_hash?: string; index?: number };
-    if (!HEX32.test(lock?.tx_hash ?? "") || !Number.isInteger(lock.index)) throw new MarketError(400, "lock must be { tx_hash, index }");
-    if (!HEX32.test(String(b.payment_hash)) || typeof b.invoice !== "string" || b.invoice.length > 2000) throw new MarketError(400, "invoice and payment_hash are required");
+    const at = b.lock as { tx_hash?: string; index?: number } | undefined;
+    if (!HEX32.test(at?.tx_hash ?? "") || !Number.isInteger(at?.index) || at!.index! < 0) throw new MarketError(400, "lock must be { tx_hash, index }");
+    if (typeof b.invoice !== "string" || b.invoice.length > 2000) throw new MarketError(400, "invoice is required");
+    if (!this.invoices || !this.rules.claimLockCodeHash) throw new MarketError(503, "this board cannot check invoices");
+    const got = await this.client.getTransaction(at!.tx_hash as ccc.Hex);
+    if (!got?.transaction || got.status !== "committed") throw new MarketError(409, "the lock transaction is not committed yet");
+    const tx = got.transaction;
+    if (!tx.inputs.some((i) => i.previousOutput.txHash === o.l1?.txHash && Number(i.previousOutput.index) === o.l1?.index)) throw new MarketError(422, "the lock transaction does not spend this offer's cell");
+    const out = tx.outputs[at!.index!];
+    if (!out || out.lock.codeHash !== this.rules.claimLockCodeHash || out.lock.hashType !== "data2") throw new MarketError(422, "that output is not a claim lock");
+    let args: ReturnType<typeof decodeClaimArgs>;
+    try {
+      args = decodeClaimArgs(out.lock.args);
+    } catch {
+      throw new MarketError(422, "the claim lock's args are malformed");
+    }
+    const cardType = o.item !== undefined ? this.rules.itemTypeHash?.(o.item) : this.rules.tokenTypeHash(o.token);
+    if (args.receiverLockHash !== hash20(o.buyer!.lockHash)) throw new MarketError(422, "the card is not locked for this offer's buyer");
+    if (args.refundLockHash !== hash20(o.seller.lockHash)) throw new MarketError(422, "the lock does not refund to the seller");
+    if (cardType === undefined || out.type?.hash() !== cardType || amountOf(tx.outputsData[at!.index!] ?? "0x") < BigInt(o.amount)) throw new MarketError(422, "the lock does not hold the card");
+    let inv: Awaited<ReturnType<InvoiceCheck["parse"]>>;
+    try {
+      inv = await this.invoices.parse(b.invoice);
+    } catch {
+      throw new MarketError(422, "that is not an invoice");
+    }
+    const coin = this.rules.coinTypeHash;
+    let udt: string | undefined;
+    try {
+      udt = inv.udt ? ccc.Script.fromBytes(inv.udt).hash() : undefined;
+    } catch {
+      throw new MarketError(422, "the invoice's UDT is not a script");
+    }
+    if (inv.paymentHash !== args.paymentHash || inv.amount !== BigInt(o.price) || udt !== coin || inv.payee !== (await this.invoices.lspNode())) {
+      throw new MarketError(422, "the invoice is not the LSP's invoice for this lock's payment hash, at the price, in the coin");
+    }
     o.state = "locked";
-    o.lock = { txHash: lock.tx_hash!, index: lock.index! };
+    o.lock = { txHash: at!.tx_hash!, index: at!.index! };
     o.lockedAtMs = Date.now();
     o.invoice = b.invoice;
-    o.paymentHash = String(b.payment_hash);
-    o.expiry = String(b.expiry ?? "");
+    o.paymentHash = args.paymentHash;
+    o.expiry = args.expirySeconds.toString();
     this.persist();
     return { state: o.state };
   }
@@ -319,15 +437,6 @@ export class Market {
     return { state: o.state };
   }
 
-  cancel(id: string, b: Record<string, unknown>) {
-    const o = this.get(id);
-    this.seller(o, b.market_token);
-    if (o.state !== "open") throw new MarketError(409, `the offer is ${o.state}`);
-    o.state = "cancelled";
-    this.persist();
-    return { state: o.state };
-  }
-
   /** Routes /api/market…; returns undefined for other paths. */
   async route(method: string, path: string, body: () => Promise<Record<string, unknown>>, client?: string) {
     if (method === "GET" && path === "/api/market") return { offers: await this.list(), shop: this.shopInfo ? await this.shopInfo() : undefined };
@@ -338,7 +447,8 @@ export class Market {
       if (action === "take") return this.take(id, await body(), client ?? "unknown");
       if (action === "locked") return this.locked(id, await body());
       if (action === "done") return this.done(id, await body());
-      return this.cancel(id, await body());
+      // The board follows the chain: a seller withdraws by spending the offer cell on L1.
+      throw new MarketError(410, "withdraw the card from its offer cell on L1; the board follows the chain");
     }
     return undefined;
   }
