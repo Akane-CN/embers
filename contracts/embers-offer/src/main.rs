@@ -3,13 +3,16 @@
 //! A seller lists a Ledger card by locking its token cell under this lock. Then:
 //!
 //! **Buy** — anyone, with no signature from the seller, in one transaction:
-//! 1. This is the only input of the transaction under this lock code (any args),
-//!    so one payment cannot be counted for two offers.
-//! 2. The outputs to the seller (lock hash `seller`) that count are plain cells
-//!    (no type, no data) and cells of the coin (type hash `coin`, 16-byte data),
-//!    which the seller can always spend. Their coin amounts add up to at least
-//!    `price`, and their capacity to at least the offer cell's capacity less
-//!    `allowance` (what the buyer may keep with the card, for its token cell).
+//! 1. This is the only input of the transaction under this lock code (any args,
+//!    any hash type).
+//! 2. The output at the same index as the offer's input pays the seller: lock
+//!    hash `seller`, type hash `coin`, exactly 16 bytes of data holding at least
+//!    `price`, and at least the offer cell's capacity less `allowance` (what the
+//!    buyer may keep with the card, for its token cell). One cell, at a place
+//!    only this offer can name, so no payment counts for two offers (of two
+//!    deployments, say) or for this offer and another script at once.
+//! 3. The coin is not the offered cell's own type: handing the card back is no
+//!    payment.
 //!
 //! The card itself may go anywhere: whoever pays the seller takes it. So the
 //! sale is atomic on L1: the card leaves only in a transaction that pays.
@@ -52,8 +55,8 @@ enum Error {
     TwoOffers = 91,
     Underpaid = 92,
     CapacityNotReturned = 93,
-    Overflow = 94,
     BadScript = 95,
+    CoinIsTheCard = 96,
 }
 
 impl From<SysError> for Error {
@@ -135,7 +138,7 @@ fn data16(i: usize, source: Source) -> Result<Option<Option<[u8; 16]>>, Error> {
 fn verify() -> Result<(), Error> {
     let mut sbuf = [0u8; 256];
     let n = syscalls::load_script(&mut sbuf, 0)?;
-    let (own_code, own_ht, args) = parse_script(sbuf.get(..n).ok_or(Error::BadScript)?)?;
+    let (own_code, _own_ht, args) = parse_script(sbuf.get(..n).ok_or(Error::BadScript)?)?;
     if args.len() != ARGS_LEN {
         return Err(Error::BadArgs);
     }
@@ -152,15 +155,16 @@ fn verify() -> Result<(), Error> {
     own_code_hash.copy_from_slice(own_code);
 
     // The seller's own lock is among the inputs: the seller signed, anything goes.
-    // Otherwise this must be the only offer the transaction takes.
-    let mut offers = 0u32;
+    // Otherwise this must be the only offer the transaction takes; `at` is its index.
+    let (mut offers, mut at) = (0u32, 0usize);
     let mut i = 0;
     while capacity(i, Source::Input)?.is_some() {
         if hash_field(i, Source::Input, CellField::LockHash)?.as_ref().map(|h| &h[..]) == Some(seller) {
             return Ok(());
         }
-        if lock_code(i, Source::Input)? == (own_code_hash, own_ht) {
+        if lock_code(i, Source::Input)?.0 == own_code_hash {
             offers += 1;
+            at = i;
         }
         i += 1;
     }
@@ -168,30 +172,25 @@ fn verify() -> Result<(), Error> {
         return Err(Error::TwoOffers);
     }
     let offer_cap = capacity(0, Source::GroupInput)?.ok_or(Error::BadScript)?;
-
-    // Buy: what the seller gets, in cells the seller can always spend.
-    let (mut paid, mut returned) = (0u128, 0u64);
-    let mut i = 0;
-    while let Some(cap) = capacity(i, Source::Output)? {
-        if hash_field(i, Source::Output, CellField::LockHash)?.as_ref().map(|h| &h[..]) == Some(seller) {
-            let ty = hash_field(i, Source::Output, CellField::TypeHash)?;
-            match (ty, data16(i, Source::Output)?) {
-                (None, Some(None)) => {
-                    returned = returned.checked_add(cap).ok_or(Error::Overflow)?;
-                }
-                (Some(t), Some(Some(amount))) if t[..] == *coin => {
-                    returned = returned.checked_add(cap).ok_or(Error::Overflow)?;
-                    paid = paid.checked_add(u128::from_le_bytes(amount)).ok_or(Error::Overflow)?;
-                }
-                _ => {}
-            }
-        }
-        i += 1;
+    if hash_field(0, Source::GroupInput, CellField::TypeHash)?.as_ref().map(|h| &h[..]) == Some(coin) {
+        return Err(Error::CoinIsTheCard);
     }
+
+    // Buy: the output at the offer's own index pays the seller, in one coin cell.
+    let cap = capacity(at, Source::Output)?.ok_or(Error::Underpaid)?;
+    if hash_field(at, Source::Output, CellField::LockHash)?.as_ref().map(|h| &h[..]) != Some(seller)
+        || hash_field(at, Source::Output, CellField::TypeHash)?.as_ref().map(|h| &h[..]) != Some(coin)
+    {
+        return Err(Error::Underpaid);
+    }
+    let paid = match data16(at, Source::Output)? {
+        Some(Some(amount)) => u128::from_le_bytes(amount),
+        _ => return Err(Error::Underpaid),
+    };
     if paid < price {
         return Err(Error::Underpaid);
     }
-    if returned < offer_cap.saturating_sub(allowance) {
+    if cap < offer_cap.saturating_sub(allowance) {
         return Err(Error::CapacityNotReturned);
     }
     Ok(())

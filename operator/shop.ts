@@ -16,7 +16,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { ccc } from "fiber-claim-cell";
-import { amountOf, listingTx, purchaseTx } from "../game/src/chain/offerTx.js";
+import { ALLOWANCE, amountOf, decodeOffer, listingTx, PURCHASE_CARD_OUTPUT, purchaseTx, tokenCellCapacity } from "../game/src/chain/offerTx.js";
 import { COSMETICS } from "../game/src/cosmetics.js";
 import type { Coin } from "./bounty.js";
 import type { Market } from "./market.js";
@@ -42,11 +42,18 @@ export type ShopDeps = {
   /** Where the shop keeps its market token (it proves the shop's offers are its own). */
   authPath: string;
   keepListed?: number;
+  /**
+   * Most CKB (shannons) the shop keeps in its own offer cells at once, counting every offer of its
+   * that is open, taken or locked. Default 1,500 CKB (five offers of about 292 CKB).
+   */
+  maxOfferCapacity?: bigint;
   prices?: typeof SHOP_PRICES;
   log?: (m: string) => void;
 };
 
 export class Shop {
+  /** The last "not listing more" note, so it is logged once rather than every tick. */
+  private capNote = "";
   private lock?: ccc.Script;
   private token: string;
   private busy = false;
@@ -60,6 +67,8 @@ export class Shop {
 
   async lockScript() {
     this.lock ??= (await this.deps.signer.getRecommendedAddressObj()).script;
+    // The board refuses Fiber takes of the shop's offers: the shop sells on L1 only.
+    this.deps.market.shopLockHash = this.lock.hash();
     return this.lock;
   }
 
@@ -101,6 +110,14 @@ export class Shop {
         try {
           const offer = await this.deps.client.getCellLive({ txHash: o.l1.txHash as ccc.Hex, index: o.l1.index }, true);
           if (!offer || offer.cellOutput.lock.codeHash !== this.deps.offer.codeHash || !offer.cellOutput.type?.eq(this.deps.tokenType(o.token))) continue;
+          // The offer must fund the sale's cells itself: the standard allowance for the shop's card
+          // cell, and the rest for the seller's coin cell. Otherwise the shop pays them in CKB.
+          const terms = decodeOffer(offer.cellOutput.lock.args);
+          const sellerLock = ccc.Script.from(o.seller.lock as ccc.ScriptLike);
+          if (terms.allowance !== ALLOWANCE || offer.cellOutput.capacity - terms.allowance < tokenCellCapacity(sellerLock) || tokenCellCapacity(me) > terms.allowance) {
+            this.deps.log?.(`shop: skipped ${o.id}: its offer cell does not fund the sale (allowance ${terms.allowance}, capacity ${offer.cellOutput.capacity})`);
+            continue;
+          }
           const coinType = ccc.Script.from(this.deps.coin.script);
           const coins: ccc.Cell[] = [];
           let have = 0n;
@@ -113,24 +130,38 @@ export class Shop {
             this.deps.log?.(`shop: not enough ${this.deps.coin.name} on L1 to buy back L${o.token + 1}`);
             continue;
           }
-          const tx = purchaseTx({ offer, buyer: me, sellerLock: ccc.Script.from(o.seller.lock as ccc.ScriptLike), coin: coinType, coins, cellDeps: [this.deps.offer.cellDep, this.deps.xudtCellDep, ...this.deps.coin.cellDeps] });
-          const hash = await this.send(tx, 0);
+          const tx = purchaseTx({ offer, buyer: me, sellerLock, coin: coinType, coins, cellDeps: [this.deps.offer.cellDep, this.deps.xudtCellDep, ...this.deps.coin.cellDeps] });
+          const hash = await this.send(tx, PURCHASE_CARD_OUTPUT);
           await this.deps.market.done(o.id, { claim_tx: hash });
           this.deps.log?.(`shop: bought back L${o.token + 1} for ${BigInt(o.price) / EMB} ${this.deps.coin.name}: ${hash}`);
         } catch (err) {
           this.deps.log?.(`shop: buy-back of ${o.id} failed: ${(err as Error).message}`);
         }
       }
-      // Resale.
+      // Resale. An offer that is taken or locked is still listed (and still holds the shop's CKB):
+      // counting only open ones would let anyone make the shop list its whole stock by taking each.
       const keep = this.deps.keepListed ?? 1;
+      const listedNow = (o: (typeof offers)[number]) => o.seller.lockHash === me.hash() && (o.state === "open" || o.state === "taken" || o.state === "locked");
+      const perOffer = tokenCellCapacity(me) + ALLOWANCE;
+      const maxCapacity = this.deps.maxOfferCapacity ?? 1500n * 100_000_000n;
+      let inOffers = BigInt(offers.filter(listedNow).length) * perOffer;
+      const room = () => {
+        if (inOffers + perOffer <= maxCapacity) return true;
+        const note = `shop: ${inOffers / 100_000_000n} CKB already in offer cells; not listing more`;
+        if (note !== this.capNote) this.deps.log?.(note);
+        this.capNote = note;
+        return false;
+      };
       for (let token = 0; token <= 5; token++) {
-        const listed = offers.filter((o) => o.seller.lockHash === me.hash() && o.token === token && o.state === "open").length;
+        const listed = offers.filter((o) => listedNow(o) && o.token === token && o.item === undefined).length;
         if (listed >= keep) continue;
+        if (!room()) break;
         const stock = await this.cells(this.deps.tokenType(token));
         if (stock.reduce((n, c) => n + amountOf(c.outputData), 0n) < 1n) continue;
         try {
           const tx = listingTx({ offerCodeHash: this.deps.offer.codeHash, seller: me, cards: [stock[0]], amount: 1n, price: this.prices.sell[token], coin: this.deps.coin.script, cellDeps: [this.deps.xudtCellDep] });
           const hash = await this.send(tx);
+          inOffers += perOffer;
           await this.deps.market.create({
             token,
             amount: "1",
@@ -146,13 +177,15 @@ export class Shop {
       }
       // Cosmetics: one of each on sale while the shop holds any.
       for (const item of this.deps.cosmetics ?? []) {
-        if (offers.some((o) => o.seller.lockHash === me.hash() && o.item === item.id && o.state === "open")) continue;
+        if (offers.some((o) => listedNow(o) && o.item === item.id)) continue;
+        if (!room()) break;
         const stock = await this.cells(ccc.Script.from(item.script));
         if (stock.reduce((n, c) => n + amountOf(c.outputData), 0n) < 1n) continue;
         const price = BigInt(COSMETICS.find((c) => c.id === item.id)!.price) * EMB;
         try {
           const tx = listingTx({ offerCodeHash: this.deps.offer.codeHash, seller: me, cards: [stock[0]], amount: 1n, price, coin: this.deps.coin.script, cellDeps: [this.deps.xudtCellDep] });
           const hash = await this.send(tx);
+          inOffers += perOffer;
           await this.deps.market.create({
             item: item.id,
             amount: "1",

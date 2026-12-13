@@ -12,6 +12,11 @@ const chain = new DuelChain(client, loadDeployment() as never);
 const lock = (await signer.getRecommendedAddressObj()).script;
 const me = lock.hash();
 const now = Math.floor(Date.now() / 1000);
+async function sendRaw(tx: Awaited<ReturnType<typeof chain.resolve>>, label: string) {
+  const hash = await client.sendTransaction(tx);
+  console.log(`${label}: ${hash}`);
+  await client.waitTransaction(hash, 0, 900_000, 3000);
+}
 for (const dc of await chain.list()) {
   const d = dc.duel;
   const label = `${dc.cell.outPoint.txHash.slice(0, 12)}…`;
@@ -26,9 +31,9 @@ for (const dc of await chain.list()) {
   // `since` is judged by the median time of the last 37 blocks, a few minutes behind the clock.
   if (both || (deadline !== null && now > deadline + 300)) {
     const w = D.winner(d);
+    // A resolve spends only the duel and its stakes; its fee is out of A's deposit: no signature.
     const tx = await chain.resolve(dc);
-    await tx.completeInputsByCapacity(signer);
-    await send(signer, tx, `settle match ${label} (${w === null ? "tie / nobody revealed" : `side ${"AB"[w]} wins`}${both ? "" : ", by the deadline"})`);
+    await sendRaw(tx, `settle match ${label} (${w === null ? "tie / nobody revealed" : `side ${"AB"[w]} wins`}${both ? "" : ", by the deadline"})`);
   } else {
     console.log(`match ${label} waits${deadline ? ` until ${new Date((deadline + 300) * 1000).toISOString()}` : ""}`);
   }

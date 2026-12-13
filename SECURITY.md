@@ -15,9 +15,9 @@ To report a problem, open an issue. If the problem could cost someone funds, use
 | Sponsor | That the pool pays only a grant straight to an address not yet granted, or everything back to the sponsor | Players, the page |
 | Player, for a Fiber bounty (optional) | The operator to choose to pay: a bounty is a gift, not something a script owes | The LSP. Once paid, a bounty reaches the player or returns to the operator |
 | Operator, paying bounties | Its own Fiber node and API; the chain, to tell real results apart | The LSP and the player. A payment completes only with the player's preimage, which is the operator's receipt |
-| Card seller (optional) | Nothing, for a sale on L1. For a sale over Fiber: that the buyer pays within 48 hours, or the card waits until then | The buyer, the LSP, the market and the shop. The card leaves the offer cell only in a transaction that pays the seller in full, or one the seller signs. Over Fiber it can only go to the named buyer, and only once the seller has been paid |
+| Card seller (optional) | Nothing, for a sale on L1. For a sale over Fiber: that the buyer pays within 48 hours, or the card waits until then | The buyer, the LSP, the market and the shop. The card leaves the offer cell only in a transaction that pays the seller in full, or one the seller signs. Over Fiber it can only go to the named buyer, and only once the seller has been paid. The page locks a card only on the seller's click, only for an offer this device listed, and only under one of this wallet's own payment hashes |
 | Card buyer on L1 (optional) | Their own wallet | The seller, the market and the shop. The page checks the offer cell on chain before signing, and the card comes out in the same transaction as the payment |
-| Card buyer over Fiber (optional) | Their own Fiber node; the seller's page, to lock the card for them | The seller, the LSP and the market. The page pays only after checking the locked card on chain, and paying hands over the key to it |
+| Card buyer over Fiber (optional) | Their own Fiber node; the seller, to press **Lock for buyer** | The seller, the LSP and the market. The page pays only an offer it took itself, only after checking the locked card on chain against its own record, and paying hands over the key to it |
 | Player trading with the shop (optional) | The operator, for its prices: they are its own policy, and it may change them or stop buying | The shop. It trades through the same offer lock as anyone, so it cannot take a card without paying the price, and a card bought from it comes out in the same transaction as the payment |
 | Holder of EMB or a cosmetic | The operator, for what they are worth: only its issuer key mints EMB, and only keys derived from it mint cosmetics | The LSP and other players. A cosmetic changes looks only, never the rules or what a run earns |
 
@@ -29,16 +29,18 @@ Playing needs no server, and no key ships with the site. The optional Fiber boun
 - **Each result is paid once, to its player.** `embers-mint` mints only what the burned result cells owe, and only to the lock named in each result. A claim transaction cannot move or burn tokens that already exist.
 - **A Ledger card must be held to be brought.** Opening a run that names a card must spend at least one of that card's tokens from the player's own lock.
 - **A result's CKB and reward reach only its player, with no signature.** `embers-result` lets anyone claim a result cell under it, but only in a transaction whose inputs are its cells and mint cells, that pays the cells' capacity back to the player (less at most 0.01 CKB) in cells the player can spend, and that, for a result paying tokens, includes the mint cell for exactly that token, so `embers-mint` pays it in full. Anyone may submit the claim; the outcome is the same.
-- **A duel cannot be won without playing its seed.** `embers-duel` lets stake cells move only in a transaction that spends the duel cell, and checks every stake in it. The seed is the block that committed the match, recorded from `header_deps`. A tape is revealed only after both commitments, or after the commit window is closed. It must match `blake2b(player ‖ salt ‖ tape)` and replay on that seed with that player's cards. The winner takes exactly both stakes, and the offerer's deposit returns to the offerer.
+- **A duel cannot be won without playing its seed.** Each duel has its own type hash: its type args end with the out point of its offer transaction's first input. A stake names that type hash in its lock args, and `embers-duel` lets it move only in a transaction that spends that very duel cell, which checks every stake of it. The seed is the block that committed the match, recorded from `header_deps`. A tape is revealed only after both commitments, or after the commit window is closed. It must match `blake2b(player ‖ salt ‖ tape)` and replay on that seed with that player's cards. The winner takes exactly both stakes, and the offerer's deposit returns to the offerer, each less at most 0.01 CKB of fee, in plain cells or cells of the owed token. A resolve spends nothing but the duel cell and its stakes, so it needs no signature and cannot share its outputs with another script.
 - **Pool CKB reaches a player only as one grant per address, or goes back to the sponsor.** A grant pays exactly `grant`, in a plain cell, straight to the receiver's lock, and appends that lock's hash to the list in the pool cell's data; a lock already listed is refused. Anyone may start a grant for anyone, but it only ever pays the address it names, so starting one for someone else just gives them their grant. The pool cell must be the transaction's only input, it must come back with all but the grant, and the fee is capped at 0.01 CKB.
 
 - **A Fiber bounty cannot be kept by the LSP.** This is RFC 0001 in fiber-claim-cell. The LSP holds the incoming payment with a hold invoice and can settle it only with the player's preimage. On path A, it gets that preimage only by paying the player over their channel. On path B, it gets it only when the player claims the claim cell, whose lock pays only the player's lock before expiry and only the LSP after. The operator pays only a receiver id that it recomputed from the result cell's player lock, so a bounty cannot be redirected to another player.
 
-- **A card leaves an offer cell only when the seller is paid in full, or with the seller's signature.** `embers-offer` lets a transaction with no input of the seller's lock spend an offer cell only if it is the transaction's only offer cell, and only if the outputs to the seller, in plain cells or cells of the named coin with standard 16-byte data, add up to at least the price and to the offer cell's capacity less the allowance. One payment cannot count for two offers. Whoever pays takes the card; the seller need not be online.
+- **A card leaves an offer cell only when the seller is paid in full, or with the seller's signature.** `embers-offer` lets a transaction with no input of the seller's lock spend an offer cell only if it is the transaction's only offer cell (counted by code hash), and only if the output at the offer's own index is the seller's coin cell: the named coin, standard 16-byte data holding at least the price, and at least the offer cell's capacity less the allowance. Nothing is summed, so one payment cannot count for two offers, or for an offer and another script. The coin cannot be the card's own type. Whoever pays takes the card; the seller need not be online. This holds only if the seller's lock needs a signature (see [V5](#known-not-fixed)).
 
 - **A card trade over Fiber happens whole or not at all.** The card is locked in an async-claim-lock cell. With the preimage of the seller's payment hash it can only go to the buyer's lock; after 48 hours it can only go back to the seller. The seller can collect the buyer's Fiber payment only by revealing that preimage, which then reaches the buyer as the proof of payment. The buyer's page limits the payment to expire 12 hours before the card's lock, so a buyer who paid always has time to claim.
 
 ## Known limits
+
+Four more, found in adversarial testing, are listed under [Known, not fixed](#known-not-fixed).
 
 | Item | Impact | Status |
 | --- | --- | --- |
@@ -51,14 +53,120 @@ Playing needs no server, and no key ships with the site. The optional Fiber boun
 | **A duel's salt and tape live on the device that played.** | If that device loses them, the player cannot reveal and loses by default. | Accepted. The page keeps them in IndexedDB until the duel is settled. |
 | **A stake is a whole cell.** The winner takes the tokens and the CKB holding them, about 170 CKB per stake. | The loser loses that CKB too. | Stated on the duel page and here. Paying only the tokens would need the winner to fund a new cell. |
 | **Bounties can be farmed like rewards.** Each bounty needs a real run recorded on chain, but anyone can create many wallets. | Testnet CKB drains faster. | One bounty per result, at most 5 per player lock per day (`operator/bounty.ts`). Mainnet would need more, the same as for the sponsor pool. |
-| **Path A gives a web page the player's node RPC.** The node must allow the game's origin (CORS). | Any page on an allowed origin can call that RPC, which can send payments. | The page calls only `node_info` and `new_invoice`. Players should allow only the game's origin; the Fiber page says the node is optional. |
+| **Path A gives a web page the player's node RPC.** The node must allow the game's origin (CORS). | Any page on an allowed origin can call that RPC, which can send payments. | The page calls `node_info`, `new_invoice` (path A), `list_channels` (the EMB balance), `parse_invoice` (a sale's invoice, and an invoice before paying it), `send_payment` and `get_payment` (buying over Fiber). Players should allow only the game's origin; the Fiber page says the node is optional. |
 | **The receive seed is kept in the browser** (`localStorage`). | Whoever reads it can claim a waiting bounty, but only to the player's own lock or registered node. | Same model as fiber-claim-cell's receive page. Passkey wallets cannot recover it on another device. |
-| **A card can wait 48 hours for a Fiber buyer who never pays.** | The seller cannot sell it elsewhere until the lock expires. | Accepted: before expiry the lock cannot tell a paid trade from an unpaid one. The market only lets one buyer take an offer at a time, and a buyer who does not lock in 15 minutes loses it. An offer cell nobody has taken can be withdrawn at any time. |
+| **A card can wait 48 hours for a Fiber buyer who never pays.** | The seller cannot sell it elsewhere until the lock expires. | Accepted: before expiry the lock cannot tell a paid trade from an unpaid one. The market lets one buyer take an offer at a time, one open take per buyer lock and 3 takes per client address per 15 minutes. The seller locks only on a click, and a taken offer the seller has not locked in 15 minutes goes back on the board. An offer cell nobody has taken can be withdrawn at any time, and anyone can still buy it on L1 while it is taken. |
 | **A buyer on L1 keeps up to the allowance of the offer cell's CKB.** | The seller gets back the offer cell's capacity less at most 150 CKB. | Bounded at 150 CKB per offer, which is what the card's own token cell needs. The seller put it in when listing, and a withdrawal returns it. |
 | **The shop's prices are policy.** | The operator decides what it pays and asks, and may change it. | Accepted: no script sets prices. Every trade with the shop still goes through the offer lock, so it cannot take a card unpaid. |
 | **The board is not the offer.** A dishonest board could show a listing that does not match its cell. | A buyer could be shown a wrong price or card. | The board reads each offer cell back before showing it, and the buyer's page checks the cell again before signing; the lock enforces the price in the cell's args. |
-| **Buying over Fiber lets the page pay from the player's node.** | The page calls `send_payment` on the node for the taken offer's invoice, after checking the locked card. | Players should allow only the game's origin on the node's RPC. |
+| **Buying over Fiber lets the page pay from the player's node.** | The page calls `send_payment` on the node for the invoice of an offer it took itself, after checking the locked card and the invoice (hash, amount, coin) against its own record. | Players should allow only the game's origin on the node's RPC. |
 | **Path B in EMB still spends CKB.** The player's coin cell needs 142 CKB, which the LSP fronts and charges back in EMB. | Each path-B bounty moves 142 CKB of the LSP's capacity to a player. | Bounded by one bounty per recorded run and 5 a day per player. Path A (channels) has no such cost. |
+
+## Adversarial testing (2026-12-13)
+
+Every flow was attacked on purpose: the scripts, the operator's services, the LSP, and the page facing servers that lie. Each problem found was fixed, and each attack is now a test that asserts the refusal (`refuses: …` in TypeScript, a plain test name in Rust). The story is in the [devlog, part 11](docs/devlog/2026-12-13.md).
+
+**Four methods.**
+1. **Live fire on testnet.** [`scripts/chain/attack-testnet.mts`](scripts/chain/attack-testnet.mts) builds real attack transactions with the game's own builders and sends them to the testnet node as a dry run; `send_transaction` must refuse each one. The first run, against the old offer lock: 10 of 10 refused or not reachable ([reports/attacks-testnet.json](reports/attacks-testnet.json)).
+2. **The scripts in CKB-VM.** [`contracts/tests/src/adversarial.rs`](contracts/tests/src/adversarial.rs) (ckb-testtool) attacks each script alone and several scripts in one transaction. It also loads the real anyone-can-pay lock binary (`contracts/tests/deps/anyone_can_pay`) to test what the offer lock assumes about the seller's lock.
+3. **The off-chain services, against local fakes.** [`operator/adversarial.test.ts`](operator/adversarial.test.ts) covers the operator API, the market board, the shop and bounties. fiber-claim-cell's `lsp/test/adversarial.test.ts` covers the LSP's public JSON-RPC.
+4. **The page against malicious servers.** [`game/tests/vuln-swap.test.ts`](game/tests/vuln-swap.test.ts), [`vuln-fiber.test.ts`](game/tests/vuln-fiber.test.ts) and [`vuln-market.test.ts`](game/tests/vuln-market.test.ts): a lying board, a lying LSP, a lying operator, a malicious seller.
+
+After the fixes: 76 contract tests pass (1 ignored: the known case V5 below), 36 operator tests, 25 LSP tests (1 skipped, as before) and 45 game unit tests.
+
+### What held
+
+These were refused before any fix.
+
+| Target | Attack | Refused with |
+| --- | --- | --- |
+| Offer lock | Pay nothing; pay one unit short; pay in another token, a look-alike coin, or a coin cell with odd data | 92 |
+| Offer lock | One payment for two offers of two sellers | 91 |
+| Offer lock | Return the offer's CKB in cells with data | 93 |
+| Sponsor pool | Grant 5 times at once | 46 |
+| Sponsor pool | Rewrite the list of granted addresses | 43 |
+| Sponsor pool | Grant to the pool's own lock | 42 |
+| Sponsor pool | Send the pool to the attacker | 50 |
+| Sponsor pool | A listed address placed around the 50-entry boundary of what the script reads at once | 52 |
+| Sponsor pool | A pool smaller than the grant | 54 |
+| Sponsor pool | A forged pool cell | It spends only its creator's CKB |
+| Sponsor pool | A real pool and a forged pool in one transaction | 41 |
+| Mint and result | Mint without burning a result | 34 (`Inputs[0].Lock`) |
+| Mint and result | Two mint cells; a claim that moves existing tokens | 35; 32 |
+| Mint and result | Burn a result with another game's mint | 85 |
+| Mint and result | Change in an xUDT with extension args | 82 |
+| Mint and result | Results of two players in one claim | 81 |
+| Run | A fake result under another hash type | 6 |
+| Run | Tape tricks | 24, 21 |
+| Run | Two runs into one result; close and open at once; burn without close | 5 |
+| Operator, bounties | A bounty for someone else's result | 403, 422 |
+| Operator, bounties | 20 concurrent requests for one result; 20 concurrent results of one player | Paid once; the daily cap per lock holds |
+| Operator, bounties | An unconfirmed result | 422 |
+| Operator, HTTP | Bad JSON, prototype keys, huge numbers | 400, 413 |
+| Operator, board | A fake token type, a look-alike offer lock, someone else's cell, a price or amount out of range | 400, 422 |
+| Operator, board | Cancel or report a lock without the seller's token | 403 |
+| Operator, shop | Forged offers, shards | Skipped |
+| LSP | Re-register to add hashes; `add_hashes` with no token or a wrong one; claim a hash someone else registered; 65 hashes; bad hex; zero or negative amounts; an unknown UDT; prototype-named receiver ids | Refused |
+
+### What was found, and the fix
+
+**On-chain scripts.** Both were redeployed on testnet ([contracts/README.md](contracts/README.md#deployed-on-testnet)).
+
+| Id | Severity | Script | Problem | Fix | Test (`contracts/tests/src/`) |
+| --- | --- | --- | --- | --- | --- |
+| V1 | High | `embers-duel` | Stake cells were not tied to their duel: the lock checked only owner, token and summed amount. A could cancel offer D3 with the stakes of D1 (already matched) and D2. D1's match could then never resolve, and B's stake was stuck. A risked nothing. | Each duel has its own id: the out point of its offer transaction's first input, appended to the type args (97 → 133 bytes), so each duel has its own type hash. A stake's lock args are the owner's lock hash and that type hash (64 bytes). The stake opens only in a transaction that spends that very duel cell, and the type counts only stakes naming its own type hash. An id that is not the offer transaction's first input is refused (60), so two duels cannot share a type. | `adversarial.rs`: `duel_stakes_are_bound_to_their_duel`, `duel_ids_cannot_be_chosen` |
+| V2 | Medium | `embers-duel` | A resolve counted capacity in any cell under a side's lock, whatever its type. A resolver could wrap A's deposit in a type it controls and hold it to ransom. | Only plain cells (no type, no data) and cells of the owed token with exactly 16 bytes of data count as paid (73). | `duel_payout_cannot_be_wrapped_in_a_type` |
+| V3 | Medium | `embers-duel`, `embers-offer` | One output counted both as A's duel payout and as the payment for A's offer: A was shorted about 142 CKB, or A's refunded stake "paid" for A's card. | A resolve spends only the duel cell and its stakes (61). Its fee comes out of what is paid back, within `FEE_CAP` (the page takes 0.001 CKB from A's deposit), so a resolve needs no signature, and anyone may send it. | `duel_resolve_cannot_share_outputs_with_an_offer` |
+| V4 | Latent | `embers-offer` | The one-offer rule compared (code hash, hash type), so one payment could take two offers of one seller under two hash types or two deployments. | Offers are counted by code hash alone. The payment is bound to the offer: the output at the same index as the offer's input must be the seller's coin cell (lock = seller, type = coin, exactly 16 bytes holding at least the price, capacity at least the offer's less the allowance). Nothing is summed, so nothing counts for two offers or for another script. | `offer_one_payment_two_offers_across_hash_types_is_refused` (91), `offer_one_payment_two_offers_across_deployments_is_refused` (92); `offer.rs`: paid in full, but not at the offer's own index (92) |
+| V6 | Low | `embers-offer` | An offer priced in its own card's type could be "paid" by handing the card back, keeping the allowance. | New error `CoinIsTheCard` (96). | `offer.rs`: `the_coin_cannot_be_the_card_itself` |
+
+Error 94 (overflow) is gone from the offer lock: nothing is summed. The offer binary is 4,168 bytes, the duel binary 62,104.
+
+Notes the scripts accept by design: anyone may return a sponsor pool (to the sponsor; it drops the granted list); one card token shown in one transaction opens many runs; a pass-through mint cell lets anyone mint a look-alike xUDT under another type hash, which no Embers script accepts; one grant per address does not stop one person making many addresses.
+
+**The page (`game/`) against malicious servers.**
+
+| Id | Severity | Problem | Fix | Test (`game/tests/`) |
+| --- | --- | --- | --- | --- |
+| 2.1 | High | A malicious seller alone could take a Fiber buyer's payment. `verifyLockedCard` did not check that the lock cell could actually pay (a receiver capacity larger than the cell, or a surplus too small for the change cell), so every claim failed and the seller got the card back after 48 hours. | The page checks the same capacity and change rule as the claim (change 0, or at least a minimal cell), an amount of at least 1, an expiry no later than 48 hours plus 1 hour, and that the lock transaction spent the offer cell the buyer took. | `vuln-swap`: buyer over Fiber |
+| 2.2 | High | A malicious LSP could keep a seller's proceeds: the page locked the card under any payment hash the LSP named. | The hash must be one of this wallet's own unused preimage hashes. When the seller has a node, the invoice is parsed there too (hash, amount, coin). | `vuln-fiber`: a seller's invoice on a hash not the seller's own, or already used |
+| 2.3 | High | A malicious LSP could cut bounties and proceeds to 0, or pay in a junk xUDT named "EMB". | The coin must be the pinned game coin. The amount must be exactly what this device recorded (the operator's bounty reply, or the sale price). Fees are capped in the page (`game/src/chain/pinned.ts`: 1%, a fixed fee of at most 1 CKB, at most 1 EMB per CKB). Payments this device never asked for are neither forwarded nor claimed. | `vuln-fiber`: junk xUDT, fee terms, reported amount, path A |
+| 2.4 | Medium | An LSP reporting "devnet" or "mainnet" chose which claim-lock code the page checked against. | This testnet build accepts only testnet and always uses the known deployment. | `vuln-fiber`: network |
+| 2.5 | High | A malicious board could make the buyer's page pay with no click: any "locked" offer naming the buyer, at the board's current price, amount 0 accepted. | The page pays only offers it took itself. At take time it reads the offer cell on chain and records the terms in `localStorage`; the board's values are compared with that record. | `vuln-market`: buyer side |
+| 2.6 | High (gated by the wallet prompt) | A malicious board could make the seller's page ask to sign a lock at the board's price, even for cards never listed. | The page no longer locks by itself. A taken offer shows **Lock for buyer · \<price\> EMB** and locks on the seller's click, only for an offer this device listed (local record), only from that offer cell, whose on-chain args must name this wallet and the listed price. | `vuln-market`: seller side; `vuln-swap`: seller |
+| 2.7 | Medium | The buyer could claim only through the board. | The lock, invoice and payment hash are recorded before paying. The card is claimed from that record, with the preimage from the node's `get_payment`, even if the board drops the offer. The seller lock must hash to the lock cell's refund lock. | `vuln-market`: a board that drops a paid offer; `vuln-swap`: `claimCard` |
+| 2.8 | Medium | The coin and cosmetic types were not pinned: a compromised operator API could swap the coin. | Pinned in `game/src/chain/pinned.ts`; `/api/info` must match. A build for another issue sets `VITE_COIN_ARGS` and `VITE_COSMETIC_ARGS`. | `vuln-fiber`: an operator naming a coin this build did not pin |
+| 2.10 | | Listing and withdrawal edges. | A listing price is an exact bigint of at least 200 EMB. A withdrawal signs only for an offer cell that names this wallet. **Buy with EMB on L1** stays available while an offer is taken. | `vuln-market`: below the minimum; `vuln-swap`: withdrawing a cell that is not an offer, an offer cell holding 0 |
+
+**Operator, board and shop.**
+
+| Id | Severity | Problem | Fix | Test (`operator/adversarial.test.ts`) |
+| --- | --- | --- | --- | --- |
+| P1 | High (griefing) | Anyone could take every offer, with no authentication, and the seller's page then locked each card for 48 hours. | One open take per buyer lock. 3 takes per client address per 15 minutes (`MARKET_TAKES_PER_CLIENT`, `MARKET_TAKE_WINDOW_MINUTES`). The shop's offers cannot be taken: it sells on L1 only. The seller must click to lock (2.6). L1 buying stays open while an offer is taken. | one party taking every open offer; takes over HTTP beyond the limit |
+| P2 | High | Taking the shop's offers made it list its whole stock, with its CKB stuck in offer cells. | Taken and locked offers count as listed. `SHOP_MAX_OFFER_CKB` caps the CKB in the shop's offer cells (default 1,500). | taking the shop's offers; the shop keeps at most its cap |
+| P3 | Medium | The shop bought back offers with any allowance. With an allowance of 0 the shop funded the card cell: about 150 CKB lost per round trip. | The board requires the standard allowance (150 CKB) and a capacity of at least the allowance plus the seller's coin cell. The shop checks again. | non-standard allowance or capacity; an offer that does not fund the sale |
+| P6 | Medium | A bounty could be paid twice if `pay()` threw after the payment left the node. | The payment hash is stored before paying. A retry first asks the node: success means sent, with no second payment; failed or unknown means pay; in flight gives 409; an unreachable node gives 503. | paying twice after `pay()` threw; a retry pays only after a known failure |
+| | Smaller | | Listings are unique per offer cell (409). Locked offers are swept once the lock cell is spent. `done` needs a committed transaction, and a Fiber sale must reveal the preimage of the payment hash (a refund is not a sale). `GET /api/bounty` no longer shows receiver id, lock hash or payment hash. A null body and non-integer numbers give 400. | the tests named for each |
+
+**LSP** (fiber-claim-cell `762fb68`, the commit Embers now pins).
+
+| Id | Severity | Problem | Fix | Test (fiber-claim-cell `lsp/test/adversarial.test.ts`) |
+| --- | --- | --- | --- | --- |
+| P4 | High | A stranger could fill a receiver's 32 open invoices, blocking its bounties and Fiber sales, and refill them every hour. | The receiver's own token, or a configured payer key (operator: `EMBERS_LSP_PAYER_KEY` or `EMBERS_LSP_PAYER_KEY_FILE`; LSP: `LSP_PAYER_KEY_HASHES`), uses the full cap. Anonymous requests share 4 per receiver (`LSP_ANON_INVOICES`), expiring in 10 minutes (`LSP_ANON_EXPIRY_SECONDS`). The page sends its own token. | a stranger filling the cap |
+| P4b | | `lsp_async_payment_owner` answered for any registered hash, which mapped hashes to receiver ids. | It answers only for hashes that back an issued invoice. | names only hashes that back an issued invoice |
+| P5 | Medium | Invoice requests the node rejected burned a hash with no record, so the whole pool could be drained. | Amount and description are checked first. A node error leaves a FAILED record, which counts against the anonymous cap. | burning hashes with rejected requests |
+| | Smaller | | Registrations are capped (`LSP_MAX_RECEIVERS`, 50,000; `LSP_REGISTRATIONS_PER_HOUR`, 30 per address). FAILED payments are pruned after 30 days. JSON-RPC lookups use own properties only. | unbounded registration; HTTP |
+
+### Known, not fixed
+
+| Item | Impact | Status |
+| --- | --- | --- |
+| **V5: a seller under a lock anyone can unlock.** The offer lock's seller path trusts an input of the seller's lock to mean the seller signed. Under the anyone-can-pay lock, or omnilock in its anyone-can-pay mode, that is not true. | Such a seller would lose the card unpaid. | Not fixable in the script. The page refuses to list from such a lock (`swap.anyoneCanUnlock`). The test is kept as `#[ignore]` KNOWN in `adversarial.rs`, with the real anyone-can-pay binary. |
+| **Listing squatting.** A stranger can post a seller's new offer cell to the board first, with the stranger's own auth hash. | The seller's own listing of that cell is then refused (one listing per offer cell). L1 buyers still pay the real seller, and the seller's page does not act on a listing it did not make, so over Fiber it never sells. | Fixing it needs proof of the seller in the listing. |
+| **Per-address limits behind a proxy.** The operator's take limit and the LSP's registration limit count by socket address. | Behind a reverse proxy, all clients share one address and one limit. | Accepted for now. |
+| **A seller's page with no Fiber node of its own cannot parse the LSP's invoice.** | It cannot check the invoice's amount and coin before locking. | The hash check still applies, and an underpaid invoice is caught: the preimage is revealed only for the full price in the coin. Trades started on another device show as "error". |
+
+The final testnet runs after the fixes (market on L1, market over Fiber, shop, and the live-fire rerun) are recorded in the devlog.
 
 ## Website
 
@@ -95,4 +203,4 @@ To repeat the audit:
 for l in engine contracts/embers-run contracts/embers-mint contracts/embers-sponsor contracts/embers-duel contracts/embers-result contracts/embers-offer contracts/tests; do cargo audit -f $l/Cargo.lock; done
 ```
 
-**Third-party binaries.** `contracts/tests/deps/` holds the xUDT and async-claim-lock binaries, fetched from testnet. Their data hashes match the deployed code cells; see [deps/README](contracts/tests/deps/README.md).
+**Third-party binaries.** `contracts/tests/deps/` holds the xUDT and async-claim-lock binaries, fetched from testnet; their data hashes match the deployed code cells. It also holds the anyone-can-pay lock, from the test data of the `ckb-sdk` crate, for the adversarial tests. See [deps/README](contracts/tests/deps/README.md).

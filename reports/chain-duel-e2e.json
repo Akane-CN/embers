@@ -1,52 +1,52 @@
 {
- "date": "2026-12-12T04:37:14.441Z",
+ "date": "2026-12-13T14:56:50.160Z",
  "duel": {
-  "codeHash": "0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5",
+  "codeHash": "0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596",
   "hashType": "data2",
   "cellDep": {
-   "txHash": "0x412b0fd2ba4a6ea5cd89d9c1d0837b0b1000447d739b6b904406fa3131a74792",
+   "txHash": "0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8",
    "index": 0,
    "depType": "code"
   },
-  "size": 60344,
+  "size": 62104,
   "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
-  "deployedAt": "2026-12-12T04:28:55.849Z"
+  "deployedAt": "2026-12-13T14:52:34.509Z"
  },
  "steps": [
   {
    "step": "offer (A)",
-   "tx": "0xe2bc64e533a38fbdfcd32f47aaaf984c59a1aefe342af8a8a7303471a82a52de",
-   "block": "23359221"
+   "tx": "0x84b7b274199401365e18f751688c668e4848d2dde5d3e9fd09be2335dd4e965a",
+   "block": "23374687"
   },
   {
    "step": "accept (B)",
-   "tx": "0xdec63a00d2ed48038ad8773c7b16bf16cef2e0c3719744507369f5bef407ab92",
-   "block": "23359225"
+   "tx": "0x28a3d99526253459f32da801f6e8e33ef7a198a121f80724a366326d7f26856e",
+   "block": "23374690"
   },
   {
    "step": "commit (A)",
-   "tx": "0x930e3176d9934d1cb22434035957307ca4ec4f2d27c5cb564c70660713719dc5",
-   "block": "23359231"
+   "tx": "0x60e0866badbb63b77343adaf247c990b9b36e67190cbbbc3386af4f6c28ddee0",
+   "block": "23374696"
   },
   {
    "step": "commit (B)",
-   "tx": "0xb0dc77916e2f827a3c46018fd0b4442aee58c22ec4459dcecd37b3b7a6809d66",
-   "block": "23359235"
+   "tx": "0xdec489880e5760f25e05bc4785f97f7cc6487330195be89af762e95f4ff4b0e5",
+   "block": "23374699"
   },
   {
    "step": "reveal (A)",
-   "tx": "0x6dac7a57cf0c8d23aaf1867f21085b3acd696f97fb3fa29e3b823f180d83455c",
-   "block": "23359238"
+   "tx": "0x00ad75123fa17152e0633bc707f4b86c20ca6067d4c11a8a7c48dda29c305c79",
+   "block": "23374702"
   },
   {
    "step": "reveal (B)",
-   "tx": "0xd65e7e13a7c321191cc43504079a2fa47b0d015b41c9fe02191ba10580d0a10f",
-   "block": "23359241"
+   "tx": "0x250d23a8fa390fd2e87744ebd6615ca2bc0f4398d8de9a3b2c38390ebe886b10",
+   "block": "23374705"
   },
   {
    "step": "resolve (A)",
-   "tx": "0xf793aaf2db61b1d539caba5817406ad07d1b9cc60c36d21546f3e82486c81d5d",
-   "block": "23359245"
+   "tx": "0x3d98e1b77afff426c47be580fae847b9552f087452fd339ca6488ab1bc400c46",
+   "block": "23374708"
   }
  ],
  "refused": [
@@ -59,33 +59,33 @@
    "code": 71
   },
   {
-   "label": "resolve paying the loser",
+   "attempt": "resolve paying the loser",
    "code": 73
   }
  ],
  "balances before": {
   "A": {
-   "ckb": "1393.68804192",
+   "ckb": "68856.06373016",
    "tokens": [
     "1",
     "1",
     "0",
+    "1",
     "0",
     "0",
-    "0",
-    "8"
+    "15"
    ]
   },
   "B": {
-   "ckb": "838.99988523",
+   "ckb": "4140.53649391",
    "tokens": [
-    "0",
+    "1",
     "1",
     "0",
     "0",
     "0",
     "0",
-    "4"
+    "12"
    ]
   }
  },
@@ -93,46 +93,46 @@
   {
    "status": "cleared",
    "fights_passed": 9,
-   "embers": 28,
-   "debt": 0,
-   "total_settlement": 29132,
-   "state_hash": "367a7e298e23f5590c1ccf9a14724a548f9f0fa96956d9bcb1adbf581fe53f66",
-   "tapeBytes": 188
+   "embers": 0,
+   "debt": 13,
+   "total_settlement": 21792,
+   "state_hash": "7f0df10b5e9451cd9e49282ac75e0c773f9070a542c54ccc4a6074ab7bafc530",
+   "tapeBytes": 201
   },
   {
    "status": "cleared",
    "fights_passed": 9,
-   "embers": 19,
-   "debt": 0,
-   "total_settlement": 23693,
-   "state_hash": "6dae2b59dc6e4d134337d65374cb75935146d07ded14fbdb6ccb3f70467c7e96",
-   "tapeBytes": 183
+   "embers": 0,
+   "debt": 13,
+   "total_settlement": 19211,
+   "state_hash": "f8fbedd1bc371f8902daadfb671b712a55b7e3ef8b99e0300a541a96f2173e1b",
+   "tapeBytes": 198
   }
  ],
  "winner": "A",
  "balances after": {
   "A": {
-   "ckb": "1565.68799334",
+   "ckb": "68834.06268405",
    "tokens": [
     "1",
+    "1",
+    "0",
+    "1",
+    "0",
+    "0",
+    "17"
+   ]
+  },
+  "B": {
+   "ckb": "4078.53645515",
+   "tokens": [
+    "2",
     "1",
     "0",
     "0",
     "0",
     "0",
     "10"
-   ]
-  },
-  "B": {
-   "ckb": "654.99984846",
-   "tokens": [
-    "0",
-    "1",
-    "0",
-    "0",
-    "0",
-    "0",
-    "2"
    ]
   }
  }

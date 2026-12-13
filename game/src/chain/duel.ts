@@ -89,9 +89,19 @@ export async function reveal(dc: DuelCell, side: number, salt: Uint8Array, tape:
   return (await submitTx(real!.reveal(dc, side, salt, tape, result), progress)).hash;
 }
 
+/**
+ * Resolve: the transaction spends only the duel cell and its stakes and pays its fee out of
+ * A's deposit, so nobody signs it. Anyone may send it once the duel can resolve.
+ */
 export async function resolve(dc: DuelCell, progress: Progress) {
   if (MOCK) return mockDuels.resolve(dc, progress);
-  return (await submitTx(await real!.resolve(dc), progress)).hash;
+  progress("build");
+  const tx = await real!.resolve(dc);
+  progress("send");
+  const hash = await client.sendTransaction(tx);
+  progress("commit", { hash });
+  await client.waitTransaction(hash, 0, 900_000, 3000);
+  return hash;
 }
 
 // ------------------------------------------------------------------ simulated duels

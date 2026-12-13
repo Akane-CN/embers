@@ -55,6 +55,29 @@ async function send(s: ccc.Signer, tx: ccc.Transaction, label: string) {
   return hash;
 }
 
+/** A resolve: no signature, its fee is out of A's deposit. */
+async function sendRaw(tx: ccc.Transaction, label: string) {
+  const hash = await client.sendTransaction(tx);
+  log(`${label}: ${EXPLORER}/transaction/${hash}`);
+  await client.waitTransaction(hash, 0, 900_000, 3000);
+  const res = await client.getTransaction(hash);
+  report.steps.push({ step: label, tx: hash, block: res?.blockNumber?.toString() });
+  return hash;
+}
+
+async function mustRefuseRaw(tx: ccc.Transaction, label: string, code: number) {
+  try {
+    await client.sendTransactionDry(tx);
+  } catch (e) {
+    const msg = String((e as Error).message ?? e);
+    if (!msg.includes(`error code ${code}`)) throw new Error(`${label}: refused, but not with ${code}: ${msg}`);
+    log(`refused as expected: ${label} (error code ${code})`);
+    report.refused.push({ attempt: label, code });
+    return;
+  }
+  throw new Error(`${label}: accepted`);
+}
+
 async function mustRefuse(s: ccc.Signer, tx: ccc.Transaction, label: string, code: number) {
   await tx.completeInputsByCapacity(s);
   await tx.completeFeeBy(s, 1000);
@@ -150,9 +173,9 @@ if (w !== null) {
   const loser = w === 0 ? lockB : lockA;
   bad.outputs[0].lock = loser;
   bad.outputs[1].lock = loser;
-  await mustRefuse(winnerSigner, bad, "resolve paying the loser", 73);
+  await mustRefuseRaw(bad, "resolve paying the loser", 73);
 }
-await send(winnerSigner, await chain.resolve(dc), `resolve (${w === null ? "tie" : "AB"[w]})`);
+await sendRaw(await chain.resolve(dc), `resolve (${w === null ? "tie" : "AB"[w]})`);
 
 await balances("after");
 writeFileSync(join(root, "reports/chain-duel-e2e.json"), JSON.stringify({ date: new Date().toISOString(), duel: d.duel, ...report }, null, 1));

@@ -9,3 +9,5 @@ mod sponsor;
 mod tests;
 #[cfg(test)]
 mod result;
+#[cfg(test)]
+mod adversarial;

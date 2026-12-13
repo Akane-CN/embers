@@ -67,7 +67,7 @@ async function ensureCoinChannel(from: FiberNode, to: FiberNode, coin: Coin, amo
   await waitFor(`${coin.name} channel ${from.name} → ${to.name}`, async () => (await mine()).some(isReady), 15 * 60_000, 5000);
   log(`${coin.name} channel ${from.name} → ${to.name} ready`);
 }
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AsyncReceiveLsp, ccc, createLspServer } from "fiber-claim-cell";
@@ -134,8 +134,11 @@ export async function startFiberSide(opts: { claimExpirySeconds?: bigint; tWakeS
   }
   await ensureCoinChannel(nodes.payer, nodes.lsp, coin, 200_000n * EMB, waitFor);
   await ensureCoinChannel(nodes.lsp, nodes.receiver, coin, 100_000n * EMB, waitFor);
+  // The operator's payer key at the LSP: its bounty invoices are not held to the anonymous cap.
+  const payerKey = randomBytes(32).toString("hex");
   const lsp = new AsyncReceiveLsp(
     lspConfig({
+      payerKeyHashes: ["0x" + createHash("sha256").update(payerKey).digest("hex")],
       fiber: nodes.lsp.rpc,
       client,
       signer: funder,
@@ -155,13 +158,16 @@ export async function startFiberSide(opts: { claimExpirySeconds?: bigint; tWakeS
   const deps = operatorDeps({
     fiber: nodes.payer.rpc,
     lspUrl,
+    lspPayerKey: payerKey,
     client,
     statePath: join(WORK_DIR, `${opts.statePrefix ?? "embers"}-operator-state.json`),
     coin,
     shopSigner: opts.shop ? await shopSigner(client, funder, coin) : undefined,
+    shopMaxOfferCapacity: process.env.SHOP_MAX_OFFER_CKB ? BigInt(process.env.SHOP_MAX_OFFER_CKB) * 100_000_000n : undefined,
     cosmetics: existsSync(join(WORK_DIR, "embers-cosmetics.json")) ? JSON.parse(readFileSync(join(WORK_DIR, "embers-cosmetics.json"), "utf8")) : undefined,
     log: (m) => log(`operator: ${m}`),
   });
+  await deps.shop?.lockScript();
   const operator = createOperatorServer(deps);
   await new Promise<void>((r) => operator.listen(OPERATOR_PORT, "127.0.0.1", r));
   log(`LSP API ${lspUrl}; operator API http://127.0.0.1:${OPERATOR_PORT}; CKB RPC relay http://127.0.0.1:18114/`);

@@ -97,6 +97,9 @@ const rpc = async (url, method, params) => {
   await caption(both, '买家点「经 Fiber 购买」。', 'The buyer presses Buy over Fiber.');
   await B.p.evaluate(() => embers.game.refreshMarket());
   await B.p.locator(`.offer[data-id="${offer.id}"] button.buy`).click({ timeout: 30000 });
+  // The seller's page locks the card only when the seller clicks "Lock for buyer".
+  await S.p.waitForFunction((id) => embers.store.getState().market.offers.find((o) => o.id === id && o.state === 'taken'), offer.id, { timeout: 120000 });
+  await S.p.locator(`.offer[data-id="${offer.id}"] button.lock-for-buyer`).click({ timeout: 30000 });
   await hold(3000);
   await caption(both, '卖家的页面向 LSP 要一张收款发票（锁在卖家自己的哈希 H 上），再把卡锁进 L1 的 claim 锁：拿出 H 的原像就只能给这个买家，48 小时后只能退回卖家。卖家签名一次。（加速）', 'The seller\'s page gets an invoice from the LSP, locked by one of the seller\'s own hashes H, and locks the card on L1: with H\'s preimage it can only go to this buyer, after 48 h only back to the seller. One signature. (sped up)', 6);
   const locked = await S.p.waitForFunction((id) => embers.store.getState().market.offers.find((o) => o.id === id && o.state === 'locked'), offer.id, { timeout: 600000 }).then((h) => h.jsonValue());

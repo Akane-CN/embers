@@ -1,8 +1,8 @@
 // Browser end-to-end for the card market on the CKB testnet, in one of two modes:
 //   MODE=L1     the buyer pays with EMB it holds on L1: one transaction takes the card and pays the
 //               seller, with no step from the seller; then the seller lists another card and withdraws it.
-//   MODE=Fiber  the buyer pays with EMB in its node's channel: the seller's page moves the card from the
-//               offer cell into a claim lock for that buyer, the buyer pays over Fiber, claims with the preimage.
+//   MODE=Fiber  the buyer pays with EMB in its node's channel: the seller clicks "Lock for buyer" and its page
+//               moves the card from the offer cell into a claim lock for that buyer, the buyer pays over Fiber, claims with the preimage.
 //
 // Needs scripts/fiber/env.mts running and the test build served:
 //   npm run build:test && npx vite preview --outDir dist-test --port 4174
@@ -17,6 +17,8 @@ const RELAY = process.env.RPC_RELAY || 'http://127.0.0.1:18114/';
 const PLAYER_NODE = process.env.PLAYER_NODE || 'http://127.0.0.1:18247';
 const PAGE = process.env.PAGE_URL || 'http://localhost:4174/';
 const TOKEN = Number(process.env.TOKEN || 0);
+// The card of the second listing (L1 mode lists and withdraws one more): another one the seller holds.
+const SECOND_TOKEN = Number(process.env.SECOND_TOKEN ?? TOKEN);
 const PRICE = Number(process.env.PRICE || 250);
 const dir = process.env.SHOTS_DIR || 'e2e-shots/market/';
 const REPORT = process.env.REPORT || path.join(__dirname, `../../../reports/market-${MODE.toLowerCase()}.json`);
@@ -66,16 +68,16 @@ const rpc = async (method, params) => {
 
   // List: the card goes into an offer cell on L1. The page clears its progress panel once the
   // offer is posted, so wait for the new offer on the board (or an error).
-  const listNew = async () => {
+  const listNew = async (token = TOKEN) => {
     const known = await S.p.evaluate(() => embers.game.refreshMarket().then(() => embers.store.getState().market.offers.map((o) => o.id)));
-    await S.p.locator('.card-pick.small').nth(TOKEN).click();
+    await S.p.locator('.card-pick.small').nth(token).click();
     await S.p.locator('input[type=number]').fill(String(PRICE));
     await S.p.locator('button.sell').click();
     const h = await S.p.waitForFunction(([tok, known]) => {
       const s = embers.store.getState();
       if (s.op && s.op.error) return { error: s.op.error };
       return s.market.offers.find((o) => o.token === tok && o.state === 'open' && o.seller.lockHash === s.wallet.lockHash && o.l1 && !known.includes(o.id));
-    }, [TOKEN, known], { timeout: 900000, polling: 2000 });
+    }, [token, known], { timeout: 900000, polling: 2000 });
     const o = await h.jsonValue();
     if (o.error) throw new Error('listing failed: ' + o.error);
     return o;
@@ -109,7 +111,7 @@ const rpc = async (method, params) => {
 
     // List a second card and withdraw it.
     await S.p.evaluate(() => embers.game.refreshWallet());
-    const second = await listNew();
+    const second = await listNew(SECOND_TOKEN);
     await S.p.locator(`.offer[data-id="${second.id}"] button`).filter({ hasText: '撤下' }).click();
     let gone = false;
     for (let i = 0; i < 120 && !gone; i++) {
@@ -121,6 +123,9 @@ const rpc = async (method, params) => {
     report = { ...report, withdrawnOffer: EXPLORER + second.l1.txHash };
   } else {
     await B.p.locator(`.offer[data-id="${offer.id}"] button.buy`).click({ timeout: 30000 });
+    // The seller's page locks the card only when the seller clicks "Lock for buyer".
+    await S.p.waitForFunction((id) => embers.store.getState().market.offers.find((o) => o.id === id && o.state === 'taken'), offer.id, { timeout: 120000 });
+    await S.p.locator(`.offer[data-id="${offer.id}"] button.lock-for-buyer`).click({ timeout: 30000 });
     const locked = await S.p.waitForFunction((id) => embers.store.getState().market.offers.find((o) => o.id === id && o.state === 'locked'), offer.id, { timeout: 900000 }).then((h) => h.jsonValue());
     await S.p.evaluate(() => embers.store.getState().set({ op: null }));
     const lockTx = (await rpc('get_transaction', [locked.lock.txHash])).transaction;

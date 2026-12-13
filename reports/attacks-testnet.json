@@ -1,0 +1,89 @@
+{
+  "network": "ckb-testnet",
+  "at": "2026-12-13T15:27:59.464Z",
+  "offers": [
+    "0xf265ab6d74d34b6a97802fb5835ce01f3baa703cc1de070ddd9e01e359a26aa2",
+    "0x85fc8e7802efbe6343646a62b899511d345be5d995579151b622c4e60da2a4a3"
+  ],
+  "results": [
+    {
+      "flow": "offer",
+      "attack": "take the card and pay the seller nothing",
+      "expected": "refused with 92",
+      "outcome": "refused, error code 92",
+      "ok": true
+    },
+    {
+      "flow": "offer",
+      "attack": "pay one unit less than the price",
+      "expected": "refused with 92",
+      "outcome": "refused, error code 92",
+      "ok": true
+    },
+    {
+      "flow": "offer",
+      "attack": "pay in another token than the coin",
+      "expected": "refused with 92",
+      "outcome": "refused, error code 92",
+      "ok": true
+    },
+    {
+      "flow": "offer",
+      "attack": "pay in full, but at another output than the offer's own index",
+      "expected": "refused with 92",
+      "outcome": "refused, error code 92",
+      "ok": true
+    },
+    {
+      "flow": "offer",
+      "attack": "one payment for two offers of the same seller",
+      "expected": "refused with 91",
+      "outcome": "refused, error code 91",
+      "ok": true
+    },
+    {
+      "flow": "offer",
+      "attack": "keep more of the offer cell's CKB than the allowance",
+      "expected": "refused with 93",
+      "outcome": "not reachable: the seller's bare coin cell already needs what the lock asks back",
+      "ok": true
+    },
+    {
+      "flow": "sponsor",
+      "attack": "take five grants at once",
+      "expected": "refused with 46",
+      "outcome": "refused, error code 46",
+      "ok": true
+    },
+    {
+      "flow": "sponsor",
+      "attack": "rewrite the list of granted addresses",
+      "expected": "refused with 43",
+      "outcome": "refused, error code 43",
+      "ok": true
+    },
+    {
+      "flow": "sponsor",
+      "attack": "pay the grant into a new pool cell",
+      "expected": "refused with 42",
+      "outcome": "refused, error code 42",
+      "ok": true
+    },
+    {
+      "flow": "sponsor",
+      "attack": "send the whole pool to the attacker",
+      "expected": "refused with 50",
+      "outcome": "refused, error code 50",
+      "ok": true
+    },
+    {
+      "flow": "mint",
+      "attack": "mint a card without burning a result",
+      "expected": "refused",
+      "outcome": "refused, error code 34 (Inputs[0].Lock)",
+      "ok": true
+    }
+  ],
+  "passed": 11,
+  "of": 11
+}

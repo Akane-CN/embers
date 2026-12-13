@@ -7,6 +7,12 @@
  *   LSP_PORT        default 18300 (players' browsers call it: put it behind HTTPS)
  *   LSP_STATE       default ./lsp-state.json
  *   CKB_RPC_URL     default https://testnet.ckb.dev/
+ *   LSP_PAYER_KEY_HASHES   comma-separated sha256 (0x hex) of payer keys (the operator's
+ *                   EMBERS_LSP_PAYER_KEY): those payers may use a receiver's whole invoice cap
+ *   LSP_ANON_INVOICES      unpaid anonymous invoices per receiver (default 4)
+ *   LSP_ANON_EXPIRY_SECONDS  expiry of anonymous invoices (default 600)
+ *   LSP_MAX_RECEIVERS      default 50000
+ *   LSP_REGISTRATIONS_PER_HOUR  registrations per client address per hour (default 30)
  *
  *   npx tsx operator/lsp.ts
  */
@@ -20,6 +26,20 @@ const CKB = 100_000_000n;
 const HOUR = 3_600_000n;
 const MINUTE = 60_000n;
 
+/**
+ * Limits on the LSP's public methods (fiber-claim-cell after the request_invoice hardening). Kept
+ * as an intersection so this file also compiles against an older fiber-claim-cell, which ignores them.
+ */
+export type LspLimits = {
+  payerKeyHashes?: string[];
+  maxAnonymousInvoicesPerReceiver?: number;
+  anonymousInvoiceExpirySeconds?: bigint;
+  maxInvoiceAmount?: bigint;
+  maxDescriptionBytes?: number;
+  maxReceivers?: number;
+  pruneFailedAfterDays?: number;
+};
+
 /** The LSP's parameters. Timings follow RFC 0001; see fiber-claim-cell for what each one bounds. */
 export function lspConfig(p: {
   fiber: FiberRpc;
@@ -31,9 +51,17 @@ export function lspConfig(p: {
   testClaimExpirySeconds?: bigint;
   /** The operator's coin: accepted at 1 coin per CKB for fronting coin cells on path B. */
   coin: Coin;
+  /** sha256 (0x hex) of payer keys that may use a receiver's whole invoice cap (the operator's). */
+  payerKeyHashes?: string[];
+  limits?: LspLimits;
   log?: (m: string) => void;
-}): LspConfig {
+}): LspConfig & LspLimits {
   return {
+    maxAnonymousInvoicesPerReceiver: 4,
+    anonymousInvoiceExpirySeconds: 600n,
+    maxDescriptionBytes: 512,
+    ...p.limits,
+    payerKeyHashes: p.payerKeyHashes ?? p.limits?.payerKeyHashes ?? [],
     fiber: p.fiber,
     client: p.client,
     signer: p.signer,
@@ -74,11 +102,19 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       signer: new ccc.SignerCkbPrivateKey(client, readFileSync(need("LSP_KEY_FILE"), "utf8").trim()),
       statePath: process.env.LSP_STATE ?? "lsp-state.json",
       coin: JSON.parse(readFileSync(need("EMBERS_COIN"), "utf8")),
+      payerKeyHashes: (process.env.LSP_PAYER_KEY_HASHES ?? "").split(",").map((h) => h.trim().toLowerCase()).filter((h) => /^0x[0-9a-f]{64}$/.test(h)),
+      limits: {
+        ...(process.env.LSP_ANON_INVOICES ? { maxAnonymousInvoicesPerReceiver: Number(process.env.LSP_ANON_INVOICES) } : {}),
+        ...(process.env.LSP_ANON_EXPIRY_SECONDS ? { anonymousInvoiceExpirySeconds: BigInt(process.env.LSP_ANON_EXPIRY_SECONDS) } : {}),
+        ...(process.env.LSP_MAX_RECEIVERS ? { maxReceivers: Number(process.env.LSP_MAX_RECEIVERS) } : {}),
+      },
       log,
     }),
   );
   await lsp.init();
   setInterval(() => void lsp.tick().catch((e) => log(`tick: ${(e as Error).message}`)), 3000);
   const port = Number(process.env.LSP_PORT ?? 18300);
-  createLspServer(lsp).listen(port, () => log(`LSP API on :${port}`));
+  // Older fiber-claim-cell builds take no options and ignore them.
+  const serverOptions = { registrationsPerClientPerHour: Number(process.env.LSP_REGISTRATIONS_PER_HOUR ?? 30) };
+  (createLspServer as (l: AsyncReceiveLsp, o?: typeof serverOptions) => ReturnType<typeof createLspServer>)(lsp, serverOptions).listen(port, () => log(`LSP API on :${port}`));
 }

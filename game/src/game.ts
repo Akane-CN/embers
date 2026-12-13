@@ -304,7 +304,7 @@ export async function equipCosmetic(kind: "ember" | "table" | "frame", id: numbe
 }
 
 /** The token type an offer holds: a card's, or a cosmetic's. */
-async function offerType(o: MarketOffer) {
+async function offerType(o: { item?: number }) {
   if (o.item === undefined) return undefined;
   const item = (await fiber.operatorInfo()).cosmetics?.items.find((x) => x.id === o.item);
   if (!item) throw new Error("unknown cosmetic");
@@ -596,7 +596,7 @@ async function current(id: string) {
   return dc;
 }
 
-async function duelOp(title: string, f: (p: chain.Progress) => Promise<unknown>) {
+async function duelOp(title: string, f: (p: chain.Progress) => Promise<unknown>, keyless = false) {
   // The duel cell moves with every step. If the indexer still showed a cell the
   // rival had just spent, read it again and rebuild.
   const retrying = async (p: chain.Progress) => {
@@ -609,7 +609,7 @@ async function duelOp(title: string, f: (p: chain.Progress) => Promise<unknown>)
       }
     }
   };
-  const done = await withOp(title, retrying);
+  const done = await withOp(title, retrying, [], keyless);
   void refreshDuels();
   void refreshWallet();
   return done;
@@ -685,7 +685,8 @@ export async function revealDuel(id: string) {
 
 export async function resolveDuel(id: string) {
   const zh = L() === "zh";
-  const done = await duelOp(zh ? "结算对决" : "Settle the duel", async (p) => duel.resolve(await current(id), p));
+  // A resolve spends only the duel cell and its stakes, and pays its fee out of A's deposit: nobody signs it.
+  const done = await duelOp(zh ? "结算对决" : "Settle the duel", async (p) => duel.resolve(await current(id), p), true);
   if (done) {
     await db.del(`duel:${id}`);
     sfx("coin");
@@ -710,6 +711,8 @@ export async function connectFiber(): Promise<fiber.Receiver | null> {
   try {
     receiver = await fiber.Receiver.open(signer, node);
     receiverFor = key;
+    // What the operator said it sent for each run: a bounty is collected only if it is that, in the coin.
+    for (const h of st().history) if (h.chain?.bounty) receiver.expect(h.chain.bounty.paymentHash, BigInt(h.chain.bounty.amount));
     st().set({ fiber: { state: "ready", receiverId: receiver.receiverId, node: receiver.node?.pubkey, bounties: [] } });
     void pollFiber();
     if (fiberTimer === undefined) fiberTimer = window.setInterval(() => void pollFiber(), 4000);
@@ -728,8 +731,7 @@ export async function pollFiber() {
   try {
     const bounties = await receiver.poll();
     // Proceeds of a card sale are claimed at once: the buyer gets the card only when the seller is paid.
-    const sales = new Set(st().market.offers.map((o) => o.paymentHash).filter(Boolean));
-    for (const b of bounties) if (b.status === "ready" && sales.has(b.paymentHash)) await receiver.claim(b.paymentHash).catch(() => undefined);
+    for (const b of bounties) if (b.status === "ready" && receiver.isSale(b.paymentHash)) await receiver.claim(b.paymentHash).catch(() => undefined);
     const before = new Map(st().fiber.bounties.map((b) => [b.paymentHash, b.status]));
     st().set({ fiber: { ...st().fiber, bounties, error: undefined } });
     for (const b of bounties) if (b.status === "arrived" && before.get(b.paymentHash) && before.get(b.paymentHash) !== "arrived") sfx("coin");
@@ -750,6 +752,7 @@ export async function requestBounty(record: TapeRecord) {
   for (let i = 0; ; i++) {
     try {
       const sent = await r.requestBounty(result);
+      r.expect(sent.paymentHash, BigInt(sent.amount));
       const rec = { ...record, chain: { ...record.chain!, bounty: { paymentHash: sent.paymentHash, amount: sent.amount } } };
       await saveRecord(rec);
       st().notify(zh ? "赏金已经通过 Fiber 发出" : "Bounty sent over Fiber", "good");
@@ -787,6 +790,52 @@ chain.onSignerChange(() => resetFiber());
 
 // ---------------------------------------------------------------- card market
 
+/**
+ * What this device listed (as a seller) or took (as a buyer), kept in localStorage per wallet. The page
+ * acts only on these and checks the board against them: the board alone never moves a card or money.
+ */
+export type SellRecord = { id: string; l1: { txHash: string; index: number }; token: number; amount: string; price: string };
+type BuyRecord = {
+  id: string;
+  l1: { txHash: string; index: number };
+  token: number;
+  item?: number;
+  amount: string;
+  price: string;
+  seller: MarketOffer["seller"];
+  /** From the board once the seller locked the card; kept before paying, so the card is claimed even if the board drops the offer. */
+  lock?: { txHash: string; index: number };
+  invoice?: string;
+  paymentHash?: string;
+  paid?: boolean;
+  claimTx?: string;
+  done?: boolean;
+};
+function records<T extends { id: string }>(kind: "sell" | "buy", me: string) {
+  const key = `embers.market.${kind}.${me}`;
+  const all = (): Record<string, T> => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? "{}");
+    } catch {
+      return {};
+    }
+  };
+  const save = (a: Record<string, T>) => localStorage.setItem(key, JSON.stringify(a));
+  return {
+    all,
+    get: (id: string) => all()[id] as T | undefined,
+    put: (r: T) => save({ ...all(), [r.id]: r }),
+    drop: (id: string) => {
+      const a = all();
+      delete a[id];
+      save(a);
+    },
+  };
+}
+/** This device's own listing of an offer, if it listed it. */
+export const listing = (me: string, id: string) => records<SellRecord>("sell", me).get(id);
+const sameCell = (a?: { txHash: string; index: number }, b?: { txHash: string; index: number }) => !!a && !!b && a.txHash === b.txHash && Number(a.index) === Number(b.index);
+
 const busyOffers = new Set<string>();
 /** Offers whose last step failed: retried only when the player asks, so a failure never loops wallet prompts. */
 const stalled = new Set<string>();
@@ -818,22 +867,28 @@ export async function refreshMarket() {
   }
 }
 
+/** The lowest price the operator's board takes: 200 of the coin (8 decimals). */
+export const MIN_PRICE = 200n * 100_000_000n;
+
 /**
- * Lists a card for sale: the card goes into an offer cell on L1 (one signature), so it can be
- * bought with coin on L1 or over Fiber. Registers with the LSP first, so the seller can be paid over Fiber too.
+ * Lists a card for sale at `price` (in the coin's smallest unit): the card goes into an offer cell on L1
+ * (one signature), so it can be bought with coin on L1 or over Fiber. Registers with the LSP first, so the
+ * seller can be paid over Fiber too.
  */
-export async function sellCard(token: number, priceCoins: number) {
+export async function sellCard(token: number, price: bigint) {
   const zh = L() === "zh";
+  // The board refuses less, but only after the card is in an offer cell anyone could buy at that price.
+  if (price < MIN_PRICE) return st().notify(zh ? "价格至少 200 EMB" : "The price must be at least 200 EMB", "error");
   const r = await connectFiber();
   if (!r) return st().notify(st().fiber.error ?? "Fiber unavailable", "error");
   try {
     const me = await myLock();
     const coin = (await fiber.operatorInfo()).coin;
-    const price = BigInt(Math.round(priceCoins)) * 100_000_000n;
     const listed = await withOp(zh ? "挂单：把卡锁进 L1 上的挂单 Cell" : "List: lock the card in an offer cell on L1", (p) => swap.listCard({ token, amount: 1n, price, coin: coin.script, progress: p }));
     if (!listed) return;
     st().set({ op: null });
-    await api("/api/market/offers", { token, amount: "1", price: price.toString(), seller_lock: me.lock, market_auth_hash: r.marketAuth().authHash, offer: { tx_hash: listed.txHash, index: listed.index } });
+    const { id } = await api<{ id: string }>("/api/market/offers", { token, amount: "1", price: price.toString(), seller_lock: me.lock, market_auth_hash: r.marketAuth().authHash, offer: { tx_hash: listed.txHash, index: listed.index } });
+    records<SellRecord>("sell", me.lockHash).put({ id, l1: { txHash: listed.txHash, index: listed.index }, token, amount: "1", price: price.toString() });
     await refreshMarket();
   } catch (e) {
     st().notify(String((e as Error).message ?? e), "error");
@@ -846,10 +901,16 @@ export async function cancelOffer(o: MarketOffer) {
   const r = await connectFiber();
   if (!r) return;
   try {
+    const me = await myLock();
     await api(`/api/market/offers/${o.id}/cancel`, { market_token: r.marketAuth().token });
-    if (o.l1) {
-      const back = await withOp(zh ? "撤下：把卡从挂单 Cell 取回" : "Withdraw: take the card back from the offer cell", (p) => swap.withdrawOffer({ offer: o.l1!, progress: p }));
-      if (back) st().set({ op: null });
+    const l1 = listing(me.lockHash, o.id)?.l1 ?? o.l1;
+    if (l1) {
+      // withdrawOffer signs only for an offer cell that names this wallet as seller.
+      const back = await withOp(zh ? "撤下：把卡从挂单 Cell 取回" : "Withdraw: take the card back from the offer cell", (p) => swap.withdrawOffer({ offer: l1, progress: p }));
+      if (back) {
+        st().set({ op: null });
+        records<SellRecord>("sell", me.lockHash).drop(o.id);
+      }
     }
   } catch (e) {
     st().notify(String((e as Error).message ?? e), "error");
@@ -864,6 +925,7 @@ export async function buyOfferOnL1(o: MarketOffer) {
   try {
     const coin = (await fiber.operatorInfo()).coin;
     const type = await offerType(o);
+    // readOffer checks the offer cell itself: seller, coin, price and card are its terms, not the board's.
     const bought = await withOp(zh ? "用 L1 上的 EMB 买卡" : "Buy with EMB on L1", (p) =>
       swap.buyOnL1({ offer: o.l1!, sellerLock: o.seller.lock as chain.ccc.ScriptLike, coin, price: BigInt(o.price), token: o.token, amount: BigInt(o.amount), type, progress: p }),
     );
@@ -878,30 +940,68 @@ export async function buyOfferOnL1(o: MarketOffer) {
   void refreshWallet();
 }
 
-/** Takes an offer to pay over Fiber. Paying needs the player's own Fiber node (set on the Fiber screen). */
+/**
+ * Takes an offer to pay over Fiber. Paying needs the player's own Fiber node (set on the Fiber screen).
+ * The offer cell is read from the chain first and the terms are recorded here: only this record is paid.
+ */
 export async function buyOffer(o: MarketOffer) {
   const zh = L() === "zh";
   if (!st().profile.fiberNode) return st().notify(zh ? "先在「Fiber 赏金」页填好你的 Fiber 节点，用它付款" : "Set your Fiber node on the Fiber screen first: it pays", "error");
+  let book: ReturnType<typeof records<BuyRecord>> | undefined;
   try {
-    await api(`/api/market/offers/${o.id}/take`, { buyer_lock: (await myLock()).lock });
+    const me = await myLock();
+    if (!o.l1) throw new Error(zh ? "这个挂单不在 L1 的挂单 Cell 里" : "this offer is not in an offer cell on L1");
+    const seller = chain.ccc.Script.from(o.seller.lock as chain.ccc.ScriptLike);
+    if (seller.hash() !== o.seller.lockHash || o.seller.lockHash === me.lockHash) throw new Error(zh ? "挂单的卖家对不上" : "the offer's seller does not match");
+    const coin = (await fiber.operatorInfo()).coin;
+    await swap.readOffer({ offer: o.l1, sellerLock: seller, coin: coin.script, price: BigInt(o.price), token: o.token, amount: BigInt(o.amount), type: await offerType(o) });
+    book = records<BuyRecord>("buy", me.lockHash);
+    book.put({ id: o.id, l1: { txHash: o.l1.txHash, index: o.l1.index }, token: o.token, item: o.item, amount: o.amount, price: o.price, seller: { lock: o.seller.lock, lockHash: o.seller.lockHash } });
+    await api(`/api/market/offers/${o.id}/take`, { buyer_lock: me.lock });
     await refreshMarket();
     void marketTick();
   } catch (e) {
+    book?.drop(o.id);
     st().notify(String((e as Error).message ?? e), "error");
   }
 }
 
-/** Seller: a buyer took the offer, so ask the LSP for an invoice and lock the card for that buyer (one signature). */
-async function lockForBuyer(o: MarketOffer) {
+/**
+ * Seller, on the player's click: a buyer took this device's offer, so ask the LSP for an invoice (on one of
+ * this wallet's own hashes) and move the card from the offer cell into a lock for that buyer (one signature).
+ */
+export async function lockOfferForBuyer(o: MarketOffer) {
+  if (busyOffers.has(o.id)) return;
+  busyOffers.add(o.id);
+  stalled.delete(o.id);
+  try {
+    await lockForBuyer(o);
+  } catch (e) {
+    marketStatus(o.id, "! " + String((e as Error).message ?? e));
+  } finally {
+    busyOffers.delete(o.id);
+  }
+}
+
+export async function lockForBuyer(o: MarketOffer) {
   const zh = L() === "zh";
+  const me = await myLock();
+  const rec = listing(me.lockHash, o.id);
+  if (!rec) throw new Error(zh ? "这个挂单不是这台设备挂的" : "this offer was not listed from this device");
+  if (o.state !== "taken" || !o.buyer) throw new Error(zh ? "还没有人要买" : "no buyer has taken this offer");
+  if (o.seller.lockHash !== me.lockHash || o.item !== undefined || o.token !== rec.token || o.amount !== rec.amount || o.price !== rec.price || !sameCell(o.l1, rec.l1)) {
+    throw new Error(zh ? "公告板上的挂单和这里挂的不一样" : "the board's offer is not the one listed here");
+  }
+  const buyer = chain.ccc.Script.from(o.buyer.lock as chain.ccc.ScriptLike);
+  if (buyer.hash() !== o.buyer.lockHash || buyer.hash() === me.lockHash) throw new Error(zh ? "买家的锁对不上" : "the buyer's lock does not match");
   const r = await connectFiber();
-  if (!r) return;
+  if (!r) throw new Error(st().fiber.error ?? "Fiber unavailable");
+  const price = BigInt(rec.price);
   marketStatus(o.id, zh ? "有人要买：向 LSP 要一张收款发票，再把卡锁给买家" : "A buyer: asking the LSP for an invoice, then locking the card for them");
   const coin = (await fiber.operatorInfo()).coin;
-  const type = await offerType(o);
-  const { invoice, paymentHash } = await r.requestOwnInvoice(BigInt(o.price), o.item === undefined ? `Embers card L${o.token + 1} ${o.id}` : `Embers cosmetic ${o.item} ${o.id}`, coin.script);
+  const { invoice, paymentHash } = await r.requestOwnInvoice(price, `Embers card L${rec.token + 1} ${o.id}`, coin.script);
   const locked = await withOp(zh ? "把卡锁给买家" : "Lock the card for the buyer", (p) =>
-    swap.lockCard({ token: o.token, amount: BigInt(o.amount), buyerLock: o.buyer!.lock as chain.ccc.ScriptLike, paymentHash, progress: p, from: o.l1, type }),
+    swap.lockCard({ token: rec.token, amount: BigInt(rec.amount), price, coin: coin.script, buyerLock: buyer, paymentHash, progress: p, from: rec.l1 }),
   );
   if (!locked) throw new Error(st().op?.error ?? (zh ? "没有锁卡" : "the card was not locked"));
   st().set({ op: null });
@@ -909,69 +1009,99 @@ async function lockForBuyer(o: MarketOffer) {
   marketStatus(o.id, zh ? "卡已锁给买家，等买家经 Fiber 付款" : "Card locked for the buyer; waiting for their Fiber payment");
 }
 
-/** Buyer: checks the locked card on chain, pays over Fiber, and claims the card with the preimage. */
-async function payAndClaim(o: MarketOffer) {
+/**
+ * Buyer: checks the locked card on chain against this device's record, pays over Fiber, and claims the
+ * card with the preimage. `o` is the board's offer, needed only until the lock is recorded.
+ */
+async function payAndClaim(start: BuyRecord, o?: MarketOffer) {
   const zh = L() === "zh";
-  const node = st().profile.fiberNode!;
+  const node = st().profile.fiberNode;
+  if (!node) throw new Error(zh ? "先在「Fiber 赏金」页填好你的 Fiber 节点" : "Set your Fiber node on the Fiber screen first");
   const me = await myLock();
-  const key = `embers.swap.${o.id}`;
-  let paid = localStorage.getItem(key);
+  const book = records<BuyRecord>("buy", me.lockHash);
+  let rec = start;
+  if (!rec.lock || !rec.invoice || !rec.paymentHash) {
+    if (!o || o.state !== "locked" || !o.lock || !o.invoice || !o.paymentHash) return;
+    // The board's offer must still be the one this page took, at the price it took it at.
+    if (o.buyer?.lockHash !== me.lockHash || o.price !== rec.price || o.amount !== rec.amount || o.token !== rec.token || o.item !== rec.item || o.seller.lockHash !== rec.seller.lockHash || !sameCell(o.l1, rec.l1)) {
+      throw new Error(zh ? "公告板上的挂单和你买的时候不一样" : "the board's offer is not the one this page took");
+    }
+    rec = { ...rec, lock: o.lock, invoice: o.invoice, paymentHash: o.paymentHash };
+  }
+  const lock = rec.lock!;
+  const paymentHash = rec.paymentHash!;
+  const seller = chain.ccc.Script.from(rec.seller.lock as chain.ccc.ScriptLike);
+  if (seller.hash() !== rec.seller.lockHash) throw new Error(zh ? "卖家的锁对不上" : "the seller's lock does not match");
   // Another tab or device may already have paid from this node: never pay the same hash twice.
-  if (!paid && (await fiber.nodePayment(node, o.paymentHash!).then((x) => x.status !== "Failed", () => false))) paid = o.paymentHash!;
+  let paid = !!rec.paid || (await fiber.nodePayment(node, paymentHash).then((x) => x.status !== "Failed", () => false));
   if (!paid) {
-    marketStatus(o.id, zh ? "在链上核对锁住的卡" : "Checking the locked card on chain");
-    const v = await swap.verifyLockedCard({ lock: o.lock!, token: o.token, amount: BigInt(o.amount), buyerLock: me.lock as chain.ccc.ScriptLike, sellerLockHash: o.seller.lockHash, paymentHash: o.paymentHash!, type: await offerType(o) });
-    const inv = await fiber.parseInvoiceAt(node, o.invoice!);
+    marketStatus(rec.id, zh ? "在链上核对锁住的卡" : "Checking the locked card on chain");
+    const v = await swap.verifyLockedCard({ lock, token: rec.token, amount: BigInt(rec.amount), buyerLock: me.lock as chain.ccc.ScriptLike, sellerLock: seller, paymentHash, from: rec.l1, type: await offerType(rec) });
+    const inv = await fiber.parseInvoiceAt(node, rec.invoice!);
     const coin = (await fiber.operatorInfo()).coin;
     const unit = chain.ccc.hexFrom(chain.ccc.Script.from(coin.script).toBytes());
-    if (inv.paymentHash !== o.paymentHash || inv.amount !== BigInt(o.price) || inv.udt !== unit) throw new Error(zh ? "发票和挂单对不上" : "the invoice does not match the offer");
+    if (inv.paymentHash !== paymentHash || inv.amount !== BigInt(rec.price) || inv.udt !== unit) throw new Error(zh ? "发票和挂单对不上" : "the invoice does not match the offer");
     const limitMs = (v.expirySeconds - swap.CLAIM_MARGIN_SECONDS) * 1000n - BigInt(Date.now());
-    marketStatus(o.id, zh ? "卡已在链上锁给你。正在用你的 Fiber 节点付款" : "The card is locked for you on chain. Paying from your Fiber node");
-    await fiber.payFromNode(node, o.invoice!, limitMs);
-    localStorage.setItem(key, o.paymentHash!);
-    paid = o.paymentHash!;
+    // Recorded before paying: from here on the card is claimed from this record, whatever the board says.
+    book.put(rec);
+    marketStatus(rec.id, zh ? "卡已在链上锁给你。正在用你的 Fiber 节点付款" : "The card is locked for you on chain. Paying from your Fiber node");
+    await fiber.payFromNode(node, rec.invoice!, limitMs);
+    paid = true;
   }
-  const pay = await fiber.nodePayment(node, paid);
+  rec = { ...rec, paid };
+  book.put(rec);
+  const pay = await fiber.nodePayment(node, paymentHash);
   if (pay.status === "Failed") {
-    localStorage.removeItem(key);
+    book.put({ ...rec, paid: false });
     throw new Error((zh ? "付款失败：" : "Payment failed: ") + (pay.failed_error ?? ""));
   }
   if (pay.status !== "Success" || !pay.payment_preimage) {
-    return marketStatus(o.id, zh ? "已付款，等卖家收款（收款会公开原像）" : "Paid; waiting for the seller to collect (that reveals the preimage)");
+    return marketStatus(rec.id, zh ? "已付款，等卖家收款（收款会公开原像）" : "Paid; waiting for the seller to collect (that reveals the preimage)");
   }
-  marketStatus(o.id, zh ? "拿到原像：领取卡（无需签名）" : "Got the preimage: claiming the card (no signature)");
-  const seller = chain.ccc.Script.from(o.seller.lock as chain.ccc.ScriptLike);
-  const claimTx = await swap.claimCard({ lock: o.lock!, preimage: pay.payment_preimage, buyerLock: me.lock as chain.ccc.ScriptLike, sellerLock: seller });
+  marketStatus(rec.id, zh ? "拿到原像：领取卡（无需签名）" : "Got the preimage: claiming the card (no signature)");
+  let claimTx = rec.claimTx;
+  const sent = claimTx ? await chain.client.getTransaction(claimTx).catch(() => undefined) : undefined;
+  if (!claimTx || !sent || sent.status === "unknown" || sent.status === "rejected") {
+    claimTx = await swap.claimCard({ lock, preimage: pay.payment_preimage, buyerLock: me.lock as chain.ccc.ScriptLike, sellerLock: seller });
+    rec = { ...rec, claimTx };
+    book.put(rec);
+  }
   for (let i = 0; i < 60; i++) {
     const t = await chain.client.getTransaction(claimTx);
     if (t?.status === "committed") break;
     await new Promise((res) => setTimeout(res, 3000));
   }
-  await api(`/api/market/offers/${o.id}/done`, { claim_tx: claimTx });
-  marketStatus(o.id, zh ? "卡已到手" : "The card is yours");
+  await api(`/api/market/offers/${rec.id}/done`, { claim_tx: claimTx }).catch(() => undefined);
+  book.put({ ...rec, done: true });
+  marketStatus(rec.id, zh ? "卡已到手" : "The card is yours");
   sfx("coin");
   void refreshWallet();
 }
 
-/** Moves every trade this page is part of one step on. */
+/** Moves every trade this page bought one step on. A seller locks a card only on the player's click (lockOfferForBuyer). */
 export async function marketTick() {
   if (!fiber.enabled() || !chain.getSigner()) return;
   await refreshMarket();
   const me = (await myLock()).lockHash;
-  for (const o of st().market.offers) {
-    if (busyOffers.has(o.id) || stalled.has(o.id)) continue;
-    const mine = o.seller.lockHash === me;
-    const bought = o.buyer?.lockHash === me;
-    const step = mine && o.state === "taken" ? lockForBuyer : bought && o.state === "locked" ? payAndClaim : null;
-    if (!step) continue;
-    busyOffers.add(o.id);
-    step(o)
+  const offers = new Map(st().market.offers.map((o) => [o.id, o]));
+  const book = records<BuyRecord>("buy", me);
+  for (const rec of Object.values(book.all())) {
+    if (rec.done || busyOffers.has(rec.id) || stalled.has(rec.id)) continue;
+    const o = offers.get(rec.id);
+    if (!rec.lock) {
+      // Never locked for this page: forget it once the board shows it went elsewhere.
+      const gone = !st().market.error && (!o || o.state === "done" || o.state === "cancelled" || o.state === "closed" || (!!o.buyer && o.buyer.lockHash !== me));
+      if (gone) book.drop(rec.id);
+      if (gone || o?.state !== "locked") continue;
+    }
+    busyOffers.add(rec.id);
+    payAndClaim(rec, o)
       .catch((e) => {
-        if (e instanceof swap.NotYet) return marketStatus(o.id, L() === "zh" ? "等锁卡交易确认…" : "Waiting for the lock to confirm…");
-        stalled.add(o.id);
-        marketStatus(o.id, "! " + String((e as Error).message ?? e));
+        if (e instanceof swap.NotYet) return marketStatus(rec.id, L() === "zh" ? "等锁卡交易确认…" : "Waiting for the lock to confirm…");
+        stalled.add(rec.id);
+        marketStatus(rec.id, "! " + String((e as Error).message ?? e));
       })
-      .finally(() => busyOffers.delete(o.id));
+      .finally(() => busyOffers.delete(rec.id));
   }
   if (st().market.offers.some((o) => o.seller.lockHash === me && o.state === "locked")) void connectFiber().then(() => pollFiber());
 }

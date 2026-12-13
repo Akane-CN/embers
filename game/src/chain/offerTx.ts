@@ -64,6 +64,9 @@ export function listingTx(p: { offerCodeHash: ccc.HexLike; seller: ccc.Script; c
  * the seller (with the CKB the offer lock asks back), the coin's change to the buyer. Complete it
  * with the buyer's fee, change into output 0 (the card cell).
  */
+/** In a purchase, the output that holds the card (and the buyer's change). */
+export const PURCHASE_CARD_OUTPUT = 1;
+
 export function purchaseTx(p: { offer: ccc.Cell; buyer: ccc.Script; sellerLock: ccc.Script; coin: ccc.ScriptLike; coins: ccc.Cell[]; cellDeps: ccc.CellDepLike[] }) {
   const terms = decodeOffer(p.offer.cellOutput.lock.args);
   if (p.sellerLock.hash() !== terms.sellerLockHash) throw new Error("that is not this offer's seller");
@@ -72,13 +75,16 @@ export function purchaseTx(p: { offer: ccc.Cell; buyer: ccc.Script; sellerLock: 
   if (have < terms.price) throw new Error("not enough of the coin");
   const owed = p.offer.cellOutput.capacity - terms.allowance;
   const sellerCap = tokenCellCapacity(p.sellerLock) > owed ? tokenCellCapacity(p.sellerLock) : owed;
+  // The offer is input 0, so the lock looks for the seller's payment at output 0: one coin
+  // cell at the offer's own index (no payment can count for two offers). The card is output 1
+  // (PURCHASE_CARD_OUTPUT), which also takes the change.
   const tx = ccc.Transaction.from({
     inputs: [{ previousOutput: p.offer.outPoint }, ...p.coins.map((c) => ({ previousOutput: c.outPoint }))],
     outputs: [
-      { lock: p.buyer, type: p.offer.cellOutput.type, capacity: tokenCellCapacity(p.buyer) },
       { lock: p.sellerLock, type: coinType, capacity: sellerCap },
+      { lock: p.buyer, type: p.offer.cellOutput.type, capacity: tokenCellCapacity(p.buyer) },
     ],
-    outputsData: [ccc.hexFrom(ccc.numLeToBytes(amountOf(p.offer.outputData), 16)), ccc.hexFrom(ccc.numLeToBytes(terms.price, 16))],
+    outputsData: [ccc.hexFrom(ccc.numLeToBytes(terms.price, 16)), ccc.hexFrom(ccc.numLeToBytes(amountOf(p.offer.outputData), 16))],
     cellDeps: uniqueDeps(p.cellDeps),
   });
   if (have > terms.price) {

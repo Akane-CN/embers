@@ -19,6 +19,7 @@ const ABS_TS: u64 = 0x4000_0000_0000_0000;
 struct W {
     e: Env,
     duel_op: OutPoint,
+    base_args: Vec<u8>,
     duel_type: Script,
     a: Script,
     b: Script,
@@ -34,9 +35,11 @@ fn world() -> W {
     let duel_op = e.ctx.deploy_cell(read(DUEL_BIN));
     let mut args = e.run_code_hash.to_vec();
     args.extend_from_slice(&e.config.run_args());
+    let base_args = args.clone();
+    args.extend_from_slice(&[0u8; 36]);
     let duel_type = e.ctx.build_script_with_hash_type(&duel_op, ScriptHashType::Data2, args.into()).unwrap();
     let (a, b, c) = (e.player(1), e.player(2), e.player(3));
-    W { e, duel_op, duel_type, a, b, c }
+    W { e, duel_op, base_args, duel_type, a, b, c }
 }
 
 /// One transaction's worth of cells.
@@ -49,8 +52,20 @@ struct Tx {
 }
 
 impl W {
+    /// The duel lock: zero args on the duel cell; owner ‖ the duel's type hash on a stake.
     fn dlock(&mut self, owner: [u8; 32]) -> Script {
-        self.e.ctx.build_script_with_hash_type(&self.duel_op, ScriptHashType::Data2, owner.to_vec().into()).unwrap()
+        let mut args = owner.to_vec();
+        if owner != [0; 32] {
+            args.extend_from_slice(&lh(&self.duel_type));
+        }
+        self.e.ctx.build_script_with_hash_type(&self.duel_op, ScriptHashType::Data2, args.into()).unwrap()
+    }
+
+    /// A new duel: its id is the out point of the offer transaction's first input.
+    fn set_id(&mut self, first: &OutPoint) {
+        let mut args = self.base_args.clone();
+        args.extend_from_slice(first.as_slice());
+        self.duel_type = self.e.ctx.build_script_with_hash_type(&self.duel_op, ScriptHashType::Data2, args.into()).unwrap();
     }
 
     /// The default offer: A stakes one L6 and brings L1; B must stake one L4.
@@ -130,6 +145,7 @@ impl W {
         let a = self.a.clone();
         let stake_in = self.e.token_cell(&a, 5, 1);
         let card_in = self.e.token_cell(&a, 0, 1);
+        self.set_id(&stake_in);
         Tx {
             inputs: vec![(stake_in, 0), (card_in, 0)],
             outputs: vec![self.duel_out(d), self.stake_out(&a, 5, 1), self.token_out(&a, 0, 1, 200 * CKB)],

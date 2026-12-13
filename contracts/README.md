@@ -17,13 +17,13 @@ Six CKB scripts; `embers-run`, `embers-mint` and `embers-duel` are built from th
 | --- | --- | --- | --- |
 | `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` index 0 | 46,120 B |
 | `embers-mint` | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | `0x43a00903…1d8d` index 1 | 26,320 B |
-| `embers-duel` | `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5` | `0x412b0fd2…4792` index 0 | 60,344 B |
+| `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596` | `0x42a62111…a7b8` index 0 | 62,104 B |
 | `embers-sponsor` | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | `0x0eb3e23a…fd3e` index 0 | 4,048 B |
 | `embers-result` | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | `0xb0d74bdb…5460` index 0 | 4,912 B |
-| `embers-offer` | `0x11b67e5c600707ff25d26d1acf755664da4149e3a714125f4430ea2c927d6d36` | `0xded10dbf…fb08` index 0 | 4,296 B |
+| `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | `0x4f7145f6…2b00` index 0 | 4,168 B |
 | xUDT (standard, by type id) | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` index 0 | |
 
-All six scripts use `hash_type = data2` (CKB-VM v2) and are referenced by data hash, not type id: a code hash names exactly one binary and ruleset, and nobody can swap it. A new ruleset is a new deployment. The full record, including every token's type hash and its mint lock args, is in [deployments/testnet.json](deployments/testnet.json); it also keeps the first deployment (v1, without tokens) under `previous`.
+All six scripts use `hash_type = data2` (CKB-VM v2) and are referenced by data hash, not type id: a code hash names exactly one binary and ruleset, and nobody can swap it. A new ruleset is a new deployment. The full record, including every token's type hash and its mint lock args, is in [deployments/testnet.json](deployments/testnet.json); it also keeps the first deployment (v1, without tokens) under `previous`. `embers-duel` and `embers-offer` were redeployed on 2026-12-13 after adversarial testing ([SECURITY.md](../SECURITY.md#adversarial-testing-2026-12-13)); the code cells they replaced were reclaimed, and `reclaimedIn` records each reclaim.
 
 Run type script args: `embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type` (65 bytes).
 
@@ -113,32 +113,33 @@ Pool args (28 bytes): the sponsor's lock hash, first 20 bytes ‖ grant (u64 LE,
 
 ## Duels: same seed, staked Ledger cards
 
-**`embers-duel`** is one binary with two roles. As the **type** of a duel cell (args: run type code hash ‖ run type args, 97 bytes) it runs the duel; as the **lock** of a stake cell (args: the staker's lock hash) it lets the stake move only in a transaction that spends a duel cell, whose type then checks every stake in it. Layouts and ranking: [`embers-core/src/duel.rs`](../engine/crates/embers-core/src/duel.rs).
+**`embers-duel`** is one binary with two roles. As the **type** of a duel cell (args: run type code hash ‖ run type args ‖ duel id, 133 bytes) it runs the duel. The duel id is the out point of the offer transaction's first input, as with a type id: that input is spent once, so every duel has its own type hash, and no two duels can share one. As the **lock** of a stake cell (args: the staker's lock hash ‖ the duel's type hash, 64 bytes) it lets the stake move only in a transaction that spends that very duel cell; the duel's type counts only stakes that name its own type hash. A stake cannot be counted for another duel. On the duel cell itself the lock's args are 32 zero bytes. Layouts and ranking: [`embers-core/src/duel.rs`](../engine/crates/embers-core/src/duel.rs).
 
-1. **Offer.** A creates a duel cell and one stake cell holding exactly the staked tokens, and names the stake B must put up (and, if A wants, who B is). A signs and must hold every Ledger card A brings. A can **withdraw** (cancel) until someone accepts.
+1. **Offer.** A creates a duel cell, whose type args end with the out point of the transaction's first input (60 otherwise), and one stake cell holding exactly the staked tokens, and names the stake B must put up (and, if A wants, who B is). A signs and must hold every Ledger card A brings. A can **withdraw** (cancel) until someone accepts.
 2. **Accept.** B turns the offer into a *match*: same terms, B's lock hash and the cards B brings, and B's own stake cell. B signs and must hold the cards. The match's seed is the block that commits it and its out point (RULES §12): neither side knows it before.
 3. **Commit.** Each player plays the seed and posts `blake2b(lock hash ‖ salt ‖ tape)`. The first commit (or close) records the seed source from `header_deps`, so nobody can choose it.
 4. **Close.** If one side has not committed when the commit window ends, anyone can close it (the duel cell's `since` must be at least the deadline, an absolute timestamp).
 5. **Reveal.** Once both committed (or the window closed), anyone holding a player's salt and tape reveals it; the script checks the commitment and the seed, replays the whole tape and records the result in the match.
-6. **Resolve.** Once both revealed, or after the reveal window: the winner takes **both stake cells** (the tokens and the CKB holding them). Ranking: cleared, then total settlement, then Embers left. A tie, or nobody revealed, returns each stake. Only one revealed: that player wins. The duel cell's capacity is A's deposit and always goes back to A.
+6. **Resolve.** Once both revealed, or after the reveal window: the winner takes **both stake cells** (the tokens and the CKB holding them). Ranking: cleared, then total settlement, then Embers left. A tie, or nobody revealed, returns each stake. Only one revealed: that player wins. The duel cell's capacity is A's deposit and always goes back to A. The resolve spends nothing but the duel cell and its stakes (61 otherwise), so no output it counts can also pay another script's input. Its fee comes out of what is paid back: each side may get up to `FEE_CAP` (0.01 CKB) less than it is owed, and the page takes 0.001 CKB from A's deposit. So a resolve needs no signature, and anyone may send it. Only plain cells (no type, no data) and cells of the owed token with exactly 16 bytes of data count as paid (73 otherwise): a payout cannot be wrapped in a type the side cannot spend.
 
-Deployed: code hash `0x5d9688c7209a3ca4b958e956a339c5c334eca24fb5769e59a9703997d2880fd5`, cell dep `0x412b0fd2…4792` index 0, 60,344 B. End-to-end on testnet, with the game's own transaction builders and two wallets: [reports/chain-duel-e2e.json](../reports/chain-duel-e2e.json).
+Deployed: code hash `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596`, cell dep `0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8` index 0, 62,104 B (2026-12-13). End-to-end on testnet, with the game's own transaction builders and two wallets, the resolve sent with no signature: [reports/chain-duel-e2e.json](../reports/chain-duel-e2e.json).
 
 ## Card offers on L1
 
 **`embers-offer`** is the lock of an *offer cell*: a Ledger card (or any token) listed for sale at a price in the game coin. A player's coin may be in a Fiber channel or on L1, and nobody should have to open or close a channel to buy, so a listing can be bought both ways ([docs/FIBER.md](../docs/FIBER.md#card-trades-buy-on-l1-or-over-fiber)). This lock is the L1 way.
 
 1. **List.** The seller moves the card into an offer cell, with one signature. The cell holds the card's own token cell capacity plus an allowance of 150 CKB: about 292 CKB for a card under a standard lock.
-2. **Buy.** Anyone, with no signature from the seller, in one transaction: the offer cell and the buyer's coin cells in; the card to the buyer, the price to the seller, coin change back to the buyer. The buyer signs once (for the coin cells), and the seller need not be online. The seller gets back a 142 CKB cell holding the payment. The rest of the offer cell's CKB, less the fee, stays in the buyer's card cell, so a buyer with only coin cells and no spare CKB can still buy.
+2. **Buy.** Anyone, with no signature from the seller, in one transaction: the offer cell and the buyer's coin cells in; the price to the seller in one coin cell, at the output with the same index as the offer cell's input; the card to the buyer; coin change back to the buyer. The buyer signs once (for the coin cells), and the seller need not be online. The seller gets back a 142 CKB cell holding the payment. The rest of the offer cell's CKB, less the fee, stays in the buyer's card cell, so a buyer with only coin cells and no spare CKB can still buy.
 3. **Withdraw, or sell over Fiber.** Any transaction with an input under the seller's own lock releases the offer cell. That is how the seller takes the card back, and how the seller's page moves it into a claim lock for a buyer who pays over Fiber. Change from that input comes back as a plain cell.
 
 The rules:
 - **Seller.** If any input has the seller's lock, anything goes: the seller signed.
 - **Buy.** Otherwise:
-  - the transaction has exactly one input under this lock code (any args), so one payment cannot count for two offers;
-  - the outputs to the seller that count are plain cells (no type, no data) and coin cells (type hash = the coin, data exactly 16 bytes), which the seller can always spend;
-  - their coin amounts add up to at least the price, and their capacity to at least the offer cell's capacity less the allowance.
+  - the transaction has exactly one input under this lock code, counted by code hash alone (any args, any hash type), so one payment cannot count for two offers of two deployments or two hash types (91);
+  - the output at the same index as the offer's input is the payment: lock hash = the seller, type hash = the coin, data exactly 16 bytes holding at least the price (92), and capacity at least the offer cell's capacity less the allowance (93). Nothing is summed, so no output can count for two offers, or for this offer and another script;
+  - the coin is not the offered cell's own type: handing the card back is no payment (96).
 - **The card may go anywhere.** Whoever pays takes it.
+- **The seller's lock must need a signature.** The seller path trusts an input under the seller's lock to mean the seller signed. A seller under the anyone-can-pay lock, or omnilock in its anyone-can-pay mode, would lose the card unpaid. The script cannot tell, so the page refuses to list from such a lock (`anyoneCanUnlock` in `game/src/chain/swap.ts`).
 
 Args (88 bytes): seller lock hash (32) ‖ coin type hash (32) ‖ price (u128 LE, 16) ‖ allowance in shannons (u64 LE, 8).
 
@@ -146,19 +147,21 @@ Args (88 bytes): seller lock hash (32) ‖ coin type hash (32) ‖ price (u128 L
 | --- | --- |
 | 1 | syscall error |
 | 90 | bad args (not 88 bytes) |
-| 91 | more than one offer in the transaction |
-| 92 | underpaid, including payment in another token or in coin cells with non-standard data |
+| 91 | more than one offer in the transaction (counted by code hash) |
+| 92 | underpaid: no seller's coin cell with standard data and at least the price at the offer's own index (another token, a look-alike coin, odd data, short by one unit, or paid at another index) |
 | 93 | the offer cell's CKB not returned to the seller, beyond the allowance |
-| 94 | arithmetic overflow |
 | 95 | a malformed script |
+| 96 | the coin is the offered card's own type |
+
+Code 94 (arithmetic overflow) is gone: nothing is summed any more.
 
 | | |
 | --- | --- |
-| `embers-offer` code hash | `0x11b67e5c600707ff25d26d1acf755664da4149e3a714125f4430ea2c927d6d36` (`data2`, 4,296 B) |
-| Cell dep | `0xded10dbfa929d051dc43c4f9bcf1db6668009cbb0c6056f781164dd12f4ffb08` index 0 |
-| Deploy | about 4,300 CKB: `TESTNET_KEY_FILE=… NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-offer.mts` |
+| `embers-offer` code hash | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` (`data2`, 4,168 B, 2026-12-13) |
+| Cell dep | `0x4f7145f6588e6d7415f8725f490ec32df403131a9fe357d5a5fc59841b192b00` index 0 |
+| Deploy | about 4,200 CKB: `TESTNET_KEY_FILE=… NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-offer.mts` |
 
-End-to-end on testnet, through the real pages: a card bought on L1 in one transaction, one bought over Fiber from an offer cell, and one sold to the operator's shop ([reports/market-l1.json](../reports/market-l1.json), [reports/market-fiber.json](../reports/market-fiber.json), [reports/shop.json](../reports/shop.json)).
+End-to-end on testnet, through the real pages: a card bought on L1 in one transaction, one bought over Fiber from an offer cell, and one sold to the operator's shop ([reports/market-l1.json](../reports/market-l1.json), [reports/market-fiber.json](../reports/market-fiber.json), [reports/shop.json](../reports/shop.json)). On the new offer lock, a card was [bought on L1](https://testnet.explorer.nervos.org/transaction/0x0c92065e06b3e1f61a05e3012f05f292e38d684d80085aef1030ca95eb36ce69) with the seller paid at output 0: the buyer signed once, the seller not at all.
 
 ## Exit codes
 
@@ -182,12 +185,12 @@ End-to-end on testnet, through the real pages: a card bought on L1 in one transa
 | 34 | mint | tokens minted to someone nothing is owed to |
 | 35 | mint | minted amount differs from what is owed |
 | 36 | mint | unreadable result cell |
-| 60 | duel | bad args (neither 32 nor 97 bytes) |
-| 61 | duel | transaction shape not allowed (more than one duel cell, or a duel cell of other args) |
+| 60 | duel | bad args (not 32, 64 or 133 bytes), or a new duel whose id is not its offer transaction's first input |
+| 61 | duel | transaction shape not allowed (more than one duel cell, a duel cell of other args, or a resolve that spends anything but the duel cell and its stakes) |
 | 62 | duel | invalid offer or match data |
 | 63 | duel | the player this step needs did not sign |
 | 64 | duel | a Ledger card brought is not held |
-| 65 | duel | a malformed stake cell |
+| 65 | duel | a malformed stake cell, or one that names another duel |
 | 66 | duel | the stakes in or out are not exactly the duel's |
 | 67 | duel | the duel cell is not locked by the duel itself |
 | 68 | duel | no action, or an unknown one, in the witness |
@@ -195,9 +198,9 @@ End-to-end on testnet, through the real pages: a card bought on L1 in one transa
 | 70 | duel | too early: the deadline has not passed (`since`) |
 | 71 | duel | a reveal that does not match its commitment |
 | 72 | duel | a tape on another seed or loadout, or one the replay refuses |
-| 73 | duel | the resolution does not pay what each side is owed |
+| 73 | duel | the resolution does not pay what each side is owed, in plain cells or cells of the owed token with 16 bytes of data |
 | 74 | duel | the match's block missing from `header_deps` |
-| 75 | duel (lock) | a stake moved with no duel cell in the transaction |
+| 75 | duel (lock) | a stake moved without its own duel cell in the transaction |
 | 76 | duel | the duel cell lost capacity |
 | 80 | result | bad args (not 97 bytes) |
 | 81 | result | an input that is neither this lock's cell nor a mint cell |
@@ -206,7 +209,7 @@ End-to-end on testnet, through the real pages: a card bought on L1 in one transa
 | 84 | result | a malformed script |
 | 85 | result | a result that pays tokens, spent without the mint cell for that token |
 | 86 | result | unreadable result cell data |
-| 90–95 | offer | see [Card offers on L1](#card-offers-on-l1) |
+| 90–96 | offer | see [Card offers on L1](#card-offers-on-l1) |
 
 ## Cost
 
@@ -224,7 +227,7 @@ A whole run replays in about 0.6–1.2 M cycles in the tests, and a claim takes 
 (cd tests && cargo test --release -- --nocapture)
 ```
 
-The tests run the binaries and the real xUDT binary (`tests/deps/xudt_rce`, the one deployed on testnet, from [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts), MIT) in CKB-VM through ckb-testtool. They cover:
+The tests run the binaries and the real xUDT binary (`tests/deps/xudt_rce`, the one deployed on testnet, from [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts), MIT) in CKB-VM through ckb-testtool: 76 pass, and 1 is ignored on purpose (a known case, below). They cover:
 
 - honest closes of whole runs (with cycles), and every way a close can be wrong;
 - opening with and without the cards held, including someone else's card and the wrong card;
@@ -234,7 +237,8 @@ The tests run the binaries and the real xUDT binary (`tests/deps/xudt_rce`, the 
 - a whole close-then-claim flow, signed and keyless;
 - the keyless result lock: a claim with no signature; the CKB going elsewhere, or as too much fee; change in a cell the player might not spend; a foreign input; a paying result burned with no mint or another token's mint; a result that pays nothing released to its player;
 - a whole duel (offer, accept, commit, reveal, resolve), and each way to cheat it: staking less, bringing a card not held, offering or cancelling in someone else's name, accepting as someone not named, changing the terms, committing for the other side or twice, faking the seed source, revealing a copied tape or one on another seed, recording a result the replay does not give, closing or resolving early, paying the loser, dropping a stake, and moving a stake without its duel;
-- offers on L1: anyone takes the card by paying the seller; the seller is paid in full in cells they can spend (short by one unit, payment in another token, CKB kept beyond the allowance, or odd coin data: all refused); one payment takes one offer; only the seller takes the card back unpaid; malformed args are refused;
+- offers on L1: anyone takes the card by paying the seller; the seller is paid in full in a coin cell at the offer's own index (short by one unit, payment in another token, CKB kept beyond the allowance, odd coin data, or full payment at another index: all refused); the coin cannot be the card itself; one payment takes one offer; only the seller takes the card back unpaid; malformed args are refused;
+- attacks ([`tests/src/adversarial.rs`](tests/src/adversarial.rs)): on each script alone and on several scripts in one transaction. A duel's stakes are bound to that duel, and its id cannot be chosen; a payout cannot be wrapped in a type; a resolve cannot share outputs with an offer; one payment cannot take two offers across hash types or deployments; look-alike coins, capacity in cells with data, two mint cells, mints of another game, sponsor duplicates at the read boundary, forged pools, tape tricks. Each asserts the script's error code. Tests named `note_…` show behaviour the design accepts (anyone may return a pool; one card token opens many runs; a pass-through mint cell lets anyone mint a look-alike token that no Embers script accepts). One test is `#[ignore]` as KNOWN: with the real anyone-can-pay lock (`tests/deps/anyone_can_pay`), a seller under that lock loses the card unpaid; the page refuses to list from such a lock;
 - the sponsor pool: a grant pays the player directly and lists them; the same address gets one grant (also when it is found deep in a list of 120, past the chunk the script reads at once); the list cannot be rewritten; each pool cell serves its share of addresses; grants must be exactly as the pool says (the amount, the pool keeping enough, no data on the grant cell, no grant to the pool itself, no third output, no second input); the pool can only go back to the sponsor.
 
 On-chain scripts in [`scripts/chain/`](../scripts/chain/):
@@ -243,11 +247,13 @@ On-chain scripts in [`scripts/chain/`](../scripts/chain/):
 - `deploy-result.mts` deploys the keyless result lock. `deploy-duel.mts` deploys the duel script; `duel-cleanup.mts` withdraws a wallet's open offers and settles its matches that can be settled; `duel-e2e.mts` plays a whole duel between two wallets with the game's own builders and shows the node refusing a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73).
 - `deploy-sponsor.mts [partitions] [CKB per pool]` deploys the sponsor lock and funds one pool cell per partition (defaults 1 and 10,000), after returning any old pool cells to the sponsor. `grant-twice.mts` takes a wallet that already had its grant and shows the node refusing a second one (52).
 - `deploy-offer.mts` deploys the offer lock. `withdraw-offers.mts` withdraws all of a wallet's offers; `tidy-tokens.mts` recovers CKB stuck in oversized token cells.
+- `reclaim-code.mts <txHash:index> …` takes back the CKB of a superseded code cell, only when no live cell uses that code as its lock or type under any hash type ([DEPLOY.md](../DEPLOY.md#redeploying-a-script)).
+- `attack-testnet.mts` builds attack transactions with the game's own builders and dry-runs them on the testnet node, which must refuse each one ([reports/attacks-testnet.json](../reports/attacks-testnet.json)).
 - `e2e.mts` plays runs on testnet until one wins a card, opens a run that brings that card, and shows the node refusing a forged result, an over-mint and a card not held.
 
 Built with rustc 1.97.0 and clang 18. Another toolchain may not give a byte-identical binary, so compare the data hash of your own build before relying on it.
 
-`embers-result`, `embers-sponsor` and `embers-offer` use raw syscalls into fixed buffers and no allocator, which keeps them at 4.9 KB, 4.0 KB and 4.3 KB.
+`embers-result`, `embers-sponsor` and `embers-offer` use raw syscalls into fixed buffers and no allocator, which keeps them at 4.9 KB, 4.0 KB and 4.2 KB.
 
 Build notes: CKB-VM has no atomic instructions, so the scripts read molecule data through readers and never clone a `bytes::Bytes` (its reference count is atomic). Script hashes are computed without the molecule library (`cells::script_hash`, checked against ckb-types in the tests). The linker drops the unwind tables (`discard.ld`), about 6 KB of capacity per script.
 

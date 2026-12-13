@@ -39,7 +39,7 @@ function world(cell = offerCell(250n * EMB)) {
   const spend = (h: ccc.Hex, paid: bigint | undefined) => {
     live = false;
     const outputs = [ccc.CellOutput.from({ capacity: 142n * EMB, lock: SELLER, type: paid === undefined ? undefined : COIN })];
-    txs.set(h, { transaction: { inputs: [{ previousOutput: { txHash: hash(1), index: 0n } }], outputs, outputsData: [paid === undefined ? "0x" : le(paid, 16)] } });
+    txs.set(h, { status: "committed", transaction: { inputs: [{ previousOutput: { txHash: hash(1), index: 0n } }], outputs, outputsData: [paid === undefined ? "0x" : le(paid, 16)] } });
   };
   return { market, spend };
 }

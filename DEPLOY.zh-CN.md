@@ -67,7 +67,7 @@ npm ci
 ```
 
 **检查：**
-- 引擎 19 项、脚本 41 项、游戏 10 项测试全部通过；
+- 引擎 19 项、脚本 76 项（另有 1 项特意忽略：一个已知情形，见 [SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）、游戏 45 项测试全部通过；
 - 六个二进制都在 `contracts/*/target/riscv64imac-unknown-none-elf/release/` 下。
 
 ## 2. 测试网私钥和测试网 CKB（仅全部部署）
@@ -110,9 +110,9 @@ CKB 的用途：
 | `embers-run` 和 `embers-mint` 的代码 Cell | 约 72,600 |
 | 7 个铸币 Cell | 约 750 |
 | `embers-sponsor` 的代码 Cell | 约 4,100 |
-| `embers-duel` 的代码 Cell | 约 60,500 |
+| `embers-duel` 的代码 Cell | 约 62,200 |
 | `embers-result` 的代码 Cell | 约 5,000 |
-| `embers-offer` 的代码 Cell | 约 4,300 |
+| `embers-offer` 的代码 Cell | 约 4,200 |
 | 赞助池（默认 1 × 10,000） | 10,000 |
 | 端到端测试（单人局和一场对决） | 约 3,000 |
 
@@ -146,7 +146,7 @@ NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-duel.mts
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-result.mts
 ```
 
-部署 `embers-offer`，也就是 L1 卡牌挂单的 lock，这样挂出的卡可以用 L1 上的 EMB 一笔交易买下（约 4,300 CKB）：
+部署 `embers-offer`，也就是 L1 卡牌挂单的 lock，这样挂出的卡可以用 L1 上的 EMB 一笔交易买下（约 4,200 CKB）：
 
 ```bash
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-offer.mts
@@ -180,7 +180,7 @@ NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/e2e.mts
 DUEL_B_KEY_FILE=~/.embers/testnet-b.key NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/duel-e2e.mts
 ```
 
-节点必须拒绝替对方承诺（63）、抄袭磁带（71）和把押注付给输家的结算（73）。记录在 `reports/chain-duel-e2e.json`。
+节点必须拒绝替对方承诺（63）、抄袭磁带（71）和把押注付给输家的结算（73）。结算不带签名发出：手续费从 A 的押金里扣。记录在 `reports/chain-duel-e2e.json`。
 
 可选：检查 JoyID lock 是否接受游戏的交易结构。脚本像 JoyID 原生密钥那样用 P-256 密钥签名：
 
@@ -288,14 +288,23 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 4. **启动 LSP 模块：**
 
    ```bash
-   EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key npx tsx operator/lsp.ts
+   EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key LSP_PAYER_KEY_HASHES=0x… npx tsx operator/lsp.ts
+   ```
+
+   `LSP_PAYER_KEY_HASHES` 列出运营方付款密钥的 sha256（逗号分隔，`0x` 十六进制），这样赏金发票可以用满接收方的发票上限。在仓库之外生成一次密钥，把它的哈希交给 LSP：
+
+   ```bash
+   openssl rand -hex 32 > ~/.embers/lsp-payer.key
+   echo 0x$(tr -d '\n' < ~/.embers/lsp-payer.key | sha256sum | cut -d' ' -f1)
    ```
 
 5. **启动运营方 API**（卡牌市场也由它提供）：
 
    ```bash
-   EMBERS_COIN=embers-coin.json OPERATOR_FIBER_RPC=http://127.0.0.1:8227 LSP_URL=http://127.0.0.1:18300 LSP_PUBLIC_URL=https://lsp.example.org npx tsx operator/main.ts
+   EMBERS_COIN=embers-coin.json OPERATOR_FIBER_RPC=http://127.0.0.1:8227 LSP_URL=http://127.0.0.1:18300 LSP_PUBLIC_URL=https://lsp.example.org EMBERS_LSP_PAYER_KEY_FILE=~/.embers/lsp-payer.key npx tsx operator/main.ts
    ```
+
+   运营方向 LSP 要赏金发票时，会把 `EMBERS_LSP_PAYER_KEY_FILE`（或直接给出密钥的 `EMBERS_LSP_PAYER_KEY`）作为 bearer 令牌发过去。不配置的话，赏金要和所有人共用 LSP 那个很小的匿名上限。
 
    L1 挂单要求 `contracts/deployments/testnet.json` 里有 `embers-offer`（第 3 步）；公告板会在链上核对每张挂单的挂单 Cell。
 6. **可选：商店与外观。**
@@ -303,6 +312,20 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    - 要卖外观，先用游戏币的发行私钥发行一次：参照 `scripts/fiber/cosmetics.mts`，它给商店的钱包把 8 种外观各铸 10 个，并写出 `embers-cosmetics.json`。在运营方 API 的命令里加上 `EMBERS_COSMETICS=embers-cosmetics.json`。商店每种保持一张挂单，`/api/info` 会列出目录。
 7. 给两个 API 都加上 HTTPS：浏览器会调用运营方 API（`/api/info`、`/api/bounty`、`/api/market`）和 LSP 的 API。两者都对任意来源返回 CORS 头，不使用 cookie。
 8. 构建网站时设置 `VITE_OPERATOR_URL=https://operator.example.org`。用 GitHub Pages 的话，设置仓库变量 `OPERATOR_URL`，工作流会把它传给构建。
+9. **如果你发行了自己的游戏币或外观**，构建网站时设置 `VITE_COIN_ARGS`（游戏币的 xUDT args）和 `VITE_COSMETIC_ARGS`（各外观的 xUDT args，逗号分隔，按 id 排列）。页面把它们钉死（`game/src/chain/pinned.ts`；默认值是测试网上的那次发行，见 `reports/embers-coin.json` 和 `reports/cosmetics.json`），`/api/info` 给出别的值时页面拒绝这个运营方。页面上和 URL 里都改不了它们。
+
+限额，都是可选的，默认值适合测试网：
+
+| 进程 | 变量 | 默认 | 限制什么 |
+| --- | --- | --- | --- |
+| 运营方 API | `SHOP_MAX_OFFER_CKB` | 1500 | 商店同时放在挂单 Cell 里的 CKB（已接和已锁的挂单也算） |
+| 运营方 API | `MARKET_TAKES_PER_CLIENT`、`MARKET_TAKE_WINDOW_MINUTES` | 每 15 分钟 3 次 | 一个客户端地址在一个时间窗内能接的 Fiber 单（无论如何每个买家 lock 同时只能接一单） |
+| LSP 模块 | `LSP_ANON_INVOICES` | 4 | 既没有接收方令牌也没有付款方密钥的调用者，每个接收方能开的未付发票数 |
+| LSP 模块 | `LSP_ANON_EXPIRY_SECONDS` | 600 | 这些匿名发票的有效期 |
+| LSP 模块 | `LSP_MAX_RECEIVERS` | 50000 | 可注册的接收方数量 |
+| LSP 模块 | `LSP_REGISTRATIONS_PER_HOUR` | 30 | 每个客户端地址每小时的注册次数 |
+
+客户端地址取的是 socket 地址。在反向代理后面，所有客户端共用一个地址，也就共用一个限额。
 
 赏金规则和每位玩家的每日上限在 `operator/bounty.ts`。想先在本地不用服务器试一遍，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#自己跑一遍不常驻)。
 
@@ -310,6 +333,36 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 - `curl https://operator.example.org/api/info` 返回 LSP 地址、游戏币和赏金规则。
 - 网站标题页出现 **Fiber 赏金** 和 **卡牌交易**；一局记上链之后，结算页会提供领取赏金。
 - 开了商店的话：`curl https://operator.example.org/api/market` 返回的 `shop` 里有它的 lock hash 和价格，公告板上也能看到商店的挂单。
+
+## 重新部署一个脚本
+
+修过的脚本是新的二进制，也就有新的 code hash：旧代码下的 Cell 仍然留在旧代码下。下面是 2026-12-13 对抗测试之后重新部署 `embers-offer` 和 `embers-duel` 时的顺序（[SECURITY.zh-CN.md](SECURITY.zh-CN.md#对抗测试2026-12-13)）：
+
+1. **先把旧代码下的东西清空。** 停掉运营方 API，免得商店又挂出新单。趁 `contracts/deployments/testnet.json` 里还是旧的挂单 lock，为每个挂过单的钱包（包括商店）撤回旧 lock 下的所有挂单：`withdraw-offers.mts` 用的是它读到的那份部署。测试网上这一步撤回了商店的 9 张挂单。
+
+   ```bash
+   TESTNET_KEY_FILE=~/.embers/shop.key NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/withdraw-offers.mts
+   ```
+
+   对决脚本则要确认旧代码下没有活着的对决 Cell：`duel-cleanup.mts` 撤回一个钱包未被接受的发起，结算它能结算的对局，并打印仍在等待的对局。
+2. **部署新代码**，用 `deploy-offer.mts` 或 `deploy-duel.mts`（第 3 步）。旧记录移到 `previous`，带上 `supersededAt`。
+3. **重新构建、重启。** 构建并发布网站（第 5 步），重启运营方 API：两者都从 `contracts/deployments/testnet.json` 读 code hash。
+4. **收回旧的代码 Cell。** 代码 Cell 每字节占 1 CKB。`reclaim-code.mts` 按 Cell 的 out point（`previous` 下那条记录的 `cellDep.txHash:index`）把它收回：
+
+   ```bash
+   NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/reclaim-code.mts 0x…:0 0x…:0
+   ```
+
+   只有代码 Cell 属于这个钱包，并且链上没有任何活着的 Cell 在任何 hash type（`data`、`data1`、`data2`）下把这份代码用作 lock 或 type，它才会花掉这个 Cell。lock 的代码一旦没了，这个 lock 下的 Cell 就永远花不掉，所以仍在使用的代码 Cell 会原样留下，并打印出正在用它的那个 Cell。把这次收回记成 `previous` 下那条记录的 `reclaimedIn`。
+
+2026-12-13：
+
+| | Code hash | 部署交易 |
+| --- | --- | --- |
+| `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | [`0x4f7145f6…2b00`](https://testnet.explorer.nervos.org/transaction/0x4f7145f6588e6d7415f8725f490ec32df403131a9fe357d5a5fc59841b192b00) |
+| `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596` | [`0x42a62111…a7b8`](https://testnet.explorer.nervos.org/transaction/0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8) |
+
+收回：两个旧的对决代码 Cell 各 60,405 CKB（[`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2)、[`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)），上一个挂单代码 Cell 4,357 CKB（[`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)）。
 
 ## 汇报
 

@@ -7,4 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_TEST_HOOKS?: string;
   /** The hosted on-chain build, linked from pages that cannot reach the network. */
   readonly VITE_PUBLIC_URL?: string;
+  /** The game coin's xUDT args, for a build against another issue (default: chain/pinned.ts). */
+  readonly VITE_COIN_ARGS?: string;
+  /** The cosmetics' xUDT args by id, comma-separated (default: chain/pinned.ts). */
+  readonly VITE_COSMETIC_ARGS?: string;
 }

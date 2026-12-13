@@ -28,7 +28,7 @@
 import deployment from "../../../contracts/deployments/testnet.json";
 import { ccc, client, getSigner, submitTx, submitTxChangeTo, tokenType, type Progress } from "./chain";
 import * as O from "./offerTx";
-import { claimLock, decodeClaimArgs, encodeClaimArgs, FEE_CAP, FEE_RESERVE, KNOWN_DEPLOYMENTS, lockDep, lockHash20 } from "fiber-claim-cell/receiver";
+import { claimLock, decodeClaimArgs, encodeClaimArgs, FEE_CAP, FEE_RESERVE, KNOWN_DEPLOYMENTS, lockDep, lockHash20, minimalCapacity } from "fiber-claim-cell/receiver";
 
 const CLAIM = KNOWN_DEPLOYMENTS.testnet!;
 const CKB = 100_000_000n;
@@ -80,12 +80,29 @@ const offerDep = () => ccc.CellDep.from({ outPoint: OFFER!.cellDep, depType: "co
 export { ALLOWANCE, decodeOffer, type OfferTerms } from "./offerTx";
 export const offerLock = (t: O.OfferTerms) => O.offerLock(OFFER!.codeHash, t);
 
+/**
+ * Whether a lock lets anyone spend its cells without the owner's signature: the anyone-can-pay
+ * lock, or omnilock in its anyone-can-pay mode. The offer lock trusts an input of the seller's
+ * lock to mean the seller signed, so such a seller must not list.
+ */
+export async function anyoneCanUnlock(lock: ccc.Script) {
+  const acp = await client.getKnownScript(ccc.KnownScript.AnyoneCanPay);
+  if (lock.codeHash === acp.codeHash && lock.hashType === acp.hashType) return true;
+  const omni = await client.getKnownScript(ccc.KnownScript.OmniLock);
+  if (lock.codeHash === omni.codeHash && lock.hashType === omni.hashType) {
+    const args = ccc.bytesFrom(lock.args);
+    return args.length > 21 && (args[21] & 0x02) !== 0;
+  }
+  return false;
+}
+
 /** Seller: puts `amount` of card `token` in an offer cell at `price` of the coin. One signature. */
 export async function listCard(p: { token: number; amount: bigint; price: bigint; coin: ccc.ScriptLike; progress: Progress }) {
   const signer = getSigner();
   if (!signer || !OFFER) throw new Error("no wallet, or offers are not deployed");
   p.progress("build");
   const seller = (await signer.getRecommendedAddressObj()).script;
+  if (await anyoneCanUnlock(seller)) throw new Error("this wallet's lock lets anyone spend its cells (anyone-can-pay): an offer from it could be taken unpaid");
   const { cells } = await cardCells(seller, p.token, p.amount);
   const tx = O.listingTx({ offerCodeHash: OFFER.codeHash, seller, cards: cells, amount: p.amount, price: p.price, coin: p.coin, cellDeps: [xudtDep] });
   const { hash } = await submitTx(tx, p.progress);
@@ -94,6 +111,7 @@ export async function listCard(p: { token: number; amount: bigint; price: bigint
 
 /** Reads an offer cell back from the chain and checks it against what the board says. */
 export async function readOffer(p: { offer: SwapLock; sellerLock: ccc.ScriptLike; coin: ccc.ScriptLike; price: bigint; token: number; amount: bigint; type?: ccc.ScriptLike }) {
+  if (p.amount < 1n) throw new Error("the offer does not hold the card");
   const cell = await client.getCellLive({ txHash: p.offer.txHash, index: p.offer.index }, true);
   if (!cell) throw new Error("this offer is no longer on chain");
   const lock = cell.cellOutput.lock;
@@ -124,7 +142,7 @@ export async function buyOnL1(p: { offer: SwapLock; sellerLock: ccc.ScriptLike; 
   if (have < terms.price) throw new Error("not enough of the coin on L1 in this wallet");
   const tx = O.purchaseTx({ offer: cell, buyer, sellerLock: ccc.Script.from(p.sellerLock), coin: coinType, coins, cellDeps: [offerDep(), xudtDep, ...p.coin.cellDeps] });
   // The rest of the offer cell's CKB, less the fee, stays in the buyer's card cell.
-  return submitTxChangeTo(tx, p.progress, 0);
+  return submitTxChangeTo(tx, p.progress, O.PURCHASE_CARD_OUTPUT);
 }
 
 /** Seller: takes the card back out of an offer cell. One signature. */
@@ -135,35 +153,47 @@ export async function withdrawOffer(p: { offer: SwapLock; progress: Progress }) 
   const cell = await client.getCellLive({ txHash: p.offer.txHash, index: p.offer.index }, true);
   if (!cell) throw new Error("this offer is no longer on chain");
   const seller = (await signer.getRecommendedAddressObj()).script;
+  // Only an offer cell that names this wallet as its seller: the signature would release any cell.
+  myOffer(cell, seller);
   const tx = O.withdrawalTx({ offer: cell, seller, cellDeps: [offerDep(), xudtDep] });
   // An input of the seller's own lock is what lets the offer cell go.
   return submitTxChangeTo(tx, p.progress, "new", true);
 }
 
+/** The terms of an offer cell whose seller is `seller`; throws for any other cell. */
+function myOffer(cell: ccc.Cell, seller: ccc.Script) {
+  const lock = cell.cellOutput.lock;
+  if (!OFFER || lock.codeHash !== OFFER.codeHash || lock.hashType !== "data2") throw new Error("not an offer cell");
+  const t = O.decodeOffer(lock.args);
+  if (t.sellerLockHash !== seller.hash()) throw new Error("this offer cell is not this wallet's");
+  return t;
+}
+
 // ------------------------------------------------------------------ Fiber buyers
 
 /**
- * Seller: locks `amount` of card `token` for `buyerLock`, payable with the preimage of `paymentHash`.
- * From an offer cell when `from` is given (the seller's own input releases it), otherwise from the
- * seller's token cells. One signature.
+ * Seller: moves `amount` of card `token` from this wallet's offer cell `from` into a lock for
+ * `buyerLock`, payable with the preimage of `paymentHash`. The offer cell must name this wallet as
+ * seller and ask `price` of `coin`, the terms it was listed at. The seller's own input releases it.
+ * One signature.
  */
-export async function lockCard(p: { token: number; amount: bigint; buyerLock: ccc.ScriptLike; paymentHash: ccc.Hex; progress: Progress; from?: SwapLock; type?: ccc.ScriptLike }) {
+export async function lockCard(p: { token: number; amount: bigint; price: bigint; coin: ccc.ScriptLike; buyerLock: ccc.ScriptLike; paymentHash: ccc.Hex; progress: Progress; from: SwapLock; type?: ccc.ScriptLike }) {
   const signer = getSigner();
   if (!signer) throw new Error("no wallet");
+  if (!p.from) throw new Error("only a card in this wallet's offer cell is locked for a buyer");
+  if (p.amount < 1n) throw new Error("nothing to lock");
   p.progress("build");
   const seller = (await signer.getRecommendedAddressObj()).script;
+  if (ccc.Script.from(p.buyerLock).hash() === seller.hash()) throw new Error("the buyer is this wallet");
   const type = p.type ? ccc.Script.from(p.type) : tokenType(p.token);
-  let cells: ccc.Cell[];
-  let have: bigint;
-  if (p.from) {
-    const offer = await client.getCellLive({ txHash: p.from.txHash, index: p.from.index }, true);
-    if (!offer) throw new Error("the offer cell is gone");
-    cells = [offer];
-    have = amountOf(offer.outputData);
-    if (have < p.amount || !offer.cellOutput.type?.eq(type)) throw new Error("the offer cell does not hold that card");
-  } else {
-    ({ cells, have } = await cardCells(seller, p.token, p.amount));
-  }
+  const offer = await client.getCellLive({ txHash: p.from.txHash, index: p.from.index }, true);
+  if (!offer) throw new Error("the offer cell is gone");
+  const t = myOffer(offer, seller);
+  if (t.price !== p.price) throw new Error("the offer cell's price is not the listed price");
+  if (t.coinTypeHash !== ccc.Script.from(p.coin).hash()) throw new Error("the offer cell asks for another coin");
+  const cells = [offer];
+  const have = amountOf(offer.outputData);
+  if (have < p.amount || !offer.cellOutput.type?.eq(type)) throw new Error("the offer cell does not hold that card");
   const expirySeconds = BigInt(Math.floor(Date.now() / 1000)) + LOCK_SECONDS;
   const { receiverCapacity, total } = sizes(p.buyerLock, seller);
   const lock = claimLock(CLAIM, {
@@ -184,24 +214,31 @@ export async function lockCard(p: { token: number; amount: bigint; buyerLock: cc
     tx.outputs.push(ccc.CellOutput.from({ lock: seller, type }, "0x"));
     tx.outputsData.push(ccc.hexFrom(ccc.numLeToBytes(have - p.amount, 16)));
   }
-  if (p.from) {
-    // The offer cell's spare CKB comes back to the seller, and the seller's own input releases it.
-    tx.cellDeps.push(offerDep());
-    tx.outputs.push(ccc.CellOutput.from({ lock: seller }, "0x"));
-    tx.outputsData.push("0x");
-    const { hash } = await submitTxChangeTo(tx, p.progress, tx.outputs.length - 1, true);
-    return { txHash: hash, index: 0, expirySeconds };
-  }
-  const { hash } = await submitTx(tx, p.progress);
+  // The offer cell's spare CKB comes back to the seller, and the seller's own input releases it.
+  tx.cellDeps.push(offerDep());
+  tx.outputs.push(ccc.CellOutput.from({ lock: seller }, "0x"));
+  tx.outputsData.push("0x");
+  const { hash } = await submitTxChangeTo(tx, p.progress, tx.outputs.length - 1, true);
   return { txHash: hash, index: 0, expirySeconds };
 }
 
-/** Buyer: reads the locked card back from the chain and checks every term before paying. */
-export async function verifyLockedCard(p: { lock: SwapLock; token: number; amount: bigint; buyerLock: ccc.ScriptLike; sellerLockHash: string; paymentHash: string; minConfirmations?: bigint; type?: ccc.ScriptLike }) {
+/** What a claim of a lock cell leaves for the seller: the surplus over the buyer's cell, less the fee, or nothing when the surplus is only the fee. */
+const claimChange = (capacity: bigint, receiverCapacity: bigint) => (capacity - receiverCapacity > FEE_CAP ? capacity - receiverCapacity - FEE_RESERVE : 0n);
+
+/**
+ * Buyer: reads the locked card back from the chain and checks every term before paying, including that
+ * a claim can actually be built: the cell pays the buyer's cell, the fee, and a change cell the
+ * seller's lock can hold. With `from`, the lock transaction must also have spent that offer cell.
+ */
+export async function verifyLockedCard(p: { lock: SwapLock; token: number; amount: bigint; buyerLock: ccc.ScriptLike; sellerLock: ccc.ScriptLike; paymentHash: string; from?: SwapLock; minConfirmations?: bigint; type?: ccc.ScriptLike }) {
+  if (p.amount < 1n) throw new Error("the cell does not hold the card");
   const got = await client.getTransaction(p.lock.txHash);
   if (!got?.transaction || got.status !== "committed" || got.blockNumber === undefined) throw new NotYet("the card is not locked on chain yet");
   const tip = await client.getTip();
   if (tip - got.blockNumber + 1n < (p.minConfirmations ?? 3n)) throw new NotYet("waiting for confirmations");
+  if (p.from && !got.transaction.inputs?.some((i) => i.previousOutput.txHash === p.from!.txHash && Number(i.previousOutput.index) === p.from!.index)) {
+    throw new Error("the card was not locked from the offer this page took");
+  }
   const live = await client.getCellLive({ txHash: p.lock.txHash, index: p.lock.index }, true);
   if (!live) throw new Error("the locked card was already spent");
   const out = live.cellOutput;
@@ -211,11 +248,17 @@ export async function verifyLockedCard(p: { lock: SwapLock; token: number; amoun
   if (args.paymentHash !== p.paymentHash) throw new Error("the lock's payment hash is not the invoice's");
   if (args.hashAlgorithm !== "ckb_hash") throw new Error("unexpected hash algorithm");
   if (args.receiverLockHash !== lockHash20(p.buyerLock)) throw new Error("the card is not locked for this buyer");
-  if (args.refundLockHash !== p.sellerLockHash.slice(0, 42)) throw new Error("the refund does not go to the seller");
+  if (args.refundLockHash !== lockHash20(p.sellerLock)) throw new Error("the refund does not go to the seller");
   if (args.receiverCapacity < need.receiverCapacity) throw new Error("too little capacity for the buyer's cell");
+  // The claim's shape, as sizes() makes it: the buyer's cell, then either nothing but the fee, or the fee and a change cell.
+  const surplus = out.capacity - args.receiverCapacity;
+  if (surplus < FEE_RESERVE) throw new Error("the cell holds less than it promises the buyer");
+  const change = claimChange(out.capacity, args.receiverCapacity);
+  if (change > 0n && change < minimalCapacity(p.sellerLock)) throw new Error("the cell's change is too small to form a cell, so no claim is possible");
   if (!out.type?.eq(p.type ? ccc.Script.from(p.type) : tokenType(p.token)) || amountOf(live.outputData) < p.amount) throw new Error("the cell does not hold the card");
   const left = args.expirySeconds - BigInt(Math.floor(Date.now() / 1000));
   if (left < CLAIM_MARGIN_SECONDS + 3n * 3600n) throw new Error("the lock expires too soon to pay safely");
+  if (left > LOCK_SECONDS + 3600n) throw new Error("the lock expires too far ahead");
   return { expirySeconds: args.expirySeconds, capacity: out.capacity, args, cell: live };
 }
 
@@ -224,7 +267,9 @@ export async function claimCard(p: { lock: SwapLock; preimage: ccc.Hex; buyerLoc
   const cell = await client.getCellLive({ txHash: p.lock.txHash, index: p.lock.index }, true);
   if (!cell) throw new Error("the locked card is gone");
   const args = decodeClaimArgs(cell.cellOutput.lock.args);
-  const change = cell.cellOutput.capacity - args.receiverCapacity - FEE_RESERVE;
+  // The change must go to the lock the refund names, or the claim is invalid.
+  if (lockHash20(p.sellerLock) !== args.refundLockHash) throw new Error("the seller's lock is not the one the lock cell refunds to");
+  const change = claimChange(cell.cellOutput.capacity, args.receiverCapacity);
   const tx = ccc.Transaction.from({
     cellDeps: [lockDep(CLAIM), xudtDep],
     inputs: [{ previousOutput: cell.outPoint, since: 0n }],
@@ -232,7 +277,7 @@ export async function claimCard(p: { lock: SwapLock; preimage: ccc.Hex; buyerLoc
     outputsData: [ccc.hexFrom(ccc.numLeToBytes(amountOf(cell.outputData), 16))],
     witnesses: [ccc.hexFrom(ccc.WitnessArgs.from({ lock: p.preimage }).toBytes())],
   });
-  if (change > FEE_CAP) {
+  if (change > 0n) {
     tx.outputs.push(ccc.CellOutput.from({ lock: p.sellerLock, capacity: change }));
     tx.outputsData.push("0x");
   }

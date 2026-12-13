@@ -1,7 +1,10 @@
 //! Embers duel script: one binary, two roles (layouts in `embers_core::duel`).
 //!
-//! **Type script** (args: run type code hash ‖ run type args, 97 bytes), on the
-//! duel cell. Shapes, by the duel cells this group spends and creates:
+//! **Type script** (args: run type code hash ‖ run type args ‖ duel id, 133
+//! bytes), on the duel cell. The duel id is the out point of the offer
+//! transaction's first input (as a type id), so every duel has its own type
+//! hash and its stakes name it. Shapes, by the duel cells this group spends and
+//! creates:
 //!
 //! - **Offer** (none → offer): A signs, holds every Ledger card the offer brings,
 //!   and stakes exactly the offered amount in one stake cell.
@@ -15,14 +18,21 @@
 //! - **Resolve** (match → none): both revealed, or the reveal window is over.
 //!   Every stake goes to the winner, or back to its owner on a tie. The duel
 //!   cell's capacity is A's deposit (paid with the offer) and goes back to A.
+//!   The transaction spends only the duel cell and its stakes (the fee comes
+//!   out of what is paid back, within `FEE_CAP`), and only plain cells and
+//!   cells of the owed token count as paid: no output can count twice, for
+//!   the duel and for another script, and none can be wrapped in a type the
+//!   side cannot spend.
 //!
 //! The match's seed is the block that committed it and its out point, recorded
 //! by the first commit or close (from `header_deps`, so nobody can choose it).
 //! Deadlines are checked with `since` on the duel cell: an absolute timestamp.
 //!
-//! **Lock** (args: owner lock hash, 32 bytes; zero on the duel cell itself), on
-//! stake cells: the cell moves only in a transaction that spends a duel cell,
-//! whose type script accounts for every stake in it.
+//! **Lock**, two forms. On the duel cell: 32 zero bytes; it moves only in a
+//! transaction that spends a duel cell (its type script then rules). On stake
+//! cells: owner lock hash ‖ the duel's type hash, 64 bytes; the stake moves only
+//! in a transaction that spends that very duel, whose type script accounts for
+//! every stake of it. A stake cannot be counted for another duel.
 //!
 //! A transaction holds at most one duel cell in its inputs and one in its outputs.
 
@@ -119,17 +129,26 @@ fn verify() -> Result<(), Error> {
     code_hash.copy_from_slice(script.code_hash().raw_data());
     let args = script.args().raw_data();
     match args.len() {
-        32 => verify_lock(&code_hash),
-        97 => verify_type(&code_hash, args),
+        32 if args.iter().all(|b| *b == 0) => verify_lock(&code_hash, None),
+        64 => verify_lock(&code_hash, Some(&args[32..])),
+        TYPE_ARGS_LEN => verify_type(&code_hash, args),
         _ => Err(Error::BadArgs),
     }
 }
 
-/// The lock: some input of the transaction is a duel cell of this code.
-fn verify_lock(code_hash: &[u8; 32]) -> Result<(), Error> {
+const TYPE_ARGS_LEN: usize = 133;
+
+/// The lock: some input of the transaction is a duel cell of this code, and for
+/// a stake, that duel is the one the stake names (by type hash).
+fn verify_lock(code_hash: &[u8; 32], duel: Option<&[u8]>) -> Result<(), Error> {
     let mut found = false;
     each(Source::Input, |i| {
-        found |= runs_here(i, Source::Input, code_hash, false)?;
+        if runs_here(i, Source::Input, code_hash, false)? {
+            found |= match duel {
+                None => true,
+                Some(d) => load_cell_type_hash(i, Source::Input)?.map_or(false, |h| h[..] == *d),
+            };
+        }
         Ok(())
     })?;
     if found {
@@ -155,8 +174,9 @@ impl Ctx {
         self.config.token_type_hash(&self.run_code_hash, token)
     }
 
-    /// The stake cells in `source`: cells this binary locks with a non-zero owner.
-    /// A zero owner is only allowed on the duel cell itself.
+    /// The stake cells in `source`: cells this binary locks with an owner and this
+    /// duel's type hash. The zero lock is only allowed on the duel cell itself; a
+    /// stake of another duel cannot be here (its lock needs that duel's cell).
     fn stakes(&self, source: Source) -> Result<Vec<Stake>, Error> {
         let mut out = Vec::new();
         each(source, |i| {
@@ -166,13 +186,14 @@ impl Ctx {
             let lock = load_cell_lock(i, source)?;
             let lock = lock.as_reader();
             let a = lock.args().raw_data();
-            if a.len() != 32 {
-                return Err(Error::BadStake);
-            }
             let ty = load_cell_type_hash(i, source)?;
-            if a.iter().all(|b| *b == 0) {
+            if a.len() == 32 && a.iter().all(|b| *b == 0) {
                 return if ty == Some(self.own_hash) { Ok(()) } else { Err(Error::BadStake) };
             }
+            if a.len() != 64 || a[32..] != self.own_hash || a[..32].iter().all(|b| *b == 0) {
+                return Err(Error::BadStake);
+            }
+            let a = &a[..32];
             let ty = ty.ok_or(Error::BadStake)?;
             let data = load_cell_data(i, source)?;
             if data.len() != 16 {
@@ -244,15 +265,29 @@ fn after(deadline: u64) -> Result<(), Error> {
     Ok(())
 }
 
-/// Total tokens of `ty` and total capacity the outputs give to `lock_hash`.
-fn paid_to(lock_hash: &[u8; 32], ty: &[u8; 32]) -> Result<(u128, u64), Error> {
-    let (mut tokens, mut cap) = (0u128, 0u64);
+/// What the outputs give to `lock_hash`, counting only cells its owner can always
+/// spend: plain cells (no type, no data) and cells of one of `types` with exactly
+/// 16 bytes of data. Returns the amount of each of `types`, and the capacity.
+fn paid_to(lock_hash: &[u8; 32], types: &[[u8; 32]]) -> Result<(Vec<u128>, u64), Error> {
+    let mut tokens = alloc::vec![0u128; types.len()];
+    let mut cap = 0u64;
     each(Source::Output, |i| {
-        if &load_cell_lock_hash(i, Source::Output)? == lock_hash {
-            cap += load_cell_capacity(i, Source::Output)?;
-            if load_cell_type_hash(i, Source::Output)?.as_ref() == Some(ty) {
-                tokens += udt_amount(&load_cell_data(i, Source::Output)?).unwrap_or(0);
-            }
+        if &load_cell_lock_hash(i, Source::Output)? != lock_hash {
+            return Ok(());
+        }
+        let data = load_cell_data(i, Source::Output)?;
+        let counted = match load_cell_type_hash(i, Source::Output)? {
+            None => data.is_empty(),
+            Some(t) => match types.iter().position(|u| *u == t) {
+                Some(k) if data.len() == 16 => {
+                    tokens[k] = tokens[k].checked_add(udt_amount(&data).ok_or(Error::WrongPayout)?).ok_or(Error::WrongPayout)?;
+                    true
+                }
+                _ => false,
+            },
+        };
+        if counted {
+            cap = cap.checked_add(load_cell_capacity(i, Source::Output)?).ok_or(Error::WrongPayout)?;
         }
         Ok(())
     })?;
@@ -262,7 +297,8 @@ fn paid_to(lock_hash: &[u8; 32], ty: &[u8; 32]) -> Result<(u128, u64), Error> {
 fn verify_type(code_hash: &[u8; 32], args: &[u8]) -> Result<(), Error> {
     let mut run_code_hash = [0u8; 32];
     run_code_hash.copy_from_slice(&args[..32]);
-    let config = TokenConfig::from_run_args(&args[32..]).ok_or(Error::BadArgs)?;
+    let config = TokenConfig::from_run_args(&args[32..97]).ok_or(Error::BadArgs)?;
+    let duel_id = &args[97..TYPE_ARGS_LEN];
     let c = Ctx {
         own_hash: load_script_hash()?,
         duel_lock_hash: script_hash(code_hash, HASH_TYPE_DATA2, &[0u8; 32]),
@@ -298,6 +334,11 @@ fn verify_type(code_hash: &[u8; 32], args: &[u8]) -> Result<(), Error> {
             if d.matched {
                 return Err(Error::BadShape);
             }
+            // A new duel's id is the out point of the transaction's first input:
+            // spent once, so no two duels share a type hash (or their stakes).
+            if load_input_out_point(0, Source::Input)?.as_slice() != duel_id {
+                return Err(Error::BadArgs);
+            }
             let a = &d.sides[0];
             signed(&a.lock_hash)?;
             for card in &a.loadout {
@@ -314,6 +355,18 @@ fn verify_type(code_hash: &[u8; 32], args: &[u8]) -> Result<(), Error> {
                 let a = &d.sides[0];
                 signed(&a.lock_hash)?;
                 return Ctx::exact(&stakes_in, &[(a.lock_hash, c.token(a.token), a.amount)]);
+            }
+            // Resolve: nothing but the duel cell and its stakes, so no output
+            // counted here can also pay another script's input.
+            let mut extra = false;
+            each(Source::Input, |i| {
+                let duel = load_cell_type_hash(i, Source::Input)? == Some(c.own_hash);
+                let stake = runs_here(i, Source::Input, code_hash, true)?;
+                extra |= !(duel || stake);
+                Ok(())
+            })?;
+            if extra {
+                return Err(Error::BadShape);
             }
             resolve(&c, d, &stakes_in)
         }
@@ -452,16 +505,17 @@ fn resolve(c: &Ctx, mut d: Duel, stakes_in: &[Stake]) -> Result<(), Error> {
     }
     for side in 0..2 {
         let to = d.sides[side].lock_hash;
-        let mut cap = paid_to(&to, &[0u8; 32])?.1;
-        for (i, (t, _)) in owed[side].iter().enumerate() {
-            // Same token twice (both staked the same card): one sum.
-            if owed[side][..i].iter().any(|(u, _)| u == t) {
-                continue;
+        // Same token twice (both staked the same card): one sum.
+        let mut types: Vec<[u8; 32]> = Vec::new();
+        for (t, _) in &owed[side] {
+            if !types.contains(t) {
+                types.push(*t);
             }
+        }
+        let (got, cap) = paid_to(&to, &types)?;
+        for (k, t) in types.iter().enumerate() {
             let want: u128 = owed[side].iter().filter(|(u, _)| u == t).map(|(_, n)| *n).sum();
-            let (got, c) = paid_to(&to, t)?;
-            cap = c;
-            if got < want {
+            if got[k] < want {
                 return Err(Error::WrongPayout);
             }
         }

@@ -60,15 +60,16 @@ fn cell(cap: u64, lock: &Script, ty: Option<&Script>) -> CellOutput {
     CellOutput::new_builder().capacity(cap).lock(lock.clone()).type_(ty.cloned().pack()).build()
 }
 
-/// The honest purchase: the card to the buyer, the price to the seller, the change back.
+/// The honest purchase: the price to the seller at the offer's own index (0), the
+/// card to the buyer, the change back.
 fn buy(e: &Env, offer: &OutPoint, coin: &OutPoint, pay: u128, coins: u128) -> TransactionView {
     TransactionBuilder::default()
         .input(CellInput::new(offer.clone(), 0))
         .input(CellInput::new(coin.clone(), 0))
-        .output(cell(142 * CKB, &e.buyer, Some(&e.card)))
-        .output_data(amount(1))
         .output(cell(OFFER_CAP - 142 * CKB, &e.seller, Some(&e.coin)))
         .output_data(amount(pay))
+        .output(cell(142 * CKB, &e.buyer, Some(&e.card)))
+        .output_data(amount(1))
         .output(cell(199 * CKB, &e.buyer, Some(&e.coin)))
         .output_data(amount(coins - pay))
         .build()
@@ -100,14 +101,14 @@ fn the_seller_is_paid_in_full_in_cells_they_can_spend() {
     let other = e.ctx.build_script(&e.lock_op, vec![0x0e; 32].into()).unwrap();
     let t = buy(&e, &offer, &coin, PRICE, 1000 * EMB);
     let outs: Vec<CellOutput> = t.outputs().into_iter().collect();
-    let wrong = t.as_advanced_builder().set_outputs(vec![outs[0].clone(), cell(OFFER_CAP - 142 * CKB, &e.seller, Some(&other)), outs[2].clone()]).build();
+    let wrong = t.as_advanced_builder().set_outputs(vec![cell(OFFER_CAP - 142 * CKB, &e.seller, Some(&other)), outs[1].clone(), outs[2].clone()]).build();
     let wrong = e.ctx.complete_tx(wrong);
     code(e.ctx.verify_tx(&wrong, MAX_CYCLES), 92);
 
     // The CKB of the offer cell kept by the buyer beyond the allowance.
     let t = buy(&e, &offer, &coin, PRICE, 1000 * EMB);
     let outs: Vec<CellOutput> = t.outputs().into_iter().collect();
-    let short = t.as_advanced_builder().set_outputs(vec![outs[0].clone(), cell(100 * CKB, &e.seller, Some(&e.coin)), outs[2].clone()]).build();
+    let short = t.as_advanced_builder().set_outputs(vec![cell(100 * CKB, &e.seller, Some(&e.coin)), outs[1].clone(), outs[2].clone()]).build();
     let short = e.ctx.complete_tx(short);
     code(e.ctx.verify_tx(&short, MAX_CYCLES), 93);
 
@@ -116,10 +117,43 @@ fn the_seller_is_paid_in_full_in_cells_they_can_spend() {
     let mut data: Vec<Bytes> = t.outputs_data().into_iter().map(|d| d.raw_data()).collect();
     let mut long = PRICE.to_le_bytes().to_vec();
     long.push(0);
-    data[1] = Bytes::from(long);
+    data[0] = Bytes::from(long);
     let odd = t.as_advanced_builder().set_outputs_data(data.into_iter().map(|d| d.pack()).collect::<Vec<_>>()).build();
     let odd = e.ctx.complete_tx(odd);
     code(e.ctx.verify_tx(&odd, MAX_CYCLES), 92);
+
+    // Paid in full, but not at the offer's own index: it does not count.
+    let t = buy(&e, &offer, &coin, PRICE, 1000 * EMB);
+    let outs: Vec<CellOutput> = t.outputs().into_iter().collect();
+    let data: Vec<Bytes> = t.outputs_data().into_iter().map(|d| d.raw_data()).collect();
+    let moved = t
+        .as_advanced_builder()
+        .set_outputs(vec![outs[1].clone(), outs[0].clone(), outs[2].clone()])
+        .set_outputs_data(vec![data[1].pack(), data[0].pack(), data[2].pack()])
+        .build();
+    let moved = e.ctx.complete_tx(moved);
+    code(e.ctx.verify_tx(&moved, MAX_CYCLES), 92);
+}
+
+#[test]
+fn the_coin_cannot_be_the_card_itself() {
+    let mut e = env();
+    // An offer priced in its own card type: handing the card back is no payment.
+    let mut a = e.seller.calc_script_hash().as_slice().to_vec();
+    a.extend_from_slice(e.card.calc_script_hash().as_slice());
+    a.extend_from_slice(&1u128.to_le_bytes());
+    a.extend_from_slice(&ALLOWANCE.to_le_bytes());
+    let lock = e.ctx.build_script_with_hash_type(&e.offer_op, ScriptHashType::Data2, a.into()).unwrap();
+    let offer = e.ctx.create_cell(cell(OFFER_CAP, &lock, Some(&e.card)), amount(1));
+    let tx = TransactionBuilder::default()
+        .input(CellInput::new(offer, 0))
+        .output(cell(OFFER_CAP - ALLOWANCE, &e.seller, Some(&e.card)))
+        .output_data(amount(1))
+        .output(cell(ALLOWANCE, &e.buyer, None))
+        .output_data(Bytes::new())
+        .build();
+    let tx = e.ctx.complete_tx(tx);
+    code(e.ctx.verify_tx(&tx, MAX_CYCLES), 96);
 }
 
 #[test]
@@ -128,7 +162,19 @@ fn one_payment_takes_one_offer() {
     let (a, coin) = listed(&mut e, PRICE, 1000 * EMB);
     let (b, _) = listed(&mut e, PRICE, 0);
     let t = buy(&e, &a, &coin, PRICE, 1000 * EMB);
-    let two = t.as_advanced_builder().input(CellInput::new(b, 0)).output(cell(142 * CKB, &e.buyer, Some(&e.card))).output_data(amount(1)).build();
+    let two = t.as_advanced_builder().input(CellInput::new(b.clone(), 0)).output(cell(142 * CKB, &e.buyer, Some(&e.card))).output_data(amount(1)).build();
+    let two = e.ctx.complete_tx(two);
+    code(e.ctx.verify_tx(&two, MAX_CYCLES), 91);
+
+    // The same code under another hash type is still this lock: still two offers.
+    let mut args = e.seller.calc_script_hash().as_slice().to_vec();
+    args.extend_from_slice(e.coin.calc_script_hash().as_slice());
+    args.extend_from_slice(&PRICE.to_le_bytes());
+    args.extend_from_slice(&ALLOWANCE.to_le_bytes());
+    let data1 = e.ctx.build_script_with_hash_type(&e.offer_op, ScriptHashType::Data1, args.into()).unwrap();
+    let c = e.ctx.create_cell(cell(OFFER_CAP, &data1, Some(&e.card)), amount(1));
+    let t = buy(&e, &a, &coin, PRICE, 1000 * EMB);
+    let two = t.as_advanced_builder().input(CellInput::new(c, 0)).output(cell(142 * CKB, &e.buyer, Some(&e.card))).output_data(amount(1)).build();
     let two = e.ctx.complete_tx(two);
     code(e.ctx.verify_tx(&two, MAX_CYCLES), 91);
 }

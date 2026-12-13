@@ -10,6 +10,13 @@
  *   EMBERS_COIN         the coin's JSON (scripts/fiber/coin.mts writes it): required
  *   SHOP_KEY_FILE       an L1 key holding EMB and CKB: runs the card shop (buy-back and resale)
  *   EMBERS_COSMETICS    the cosmetics' JSON (scripts/fiber/cosmetics.mts writes it): the shop sells them
+ *   EMBERS_LSP_PAYER_KEY       the operator's payer key at the LSP (sent as a bearer token on
+ *                              lsp_async_request_invoice, so bounties are not held to the LSP's
+ *                              anonymous invoice cap); or EMBERS_LSP_PAYER_KEY_FILE, a file holding it.
+ *                              The LSP lists its sha256 in LSP_PAYER_KEY_HASHES (operator/lsp.ts).
+ *   SHOP_MAX_OFFER_CKB  most CKB the shop keeps in offer cells at once (default 1500)
+ *   MARKET_TAKES_PER_CLIENT, MARKET_TAKE_WINDOW_MINUTES   takes one client address may make per
+ *                       window (default 3 per 15 minutes)
  *
  *   npx tsx operator/main.ts
  */
@@ -17,13 +24,13 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { callLsp, ccc, FiberRpc, type Hex } from "fiber-claim-cell";
-import { Market } from "./market.js";
+import { Market, type TakeLimits } from "./market.js";
 import { Shop } from "./shop.js";
 import type { Coin } from "./bounty.js";
 
 /** The cosmetics issued as tokens: their types, and the cell deps to move them. */
 export type Cosmetics = { items: { id: number; script: ccc.ScriptLike }[]; cellDeps: ccc.CellDepLike[] };
-import { createOperatorServer, type OperatorDeps } from "./server.js";
+import { createOperatorServer, PaymentUnknown, type OperatorDeps } from "./server.js";
 import { BountyStore } from "./store.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -40,17 +47,28 @@ export function operatorDeps(params: {
   shopSigner?: ccc.Signer;
   /** The cosmetics' token types (scripts/fiber/cosmetics.mts writes them). */
   cosmetics?: Cosmetics;
+  /** The operator's payer key at the LSP: lifts bounty invoices out of the LSP's anonymous cap. */
+  lspPayerKey?: string;
+  /** Most CKB (in shannons) the shop keeps in offer cells at once. */
+  shopMaxOfferCapacity?: bigint;
+  /** Limits on market takes (per client address and per buyer lock). */
+  takeLimits?: Partial<TakeLimits>;
   log?: (m: string) => void;
 }): OperatorDeps {
   const deployment = JSON.parse(readFileSync(join(here, "../contracts/deployments/testnet.json"), "utf8"));
   const tokenType = (t: number) => ccc.Script.from({ codeHash: deployment.xudt.codeHash, hashType: deployment.xudt.hashType, args: deployment.tokens[t].mintLockHash });
   const requestInvoice: OperatorDeps["requestInvoice"] = (receiverId, amount, description, udt) =>
-    callLsp(params.lspUrl, "lsp_async_request_invoice", {
-      receiver_id: receiverId,
-      amount: amount.toString(),
-      description,
-      udt: (({ codeHash, hashType, args }) => ({ codeHash, hashType, args }))(ccc.Script.from(udt)),
-    });
+    callLsp(
+      params.lspUrl,
+      "lsp_async_request_invoice",
+      {
+        receiver_id: receiverId,
+        amount: amount.toString(),
+        description,
+        udt: (({ codeHash, hashType, args }) => ({ codeHash, hashType, args }))(ccc.Script.from(udt)),
+      },
+      params.lspPayerKey,
+    );
   const market = new Market(params.statePath.replace(/\.json$/, "") + "-market.json", params.client, params.coin.name, {
     offerCodeHash: deployment.offer.codeHash,
     coinTypeHash: ccc.Script.from(params.coin.script).hash(),
@@ -59,7 +77,7 @@ export function operatorDeps(params: {
       const it = params.cosmetics?.items.find((x) => x.id === id);
       return it && ccc.Script.from(it.script).hash();
     },
-  });
+  }, params.takeLimits);
   const shop = params.shopSigner
     ? new Shop({
         client: params.client,
@@ -71,6 +89,7 @@ export function operatorDeps(params: {
         tokenType,
         cosmetics: params.cosmetics?.items,
         authPath: params.statePath.replace(/\.json$/, "") + "-shop.auth",
+        maxOfferCapacity: params.shopMaxOfferCapacity,
         log: params.log,
       })
     : undefined;
@@ -84,7 +103,15 @@ export function operatorDeps(params: {
     coin: params.coin,
     requestInvoice,
     pay: async (invoice) => (await params.fiber.sendPayment({ invoice })).payment_hash,
-    paymentStatus: async (hash) => (await params.fiber.getPayment(hash as Hex)).status,
+    paymentStatus: async (hash) => {
+      try {
+        return (await params.fiber.getPayment(hash as Hex)).status;
+      } catch (err) {
+        // fnn's answer for a hash it has no payment for: the payment never started.
+        if (/Payment session not found/i.test((err as Error).message)) throw new PaymentUnknown((err as Error).message);
+        throw err;
+      }
+    },
     operatorNode: async () => (await params.fiber.nodeInfo()).pubkey,
     market,
     shop,
@@ -108,8 +135,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     coin: JSON.parse(readFileSync(need("EMBERS_COIN"), "utf8")),
     cosmetics: process.env.EMBERS_COSMETICS ? JSON.parse(readFileSync(process.env.EMBERS_COSMETICS, "utf8")) : undefined,
     shopSigner: process.env.SHOP_KEY_FILE ? new ccc.SignerCkbPrivateKey(client, readFileSync(process.env.SHOP_KEY_FILE, "utf8").trim()) : undefined,
+    lspPayerKey: process.env.EMBERS_LSP_PAYER_KEY ?? (process.env.EMBERS_LSP_PAYER_KEY_FILE ? readFileSync(process.env.EMBERS_LSP_PAYER_KEY_FILE, "utf8").trim() : undefined),
+    shopMaxOfferCapacity: process.env.SHOP_MAX_OFFER_CKB ? BigInt(process.env.SHOP_MAX_OFFER_CKB) * 100_000_000n : undefined,
+    takeLimits: {
+      ...(process.env.MARKET_TAKES_PER_CLIENT ? { perClient: Number(process.env.MARKET_TAKES_PER_CLIENT) } : {}),
+      ...(process.env.MARKET_TAKE_WINDOW_MINUTES ? { windowMs: Number(process.env.MARKET_TAKE_WINDOW_MINUTES) * 60_000 } : {}),
+    },
     log: (m) => console.log(`[${new Date().toISOString()}] ${m}`),
   });
+  // The shop's offers are refused to Fiber takers from the start (it sells on L1 only).
+  await deps.shop?.lockScript();
   const port = Number(process.env.OPERATOR_PORT ?? 18400);
   createOperatorServer(deps).listen(port, () => console.log(`operator API on :${port}`));
 }

@@ -67,7 +67,7 @@ npm ci
 ```
 
 **Check:**
-- 19 engine tests, 41 script tests and 10 game tests pass.
+- 19 engine tests, 76 script tests (and 1 ignored on purpose: a known case, see [SECURITY.md](SECURITY.md#known-not-fixed)) and 45 game tests pass.
 - The six binaries exist under `contracts/*/target/riscv64imac-unknown-none-elf/release/`.
 
 ## 2. A testnet key and testnet CKB (full deployment only)
@@ -110,9 +110,9 @@ What the CKB pays for:
 | Code cells for `embers-run` and `embers-mint` | about 72,600 |
 | 7 mint cells | about 750 |
 | Code cell for `embers-sponsor` | about 4,100 |
-| Code cell for `embers-duel` | about 60,500 |
+| Code cell for `embers-duel` | about 62,200 |
 | Code cell for `embers-result` | about 5,000 |
-| Code cell for `embers-offer` | about 4,300 |
+| Code cell for `embers-offer` | about 4,200 |
 | Sponsor pools (default: 1 × 10,000) | 10,000 |
 | End-to-end tests (runs and a duel) | about 3,000 |
 
@@ -146,7 +146,7 @@ Deploy `embers-result`, the keyless result lock, so that a run is recorded and c
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-result.mts
 ```
 
-Deploy `embers-offer`, the lock of card offers on L1, so that a listed card can be bought with EMB on L1 in one transaction (about 4,300 CKB):
+Deploy `embers-offer`, the lock of card offers on L1, so that a listed card can be bought with EMB on L1 in one transaction (about 4,200 CKB):
 
 ```bash
 NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-offer.mts
@@ -180,7 +180,7 @@ Then play a whole duel between two wallets with the game's own transaction build
 DUEL_B_KEY_FILE=~/.embers/testnet-b.key NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/duel-e2e.mts
 ```
 
-The node must refuse a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73). The record is `reports/chain-duel-e2e.json`.
+The node must refuse a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73). The resolve is sent with no signature: its fee comes out of A's deposit. The record is `reports/chain-duel-e2e.json`.
 
 Optional: check that the JoyID lock accepts the game's transaction layout. The script signs with a P-256 key, as a JoyID native key does:
 
@@ -288,14 +288,23 @@ Steps:
 4. **Start the LSP module:**
 
    ```bash
-   EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key npx tsx operator/lsp.ts
+   EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key LSP_PAYER_KEY_HASHES=0x… npx tsx operator/lsp.ts
+   ```
+
+   `LSP_PAYER_KEY_HASHES` lists the sha256 of the operator's payer key (comma-separated, `0x` hex), so that bounty invoices may use a receiver's whole invoice cap. Make the key once, outside the repository, and give its hash to the LSP:
+
+   ```bash
+   openssl rand -hex 32 > ~/.embers/lsp-payer.key
+   echo 0x$(tr -d '\n' < ~/.embers/lsp-payer.key | sha256sum | cut -d' ' -f1)
    ```
 
 5. **Start the operator API**, which also serves the card market:
 
    ```bash
-   EMBERS_COIN=embers-coin.json OPERATOR_FIBER_RPC=http://127.0.0.1:8227 LSP_URL=http://127.0.0.1:18300 LSP_PUBLIC_URL=https://lsp.example.org npx tsx operator/main.ts
+   EMBERS_COIN=embers-coin.json OPERATOR_FIBER_RPC=http://127.0.0.1:8227 LSP_URL=http://127.0.0.1:18300 LSP_PUBLIC_URL=https://lsp.example.org EMBERS_LSP_PAYER_KEY_FILE=~/.embers/lsp-payer.key npx tsx operator/main.ts
    ```
+
+   `EMBERS_LSP_PAYER_KEY_FILE` (or `EMBERS_LSP_PAYER_KEY`, the key itself) is sent to the LSP as a bearer token when the operator asks for a bounty invoice. Without it, bounties share the LSP's small anonymous cap with everyone else.
 
    Offers on L1 need `embers-offer` in `contracts/deployments/testnet.json` (step 3); the board checks every listing's offer cell on chain.
 6. **Optional: the shop and cosmetics.**
@@ -303,6 +312,20 @@ Steps:
    - To sell cosmetics, issue them once from the coin's issuer key: adapt `scripts/fiber/cosmetics.mts`, which mints 10 of each of the 8 cosmetics to the shop's wallet and writes `embers-cosmetics.json`. Add `EMBERS_COSMETICS=embers-cosmetics.json` to the operator API's command. The shop keeps one offer of each, and `/api/info` lists the catalog.
 7. Put both APIs behind HTTPS: browsers call the operator API (`/api/info`, `/api/bounty`, `/api/market`) and the LSP API. Both send CORS headers for any origin and use no cookies.
 8. Build the site with `VITE_OPERATOR_URL=https://operator.example.org`. With GitHub Pages, set a repository variable `OPERATOR_URL`; the workflow passes it to the build.
+9. **If you issued your own coin or cosmetics**, build the site with `VITE_COIN_ARGS` (the coin's xUDT args) and `VITE_COSMETIC_ARGS` (the cosmetics' xUDT args, comma-separated, by id). The page pins them (`game/src/chain/pinned.ts`; the defaults are the testnet issue in `reports/embers-coin.json` and `reports/cosmetics.json`) and refuses an operator whose `/api/info` names anything else. Nothing on the page or in the URL can change them.
+
+Limits, all optional. The defaults suit testnet:
+
+| Process | Variable | Default | What it limits |
+| --- | --- | --- | --- |
+| Operator API | `SHOP_MAX_OFFER_CKB` | 1500 | CKB the shop keeps in offer cells at once (taken and locked offers count) |
+| Operator API | `MARKET_TAKES_PER_CLIENT`, `MARKET_TAKE_WINDOW_MINUTES` | 3 per 15 | Fiber takes one client address may make per window (one open take per buyer lock in any case) |
+| LSP module | `LSP_ANON_INVOICES` | 4 | Unpaid invoices per receiver for callers with neither the receiver's token nor a payer key |
+| LSP module | `LSP_ANON_EXPIRY_SECONDS` | 600 | Expiry of those anonymous invoices |
+| LSP module | `LSP_MAX_RECEIVERS` | 50000 | Registered receivers |
+| LSP module | `LSP_REGISTRATIONS_PER_HOUR` | 30 | Registrations per client address per hour |
+
+Client addresses are socket addresses. Behind a reverse proxy, every client shares one address and so one limit.
 
 The bounty table and the daily cap per player are in `operator/bounty.ts`. To try everything locally first, without a server, see [docs/FIBER.md](docs/FIBER.md#run-it-yourself-not-resident).
 
@@ -310,6 +333,36 @@ The bounty table and the daily cap per player are in `operator/bounty.ts`. To tr
 - `curl https://operator.example.org/api/info` names the LSP and the coin, and shows the bounty table.
 - In the site, the title page shows **Fiber bounties** and **Market**. After a run is recorded on chain, its result screen offers the bounty.
 - With the shop: `curl https://operator.example.org/api/market` returns `shop` with its lock hash and prices, and the shop's offers appear on the board.
+
+## Redeploying a script
+
+A fixed script is a new binary, so a new code hash: cells under the old code stay under the old code. This is the order used on 2026-12-13, when `embers-offer` and `embers-duel` were redeployed after adversarial testing ([SECURITY.md](SECURITY.md#adversarial-testing-2026-12-13)):
+
+1. **Empty the old code first.** Stop the operator API, so that its shop lists nothing new. Withdraw every listing under the old offer lock, for each wallet that listed (the shop's included), while `contracts/deployments/testnet.json` still names the old lock: `withdraw-offers.mts` uses the deployment it reads. On testnet this withdrew the shop's 9 listings.
+
+   ```bash
+   TESTNET_KEY_FILE=~/.embers/shop.key NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/withdraw-offers.mts
+   ```
+
+   For the duel script, check that no duel cell is live under the old code: `duel-cleanup.mts` withdraws a wallet's open offers and settles its matches that can be settled, and prints those still waiting.
+2. **Deploy the new code** with `deploy-offer.mts` or `deploy-duel.mts` (step 3). The old record moves to `previous`, with `supersededAt`.
+3. **Rebuild and restart.** Build and publish the site (step 5), and restart the operator API: both read the code hashes from `contracts/deployments/testnet.json`.
+4. **Reclaim the old code cells.** A code cell holds one CKB per byte. `reclaim-code.mts` takes it back, given the cell's out point (`cellDep.txHash:index` of the record under `previous`):
+
+   ```bash
+   NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/reclaim-code.mts 0x…:0 0x…:0
+   ```
+
+   It spends a code cell only if it belongs to this wallet and no live cell uses that code as its lock or its type, under any hash type (`data`, `data1`, `data2`). A cell under a lock whose code is gone could never be spent again, so a code cell still in use is left alone, with the cell that uses it printed. Record the reclaim as `reclaimedIn` on the record under `previous`.
+
+On 2026-12-13:
+
+| | Code hash | Deployed in |
+| --- | --- | --- |
+| `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | [`0x4f7145f6…2b00`](https://testnet.explorer.nervos.org/transaction/0x4f7145f6588e6d7415f8725f490ec32df403131a9fe357d5a5fc59841b192b00) |
+| `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596` | [`0x42a62111…a7b8`](https://testnet.explorer.nervos.org/transaction/0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8) |
+
+Reclaimed: 60,405 and 60,405 CKB from two old duel code cells ([`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2), [`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)) and 4,357 CKB from the previous offer code cell ([`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)).
 
 ## Report back
 

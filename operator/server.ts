@@ -7,7 +7,8 @@
  *
  *   GET  /api/info                    the LSP to register with, the bounty table
  *   POST /api/bounty                  { receiver_id, auth_hash, result: { tx_hash, index } }
- *   GET  /api/bounty?tx_hash=&index=  what happened to that result's bounty
+ *   GET  /api/bounty?tx_hash=&index=  what happened to that result's bounty: { state, amount, unit, atMs, payment }
+ *                                     (no receiver id, lock hash or payment hash: anyone can ask)
  *
  * A bounty is a Fiber payment from the operator's node to the player's receiver
  * id at the LSP, locked by a payment hash the player registered there. The LSP
@@ -37,7 +38,10 @@ export type OperatorDeps = {
   requestInvoice: (receiverId: string, amount: bigint, description: string, udt: ccc.ScriptLike) => Promise<{ invoice: string; paymentHash: string }>;
   /** Pays an invoice from the operator's Fiber node; returns the payment hash. */
   pay: (invoice: string) => Promise<string>;
-  /** The payment's status at the operator's node. */
+  /**
+   * The payment's status at the operator's node ("Created", "Inflight", "Success", "Failed").
+   * Throws `PaymentUnknown` when the node has no payment for that hash.
+   */
   paymentStatus: (paymentHash: string) => Promise<string>;
   operatorNode: () => Promise<string>;
   /** The card market's notice board (optional). */
@@ -55,7 +59,28 @@ export class OperatorError extends Error {
   }
 }
 
+/** The node has no payment for that hash: it never started. */
+export class PaymentUnknown extends Error {}
+
 const HEX32 = /^0x[0-9a-f]{64}$/;
+
+/**
+ * Before a FAILED bounty is paid again: did the previous payment go out after all? A pay() call
+ * can throw after the node started the payment (a lost response, a timeout). Returns "paid" when it
+ * succeeded, "retry" when it failed or never reached the node; throws while it is unresolved.
+ */
+async function previousPayment(deps: OperatorDeps, paymentHash: string): Promise<"paid" | "retry"> {
+  let status: string;
+  try {
+    status = await deps.paymentStatus(paymentHash);
+  } catch (err) {
+    if (err instanceof PaymentUnknown) return "retry";
+    throw new OperatorError(503, `cannot tell whether the previous payment went out: ${(err as Error).message}`);
+  }
+  if (status === "Success") return "paid";
+  if (status === "Failed") return "retry";
+  throw new OperatorError(409, `the previous payment for this run is ${status}; try again later`);
+}
 
 export async function payBounty(deps: OperatorDeps, body: Record<string, unknown>) {
   const receiverId = String(body.receiver_id ?? "");
@@ -85,17 +110,36 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
   if (deps.store.countToday(facts.playerLockHash) >= policy.perPlayerPerDay) {
     throw new OperatorError(429, "this player has had today's bounties");
   }
+  const previous = deps.store.get(key);
   if (!deps.store.reserve({ result: key, receiverId, playerLockHash: facts.playerLockHash, amount: amount.toString() })) {
     throw new OperatorError(409, "this run's bounty has already been sent");
   }
+  const done = (paymentHash: string) => ({ paymentHash, amount: amount.toString(), unit: deps.coin.name, status: facts.status, fightsPassed: facts.fightsPassed });
+  // A retry of a FAILED bounty whose payment had started: pay again only if that payment is known to have failed.
+  if (previous?.state === "FAILED" && previous.paymentHash) {
+    try {
+      if ((await previousPayment(deps, previous.paymentHash)) === "paid") {
+        deps.store.update(key, { state: "SENT", paymentHash: previous.paymentHash, error: undefined });
+        deps.log?.(`bounty for ${key}: the earlier payment ${previous.paymentHash} went out after all`);
+        return done(previous.paymentHash);
+      }
+    } catch (err) {
+      deps.store.update(key, { state: "FAILED", paymentHash: previous.paymentHash, error: (err as Error).message });
+      throw err;
+    }
+  }
+  let paymentHash: string | undefined;
   try {
-    const { invoice } = await deps.requestInvoice(receiverId, amount, `Embers bounty ${key}`, deps.coin.script);
-    const paymentHash = await deps.pay(invoice);
+    const invoice = await deps.requestInvoice(receiverId, amount, `Embers bounty ${key}`, deps.coin.script);
+    // Recorded before paying: if pay() throws after the payment left, a retry finds it by this hash.
+    paymentHash = invoice.paymentHash;
+    deps.store.update(key, { paymentHash });
+    paymentHash = await deps.pay(invoice.invoice);
     deps.store.update(key, { state: "SENT", paymentHash });
     deps.log?.(`bounty ${ccc.fixedPointToString(amount)} ${deps.coin.name} for ${key} → ${receiverId.slice(0, 8)}…: ${paymentHash}`);
-    return { paymentHash, amount: amount.toString(), unit: deps.coin.name, status: facts.status, fightsPassed: facts.fightsPassed };
+    return done(paymentHash);
   } catch (err) {
-    deps.store.update(key, { state: "FAILED", error: (err as Error).message });
+    deps.store.update(key, { state: "FAILED", paymentHash, error: (err as Error).message });
     throw new OperatorError(502, `could not send the bounty: ${(err as Error).message}`);
   }
 }
@@ -112,11 +156,14 @@ function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
       } else chunks.push(chunk);
     });
     request.on("end", () => {
+      let body: unknown;
       try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"));
+        body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
       } catch {
-        reject(new OperatorError(400, "body must be JSON"));
+        return reject(new OperatorError(400, "body must be JSON"));
       }
+      if (typeof body !== "object" || body === null || Array.isArray(body)) return reject(new OperatorError(400, "body must be a JSON object"));
+      resolve(body as Record<string, unknown>);
     });
     request.on("error", reject);
   });
@@ -170,10 +217,12 @@ export function createOperatorServer(deps: OperatorDeps): Server {
         const record = deps.store.get(key);
         if (!record) return send(404, { error: "no bounty for that result" });
         const payment = record.paymentHash ? await deps.paymentStatus(record.paymentHash).catch(() => "unknown") : undefined;
-        return send(200, { ...record, payment });
+        // Public: anyone can read result tx hashes off chain. The receiver id would let a stranger
+        // ask the LSP for invoices in the player's name; the lock and payment hashes are not needed.
+        return send(200, { result: record.result, state: record.state, amount: record.amount, unit: deps.coin.name, atMs: record.atMs, payment });
       }
       if (deps.market && url.pathname.startsWith("/api/market")) {
-        const out = await deps.market.route(request.method ?? "GET", url.pathname, () => readJson(request));
+        const out = await deps.market.route(request.method ?? "GET", url.pathname, () => readJson(request), request.socket.remoteAddress ?? "unknown");
         if (out !== undefined) return send(200, out);
       }
       send(404, { error: "not found" });

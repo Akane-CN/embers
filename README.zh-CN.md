@@ -26,7 +26,7 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 - **押卡对决。** 用 `embers-duel`，两位玩家可以在同一个种子上押账本卡。双方先提交磁带的哈希，再揭示；脚本重放两盘磁带，赢家拿走双方押注。没看到的磁带抄不了，种子也改不了。
 - **新玩家不需要 CKB。** 借助 `embers-sponsor`，任何人都能从赞助方的池子 Cell 里直接往新玩家的地址付 1,000 测试网 CKB，一笔交易，不用签名。池子记下每个领过的地址，同一个地址不能再领。这些 CKB 用来占住一局在 L1 上的 Cell，领奖时大部分回到玩家手里，其余留在装奖励的代币 Cell 里（[原理](contracts/README.zh-CN.md#没有-ckb-的新玩家赞助池)）。
 - **奖励走 Fiber，L1 兜底。** 除了卡，记上链的一局还能得到运营方 Fiber 节点付的一笔赏金，币种是运营方自己发行的游戏币 EMB（一种 xUDT）。它经 LSP 转发，锁在玩家登记的支付哈希上。玩家的 Fiber 节点在线，就经通道几秒到账。其他人，哪怕没有节点、没有通道、没有 CKB，也能在 L1 免签名领取。没人领就退回运营方。LSP 始终拿不走这笔钱。钱一律用 EMB，不用 CKB：机器人刷赏金刷不走 CKB，玩家收钱也不需要 CKB（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)；视频：[操作演示](reports/demo/embers-fiber-demo.mp4)、[原理](reports/demo/embers-fiber-explainer.mp4)、[EMB 赏金](reports/demo/embers-coin-demo.mp4)）。
-- **卡牌交易，谁也不用信任；EMB 在哪儿就从哪儿付。** 挂出的账本卡放在 L1 上一个由 `embers-offer` 锁住的挂单 Cell 里。EMB 在 L1 上的买家，一笔交易付给卖家就拿走卡：签名一次，不需要通道，卖家也不必在线。EMB 在通道里的买家经 Fiber 付款：卖家的页面把卡锁给这个买家，卖家收到钱的那一刻，买家就拿到领卡的钥匙，领卡不用签名。两种方式下，卡和钱都是要么一起完成，要么都不发生。运营方的市场只负责传话（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#卡牌交易在-l1-或经-fiber-购买)；Fiber 方式的视频：[操作演示](reports/demo/embers-trade-demo.mp4)、[原理](reports/demo/embers-trade-explainer.mp4)）。
+- **卡牌交易，谁也不用信任；EMB 在哪儿就从哪儿付。** 挂出的账本卡放在 L1 上一个由 `embers-offer` 锁住的挂单 Cell 里。EMB 在 L1 上的买家，一笔交易付给卖家就拿走卡：签名一次，不需要通道，卖家也不必在线。EMB 在通道里的买家经 Fiber 付款：卖家点 **锁卡给买家**，页面把卡锁给这个买家，卖家收到钱的那一刻，买家就拿到领卡的钥匙，领卡不用签名。两种方式下，卡和钱都是要么一起完成，要么都不发生。运营方的市场只负责传话（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#卡牌交易在-l1-或经-fiber-购买)；Fiber 方式的视频：[操作演示](reports/demo/embers-trade-demo.mp4)、[原理](reports/demo/embers-trade-explainer.mp4)）。
 - **运营方的商店不造卡。** 任何挂单只要不高于它的回收价，它就买下，再按自己的价格卖出。它和所有人用同样的挂单 Cell，所以不付钱就拿不走卡。它的库存只来自回收，或者运营方自己打出来的卡；运营方要是能铸卡，玩家的卡就卖不出去了（[原理](docs/FIBER.zh-CN.md#运营方的商店)）。
 - **外观：EMB 的去处。** 余烬颜色、牌桌色调和牌框，每件都是运营方发行的代币，由商店卖 EMB。它们只改变外观，绝不改变规则：局内物品（借页和秘术）在一局里用余烬买，能带进下一局的只有账本卡。赏金发出的 EMB，靠商店的差价和外观收回来（[原理](docs/FIBER.zh-CN.md#外观)）。
 - **游玩不需要服务器。** 网站是纯静态的：直接连公共测试网 RPC，并通过 CCC 连接器连接玩家的钱包（JoyID、MetaMask、UniSat、OKX 等）。整个网站另有一份作为一个 CKBFS 文件存在测试网上，由一个 14 KB 的加载页读出、校验并运行（[docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)）。
@@ -90,9 +90,9 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 | 测试 | 数量 | 内容 |
 | --- | --- | --- |
 | 规则引擎（`engine/`） | 19 | 牌型、计分、余烬、磁带、Cell 布局、奖励、委托概率、对决布局与胜负 |
-| CKB-VM 中的脚本（`contracts/tests`） | 41 | 开局、结束、领奖（签名与免签名）、赞助（每个地址一次）、对决、挂单各种被接受和被拒绝的情形，使用真实的 xUDT 二进制 |
-| 运营方（`operator/`） | 8 | 赏金（5 项）：赏金规则、解码真实结果 Cell、每个结果只付一次、接收方绑定玩家 lock、确认数、每日上限、失败重试。公告板（3 项）：挂单必须与挂单 Cell 一致，L1 购买足额付款才记录，Cell 已被花掉的挂单离开公告板 |
-| 游戏（`game/`） | 10 | 通过 WebAssembly 接口完整打局（每盘磁带都验证通过）；对决 Cell 数据与胜负 |
+| CKB-VM 中的脚本（`contracts/tests`） | 76，另有 1 项忽略（已知情形） | 开局、结束、领奖（签名与免签名）、赞助（每个地址一次）、对决、挂单各种被接受和被拒绝的情形，使用真实的 xUDT 二进制；单独攻击每个脚本，也把几个脚本放进同一笔交易攻击（[SECURITY](SECURITY.zh-CN.md#对抗测试2026-12-13)） |
+| 运营方（`operator/`） | 36 | 赏金（5 项）：赏金规则、解码真实结果 Cell、每个结果只付一次、接收方绑定玩家 lock、确认数、每日上限、失败重试。公告板（3 项）：挂单必须与挂单 Cell 一致，L1 购买足额付款才记录，Cell 已被花掉的挂单离开公告板。攻击（28 项）：API、公告板、商店和赏金 |
+| 游戏（`game/`） | 45 | 通过 WebAssembly 接口完整打局（每盘磁带都验证通过）；对决 Cell 数据与胜负；页面对着撒谎的公告板、LSP 和运营方，以及恶意的卖家 |
 | 浏览器，测试网 | 10 个脚本 | 两位玩家的对局；每局只签一次；一位 0 CKB 的新玩家；两个钱包之间的对决；JoyID 弹窗测到被拦截为止；从 CKBFS 加载网站；Fiber 赏金的三种结局（CKB 与 EMB）；两个页面之间的一次卡牌交易（早先的交换）；经挂单 Cell 的市场，在 L1 或经 Fiber 购买；商店回收卡牌，以及买下并装备一件外观 |
 
 数值平衡靠成千上万局模拟调出（`engine/crates/embers-sim`）：能力合格的机器人不带账本卡约 52% 通关，带三张约 78%，见 [RULES §15](docs/RULES.zh-CN.md)。

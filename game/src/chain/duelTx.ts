@@ -15,6 +15,8 @@ export type DuelDeployment = {
 export type DuelCell = { cell: ccc.Cell; duel: D.Duel };
 
 const ZERO32 = "0x" + "00".repeat(32);
+/** The fee of a resolve, out of A's deposit (the script lets each side lose up to 0.01 CKB). */
+export const RESOLVE_FEE = 100_000n;
 const dep = (d: Dep) => ccc.CellDep.from({ outPoint: { txHash: d.txHash, index: d.index }, depType: d.depType });
 
 export class DuelChain {
@@ -25,11 +27,25 @@ export class DuelChain {
     if (!d.duel) throw new Error("the duel script is not deployed");
   }
 
-  get duelType() {
+  /** The type every duel shares the start of: the deployment's args, then the duel's own id. */
+  get typePrefix() {
     return ccc.Script.from({ codeHash: this.d.duel!.codeHash, hashType: "data2", args: this.d.duel!.typeArgs });
   }
-  duelLock(owner: string = ZERO32) {
-    return ccc.Script.from({ codeHash: this.d.duel!.codeHash, hashType: "data2", args: owner });
+  /** A duel's type: its id is the out point of its offer transaction's first input (36 bytes). */
+  duelType(id: ccc.OutPointLike) {
+    return ccc.Script.from({
+      codeHash: this.d.duel!.codeHash,
+      hashType: "data2",
+      args: ccc.hexFrom(ccc.bytesConcat(this.d.duel!.typeArgs, ccc.OutPoint.from(id).toBytes())),
+    });
+  }
+  /** The duel cell's own lock: zero args. */
+  duelLock() {
+    return ccc.Script.from({ codeHash: this.d.duel!.codeHash, hashType: "data2", args: ZERO32 });
+  }
+  /** A stake's lock: its owner and the duel it belongs to (that duel's type hash). */
+  stakeLock(owner: string, duelTypeHash: string) {
+    return ccc.Script.from({ codeHash: this.d.duel!.codeHash, hashType: "data2", args: ccc.hexFrom(ccc.bytesConcat(owner, duelTypeHash)) });
   }
   tokenType(t: number) {
     return ccc.Script.from({ codeHash: this.d.xudt.codeHash, hashType: "type", args: this.d.tokens[t].mintLockHash });
@@ -43,10 +59,12 @@ export class DuelChain {
     const out: DuelCell[] = [];
     // From the chain, not the client's cache: the cache keeps outputs of this
     // page's own transactions as live, but the rival may have spent them since.
-    for await (const cell of this.client.findCellsOnChain({ script: this.duelType, scriptType: "type", scriptSearchMode: "exact", withData: true })) {
+    const argsLen = ccc.bytesFrom(this.d.duel!.typeArgs).length + 36;
+    for await (const cell of this.client.findCellsOnChain({ script: this.typePrefix, scriptType: "type", scriptSearchMode: "prefix", withData: true })) {
       const duel = D.decode(cell.outputData);
-      // Only cells the duel script created: its own zero-owner lock.
-      if (duel && cell.cellOutput.lock.eq(this.duelLock())) out.push({ cell, duel });
+      // Only cells the duel script created: its own zero-owner lock, and a type with an id.
+      const type = cell.cellOutput.type;
+      if (duel && type && ccc.bytesFrom(type.args).length === argsLen && cell.cellOutput.lock.eq(this.duelLock())) out.push({ cell, duel });
     }
     return out;
   }
@@ -70,7 +88,7 @@ export class DuelChain {
    * Spends the player's tokens: `stake` of one token into a stake cell, and one
    * token of each Ledger card brought (shown, then returned). Change goes back.
    */
-  private async putUp(tx: ccc.Transaction, lock: ccc.Script, stake: { token: number; amount: bigint }, loadout: number[]) {
+  private async putUp(tx: ccc.Transaction, lock: ccc.Script, stake: { token: number; amount: bigint }, loadout: number[], stakeLock: () => ccc.Script) {
     const tokens = new Set([stake.token, ...loadout]);
     for (const t of tokens) {
       const need = t === stake.token ? stake.amount : 0n;
@@ -82,7 +100,7 @@ export class DuelChain {
       }
       if (sum < need || sum === 0n) throw new Error(`not enough of token ${t}`);
       if (t === stake.token) {
-        tx.addOutput({ lock: this.duelLock(lock.hash()), type: this.tokenType(t) }, ccc.numLeToBytes(need, 16));
+        tx.addOutput({ lock: stakeLock(), type: this.tokenType(t) }, ccc.numLeToBytes(need, 16));
       }
       if (sum > need) tx.addOutput({ lock, type: this.tokenType(t) }, ccc.numLeToBytes(sum - need, 16));
     }
@@ -100,18 +118,22 @@ export class DuelChain {
       b: { lockHash: o.opponent, token: o.ask.token, amount: o.ask.amount },
     });
     const tx = ccc.Transaction.from({ cellDeps: this.deps });
-    tx.addOutput({ lock: this.duelLock(), type: this.duelType }, D.encode(duel));
-    await this.putUp(tx, lock, o.stake, o.loadout);
+    // The duel's id is the first input's out point, known once putUp picks the inputs: the
+    // duel cell starts with a placeholder id of the same size (same capacity).
+    tx.addOutput({ lock: this.duelLock(), type: this.duelType({ txHash: ZERO32, index: 0 }) }, D.encode(duel));
+    const type = () => this.duelType(tx.inputs[0].previousOutput);
+    await this.putUp(tx, lock, o.stake, o.loadout, () => this.stakeLock(lock.hash(), type().hash()));
+    tx.outputs[0].type = type();
     return tx;
   }
 
   /** The stake cells holding exactly `amount` of `token` for `owner` (read from the chain: they are shared). */
-  private async stakeCells(owner: string, token: number, amount: bigint) {
+  private async stakeCells(owner: string, token: number, amount: bigint, duelTypeHash: string) {
     const picked: ccc.Cell[] = [];
     let sum = 0n;
     const cells: ccc.Cell[] = [];
     for await (const c of this.client.findCellsOnChain({
-      script: this.duelLock(owner),
+      script: this.stakeLock(owner, duelTypeHash),
       scriptType: "lock",
       scriptSearchMode: "exact",
       filter: { script: this.tokenType(token) },
@@ -134,7 +156,7 @@ export class DuelChain {
 
   async cancel(lock: ccc.Script, dc: DuelCell) {
     const a = dc.duel.sides[0];
-    const stakes = await this.stakeCells(a.lockHash, a.token, a.amount);
+    const stakes = await this.stakeCells(a.lockHash, a.token, a.amount, this.typeOf(dc).hash());
     const tx = ccc.Transaction.from({ inputs: [{ previousOutput: dc.cell.outPoint }, ...stakes.map((c) => ({ previousOutput: c.outPoint }))], cellDeps: this.deps });
     tx.addOutput({ lock, type: this.tokenType(a.token) }, ccc.numLeToBytes(a.amount, 16));
     // The offer cell and the stake hold more than enough CKB, so the wallet would add
@@ -155,12 +177,19 @@ export class DuelChain {
     throw new Error("no spendable CKB in this wallet");
   }
 
+  /** A duel cell's own type (with its id). */
+  typeOf(dc: DuelCell) {
+    if (!dc.cell.cellOutput.type) throw new Error("not a duel cell");
+    return dc.cell.cellOutput.type;
+  }
+
   async accept(lock: ccc.Script, dc: DuelCell, loadout: number[]) {
     const m = D.acceptedBy(dc.duel, lock.hash(), loadout);
+    const type = this.typeOf(dc);
     const tx = ccc.Transaction.from({ inputs: [{ previousOutput: dc.cell.outPoint }], cellDeps: this.deps });
-    tx.addOutput({ lock: this.duelLock(), type: this.duelType }, D.encode(m));
+    tx.addOutput({ lock: this.duelLock(), type }, D.encode(m));
     const b = dc.duel.sides[1];
-    await this.putUp(tx, lock, { token: b.token, amount: b.amount }, loadout);
+    await this.putUp(tx, lock, { token: b.token, amount: b.amount }, loadout, () => this.stakeLock(lock.hash(), type.hash()));
     return tx;
   }
 
@@ -192,7 +221,7 @@ export class DuelChain {
   private step(dc: DuelCell, next: D.Duel, act: string, headerDeps: string[], since = 0n) {
     const tx = ccc.Transaction.from({
       inputs: [{ previousOutput: dc.cell.outPoint, since }],
-      outputs: [{ lock: this.duelLock(), type: this.duelType, capacity: dc.cell.cellOutput.capacity }],
+      outputs: [{ lock: this.duelLock(), type: this.typeOf(dc), capacity: dc.cell.cellOutput.capacity }],
       outputsData: [D.encode(next)],
       cellDeps: this.deps,
       headerDeps,
@@ -221,13 +250,18 @@ export class DuelChain {
     return this.step(dc, D.withReveal(dc.duel, side, result), D.revealAct(side, salt, tape), []);
   }
 
-  /** Resolve: both stakes to the winner (or back on a tie); A's deposit back to A. */
+  /**
+   * Resolve: both stakes to the winner (or back on a tie); A's deposit back to A, less
+   * RESOLVE_FEE. It spends nothing but the duel cell and its stakes (the script refuses any
+   * other input), so it needs no signature: send it as it is.
+   */
   async resolve(dc: DuelCell) {
     const d = dc.duel;
     const { next, headerDeps } = await this.withOrigin(dc);
     const both = d.entries[0].revealed && d.entries[1].revealed;
     const since = both ? 0n : D.sinceAfter(D.revealDeadline(next));
-    const stakes = await Promise.all(d.sides.map((s) => this.stakeCells(s.lockHash, s.token, s.amount)));
+    const typeHash = this.typeOf(dc).hash();
+    const stakes = await Promise.all(d.sides.map((s) => this.stakeCells(s.lockHash, s.token, s.amount, typeHash)));
     const tx = ccc.Transaction.from({
       inputs: [{ previousOutput: dc.cell.outPoint, since }, ...stakes.flat().map((c) => ({ previousOutput: c.outPoint }))],
       cellDeps: this.deps,
@@ -244,7 +278,7 @@ export class DuelChain {
       );
     }
     // The duel cell's capacity is A's deposit (paid with the offer): back to A.
-    tx.addOutput({ lock: to[0], capacity: dc.cell.cellOutput.capacity }, "0x");
+    tx.addOutput({ lock: to[0], capacity: dc.cell.cellOutput.capacity - RESOLVE_FEE }, "0x");
     return tx;
   }
 
