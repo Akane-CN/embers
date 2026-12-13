@@ -27,6 +27,8 @@
  */
 import deployment from "../../../contracts/deployments/testnet.json";
 import { ccc, client, getSigner, submitTx, submitTxChangeTo, tokenType, type Progress } from "./chain";
+import * as Locks from "./locks";
+import { argsTooLong } from "./locks";
 import * as O from "./offerTx";
 import { claimLock, decodeClaimArgs, encodeClaimArgs, FEE_CAP, FEE_RESERVE, KNOWN_DEPLOYMENTS, lockDep, lockHash20, minimalCapacity } from "fiber-claim-cell/receiver";
 
@@ -62,6 +64,8 @@ async function cardCells(seller: ccc.Script, token: number, amount: bigint) {
   const cells: ccc.Cell[] = [];
   let have = 0n;
   for await (const c of client.findCellsOnChain({ script: seller, scriptType: "lock", scriptSearchMode: "exact", filter: { script: type } }, "asc", 50)) {
+    // Skip dust: anyone can send a 0-amount token cell.
+    if (amountOf(c.outputData) < 1n) continue;
     cells.push(c);
     have += amountOf(c.outputData);
     if (have >= amount) break;
@@ -81,20 +85,10 @@ export { ALLOWANCE, decodeOffer, type OfferTerms } from "./offerTx";
 export const offerLock = (t: O.OfferTerms) => O.offerLock(OFFER!.codeHash, t);
 
 /**
- * Whether a lock lets anyone spend its cells without the owner's signature: the anyone-can-pay
- * lock, or omnilock in its anyone-can-pay mode. The offer lock trusts an input of the seller's
- * lock to mean the seller signed, so such a seller must not list.
+ * The offer lock trusts an input of the seller's lock to mean the seller signed, so a seller whose lock
+ * anyone can unlock must not list (the wallet is also refused at connect, see chain.setSigner).
  */
-export async function anyoneCanUnlock(lock: ccc.Script) {
-  const acp = await client.getKnownScript(ccc.KnownScript.AnyoneCanPay);
-  if (lock.codeHash === acp.codeHash && lock.hashType === acp.hashType) return true;
-  const omni = await client.getKnownScript(ccc.KnownScript.OmniLock);
-  if (lock.codeHash === omni.codeHash && lock.hashType === omni.hashType) {
-    const args = ccc.bytesFrom(lock.args);
-    return args.length > 21 && (args[21] & 0x02) !== 0;
-  }
-  return false;
-}
+export const anyoneCanUnlock = (lock: ccc.Script) => Locks.anyoneCanUnlock(client, lock);
 
 /** Seller: puts `amount` of card `token` in an offer cell at `price` of the coin. One signature. */
 export async function listCard(p: { token: number; amount: bigint; price: bigint; coin: ccc.ScriptLike; progress: Progress }) {
@@ -129,6 +123,7 @@ export async function buyOnL1(p: { offer: SwapLock; sellerLock: ccc.ScriptLike; 
   const signer = getSigner();
   if (!signer) throw new Error("no wallet");
   p.progress("build");
+  if (argsTooLong(p.sellerLock)) throw new Error("the seller's lock is too long");
   const { cell, terms } = await readOffer({ ...p, coin: p.coin.script });
   const buyer = (await signer.getRecommendedAddressObj()).script;
   const coinType = ccc.Script.from(p.coin.script);
@@ -185,12 +180,15 @@ export async function lockCard(p: { token: number; amount: bigint; price: bigint
   p.progress("build");
   const seller = (await signer.getRecommendedAddressObj()).script;
   if (ccc.Script.from(p.buyerLock).hash() === seller.hash()) throw new Error("the buyer is this wallet");
+  if (argsTooLong(p.buyerLock)) throw new Error("the buyer's lock is too long");
   const type = p.type ? ccc.Script.from(p.type) : tokenType(p.token);
   const offer = await client.getCellLive({ txHash: p.from.txHash, index: p.from.index }, true);
   if (!offer) throw new Error("the offer cell is gone");
   const t = myOffer(offer, seller);
   if (t.price !== p.price) throw new Error("the offer cell's price is not the listed price");
   if (t.coinTypeHash !== ccc.Script.from(p.coin).hash()) throw new Error("the offer cell asks for another coin");
+  // The buyer's cell comes out of the offer's allowance: a lock that needs more would take the seller's CKB.
+  if (tokenCellCapacity(p.buyerLock) > t.allowance) throw new Error("the buyer's lock needs more CKB than the offer allows");
   const cells = [offer];
   const have = amountOf(offer.outputData);
   if (have < p.amount || !offer.cellOutput.type?.eq(type)) throw new Error("the offer cell does not hold that card");
@@ -288,7 +286,10 @@ export async function claimCard(p: { lock: SwapLock; preimage: ccc.Hex; buyerLoc
 export async function refundCard(p: { lock: SwapLock; sellerLock: ccc.ScriptLike }) {
   const cell = await client.getCellLive({ txHash: p.lock.txHash, index: p.lock.index }, true);
   if (!cell) throw new Error("the locked card is gone");
-  const args = decodeClaimArgs(cell.cellOutput.lock.args);
+  const out = cell.cellOutput;
+  if (out.lock.codeHash !== CLAIM.codeHash || out.lock.hashType !== "data2") throw new Error("not locked by the claim lock");
+  const args = decodeClaimArgs(out.lock.args);
+  if (args.refundLockHash !== lockHash20(p.sellerLock)) throw new Error("this lock refunds to someone else");
   const tx = ccc.Transaction.from({
     cellDeps: [lockDep(CLAIM), xudtDep],
     inputs: [{ previousOutput: cell.outPoint, since: (1n << 62n) | args.expirySeconds }],
@@ -298,5 +299,22 @@ export async function refundCard(p: { lock: SwapLock; sellerLock: ccc.ScriptLike
   });
   return client.sendTransaction(tx);
 }
+
+/**
+ * Seller: the card of an expired lock back, if the lock is live, refunds to `sellerLock` and its
+ * expiry (with a margin for the chain's median time) has passed. `gone`: the lock is no longer live.
+ */
+export async function refundIfExpired(p: { lock: SwapLock; sellerLock: ccc.ScriptLike }): Promise<{ refundTx?: string; gone?: boolean }> {
+  const cell = await client.getCellLive({ txHash: p.lock.txHash, index: p.lock.index }, true);
+  if (!cell) return { gone: true };
+  const out = cell.cellOutput;
+  if (out.lock.codeHash !== CLAIM.codeHash || out.lock.hashType !== "data2") return {};
+  const args = decodeClaimArgs(out.lock.args);
+  if (args.refundLockHash !== lockHash20(p.sellerLock)) return {};
+  if (BigInt(Math.floor(Date.now() / 1000)) < args.expirySeconds + REFUND_MARGIN_SECONDS) return {};
+  return { refundTx: await refundCard(p) };
+}
+/** The chain judges a timestamp `since` by its median time, some minutes behind the clock. */
+export const REFUND_MARGIN_SECONDS = 15n * 60n;
 
 export { encodeClaimArgs };

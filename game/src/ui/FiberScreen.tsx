@@ -6,6 +6,7 @@ import { useStore, type TapeRecord } from "../store";
 import { WalletButton } from "./Wallet";
 
 const ckb = (n: bigint) => {
+  if (typeof n !== "bigint") return "?";
   const whole = n / 100_000_000n;
   const frac = (n % 100_000_000n).toString().padStart(8, "0").replace(/0+$/, "");
   return frac ? `${whole}.${frac}` : `${whole}`;
@@ -26,9 +27,11 @@ const STATUS: Record<fiber.BountyView["status"], { zh: string; en: string; color
 };
 
 function how(b: fiber.BountyView, zh: boolean) {
-  if (b.status === "arrived" && b.path === "A") return zh ? `经 LSP 转发到你的 Fiber 节点，${ckb(b.net!)} ${b.unit} 在你的通道里` : `Forwarded by the LSP to your Fiber node: ${ckb(b.net!)} ${b.unit} in your channel`;
-  if (b.status === "arrived") return zh ? `${ckb(b.net!)} ${b.unit} 已在你的 L1 地址里` : `${ckb(b.net!)} ${b.unit} is in your L1 address`;
-  if (b.status === "ready") return zh ? `L1 上的 claim Cell 只能付给你；${mins(b.left!, zh)}内不领就退回运营方` : `A claim cell on L1 that pays only you; unclaimed in ${mins(b.left!, zh)}, it returns to the operator`;
+  // The LSP's report may match nothing this device recorded: then there is no net to show.
+  const net = b.net === undefined ? (zh ? "金额对不上，" : "an amount this page did not expect: ") : `${ckb(b.net)} ${b.unit}`;
+  if (b.status === "arrived" && b.path === "A") return zh ? `经 LSP 转发到你的 Fiber 节点，${net} 在你的通道里` : `Forwarded by the LSP to your Fiber node: ${net} in your channel`;
+  if (b.status === "arrived") return zh ? `${net} 已在你的 L1 地址里` : `${net} is in your L1 address`;
+  if (b.status === "ready") return zh ? `L1 上的 claim Cell 只能付给你；${mins(b.left ?? 0, zh)}内不领就退回运营方` : `A claim cell on L1 that pays only you; unclaimed in ${mins(b.left ?? 0, zh)}, it returns to the operator`;
   if (b.status === "sending") return zh ? "LSP 扣住了这笔付款，正在等你的节点，否则锁上 L1" : "The LSP holds the payment: your node gets it if online, otherwise it is locked on L1";
   if (b.status === "returned" || b.status === "returning") return zh ? "没有在期限内领取，付款原路退回运营方的节点" : "Not claimed in time: the payment goes back along its route to the operator's node";
   return b.note ?? "";

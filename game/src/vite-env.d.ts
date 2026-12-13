@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_PUBLIC_URL?: string;
   /** The game coin's xUDT args, for a build against another issue (default: chain/pinned.ts). */
   readonly VITE_COIN_ARGS?: string;
+  /** The game coin's name as shown (default "EMB"). */
+  readonly VITE_COIN_NAME?: string;
   /** The cosmetics' xUDT args by id, comma-separated (default: chain/pinned.ts). */
   readonly VITE_COSMETIC_ARGS?: string;
 }

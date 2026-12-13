@@ -16,6 +16,7 @@
  * node (path A), or locks it on L1 for the player to claim with no signature
  * and no CKB (path B). Unclaimed, it returns to the operator's node.
  */
+import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { ccc } from "fiber-claim-cell";
 import { bountyFor, DEFAULT_POLICY, receiverIdFor, type Coin, type Policy } from "./bounty.js";
@@ -88,6 +89,8 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
   const result = (body.result ?? {}) as { tx_hash?: string; index?: number };
   if (!/^[0-9a-f]{32}$/.test(receiverId)) throw new OperatorError(400, "receiver_id must be 16 bytes of hex");
   if (!HEX32.test(authHash)) throw new OperatorError(400, "auth_hash must be 32 bytes of hex");
+  const bountyToken = body.bounty_token;
+  if (typeof bountyToken !== "string" || !/^[0-9a-f]{64}$/.test(bountyToken)) throw new OperatorError(400, "bounty_token must be 32 bytes of hex (the player's token for this run)");
   if (!HEX32.test(result.tx_hash ?? "") || !Number.isInteger(result.index) || result.index! < 0) {
     throw new OperatorError(400, "result must be { tx_hash, index }");
   }
@@ -100,6 +103,12 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
   } catch (err) {
     if (err instanceof NotARecordedRun) throw new OperatorError(422, err.message);
     throw err;
+  }
+  // Only the player can have committed to this run's token: the commitment is in a witness the
+  // player's signature covers. A receiver id says only which lock a receiver was registered under,
+  // and anyone can register one under someone else's lock.
+  if (!facts.bountyCommit || "0x" + createHash("sha256").update(bountyToken).digest("hex") !== facts.bountyCommit) {
+    throw new OperatorError(403, "this run's close transaction does not commit to that token: only its player can ask for its bounty");
   }
   if (receiverIdFor(facts.playerLockHash, authHash) !== receiverId) {
     throw new OperatorError(403, "this receiver is not registered with the lock that played this run");

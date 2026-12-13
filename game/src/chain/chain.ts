@@ -7,6 +7,7 @@ import deployment from "../../../contracts/deployments/testnet.json";
 import { mock } from "./mock";
 import * as G from "./grant";
 import type { SponsorPool } from "./grant";
+import { anyoneCanUnlock } from "./locks";
 
 /** Simulated chain for UI work: `npm run dev:mock`, or `?mockchain` / `?mockchain=rich` on the dev server. */
 export const MOCK =
@@ -42,14 +43,41 @@ const resultDep = () => dep(resultInfo!.cellDep);
 export const tokenType = (t: number) => ccc.Script.from({ codeHash: deployment.xudt.codeHash, hashType: "type", args: deployment.tokens[t].mintLockHash });
 export const txLink = (hash: string) => (MOCK ? "#mock-transaction" : `${EXPLORER}/transaction/${hash}`);
 
+export { argsTooLong, MAX_LOCK_ARGS } from "./locks";
+
 let signer: ccc.Signer | null = null;
+/** The signer last offered: it becomes the signer once its lock is checked. */
+let offered: ccc.Signer | null = null;
+let refusal: "anyone-can-pay" | "unreadable" | null = null;
 const listeners = new Set<() => void>();
 export function setSigner(s: ccc.Signer | null) {
-  if (s === signer) return;
-  signer = s;
+  if (s === offered) return;
+  offered = s;
+  signer = null;
+  refusal = null;
   listeners.forEach((f) => f());
+  if (!s) return;
+  void (async () => {
+    if (MOCK) return false;
+    const { script } = await s.getRecommendedAddressObj();
+    return anyoneCanUnlock(client, script);
+  })().then(
+    (bad) => {
+      if (offered !== s) return;
+      if (bad) refusal = "anyone-can-pay";
+      else signer = s;
+      listeners.forEach((f) => f());
+    },
+    () => {
+      if (offered !== s) return;
+      refusal = "unreadable";
+      listeners.forEach((f) => f());
+    },
+  );
 }
 export const getSigner = () => signer;
+/** Why the wallet last offered was refused, if it was. */
+export const signerRefusal = () => refusal;
 export const onSignerChange = (f: () => void) => {
   listeners.add(f);
   return () => listeners.delete(f);
@@ -223,7 +251,8 @@ export async function openRun(loadout: number[], progress: Progress) {
   const data = runCellData(lock.hash(), loadout);
   const tx = ccc.Transaction.from({ outputs: [{ lock, type: runType }], outputsData: [ccc.hexFrom(data)], cellDeps: deps });
   for (const card of loadout) {
-    const [cell] = await collect(lock, tokenType(card));
+    // Anyone can send a 0-amount token cell: bring one that holds the card.
+    const cell = (await collect(lock, tokenType(card))).find((c) => amountOf(c.outputData) >= 1n);
     if (!cell) throw new Error(`no ${deployment.tokens[card].name} in this wallet`);
     tx.inputs.push(ccc.CellInput.from({ previousOutput: cell.outPoint }));
     tx.addOutput({ lock, type: tokenType(card) }, cell.outputData);
@@ -235,7 +264,14 @@ export async function openRun(loadout: number[], progress: Progress) {
 }
 
 /** Closes a run: run cell in, result cell out, the tape in the run cell's witness. */
-export async function closeRun(openTx: string, blockHash: string, tape: Uint8Array, resultData: string, progress: Progress) {
+/** Tag of the bounty commitment in a close transaction (operator/verify.ts reads it). */
+export const BOUNTY_TAG = ccc.bytesFrom("embers-bounty/v1", "utf8");
+
+/**
+ * Closes a run. With `bountyHash`, the witness of the wallet's own first input carries the bounty
+ * commitment (the signature covers it), so only this player can ask the operator for the bounty.
+ */
+export async function closeRun(openTx: string, blockHash: string, tape: Uint8Array, resultData: string, progress: Progress, bountyHash?: string) {
   if (MOCK) return mock.closeRun(openTx, resultData, progress);
   if (!signer) throw new Error("no wallet");
   progress("build");
@@ -251,6 +287,8 @@ export async function closeRun(openTx: string, blockHash: string, tape: Uint8Arr
     headerDeps: [blockHash],
   });
   await leadWithPlainCell(tx, lock);
+  // Input 0 is the wallet's own plain cell: its witness is the one its signature covers whole.
+  if (bountyHash) tx.setWitnessArgsAt(0, ccc.WitnessArgs.from({ outputType: ccc.hexFrom(ccc.bytesConcat(BOUNTY_TAG, bountyHash)) }));
   tx.setWitnessArgsAt(1, ccc.WitnessArgs.from({ inputType: ccc.hexFrom(tape) }));
   await tx.completeInputsByCapacity(signer);
   const { hash } = await submit(tx, progress);
@@ -380,10 +418,13 @@ export async function requestGrant(onStep: (i: number, state: "active" | "done",
   onStep(0, "active");
   // The pool cell moves with every grant: read it again on a conflict.
   for (let attempt = 0; attempt < 5; attempt++) {
-    const pool = (await collect(G.poolLockOf(sponsor), undefined)).find((c) => {
-      const d = ccc.bytesFrom(c.outputData);
-      return !c.cellOutput.type && d.length >= 2 && d[0] === partition && d[1] === (sponsor.partitions ?? 1);
-    });
+    // Anyone can put cells under the pool lock: take the largest one with pool data, and judge only by it.
+    const pool = (await collect(G.poolLockOf(sponsor), undefined))
+      .filter((c) => {
+        const d = ccc.bytesFrom(c.outputData);
+        return !c.cellOutput.type && d.length >= 2 && (d.length - 2) % 20 === 0 && d[0] === partition && d[1] === (sponsor.partitions ?? 1);
+      })
+      .reduce<ccc.Cell | undefined>((best, c) => (!best || c.cellOutput.capacity > best.cellOutput.capacity ? c : best), undefined);
     if (!pool) throw new Error("the sponsor pool has no cell for this address");
     if (G.alreadyGranted(pool.outputData, lock)) throw new AlreadyGranted("this address has already had its starter grant");
     if (pool.cellOutput.capacity < grant + G.GRANT_FEE + 200n * 100_000_000n) throw new Error("the sponsor pool is empty");

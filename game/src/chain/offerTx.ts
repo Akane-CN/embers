@@ -73,8 +73,11 @@ export function purchaseTx(p: { offer: ccc.Cell; buyer: ccc.Script; sellerLock: 
   const coinType = ccc.Script.from(p.coin);
   const have = p.coins.reduce((n, c) => n + amountOf(c.outputData), 0n);
   if (have < terms.price) throw new Error("not enough of the coin");
+  // The seller's coin cell is what the offer cell holds beyond the allowance. A seller lock that needs
+  // more (or an allowance above the capacity) would make the buyer pay the difference in CKB.
   const owed = p.offer.cellOutput.capacity - terms.allowance;
-  const sellerCap = tokenCellCapacity(p.sellerLock) > owed ? tokenCellCapacity(p.sellerLock) : owed;
+  if (owed < 0n || tokenCellCapacity(p.sellerLock) > owed) throw new Error("the seller's lock needs more CKB than the offer cell holds for it");
+  const sellerCap = owed;
   // The offer is input 0, so the lock looks for the seller's payment at output 0: one coin
   // cell at the offer's own index (no payment can count for two offers). The card is output 1
   // (PURCHASE_CARD_OUTPUT), which also takes the change.

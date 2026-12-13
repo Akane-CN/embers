@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { client, getSigner, txLink } from "../chain/chain";
 import * as fiber from "../chain/fiber";
+import { COIN_NAME } from "../chain/pinned";
 import { PAGES } from "../content";
 import { COSMETICS, KIND_NAMES, equippedOf, type CosmeticKind } from "../cosmetics";
-import { buyOffer, buyOfferOnL1, cancelOffer, equipCosmetic, listing, lockOfferForBuyer, marketTick, MIN_PRICE, refreshCosmetics, retryOffer, sellCard } from "../game";
+import { buyOffer, buyOfferOnL1, cancelOffer, equipCosmetic, listing, lockOfferForBuyer, marketTick, MIN_PRICE, refreshCosmetics, retryOffer, sellCard, validOffer } from "../game";
 import { useStore, type MarketOffer } from "../store";
 import { Sprite } from "./Sprite";
 import { WalletButton } from "./Wallet";
@@ -62,7 +63,7 @@ function OfferRow({ o, me, zh, funds }: { o: MarketOffer; me: string; zh: boolea
           </>
         )}
         <span className="orange">
-          {ckb(o.price)} {o.unit ?? "EMB"}
+          {ckb(o.price)} {COIN_NAME}
         </span>
         <span className={o.state === "done" ? "green" : "muted"}>{STATE[o.state][zh ? "zh" : "en"]}</span>
         {mine && <span className="tag">{zh ? "我卖的" : "mine"}</span>}
@@ -96,7 +97,7 @@ function OfferRow({ o, me, zh, funds }: { o: MarketOffer; me: string; zh: boolea
             title={listed ? (zh ? "把卡锁给这个买家，签名一次" : "Lock the card for this buyer: one signature") : zh ? "这个挂单不是在这台设备上挂的" : "This offer was not listed from this device"}
             onClick={() => void lockOfferForBuyer(o)}
           >
-            {zh ? "锁卡给买家" : "Lock for buyer"} · {ckb(listed?.price ?? o.price)} {o.unit ?? "EMB"}
+            {zh ? "锁卡给买家" : "Lock for buyer"} · {ckb(listed?.price ?? o.price)} {COIN_NAME}
           </button>
         )}
         {mine && o.state === "open" && (
@@ -149,21 +150,17 @@ export function MarketScreen() {
   const held = (t: number) => (wallet ? wallet.tokens[t] : 0n);
   const first = [0, 1, 2, 3, 4, 5].find((t) => held(t) > 0n) ?? 0;
   const [token, setToken] = useState(first);
-  const [unit, setUnit] = useState("EMB");
+  const unit = COIN_NAME;
   const min = 200;
   const [price, setPrice] = useState(300);
   const priceUnits = Number.isFinite(price) && price >= min ? BigInt(Math.round(price)) * 100_000_000n : 0n;
   const buyBack = units(market.shop?.buyBack[token]);
+  // The loop runs from game.ts on every screen; this only saves the first wait.
   useEffect(() => {
-    fiber.operatorInfo().then((i) => {
-      setUnit(i.unit);
-    }, () => undefined);
-  }, []);
-  useEffect(() => {
-    void marketTick();
-    const t = setInterval(() => void marketTick(), 4000);
-    return () => clearInterval(t);
+    void marketTick().catch(() => undefined);
   }, [wallet?.lockHash]);
+  // Only well-formed offers are shown, whatever is in the store.
+  const offers = market.offers.filter(validOffer);
   useEffect(() => setToken(first), [wallet?.lockHash, first]);
   const me = wallet?.lockHash ?? "";
   const [funds, setFunds] = useState<Funds | null>(null);
@@ -177,7 +174,7 @@ export function MarketScreen() {
       const channel = profile.fiberNode ? await fiber.nodeCoinBalance(profile.fiberNode, i.coin).catch(() => undefined) : undefined;
       setFunds({ l1, channel });
     })().catch(() => undefined);
-  }, [wallet?.lockHash, profile.fiberNode, market.offers.length]);
+  }, [wallet?.lockHash, profile.fiberNode, offers.length]);
 
   return (
     <div className="screen dim" style={{ backgroundImage: "url(bg/auction.png)" }}>
@@ -247,8 +244,8 @@ export function MarketScreen() {
           <div className="panel scroll" style={{ flex: 1, maxHeight: 300 }}>
             <h2>{zh ? "挂单" : "Offers"}</h2>
             {market.error && <p className="red">{market.error}</p>}
-            {market.offers.length === 0 && <p className="muted">{zh ? "还没有挂单。" : "No offers yet."}</p>}
-            {market.offers.map((o) => (
+            {offers.length === 0 && <p className="muted">{zh ? "还没有挂单。" : "No offers yet."}</p>}
+            {offers.map((o) => (
               <OfferRow key={o.id} o={o} me={me} zh={zh} funds={funds} />
             ))}
           </div>

@@ -20,6 +20,9 @@ const COSMETIC_ARGS = [
 
 const xudt = (args: string) => ccc.Script.from({ codeHash: deployment.xudt.codeHash, hashType: "type", args });
 
+/** The game coin's name, as the page shows it (never the operator's or the board's label). */
+export const COIN_NAME: string = import.meta.env.VITE_COIN_NAME || "EMB";
+
 /** The game coin's type script. */
 export function pinnedCoin() {
   return xudt(import.meta.env.VITE_COIN_ARGS || COIN_ARGS);

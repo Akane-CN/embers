@@ -13,6 +13,13 @@
  *   LSP_ANON_EXPIRY_SECONDS  expiry of anonymous invoices (default 600)
  *   LSP_MAX_RECEIVERS      default 50000
  *   LSP_REGISTRATIONS_PER_HOUR  registrations per client address per hour (default 30)
+ *   LSP_MAX_EXPOSURE_CKB               most CKB out in claim cells at once (default 50000)
+ *   LSP_MAX_EXPOSURE_PER_RECEIVER_CKB  the same for one receiver (default 2000)
+ *   LSP_MAX_EXPOSURE_PER_PEER_CKB      the same for payments that came in through one channel
+ *                   peer (default 25000): receiver ids cost nothing, channels do
+ *   A path-B payment in EMB ties up about 211 CKB of LSP_KEY_FILE's wallet until it is claimed
+ *   or refunded. Over a limit, a payment waits for room, and goes back to its payer if none
+ *   appears before its claim window closes.
  *
  *   npx tsx operator/lsp.ts
  */
@@ -38,6 +45,9 @@ export type LspLimits = {
   maxDescriptionBytes?: number;
   maxReceivers?: number;
   pruneFailedAfterDays?: number;
+  maxExposure?: bigint;
+  maxExposurePerReceiver?: bigint;
+  maxExposurePerPeer?: bigint;
 };
 
 /** The LSP's parameters. Timings follow RFC 0001; see fiber-claim-cell for what each one bounds. */
@@ -60,6 +70,10 @@ export function lspConfig(p: {
     maxAnonymousInvoicesPerReceiver: 4,
     anonymousInvoiceExpirySeconds: 600n,
     maxDescriptionBytes: 512,
+    // The LSP's CKB in claim cells: without limits, unclaimed path-B payments could tie up its whole wallet.
+    maxExposure: 50_000n * CKB,
+    maxExposurePerReceiver: 2_000n * CKB,
+    maxExposurePerPeer: 25_000n * CKB,
     ...p.limits,
     payerKeyHashes: p.payerKeyHashes ?? p.limits?.payerKeyHashes ?? [],
     fiber: p.fiber,
@@ -107,6 +121,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         ...(process.env.LSP_ANON_INVOICES ? { maxAnonymousInvoicesPerReceiver: Number(process.env.LSP_ANON_INVOICES) } : {}),
         ...(process.env.LSP_ANON_EXPIRY_SECONDS ? { anonymousInvoiceExpirySeconds: BigInt(process.env.LSP_ANON_EXPIRY_SECONDS) } : {}),
         ...(process.env.LSP_MAX_RECEIVERS ? { maxReceivers: Number(process.env.LSP_MAX_RECEIVERS) } : {}),
+        ...(process.env.LSP_MAX_EXPOSURE_CKB ? { maxExposure: BigInt(process.env.LSP_MAX_EXPOSURE_CKB) * CKB } : {}),
+        ...(process.env.LSP_MAX_EXPOSURE_PER_RECEIVER_CKB ? { maxExposurePerReceiver: BigInt(process.env.LSP_MAX_EXPOSURE_PER_RECEIVER_CKB) * CKB } : {}),
+        ...(process.env.LSP_MAX_EXPOSURE_PER_PEER_CKB ? { maxExposurePerPeer: BigInt(process.env.LSP_MAX_EXPOSURE_PER_PEER_CKB) * CKB } : {}),
       },
       log,
     }),

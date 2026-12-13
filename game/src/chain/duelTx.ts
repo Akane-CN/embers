@@ -15,6 +15,10 @@ export type DuelDeployment = {
 export type DuelCell = { cell: ccc.Cell; duel: D.Duel };
 
 const ZERO32 = "0x" + "00".repeat(32);
+/** The most lock args a duel takes: a stake's or deposit's cell under such a lock always fits. */
+export const MAX_DUEL_LOCK_ARGS = 64;
+const argsLen = (lock: ccc.Script) => ccc.bytesFrom(lock.args).length;
+const CKB = 100_000_000n;
 /** The fee of a resolve, out of A's deposit (the script lets each side lose up to 0.01 CKB). */
 export const RESOLVE_FEE = 100_000n;
 const dep = (d: Dep) => ccc.CellDep.from({ outPoint: { txHash: d.txHash, index: d.index }, depType: d.depType });
@@ -79,7 +83,8 @@ export class DuelChain {
   private async tokenCells(lock: ccc.Script, t: number) {
     const cells: ccc.Cell[] = [];
     for await (const c of this.client.findCellsByLock(lock, this.tokenType(t), true)) {
-      if (ccc.bytesFrom(c.outputData).length >= 16) cells.push(c);
+      // Skip dust: anyone can send a 0-amount token cell.
+      if (ccc.bytesFrom(c.outputData).length >= 16 && ccc.numLeFromBytes(ccc.bytesFrom(c.outputData).slice(0, 16)) >= 1n) cells.push(c);
     }
     return cells;
   }
@@ -110,6 +115,7 @@ export class DuelChain {
     lock: ccc.Script,
     o: { stake: { token: number; amount: bigint }; loadout: number[]; ask: { token: number; amount: bigint }; opponent?: string; commitWindow: number; revealWindow: number },
   ) {
+    if (argsLen(lock) > MAX_DUEL_LOCK_ARGS) throw new Error("this wallet's lock is too long for a duel");
     const duel = D.newOffer({
       rulesVersion: this.d.rulesVersion,
       commitWindow: o.commitWindow,
@@ -184,8 +190,20 @@ export class DuelChain {
   }
 
   async accept(lock: ccc.Script, dc: DuelCell, loadout: number[]) {
+    if (argsLen(lock) > MAX_DUEL_LOCK_ARGS) throw new Error("this wallet's lock is too long for a duel");
     const m = D.acceptedBy(dc.duel, lock.hash(), loadout);
     const type = this.typeOf(dc);
+    // Resolve pays A's deposit (less RESOLVE_FEE) and maybe both stakes to cells under A's lock, from
+    // nothing but the duel's own cells: refuse an offerer whose lock could not hold them.
+    const a = dc.duel.sides[0];
+    const aStakes = await this.stakeCells(a.lockHash, a.token, a.amount, type.hash());
+    const aLock = await this.lockOf(a.lockHash, aStakes[0]);
+    const plain = BigInt(8 + 33 + argsLen(aLock)) * CKB;
+    const tokenCell = BigInt(8 + 65 + 16 + 33 + argsLen(aLock)) * CKB;
+    const stakeCap = aStakes.reduce((n, c) => n + c.cellOutput.capacity, 0n);
+    if (argsLen(aLock) > MAX_DUEL_LOCK_ARGS || plain > dc.cell.cellOutput.capacity - RESOLVE_FEE || tokenCell > stakeCap) {
+      throw new Error("the offerer's lock could not take its cells back at the end: this duel could never be settled");
+    }
     const tx = ccc.Transaction.from({ inputs: [{ previousOutput: dc.cell.outPoint }], cellDeps: this.deps });
     tx.addOutput({ lock: this.duelLock(), type }, D.encode(m));
     const b = dc.duel.sides[1];

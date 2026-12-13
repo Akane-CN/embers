@@ -227,6 +227,8 @@ test("a withdrawn offer cell is closed by the sweep, and the scan does not list 
   const realNow = Date.now;
   try {
     Date.now = () => realNow() + 16_000; // past the sweep's 15 s re-check
+    await m.list();
+    Date.now = () => realNow() + 77_000; // gone twice, a minute apart
     assert.equal((await m.list()).find((x) => x.id === o.id)!.state, "closed");
     await m.scan(true);
     assert.equal((await m.list()).length, 1);

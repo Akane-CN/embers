@@ -38,6 +38,10 @@ export type Offer = {
   paidVia?: "L1" | "Fiber";
   createdAtMs: number;
   buyer?: { lock: ccc.ScriptLike; lockHash: string; takenAtMs: number };
+  /** The buyer of a take that lapsed: the seller's lock for it may still be confirming. */
+  lastBuyer?: { lock: ccc.ScriptLike; lockHash: string; takenAtMs: number; lapsedAtMs: number };
+  /** When the offer was closed or done. */
+  endedAtMs?: number;
   lock?: { txHash: string; index: number };
   lockedAtMs?: number;
   invoice?: string;
@@ -56,6 +60,18 @@ export class MarketError extends Error {
 
 /** A taken offer the seller has not locked by then goes back on the board. */
 const TAKE_TIMEOUT_MS = 15 * 60_000;
+/** A lock for a lapsed take is still accepted this long after the take (the seller's lock may have been confirming). */
+const LATE_LOCK_MS = 2 * 3600_000;
+/** An offer cell must be seen gone twice, this far apart, before the offer is closed: one answer may come from a node that is behind. */
+const GONE_CONFIRM_MS = 60_000;
+/** Closed and done offers are dropped from the board's file this long after they ended. */
+const KEEP_ENDED_MS = 7 * 24 * 3600_000;
+/** Most closed or done offers (from the last 24 h) a listing shows. */
+const MAX_ENDED_LISTED = 50;
+/** get_live_cell calls the sweep makes at once. */
+const SWEEP_PARALLEL = 8;
+/** How long a listing waits for the scan and the sweep; they finish in the background. */
+const LIST_WAIT_MS = 2000;
 
 /**
  * Limits on takes. A take needs no payment and no signature, so it is rationed: one buyer lock
@@ -128,6 +144,9 @@ export class Market {
   private ignored = new Set<string>();
   private scannedAt = 0;
   private scanning?: Promise<void>;
+  private refreshing?: Promise<void>;
+  /** When the sweep first saw an offer's cell not live. */
+  private goneAt = new Map<string, number>();
   /** Recent takes per client address. */
   private takesBy = new Map<string, number[]>();
   private readonly takeLimits: TakeLimits;
@@ -150,8 +169,22 @@ export class Market {
   }
 
   private persist() {
+    this.prune();
     writeFileSync(this.path + ".tmp", JSON.stringify(this.offers, null, 2));
     renameSync(this.path + ".tmp", this.path);
+  }
+
+  /** Drops closed and done offers a week after they ended. Returns how many. */
+  private prune(now = Date.now()) {
+    let pruned = 0;
+    for (const [id, o] of Object.entries(this.offers)) {
+      if ((ACTIVE as readonly string[]).includes(o.state) || (o.endedAtMs ?? o.createdAtMs) > now - KEEP_ENDED_MS) continue;
+      delete this.offers[id];
+      this.checkedAt.delete(id);
+      this.goneAt.delete(id);
+      pruned++;
+    }
+    return pruned;
   }
 
   private get(id: string) {
@@ -159,10 +192,21 @@ export class Market {
     if (!o) throw new MarketError(404, "no such offer");
     if (o.state === "taken" && Date.now() - o.buyer!.takenAtMs > TAKE_TIMEOUT_MS) {
       o.state = "open";
+      // Kept: the seller's lock for this buyer may still be confirming (see locked()).
+      o.lastBuyer = { ...o.buyer!, lapsedAtMs: o.buyer!.takenAtMs + TAKE_TIMEOUT_MS };
       delete o.buyer;
       this.persist();
     }
     return o;
+  }
+
+  /** A closed offer whose cell is live after all (a node that was behind, a reorg) goes back on the board. */
+  private reopen(o: Offer) {
+    if (o.state !== "closed") return;
+    o.state = "open";
+    for (const k of ["endedAtMs", "buyer", "lock", "lockedAtMs", "invoice", "paymentHash", "expiry"] as const) delete o[k];
+    this.goneAt.delete(o.id);
+    this.persist();
   }
 
   /**
@@ -174,12 +218,18 @@ export class Market {
     if (!force && Date.now() - this.scannedAt < 10_000) return;
     this.scannedAt = Date.now();
     this.scanning = (async () => {
-      const known = new Set(Object.values(this.offers).flatMap((o) => (o.l1 ? [outKey(o.l1)] : [])));
+      const known = new Map(Object.values(this.offers).flatMap((o) => (o.l1 ? [[outKey(o.l1), o] as const] : [])));
       try {
         const script = { codeHash: this.rules.offerCodeHash as ccc.Hex, hashType: "data2" as const, args: "0x" as ccc.Hex };
         for await (const cell of this.client.findCellsOnChain({ script, scriptType: "lock", scriptSearchMode: "prefix", withData: true })) {
           const key = outKey(cell.outPoint);
-          if (known.has(key) || this.ignored.has(key)) continue;
+          const o = known.get(key);
+          if (o?.state === "closed") {
+            // The indexer has it live: closed in error, if the node agrees now.
+            if (await this.client.getCellLive(cell.outPoint, false).catch(() => undefined)) this.reopen(o);
+            continue;
+          }
+          if (o || this.ignored.has(key)) continue;
           try {
             await this.admit(cell);
           } catch (e) {
@@ -262,24 +312,47 @@ export class Market {
    * and reports that.
    */
   private async sweep() {
-    for (const o of Object.values(this.offers)) {
-      const at = o.state === "open" ? o.l1 : o.state === "locked" ? o.lock : undefined;
-      if (!at) continue;
-      if (Date.now() - (this.checkedAt.get(o.id) ?? 0) < 15_000) continue;
-      this.checkedAt.set(o.id, Date.now());
-      try {
-        if (o.state === "locked") {
-          const made = await this.client.getTransaction(at.txHash as ccc.Hex);
-          if (made?.status !== "committed") continue;
-        }
-        const live = await this.client.getCellLive({ txHash: at.txHash as ccc.Hex, index: at.index }, false);
-        if (live === undefined) {
-          o.state = "closed";
-          this.persist();
-        }
-      } catch {
-        // An RPC error tells nothing: try again later.
+    // get() first: a take that lapsed is open again, and its cell is checked like any open offer's.
+    const due = Object.keys(this.offers).map((id) => this.get(id)).filter(
+      (o) => ((o.state === "open" && o.l1) || (o.state === "locked" && o.lock)) && Date.now() - (this.checkedAt.get(o.id) ?? 0) >= 15_000,
+    );
+    let next = 0;
+    const worker = async () => {
+      while (next < due.length) await this.check(due[next++]);
+    };
+    await Promise.all(Array.from({ length: Math.min(SWEEP_PARALLEL, due.length) }, worker));
+  }
+
+  /** One offer of the sweep. A cell is taken as gone only when two checks a minute apart say so. */
+  private async check(o: Offer) {
+    const state = o.state;
+    const at = state === "open" ? o.l1 : o.lock;
+    if (!at) return;
+    this.checkedAt.set(o.id, Date.now());
+    try {
+      if (state === "locked") {
+        const made = await this.client.getTransaction(at.txHash as ccc.Hex);
+        if (made?.status !== "committed") return;
       }
+      const live = await this.client.getCellLive({ txHash: at.txHash as ccc.Hex, index: at.index }, false);
+      // The offer may have moved on while the node answered.
+      if (o.state !== state || this.offers[o.id] !== o) return;
+      if (live !== undefined) {
+        this.goneAt.delete(o.id);
+        return;
+      }
+      const first = this.goneAt.get(o.id);
+      if (first === undefined) {
+        this.goneAt.set(o.id, Date.now());
+        return;
+      }
+      if (Date.now() - first < GONE_CONFIRM_MS) return;
+      this.goneAt.delete(o.id);
+      o.state = "closed";
+      o.endedAtMs = Date.now();
+      this.persist();
+    } catch {
+      // An RPC error tells nothing: try again later.
     }
   }
 
@@ -295,13 +368,35 @@ export class Market {
     return o.state === "taken" && this.active(o);
   }
 
+  /** The scan, then the sweep; one run at a time. */
+  private refresh() {
+    this.refreshing ??= (async () => {
+      await this.scan();
+      await this.sweep();
+    })().finally(() => (this.refreshing = undefined));
+    return this.refreshing;
+  }
+
+  /**
+   * Open, taken and locked offers, and the most recent closed or done ones (at most 50, from the
+   * last 24 h). Waits at most a couple of seconds for the chain to be read; the rest is read in
+   * the background, for the next caller.
+   */
   async list() {
-    await this.scan();
-    await this.sweep();
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, LIST_WAIT_MS);
+      const done = () => (clearTimeout(timer), resolve());
+      this.refresh().then(done, done);
+    });
+    if (this.prune() > 0) this.persist();
     const cutoff = Date.now() - 24 * 3600_000;
-    return Object.keys(this.offers)
-      .map((id) => this.get(id))
-      .filter((o) => o.state === "open" || o.state === "taken" || o.state === "locked" || o.createdAtMs > cutoff)
+    const all = Object.keys(this.offers).map((id) => this.get(id));
+    const ended = (o: Offer) => o.endedAtMs ?? o.createdAtMs;
+    const recent = all
+      .filter((o) => !(ACTIVE as readonly string[]).includes(o.state) && ended(o) > cutoff)
+      .sort((a, b) => ended(b) - ended(a))
+      .slice(0, MAX_ENDED_LISTED);
+    return [...all.filter((o) => (ACTIVE as readonly string[]).includes(o.state)), ...recent]
       .sort((a, b) => b.createdAtMs - a.createdAtMs)
       .map((o) => {
         const { marketAuthHash: _, ...rest } = o as Offer & { marketAuthHash?: string };
@@ -318,8 +413,13 @@ export class Market {
     const at = b.offer as { tx_hash?: string; index?: number } | undefined;
     if (!HEX32.test(at?.tx_hash ?? "") || !Number.isInteger(at?.index) || at!.index! < 0) throw new MarketError(400, "offer must be { tx_hash, index } of the offer cell");
     const known = this.offers[offerId({ txHash: at!.tx_hash!, index: at!.index! })];
-    if (known) return { id: known.id };
+    if (known && known.state !== "closed") return { id: known.id };
     const cell = await this.client.getCellLive({ txHash: at!.tx_hash as ccc.Hex, index: at!.index! }, true);
+    if (known) {
+      // Closed, but live after all: back on the board.
+      if (cell) this.reopen(known);
+      return { id: known.id };
+    }
     if (!cell) throw new MarketError(422, "the offer cell is not live on chain (yet)");
     return { id: await this.admit(cell) };
   }
@@ -328,12 +428,28 @@ export class Market {
    * A Fiber buyer reserves an offer. `client` is the caller's address (the HTTP route always gives
    * it); takes are limited per address and per buyer lock, since a take costs the caller nothing.
    */
-  take(id: string, b: Record<string, unknown>, client?: string) {
+  async take(id: string, b: Record<string, unknown>, client?: string) {
+    const first = this.get(id);
+    if (first.state !== "open") throw new MarketError(409, "someone else has taken this offer");
+    const lock = script(b.buyer_lock);
+    if (lock.hash() === first.seller.lockHash) throw new MarketError(400, "you cannot buy your own offer");
+    if (this.shopLockHash !== undefined && first.seller.lockHash === this.shopLockHash) throw new MarketError(409, "the shop sells on L1 only: buy it on L1");
+    // The offer cell must still be there: a take that lapsed while the seller's lock confirmed
+    // leaves an open offer whose cell is spent.
+    let live: ccc.Cell | undefined;
+    try {
+      live = first.l1 && (await this.client.getCellLive({ txHash: first.l1.txHash as ccc.Hex, index: first.l1.index }, false));
+    } catch {
+      throw new MarketError(503, "cannot read the offer's cell; try again");
+    }
+    if (!live) throw new MarketError(409, "the offer's cell is not live on chain");
+    // Checked again: the board may have moved on while the node answered.
     const o = this.get(id);
     if (o.state !== "open") throw new MarketError(409, "someone else has taken this offer");
-    const lock = script(b.buyer_lock);
-    if (lock.hash() === o.seller.lockHash) throw new MarketError(400, "you cannot buy your own offer");
-    if (this.shopLockHash !== undefined && o.seller.lockHash === this.shopLockHash) throw new MarketError(409, "the shop sells on L1 only: buy it on L1");
+    // Re-taking at once what lapsed would hold the offer for good.
+    if (o.lastBuyer?.lockHash === lock.hash() && Date.now() - o.lastBuyer.lapsedAtMs < TAKE_TIMEOUT_MS) {
+      throw new MarketError(429, "your take of this offer lapsed; you may take it again later");
+    }
     const held = Object.values(this.offers).filter((x) => x.buyer?.lockHash === lock.hash() && this.holdsBuyer(x)).length;
     if (held >= this.takeLimits.perBuyer) throw new MarketError(429, "this buyer already has an offer taken; finish or let it lapse first");
     if (client !== undefined) {
@@ -361,7 +477,8 @@ export class Market {
    */
   async locked(id: string, b: Record<string, unknown>) {
     const o = this.get(id);
-    if (o.state !== "taken") throw new MarketError(409, `the offer is ${o.state}`);
+    const buyer = this.lockBuyer(o);
+    if (!buyer) throw new MarketError(409, `the offer is ${o.state}`);
     const at = b.lock as { tx_hash?: string; index?: number } | undefined;
     if (!HEX32.test(at?.tx_hash ?? "") || !Number.isInteger(at?.index) || at!.index! < 0) throw new MarketError(400, "lock must be { tx_hash, index }");
     if (typeof b.invoice !== "string" || b.invoice.length > 2000) throw new MarketError(400, "invoice is required");
@@ -379,7 +496,7 @@ export class Market {
       throw new MarketError(422, "the claim lock's args are malformed");
     }
     const cardType = o.item !== undefined ? this.rules.itemTypeHash?.(o.item) : this.rules.tokenTypeHash(o.token);
-    if (args.receiverLockHash !== hash20(o.buyer!.lockHash)) throw new MarketError(422, "the card is not locked for this offer's buyer");
+    if (args.receiverLockHash !== hash20(buyer.lockHash)) throw new MarketError(422, "the card is not locked for this offer's buyer");
     if (args.refundLockHash !== hash20(o.seller.lockHash)) throw new MarketError(422, "the lock does not refund to the seller");
     if (cardType === undefined || out.type?.hash() !== cardType || amountOf(tx.outputsData[at!.index!] ?? "0x") < BigInt(o.amount)) throw new MarketError(422, "the lock does not hold the card");
     let inv: Awaited<ReturnType<InvoiceCheck["parse"]>>;
@@ -398,7 +515,13 @@ export class Market {
     if (inv.paymentHash !== args.paymentHash || inv.amount !== BigInt(o.price) || udt !== coin || inv.payee !== (await this.invoices.lspNode())) {
       throw new MarketError(422, "the invoice is not the LSP's invoice for this lock's payment hash, at the price, in the coin");
     }
+    // The offer may have moved on while the chain and the node were read.
+    if (this.lockBuyer(this.get(id))?.lockHash !== buyer.lockHash) throw new MarketError(409, `the offer is ${o.state}`);
     o.state = "locked";
+    o.buyer = { lock: buyer.lock, lockHash: buyer.lockHash, takenAtMs: buyer.takenAtMs };
+    delete o.lastBuyer;
+    delete o.endedAtMs;
+    this.goneAt.delete(o.id);
     o.lock = { txHash: at!.tx_hash!, index: at!.index! };
     o.lockedAtMs = Date.now();
     o.invoice = b.invoice;
@@ -406,6 +529,16 @@ export class Market {
     o.expiry = args.expirySeconds.toString();
     this.persist();
     return { state: o.state };
+  }
+
+  /**
+   * Whom a lock for this offer must be for: its taker, or the buyer of a take that lapsed in the
+   * last 2 h (the seller's lock may have confirmed only after the take lapsed).
+   */
+  private lockBuyer(o: Offer) {
+    if (o.state === "taken") return o.buyer;
+    if ((o.state === "open" || o.state === "closed") && o.lastBuyer && Date.now() - o.lastBuyer.takenAtMs <= LATE_LOCK_MS) return o.lastBuyer;
+    return undefined;
   }
 
   async done(id: string, b: Record<string, unknown>) {
@@ -429,9 +562,18 @@ export class Market {
       // Bought on L1: the same transaction pays the seller (the offer lock makes sure of it).
       const paid = tx!.outputs.reduce((n, out, i) => (out.lock.hash() === o.seller.lockHash && out.type?.hash() === this.rules.coinTypeHash ? n + amountOf(tx!.outputsData[i] ?? "0x") : n), 0n);
       if (paid < BigInt(o.price)) throw new MarketError(422, "that transaction does not pay the seller");
+      // A sale is the offer lock's buy branch. With an input of the seller's it is the seller's
+      // withdrawal, which may pay the seller its own coin.
+      if (tx!.inputs.length > 64) throw new MarketError(422, "that transaction has too many inputs to check");
+      for (const input of tx!.inputs) {
+        const cell = await this.client.getCell(input.previousOutput);
+        if (!cell) throw new MarketError(503, "cannot read that transaction's inputs; try again");
+        if (cell.cellOutput.lock.hash() === o.seller.lockHash) throw new MarketError(422, "that transaction is the seller's withdrawal, not a sale");
+      }
       o.state = "done";
       o.paidVia = "L1";
     } else throw new MarketError(422, `the offer is ${o.state}, and that transaction does not take its card`);
+    o.endedAtMs = Date.now();
     o.claimTx = hash;
     this.persist();
     return { state: o.state };

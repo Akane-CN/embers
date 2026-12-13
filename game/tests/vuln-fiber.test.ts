@@ -64,6 +64,7 @@ beforeAll(() => {
       if (rpc.method === "lsp_async_register") return reply({ result: { receiverId: "rid", registered: 16 } });
       if (rpc.method === "lsp_async_list_payments") return reply({ result: { payments, registered: 16, free: 16 } });
       if (rpc.method === "lsp_async_receive") return reply({ result: {} });
+      if (rpc.method === "lsp_async_add_hashes") return reply({ result: { free: 16, registered: 17 } });
       if (rpc.method === "lsp_async_request_invoice") return reply({ result: { invoice: "fibt1lsp", paymentHash: invoiceHash } });
     }
     return { ok: false, json: async () => ({ error: `unexpected ${url}` }) };
@@ -215,17 +216,27 @@ describe("bounty receiver against a lying LSP", () => {
     expect(nodeCalls.some((c) => c.method === "new_invoice")).toBe(false);
   });
 
-  it("refuses: a seller's invoice on a payment hash that is not one of the seller's own, or one already used", async () => {
+  it("refuses: a seller's invoice on any payment hash but the sale's own (from the seed and the offer cell), or one already used", async () => {
     // lockForBuyer (game.ts) locks the card under this hash. If the LSP chose a hash whose preimage it
     // holds, it would settle the buyer's payment itself and the seller would never be paid.
     lspInfo = lspInfoFor();
+    const fiber = await import("../src/chain/fiber");
     const { r, hash } = await open();
-    invoiceHash = ccc.hashCkb("0x" + "99".repeat(32));
-    await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 x", EMB)).rejects.toThrow(/not locked by one of this wallet's own/);
-    invoiceHash = hash;
-    await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 x", EMB)).resolves.toMatchObject({ paymentHash: hash });
-    expect(r.isSale(hash)).toBe(true);
-    await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 y", EMB)).rejects.toThrow(/already paid/);
-    await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 z", JUNK)).rejects.toThrow(/only in the game coin/);
+    const offer = { txHash: "0x" + "0f".repeat(32), index: 0 };
+    const sale = fiber.saleEntry("0x" + "5a".repeat(32), offer);
+    // A pool hash, or any other, is refused.
+    for (const other of [ccc.hashCkb("0x" + "99".repeat(32)), hash]) {
+      invoiceHash = other;
+      await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 x", EMB, offer)).rejects.toThrow(/not on the payment hash this sale asked for/);
+    }
+    invoiceHash = sale.hash;
+    await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 x", EMB, offer)).resolves.toMatchObject({ paymentHash: sale.hash });
+    expect(r.isSale(sale.hash)).toBe(true);
+    // Asked again for the same offer: the same invoice. At another price: refused.
+    await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 x", EMB, offer)).resolves.toMatchObject({ paymentHash: sale.hash });
+    await expect(r.requestOwnInvoice(301n * CKB, "Embers card L1 y", EMB, offer)).rejects.toThrow(/already used/);
+    // A bounty can never be put on it.
+    expect(() => r.expect(sale.hash, BOUNTY)).toThrow(/already uses/);
+    await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 z", JUNK, { ...offer, index: 1 })).rejects.toThrow(/only in the game coin/);
   });
 });

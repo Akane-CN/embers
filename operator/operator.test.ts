@@ -1,5 +1,6 @@
 // npx tsx --test operator/operator.test.ts
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +9,7 @@ import { ccc } from "fiber-claim-cell";
 import { bountyFor, decodeResult, DEFAULT_POLICY, receiverIdFor } from "./bounty.js";
 import { OperatorError, payBounty, type OperatorDeps } from "./server.js";
 import { BountyStore } from "./store.js";
+import { BOUNTY_TAG } from "./verify.js";
 
 // A real result cell: a cleared run recorded on testnet today (close tx 0xae87bb4b…, output 0).
 const RESULT =
@@ -34,11 +36,30 @@ test("bounty table, in EMB", () => {
   assert.equal(bountyFor({ ...base, status: "abandoned", fightsPassed: 9 }), 0n);
 });
 
+// The player, and its result: the real cell with the player's lock hash in it (bytes 2..34).
+const PLAYER = ccc.Script.from({ codeHash: "0x9bd7e06f3ecf4be0f2fcd2188b23f1b9fcc88e5d4b65a8637b17723bbda3cce8", hashType: "type", args: "0x" + "c0".repeat(20) });
+const lockHash = PLAYER.hash();
+const TOKEN = "7e".repeat(32);
+
+/** The close transaction: the witness of its first input (the player's) commits to sha256(token). */
+function closeTx(token = TOKEN) {
+  const input = ccc.Cell.from({ outPoint: { txHash: "0x" + "e0".repeat(32), index: 0 }, cellOutput: { capacity: 1000n * EMB, lock: PLAYER }, outputData: "0x" });
+  const commit = ccc.bytesConcat(BOUNTY_TAG, createHash("sha256").update(token).digest());
+  const tx = ccc.Transaction.from({
+    inputs: [{ previousOutput: input.outPoint }],
+    outputs: [{ lock: { codeHash: RUN.codeHash, hashType: "data2", args: "0x" }, type: RUN }],
+    outputsData: [RESULT.slice(0, 6) + lockHash.slice(2) + RESULT.slice(70)],
+    witnesses: [ccc.hexFrom(ccc.WitnessArgs.from({ outputType: commit }).toBytes())],
+  });
+  return { tx, input };
+}
+
 function deps(overrides: Partial<OperatorDeps> = {}) {
   const paid: string[] = [];
-  const tx = ccc.Transaction.from({ outputs: [{ lock: { codeHash: RUN.codeHash, hashType: "data2", args: "0x" }, type: RUN }], outputsData: [RESULT] });
+  const { tx, input } = closeTx();
   const client = {
     getTransaction: async () => ({ transaction: tx, status: "committed", blockNumber: 100n }),
+    getCell: async () => input,
     getTip: async () => 110n,
   } as unknown as ccc.Client;
   const d: OperatorDeps = {
@@ -55,13 +76,14 @@ function deps(overrides: Partial<OperatorDeps> = {}) {
   };
   return { d, paid };
 }
-const lockHash = "0xc0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c" as ccc.Hex;
 const auth = ("0x" + "ab".repeat(32)) as ccc.Hex;
-const body = (receiver = receiverIdFor(lockHash, auth), index = 0) => ({ receiver_id: receiver, auth_hash: auth, result: { tx_hash: "0x" + "cd".repeat(32), index } });
+const body = (receiver = receiverIdFor(lockHash, auth), index = 0, token = TOKEN) => ({ receiver_id: receiver, auth_hash: auth, bounty_token: token, result: { tx_hash: "0x" + "cd".repeat(32), index } });
 const status = async (p: Promise<unknown>) => p.then(() => 200, (e) => (e instanceof OperatorError ? e.status : 500));
 
 test("pays once, to the player who played the run", async () => {
   const { d, paid } = deps();
+  assert.equal(await status(payBounty(d, { ...body(), bounty_token: undefined })), 400, "the token is required");
+  assert.equal(await status(payBounty(d, body(undefined, 0, "00".repeat(32)))), 403, "a token the close tx does not commit to is refused");
   const out = await payBounty(d, body());
   assert.equal(out.amount, (1000n * EMB).toString());
   assert.equal(out.unit, "EMB");

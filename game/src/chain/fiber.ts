@@ -20,14 +20,17 @@ import {
   type Deployment,
   deriveAuth,
   derivePool,
+  FEE_CAP,
+  FEE_RESERVE,
   KNOWN_DEPLOYMENTS,
+  minimalCapacity,
   receiveSeedMessage,
   seedFromSignature,
   udtCellCapacity,
   verifyClaimCell,
 } from "fiber-claim-cell/receiver";
 import type { CellRef } from "./chain";
-import { MAX_FEE_BASE, MAX_FEE_PPM, MAX_UNITS_PER_CKB, pinnedCoin, pinnedCosmetic } from "./pinned";
+import { COIN_NAME, MAX_FEE_BASE, MAX_FEE_PPM, MAX_UNITS_PER_CKB, pinnedCoin, pinnedCosmetic } from "./pinned";
 
 const params = new URLSearchParams(location.search);
 /** Dev and test builds may be pointed at a local operator and RPC relay from the URL. */
@@ -38,6 +41,8 @@ export const OPERATOR_URL = (override("operator") ?? import.meta.env.VITE_OPERAT
 const RPC_URL = override("rpc") ?? undefined;
 
 const BATCH = 16;
+/** The most pool hashes this page derives, whatever the LSP says is registered. */
+export const MAX_POOL = 4096;
 const MIN_CONFIRMATIONS = 4n;
 const MIN_MARGIN_SECONDS = 60n;
 
@@ -87,6 +92,8 @@ export type BountyView = {
 };
 
 export const enabled = () => !!OPERATOR_URL;
+/** What this device recorded for a payment hash; a sale names its offer cell and keeps its invoice. */
+type Expected = { amount: string; sale?: boolean; offer?: string; invoice?: string };
 /** `x`, at least 0 and at most `max`. */
 const cap = (x: bigint, max: bigint) => (x < 0n ? 0n : x > max ? max : x);
 
@@ -129,12 +136,13 @@ export async function operatorInfo() {
   // The coin and the cosmetics are pinned in this build: an operator that names others is refused.
   if (!ccc.Script.from(info.coin.script).eq(pinnedCoin())) throw new Error("this operator names a game coin this page does not know");
   const cosmetics = info.cosmetics && { ...info.cosmetics, items: info.cosmetics.items.filter((x) => !!pinnedCosmetic(x.id)?.eq(ccc.Script.from(x.script))) };
+  // The coin's name is pinned too: the operator's label is never shown.
   return {
     lsp: info.lsp,
     operatorNode: info.operatorNode,
-    coin: info.coin,
+    coin: { ...info.coin, name: COIN_NAME },
     cosmetics,
-    unit: info.coin.name,
+    unit: COIN_NAME,
     bounty: { cleared: BigInt(b.cleared), base: BigInt(b.base), perNight: BigInt(b.perNight), minFights: Number(b.minFights), perPlayerPerDay: Number(b.perPlayerPerDay) } as Bounties,
   };
 }
@@ -158,7 +166,9 @@ export class Receiver {
   /** Hashes the LSP has reported a payment for (past OPEN). */
   private seen = new Set<string>();
   /** What this device asked to be paid, by payment hash: the bounty the operator sent, or a sale's price. */
-  private expected: Record<string, { amount: string; sale?: boolean }>;
+  private expected: Record<string, Expected>;
+  /** Sale preimages, by hash: one per offer cell, derived from the seed (never from the pool). */
+  private sales = new Map<string, ccc.Hex>();
 
   private constructor(
     readonly receiverId: string,
@@ -176,6 +186,12 @@ export class Receiver {
   ) {
     this.claims = JSON.parse(store(`embers.fiber.claims.${receiverId}`) ?? "{}");
     this.expected = JSON.parse(store(`embers.fiber.expect.${lock.hash()}`) ?? "{}");
+    for (const e of Object.values(this.expected)) {
+      if (!e.sale || !e.offer) continue;
+      const [txHash, index] = e.offer.split(":");
+      const sale = saleEntry(seed, { txHash, index: Number(index) });
+      this.sales.set(sale.hash, sale.preimage);
+    }
   }
 
   static async open(signer: ccc.Signer, nodeUrl?: string): Promise<Receiver> {
@@ -188,12 +204,7 @@ export class Receiver {
     const client = new ccc.ClientPublicTestnet(RPC_URL ? { url: RPC_URL } : undefined);
     const lock = (await signer.getRecommendedAddressObj()).script;
 
-    const seedKey = `embers.fiber.seed.${lock.hash()}`;
-    let seed = store(seedKey) as ccc.Hex | null;
-    if (!seed) {
-      const signed = await signer.signMessage(receiveSeedMessage(lock));
-      seed = store(seedKey, seedFromSignature(signed.signature)) as ccc.Hex;
-    }
+    const seed = await walletSeed(signer, lock);
     let node: { url: string; pubkey: string } | undefined;
     if (nodeUrl) {
       const nodeInfo = await nodeRpc<{ pubkey: string }>(nodeUrl, "node_info").catch(() => {
@@ -215,19 +226,37 @@ export class Receiver {
       ...(node ? { node_pubkey: node.pubkey } : {}),
     });
     const ready = new Receiver(reg.receiverId, auth.authHash, auth.token, seed, scope, lock, op.lsp, info, client, deployment, op.coin, node);
-    ready.grow(Math.max(BATCH, reg.registered));
+    ready.grow(Math.max(BATCH, Number(reg.registered) || 0));
     return ready;
   }
 
+  /** Derives the pool up to `upTo` hashes, never past MAX_POOL. */
   private grow(upTo: number) {
-    if (upTo <= this.preimages.size) return;
+    upTo = Math.min(upTo, MAX_POOL);
+    if (!(upTo > this.preimages.size)) return;
     for (const e of derivePool(this.seed, this.scope, this.preimages.size, upTo - this.preimages.size, "ckb_hash")) this.preimages.set(e.hash, e.preimage);
   }
 
-  /** Records what a payment to `paymentHash` must be: the amount the operator sent, or a sale's price, in the coin. */
-  expect(paymentHash: string, amount: bigint, sale = false) {
-    this.expected[paymentHash] = { amount: amount.toString(), ...(sale ? { sale } : {}) };
+  /**
+   * Records what a bounty to `paymentHash` must be: the amount the operator sent, in the coin. Refuses
+   * a hash already recorded for anything else (a sale above all) or whose preimage is already out.
+   */
+  expect(paymentHash: string, amount: bigint) {
+    const had = this.expected[paymentHash];
+    if (had && !had.sale && BigInt(had.amount) === amount) return;
+    if (had || this.sales.has(paymentHash)) throw new Error("the operator names a payment hash this device already uses for something else");
+    if (this.claims[paymentHash] || this.forwarded.has(paymentHash)) throw new Error("the operator names a payment hash that was already paid");
+    this.record(paymentHash, { amount: amount.toString() });
+  }
+
+  private record(paymentHash: string, e: Expected) {
+    this.expected[paymentHash] = e;
     store(`embers.fiber.expect.${this.lock.hash()}`, JSON.stringify(this.expected));
+  }
+
+  /** A pool or sale preimage of this wallet's. */
+  private preimageOf(paymentHash: string) {
+    return this.preimages.get(paymentHash) ?? this.sales.get(paymentHash);
   }
 
   /** Whether this device sold something for this payment hash. */
@@ -267,46 +296,58 @@ export class Receiver {
   }
 
   /**
-   * An LSP invoice that pays this receiver (for a sale): the LSP picks one of its registered hashes.
-   * The card is then locked under that hash, so it must be one of this wallet's own, never used before.
+   * An LSP invoice that pays this receiver for the sale of the card in `offer` (its offer cell). The
+   * hash is the sale's own, derived from the seed and the offer cell: no one else, the LSP included,
+   * can know its preimage, and no other payment uses it. It is registered (add_hashes), then asked for.
    */
-  async requestOwnInvoice(amount: bigint, description: string, udt: ccc.ScriptLike) {
+  async requestOwnInvoice(amount: bigint, description: string, udt: ccc.ScriptLike, offer: { txHash: string; index: number }) {
     const u = ccc.Script.from(udt);
     if (!u.eq(ccc.Script.from(this.coin.script))) throw new Error("a sale is paid only in the game coin");
     if (amount < 1n) throw new Error("nothing to be paid");
+    const sale = saleEntry(this.seed, offer);
+    const key = `${offer.txHash.toLowerCase()}:${Number(offer.index)}`;
+    const had = this.expected[sale.hash];
+    if (had && !(had.sale && had.offer === key && BigInt(had.amount) === amount)) throw new Error("this offer's payment hash is already used for something else");
+    if (this.claims[sale.hash] || this.forwarded.has(sale.hash) || this.seen.has(sale.hash)) throw new Error("this offer's payment hash was already paid");
+    // Asked again (the lock failed, say): the same invoice.
+    if (had?.invoice) return { invoice: had.invoice, paymentHash: sale.hash };
+    // Recorded first, so that no bounty can be put on it meanwhile.
+    this.sales.set(sale.hash, sale.preimage);
+    this.record(sale.hash, { amount: amount.toString(), sale: true, offer: key });
+    await lsp(this.lspUrl, "add_hashes", { receiver_id: this.receiverId, hashes: [sale.hash] }, this.token);
     const got = await lsp<{ invoice: string; paymentHash: ccc.Hex }>(this.lspUrl, "request_invoice", {
       receiver_id: this.receiverId,
       amount: amount.toString(),
       description,
       udt: { codeHash: u.codeHash, hashType: u.hashType, args: u.args },
-    }, this.token); // the receiver's own token: its requests are not held to the LSP's anonymous cap
-    if (!this.preimages.has(got.paymentHash)) throw new Error("the LSP's invoice is not locked by one of this wallet's own payment hashes");
-    if (this.expected[got.paymentHash] || this.claims[got.paymentHash] || this.forwarded.has(got.paymentHash) || this.seen.has(got.paymentHash)) {
-      throw new Error("the LSP's invoice reuses a payment hash that was already paid");
-    }
+      payment_hash: sale.hash,
+    }, this.token); // the receiver's own token: it alone may name the hash
+    if (got.paymentHash !== sale.hash) throw new Error("the LSP's invoice is not on the payment hash this sale asked for");
     // With a node of its own, the page reads the invoice too. Without one, a short invoice is caught
     // when the money arrives: it is collected only if it is the full price (terms above).
     if (this.node) {
       const inv = await parseInvoiceAt(this.node.url, got.invoice);
       if (inv.paymentHash !== got.paymentHash || inv.amount !== amount || inv.udt !== ccc.hexFrom(u.toBytes())) throw new Error("the LSP's invoice is not for this sale");
     }
-    this.expect(got.paymentHash, amount, true);
+    this.record(sale.hash, { amount: amount.toString(), sale: true, offer: key, invoice: got.invoice });
     return got;
   }
 
   /** Asks the operator for a recorded run's bounty. */
-  async requestBounty(result: CellRef) {
+  /** Asks for a run's bounty, showing the token its close transaction committed to (see bountyProof). */
+  async requestBounty(result: CellRef, openTx: string) {
+    const { token } = bountyToken(this.seed, openTx);
     return json<{ paymentHash: string; amount: string }>(`${OPERATOR_URL}/api/bounty`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ receiver_id: this.receiverId, auth_hash: this.authHash, result: { tx_hash: result.txHash, index: result.index } }),
+      body: JSON.stringify({ receiver_id: this.receiverId, auth_hash: this.authHash, bounty_token: token, result: { tx_hash: result.txHash, index: result.index } }),
     });
   }
 
   /** Path A: hands the LSP an invoice from the player's own node for the same hash. */
   private async forward(p: LspPayment) {
     if (!this.node || this.forwarded.has(p.paymentHash)) return;
-    const preimage = this.preimages.get(p.paymentHash);
+    const preimage = this.preimageOf(p.paymentHash);
     if (!preimage) return;
     // Only a payment this device asked for, in the coin, for the recorded amount, less capped fees.
     const net = this.netOrNothing(p, this.info.feePathA, "A");
@@ -332,15 +373,36 @@ export class Receiver {
   /** Path B: claims a verified claim cell. No signature, no CKB of the player's own. */
   async claim(paymentHash: string) {
     const cell = this.ready.get(paymentHash);
-    const preimage = this.preimages.get(paymentHash);
+    const preimage = this.preimageOf(paymentHash);
     if (!cell || !preimage || this.claims[paymentHash]) return;
+    // No preimage goes out in a claim that could not be valid.
+    this.checkChange(cell);
     const tx = buildClaimForVerifiedCell({ deployment: this.deployment, cell, preimage, receiverLock: this.lock, refundLock: this.info.refundLock });
     store(`embers.fiber.claimtx.${paymentHash}`, ccc.hexFrom(tx.toBytes()));
     // Recorded before sending: once sent, the preimage is public and the claim must not be dropped.
     this.claims[paymentHash] = tx.hash();
     store(`embers.fiber.claims.${this.receiverId}`, JSON.stringify(this.claims));
-    await this.client.sendTransaction(tx);
+    try {
+      await this.client.sendTransaction(tx);
+    } catch (err) {
+      // Refused: forget it, so that the claim can be built and sent again.
+      this.forgetClaim(paymentHash);
+      throw err;
+    }
     return tx.hash();
+  }
+
+  private forgetClaim(paymentHash: string) {
+    delete this.claims[paymentHash];
+    store(`embers.fiber.claims.${this.receiverId}`, JSON.stringify(this.claims));
+    localStorage.removeItem?.(`embers.fiber.claimtx.${paymentHash}`);
+  }
+
+  /** The claim's change goes to the LSP's refund lock: it must be able to form a cell there. */
+  private checkChange(cell: { capacity: bigint; args: { receiverCapacity: bigint } }) {
+    const surplus = cell.capacity - cell.args.receiverCapacity;
+    const change = surplus > FEE_CAP ? surplus - FEE_RESERVE : 0n;
+    if (change > 0n && change < minimalCapacity(this.info.refundLock)) throw new ClaimCellRejected("the claim's change is too small for the LSP's refund lock: no claim could be valid");
   }
 
   private async describe(p: LspPayment): Promise<BountyView> {
@@ -370,11 +432,13 @@ export class Receiver {
       const sent = await this.client.getTransaction(claimed).catch(() => undefined);
       const saved = store(`embers.fiber.claimtx.${p.paymentHash}`);
       if ((!sent || sent.status === "unknown" || sent.status === "rejected") && saved) {
-        await this.client.sendTransaction(ccc.Transaction.fromBytes(saved)).catch(() => undefined);
+        const ok = await this.client.sendTransaction(ccc.Transaction.fromBytes(saved)).then(() => true, () => false);
+        // Refused again: forget it, so that the next poll can build a new claim.
+        if (!ok) this.forgetClaim(p.paymentHash);
       }
       return { ...base, status: "claiming", path: "B", tx: claimed };
     }
-    const preimage = this.preimages.get(p.paymentHash);
+    const preimage = this.preimageOf(p.paymentHash);
     if (!p.cell || !preimage) return { ...base, status: "error", note: p.note ?? "not for this wallet" };
     const marginSeconds = BigInt(this.info.deltaMarginMs) / 1000n > MIN_MARGIN_SECONDS ? BigInt(this.info.deltaMarginMs) / 1000n : MIN_MARGIN_SECONDS;
     try {
@@ -394,6 +458,7 @@ export class Receiver {
         minConfirmations: BigInt(Math.max(this.info.minConfirmations, Number(MIN_CONFIRMATIONS))),
         marginSeconds,
       });
+      this.checkChange(cell);
       this.ready.set(p.paymentHash, cell);
       const left = Number(BigInt(p.cell.expirySeconds) - marginSeconds) - Date.now() / 1000;
       return { ...base, status: "ready", path: "B", net: cell.udt?.amount, left: Math.max(0, Math.floor(left)), tx: p.cell.txHash };
@@ -408,11 +473,13 @@ export class Receiver {
   /** Every bounty of this receiver, newest first; forwards held ones over path A when it can. */
   async poll(): Promise<BountyView[]> {
     const result = await lsp<{ payments: LspPayment[]; registered: number; free: number }>(this.lspUrl, "list_payments", { receiver_id: this.receiverId }, this.token);
-    this.grow(result.registered);
-    if (result.free < 4) {
-      const next = derivePool(this.seed, this.scope, result.registered, BATCH, "ckb_hash");
+    // The LSP's count is only a hint: at most one batch more than this device knows, up to MAX_POOL.
+    this.grow(Math.min(Number(result.registered) || 0, this.preimages.size + BATCH));
+    if (result.free < 4 && this.preimages.size < MAX_POOL) {
+      const start = this.preimages.size;
+      const next = derivePool(this.seed, this.scope, start, BATCH, "ckb_hash");
       await lsp(this.lspUrl, "add_hashes", { receiver_id: this.receiverId, hashes: next.map((e) => e.hash) }, this.token);
-      this.grow(result.registered + BATCH);
+      this.grow(start + BATCH);
     }
     for (const p of result.payments) if (p.state !== "OPEN") this.seen.add(p.paymentHash);
     for (const p of result.payments) if (p.state === "HELD" && !p.cell) await this.forward(p);
@@ -429,6 +496,40 @@ export async function payFromNode(nodeUrl: string, invoice: string, tlcExpiryLim
 
 export async function nodePayment(nodeUrl: string, paymentHash: string) {
   return nodeRpc<{ status: string; payment_preimage?: ccc.Hex | null; failed_error?: string | null }>(nodeUrl, "get_payment", { payment_hash: paymentHash });
+}
+
+/**
+ * The wallet's seed for Fiber and bounties: from its signature of a fixed message, so the same
+ * wallet gets it back on any device (one signature, the first time on a device).
+ */
+export async function walletSeed(signer: ccc.Signer, lock?: ccc.Script) {
+  lock ??= (await signer.getRecommendedAddressObj()).script;
+  const seedKey = `embers.fiber.seed.${lock.hash()}`;
+  let seed = store(seedKey) as ccc.Hex | null;
+  if (!seed) {
+    const signed = await signer.signMessage(receiveSeedMessage(lock));
+    seed = store(seedKey, seedFromSignature(signed.signature)) as ccc.Hex;
+  }
+  return seed;
+}
+
+/** A sale's preimage and hash: one per offer cell, from the seed, in a scope of its own (not the pool's). */
+export function saleEntry(seed: ccc.HexLike, offer: { txHash: string; index: number }) {
+  return derivePool(seed, `embers-sale/${offer.txHash.toLowerCase()}:${Number(offer.index)}`, 0, 1, "ckb_hash")[0];
+}
+
+/** A run's bounty token, from the seed and the run's open transaction: one per run. */
+function bountyToken(seed: ccc.Hex, openTx: string) {
+  const { token, authHash } = deriveAuth(seed, `embers-bounty/${openTx.toLowerCase()}`);
+  return { token, hash: authHash };
+}
+
+/**
+ * The commitment the close transaction carries so that only this player can ask for the run's
+ * bounty: sha256 of the run's token. The operator checks the token against it.
+ */
+export async function bountyProof(signer: ccc.Signer, openTx: string) {
+  return bountyToken(await walletSeed(signer), openTx).hash;
 }
 
 export async function parseInvoiceAt(nodeUrl: string, invoice: string) {

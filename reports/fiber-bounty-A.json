@@ -1,7 +1,8 @@
 {
   "scenario": "A",
   "network": "ckb-testnet",
-  "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqvnhghma2hdtmxxruqg6tg99a3qy0vs9asmjax2n",
+  "unit": "EMB",
+  "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqt2wunuqut3f9x0x3em7e0p6kn343fy6hc4ytwxr",
   "run": {
     "status": "cleared",
     "fights": 9,
@@ -10,15 +11,16 @@
       "amount": "1"
     }
   },
-  "closeTx": "https://testnet.explorer.nervos.org/transaction/0x8b820755aa37c5e1bb9429d9bd52ac032714b29141e526dce1b7b51951587fe7",
-  "payment": "0xdaff8f0c115b00c2894f6b9c4955147a7e9a970734efcca92666ee467d5e45ee",
-  "amount": "30000000000",
+  "closeTx": "https://testnet.explorer.nervos.org/transaction/0x11bcd90bbdfb36466b55dde9ad603aa81c89057c5f7090d49ced2b65ed571891",
+  "payment": "0x21f9341f3a7e5db09b6a9f4c504114e8c48dd3974f165e181da114ec852b4861",
+  "amount": "100000000000",
   "playerChannel": {
-    "before": "99.9000",
-    "after": "399.6000"
+    "before": "5297.6000",
+    "after": "6296.6000"
   },
   "operatorPayment": "Success",
   "timeline": [
+    "sending",
     "forwarding/A",
     "arrived/A"
   ],
@@ -26,7 +28,7 @@
     {
       "name": "the page registered this wallet with the LSP",
       "ok": true,
-      "detail": "receiver 650e03c9e6f97d77e910ade3317dbce9, with node 02716d589f2aeeaa…"
+      "detail": "receiver 4df46af7c9a98325a540f3246d234425, with node 02716d589f2aeeaa…"
     },
     {
       "name": "the registration names the player's own node",
@@ -36,12 +38,12 @@
     {
       "name": "the run is recorded on chain (embers-run replayed its tape)",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0x8b820755aa37c5e1bb9429d9bd52ac032714b29141e526dce1b7b51951587fe7"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x11bcd90bbdfb36466b55dde9ad603aa81c89057c5f7090d49ced2b65ed571891"
     },
     {
       "name": "the operator paid the bounty over Fiber",
       "ok": true,
-      "detail": "300.0000 CKB, payment 0xdaff8f0c115b00c2894f6b9c4955147a7e9a970734efcca92666ee467d5e45ee"
+      "detail": "1000.0000 EMB, payment 0x21f9341f3a7e5db09b6a9f4c504114e8c48dd3974f165e181da114ec852b4861"
     },
     {
       "name": "the bounty arrived over the player's channel (path A)",
@@ -51,12 +53,12 @@
     {
       "name": "the player's channel balance grew by the bounty less the LSP fee",
       "ok": true,
-      "detail": "99.9000 → 399.6000 CKB (+299.7000)"
+      "detail": "5297.6000 → 6296.6000 EMB (+999.0000)"
     },
     {
       "name": "the operator's payment completed (the preimage reached it)",
       "ok": true,
-      "detail": "Success; operator channel 700.0000 → 400.0000 CKB"
+      "detail": "Success; operator channel 196800.0000 → 195800.0000 EMB"
     },
     {
       "name": "no script errors on the page",
@@ -66,5 +68,5 @@
   ],
   "passed": 8,
   "failed": 0,
-  "finishedAt": "2026-12-12T09:37:47.921Z"
+  "finishedAt": "2026-12-13T16:22:01.533Z"
 }

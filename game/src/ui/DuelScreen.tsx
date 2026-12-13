@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import * as duel from "../chain/duel";
 import { PAGES } from "../content";
-import { acceptDuel, cancelDuel, closeDuel, commitDuel, duelSecret, offerDuel, playDuel, refreshDuels, resolveDuel, revealDuel } from "../game";
+import { acceptDuel, cancelDuel, closeDuel, commitDuel, duelSecret, MIN_ACCEPT_WINDOW, offerDuel, playDuel, refreshDuels, resolveDuel, revealDuel } from "../game";
 import { useStore } from "../store";
 import { Sprite } from "./Sprite";
 import { WalletButton } from "./Wallet";
@@ -25,6 +25,10 @@ function useNow() {
   }, []);
   return now;
 }
+
+/** A window's length: minutes, hours or days. */
+const span = (secs: number, zh: boolean) =>
+  secs < 3600 ? `${Math.round(secs / 60)} ${zh ? "分钟" : "min"}` : secs < 86400 ? `${Math.round(secs / 3600)} ${zh ? "小时" : "h"}` : `${Math.round(secs / 86400)} ${zh ? "天" : "d"}`;
 
 const left = (secs: number, zh: boolean) => {
   if (secs <= 0) return zh ? "已到期" : "over";
@@ -172,14 +176,19 @@ export function DuelScreen() {
             {open.map((dc) => {
               const [a, b] = dc.duel.sides;
               const enough = held(b.token) >= b.amount;
+              // Both windows are shown; a short one would let the offerer's bot finish before this player has played.
+              const short = dc.duel.commitWindow < MIN_ACCEPT_WINDOW || dc.duel.revealWindow < MIN_ACCEPT_WINDOW;
               return (
                 <div key={dc.cell.outPoint.txHash} className="row" style={{ marginTop: 3 }}>
                   <span className="grow">
                     {zh ? "对方押" : "They stake"} <span className="orange">{stakeText(a.token, a.amount, zh)}</span> · {cards(a.loadout, zh)} · {zh ? "要你押" : "you stake"}{" "}
-                    <span className="orange">{stakeText(b.token, b.amount, zh)}</span>
+                    <span className="orange">{stakeText(b.token, b.amount, zh)}</span> ·{" "}
+                    <span className={short ? "red" : "muted"}>
+                      {zh ? "承诺" : "commit"} {span(dc.duel.commitWindow, zh)} / {zh ? "揭示" : "reveal"} {span(dc.duel.revealWindow, zh)}
+                    </span>
                   </span>
-                  <button className="btn orange" disabled={!enough} onClick={() => void acceptDuel(dc, loadout)}>
-                    {enough ? (zh ? `接受并开打（带 ${cards(loadout, zh)}）` : `Accept and play (${cards(loadout, zh)})`) : zh ? "代币不足" : "Not enough"}
+                  <button className="btn orange" disabled={!enough || short} onClick={() => void acceptDuel(dc, loadout)}>
+                    {short ? (zh ? "时限太短" : "Windows too short") : enough ? (zh ? `接受并开打（带 ${cards(loadout, zh)}）` : `Accept and play (${cards(loadout, zh)})`) : zh ? "代币不足" : "Not enough"}
                   </button>
                 </div>
               );
