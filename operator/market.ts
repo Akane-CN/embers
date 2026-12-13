@@ -38,8 +38,13 @@ export type Offer = {
   paidVia?: "L1" | "Fiber";
   createdAtMs: number;
   buyer?: { lock: ccc.ScriptLike; lockHash: string; takenAtMs: number };
-  /** The buyer of a take that lapsed: the seller's lock for it may still be confirming. */
-  lastBuyer?: { lock: ccc.ScriptLike; lockHash: string; takenAtMs: number; lapsedAtMs: number };
+  /** The buyer of the take that lapsed last: the seller's lock for it may still be confirming. */
+  lastBuyer?: LapsedBuyer;
+  /**
+   * Every buyer whose take lapsed in the last 2 h (newest last, a few at most): a lock for any of
+   * them is still accepted, even if someone else took the offer since.
+   */
+  lapsedBuyers?: LapsedBuyer[];
   /** When the offer was closed or done. */
   endedAtMs?: number;
   lock?: { txHash: string; index: number };
@@ -51,6 +56,8 @@ export type Offer = {
   /** What the price is in: "CKB", or the operator's coin. Older records without it are in CKB. */
   unit?: string;
 };
+
+type LapsedBuyer = { lock: ccc.ScriptLike; lockHash: string; takenAtMs: number; lapsedAtMs: number };
 
 export class MarketError extends Error {
   constructor(readonly status: number, message: string) {
@@ -64,6 +71,8 @@ const TAKE_TIMEOUT_MS = 15 * 60_000;
 const LATE_LOCK_MS = 2 * 3600_000;
 /** An offer cell must be seen gone twice, this far apart, before the offer is closed: one answer may come from a node that is behind. */
 const GONE_CONFIRM_MS = 60_000;
+/** Lapsed buyers kept per offer (takes lapse after 15 min, so 2 h holds about 8). */
+const MAX_LAPSED_BUYERS = 16;
 /** Closed and done offers are dropped from the board's file this long after they ended. */
 const KEEP_ENDED_MS = 7 * 24 * 3600_000;
 /** Most closed or done offers (from the last 24 h) a listing shows. */
@@ -119,7 +128,8 @@ export type OfferRules = {
  * pays the seller whoever posts it: the LSP holds the payment for the receiver that owns the hash.
  */
 export type InvoiceCheck = {
-  parse: (invoice: string) => Promise<{ paymentHash: string; amount: bigint; udt?: string; payee?: string }>;
+  /** `hashAlgorithm` is the invoice's hash_algorithm attribute ("ckb_hash" or "sha256"; absent means ckb_hash). */
+  parse: (invoice: string) => Promise<{ paymentHash: string; amount: bigint; udt?: string; payee?: string; hashAlgorithm?: string }>;
   lspNode: () => Promise<string>;
 };
 
@@ -147,6 +157,8 @@ export class Market {
   private refreshing?: Promise<void>;
   /** When the sweep first saw an offer's cell not live. */
   private goneAt = new Map<string, number>();
+  /** When the sweep first saw a locked offer's lock transaction unknown to the node, with the offer cell live. */
+  private lockDroppedAt = new Map<string, number>();
   /** Recent takes per client address. */
   private takesBy = new Map<string, number[]>();
   private readonly takeLimits: TakeLimits;
@@ -182,6 +194,7 @@ export class Market {
       delete this.offers[id];
       this.checkedAt.delete(id);
       this.goneAt.delete(id);
+      this.lockDroppedAt.delete(id);
       pruned++;
     }
     return pruned;
@@ -192,12 +205,20 @@ export class Market {
     if (!o) throw new MarketError(404, "no such offer");
     if (o.state === "taken" && Date.now() - o.buyer!.takenAtMs > TAKE_TIMEOUT_MS) {
       o.state = "open";
-      // Kept: the seller's lock for this buyer may still be confirming (see locked()).
+      // Kept: the seller's lock for this buyer may still be confirming (see locked()). Every such
+      // buyer of the last 2 h is kept, so a stranger taking the offer in the gap does not wipe it.
       o.lastBuyer = { ...o.buyer!, lapsedAtMs: o.buyer!.takenAtMs + TAKE_TIMEOUT_MS };
+      o.lapsedBuyers = [...this.lapsed(o).filter((b) => b.lockHash !== o.lastBuyer!.lockHash), o.lastBuyer].slice(-MAX_LAPSED_BUYERS);
       delete o.buyer;
       this.persist();
     }
     return o;
+  }
+
+  /** The buyers whose takes lapsed in the last 2 h (a lock for them may still come). */
+  private lapsed(o: Offer): LapsedBuyer[] {
+    const all = o.lapsedBuyers ?? (o.lastBuyer ? [o.lastBuyer] : []);
+    return all.filter((b) => Date.now() - b.takenAtMs <= LATE_LOCK_MS);
   }
 
   /** A closed offer whose cell is live after all (a node that was behind, a reorg) goes back on the board. */
@@ -308,6 +329,8 @@ export class Market {
    * - open: the offer cell was spent (sold or withdrawn on L1);
    * - locked: the lock cell for the Fiber buyer was spent (claimed or refunded). Only once the
    *   lock transaction is committed, so a lock still on its way is not mistaken for a spent one.
+   *   A lock transaction a reorg dropped (unknown or rejected on two looks a minute apart, with the
+   *   offer cell live again) puts the offer back on the board, open, without the lock.
    * A taken offer is left alone: its seller spends the cell to lock the card for the Fiber buyer,
    * and reports that.
    */
@@ -332,7 +355,14 @@ export class Market {
     try {
       if (state === "locked") {
         const made = await this.client.getTransaction(at.txHash as ccc.Hex);
-        if (made?.status !== "committed") return;
+        if (made?.status !== "committed") {
+          if (made && made.status !== "unknown" && made.status !== "rejected") {
+            this.lockDroppedAt.delete(o.id); // pending: on its way (back) into a block
+            return;
+          }
+          return await this.lockDropped(o);
+        }
+        this.lockDroppedAt.delete(o.id);
       }
       const live = await this.client.getCellLive({ txHash: at.txHash as ccc.Hex, index: at.index }, false);
       // The offer may have moved on while the node answered.
@@ -354,6 +384,30 @@ export class Market {
     } catch {
       // An RPC error tells nothing: try again later.
     }
+  }
+
+  /**
+   * A locked offer whose lock transaction the node does not know (a reorg dropped it, and it was
+   * not mined again): once that is so on two looks a minute apart, and the offer cell is live again,
+   * the offer is open again and the lock is forgotten.
+   */
+  private async lockDropped(o: Offer) {
+    const live = o.l1 && (await this.client.getCellLive({ txHash: o.l1.txHash as ccc.Hex, index: o.l1.index }, false));
+    if (o.state !== "locked" || this.offers[o.id] !== o) return;
+    if (!live) {
+      this.lockDroppedAt.delete(o.id);
+      return;
+    }
+    const first = this.lockDroppedAt.get(o.id);
+    if (first === undefined) {
+      this.lockDroppedAt.set(o.id, Date.now());
+      return;
+    }
+    if (Date.now() - first < GONE_CONFIRM_MS) return;
+    this.lockDroppedAt.delete(o.id);
+    o.state = "open";
+    for (const k of ["buyer", "lock", "lockedAtMs", "invoice", "paymentHash", "expiry", "endedAtMs"] as const) delete o[k];
+    this.persist();
   }
 
   /** Whether an offer still holds its card for someone (for the uniqueness and per-buyer checks). */
@@ -447,7 +501,7 @@ export class Market {
     const o = this.get(id);
     if (o.state !== "open") throw new MarketError(409, "someone else has taken this offer");
     // Re-taking at once what lapsed would hold the offer for good.
-    if (o.lastBuyer?.lockHash === lock.hash() && Date.now() - o.lastBuyer.lapsedAtMs < TAKE_TIMEOUT_MS) {
+    if (this.lapsed(o).some((b) => b.lockHash === lock.hash() && Date.now() - b.lapsedAtMs < TAKE_TIMEOUT_MS)) {
       throw new MarketError(429, "your take of this offer lapsed; you may take it again later");
     }
     const held = Object.values(this.offers).filter((x) => x.buyer?.lockHash === lock.hash() && this.holdsBuyer(x)).length;
@@ -477,8 +531,7 @@ export class Market {
    */
   async locked(id: string, b: Record<string, unknown>) {
     const o = this.get(id);
-    const buyer = this.lockBuyer(o);
-    if (!buyer) throw new MarketError(409, `the offer is ${o.state}`);
+    if (this.lockBuyers(o).length === 0) throw new MarketError(409, `the offer is ${o.state}`);
     const at = b.lock as { tx_hash?: string; index?: number } | undefined;
     if (!HEX32.test(at?.tx_hash ?? "") || !Number.isInteger(at?.index) || at!.index! < 0) throw new MarketError(400, "lock must be { tx_hash, index }");
     if (typeof b.invoice !== "string" || b.invoice.length > 2000) throw new MarketError(400, "invoice is required");
@@ -496,7 +549,9 @@ export class Market {
       throw new MarketError(422, "the claim lock's args are malformed");
     }
     const cardType = o.item !== undefined ? this.rules.itemTypeHash?.(o.item) : this.rules.tokenTypeHash(o.token);
-    if (args.receiverLockHash !== hash20(buyer.lockHash)) throw new MarketError(422, "the card is not locked for this offer's buyer");
+    // Its taker, or a buyer whose take lapsed in the last 2 h (whoever took the offer since).
+    const buyer = this.lockBuyers(o).find((x) => args.receiverLockHash === hash20(x.lockHash));
+    if (!buyer) throw new MarketError(422, "the card is not locked for this offer's buyer");
     if (args.refundLockHash !== hash20(o.seller.lockHash)) throw new MarketError(422, "the lock does not refund to the seller");
     if (cardType === undefined || out.type?.hash() !== cardType || amountOf(tx.outputsData[at!.index!] ?? "0x") < BigInt(o.amount)) throw new MarketError(422, "the lock does not hold the card");
     let inv: Awaited<ReturnType<InvoiceCheck["parse"]>>;
@@ -515,13 +570,22 @@ export class Market {
     if (inv.paymentHash !== args.paymentHash || inv.amount !== BigInt(o.price) || udt !== coin || inv.payee !== (await this.invoices.lspNode())) {
       throw new MarketError(422, "the invoice is not the LSP's invoice for this lock's payment hash, at the price, in the coin");
     }
+    // The preimage that pays the invoice must open the lock: the same hash under the same
+    // algorithm, and ckb_hash (what the page locks with; a seller registered with sha256 could
+    // otherwise sell an invoice whose preimage the lock does not take).
+    const algorithm = inv.hashAlgorithm ?? "ckb_hash";
+    if (algorithm !== "ckb_hash" || algorithm !== args.hashAlgorithm) {
+      throw new MarketError(422, "the invoice and the lock must both use ckb_hash");
+    }
     // The offer may have moved on while the chain and the node were read.
-    if (this.lockBuyer(this.get(id))?.lockHash !== buyer.lockHash) throw new MarketError(409, `the offer is ${o.state}`);
+    if (!this.lockBuyers(this.get(id)).some((x) => x.lockHash === buyer.lockHash)) throw new MarketError(409, `the offer is ${o.state}`);
     o.state = "locked";
     o.buyer = { lock: buyer.lock, lockHash: buyer.lockHash, takenAtMs: buyer.takenAtMs };
     delete o.lastBuyer;
+    delete o.lapsedBuyers;
     delete o.endedAtMs;
     this.goneAt.delete(o.id);
+    this.lockDroppedAt.delete(o.id);
     o.lock = { txHash: at!.tx_hash!, index: at!.index! };
     o.lockedAtMs = Date.now();
     o.invoice = b.invoice;
@@ -532,13 +596,14 @@ export class Market {
   }
 
   /**
-   * Whom a lock for this offer must be for: its taker, or the buyer of a take that lapsed in the
-   * last 2 h (the seller's lock may have confirmed only after the take lapsed).
+   * Whom a lock for this offer may be for: its taker, and every buyer whose take lapsed in the
+   * last 2 h (the seller's lock may have confirmed only after the take lapsed, and someone else
+   * may have taken the offer in that gap). None once the offer is locked or done.
    */
-  private lockBuyer(o: Offer) {
-    if (o.state === "taken") return o.buyer;
-    if ((o.state === "open" || o.state === "closed") && o.lastBuyer && Date.now() - o.lastBuyer.takenAtMs <= LATE_LOCK_MS) return o.lastBuyer;
-    return undefined;
+  private lockBuyers(o: Offer): { lock: ccc.ScriptLike; lockHash: string; takenAtMs: number }[] {
+    if (o.state === "taken") return [o.buyer!, ...this.lapsed(o)];
+    if (o.state === "open" || o.state === "closed") return this.lapsed(o);
+    return [];
   }
 
   async done(id: string, b: Record<string, unknown>) {

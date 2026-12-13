@@ -67,7 +67,7 @@ npm ci
 ```
 
 **Check:**
-- 19 engine tests, 76 script tests (and 1 ignored on purpose: a known case, see [SECURITY.md](SECURITY.md#known-not-fixed)) and 45 game tests pass.
+- 19 engine tests, 113 script tests (and 6 ignored on purpose: known cases, see [SECURITY.md](SECURITY.md#known-not-fixed)) and 121 game tests pass.
 - The six binaries exist under `contracts/*/target/riscv64imac-unknown-none-elf/release/`.
 
 ## 2. A testnet key and testnet CKB (full deployment only)
@@ -278,7 +278,7 @@ This adds an EMB bounty per recorded run, paid over Fiber; the card market, wher
 | Process | Command | Needs |
 | --- | --- | --- |
 | Operator Fiber node | `fnn -c config.yml -d <dir>` ([Fiber v0.10.1](https://github.com/nervosnetwork/fiber)) | An L1 wallet with CKB for its channel |
-| LSP node + LSP module | `fnn …` for the node, then `npx tsx operator/lsp.ts` | An L1 key (`LSP_KEY_FILE`) holding CKB and EMB for claim cells: a path-B payment in EMB ties up its EMB and about 211 CKB (142 of which it fronts for the player's coin cell, charged back in EMB) |
+| LSP node + LSP module | `fnn …` for the node, then `npx tsx operator/lsp.ts` | An L1 key (`LSP_KEY_FILE`) holding CKB and EMB for claim cells: a path-B payment in EMB ties up its EMB and about 211 CKB (142 of which it fronts for the player's coin cell, charged back in EMB at `LSP_COIN_PER_CKB`) |
 | Operator API | `npx tsx operator/main.ts` | The operator node's RPC and the LSP's API. It keeps its records in `OPERATOR_STATE` and beside it (`-market.json`). For the shop, an L1 key (`SHOP_KEY_FILE`) holding CKB and EMB |
 
 Steps:
@@ -291,12 +291,16 @@ Steps:
    EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key LSP_PAYER_KEY_HASHES=0x… npx tsx operator/lsp.ts
    ```
 
-   `LSP_PAYER_KEY_HASHES` lists the sha256 of the operator's payer key (comma-separated, `0x` hex), so that bounty invoices may use a receiver's whole invoice cap. Make the key once, outside the repository, and give its hash to the LSP:
+   The LSP module is fiber-claim-cell, pinned in `package.json` at commit `ad8d713`; `npm ci` installs it.
+
+   `LSP_PAYER_KEY_HASHES` lists the sha256 of the operator's payer key (comma-separated, `0x` hex), so that bounty invoices may use a receiver's whole invoice cap, and so that path B fronts a coin cell for bounties. Make the key once, outside the repository, and give its hash to the LSP:
 
    ```bash
    openssl rand -hex 32 > ~/.embers/lsp-payer.key
    echo 0x$(tr -d '\n' < ~/.embers/lsp-payer.key | sha256sum | cut -d' ' -f1)
    ```
+
+   `LSP_COIN_PER_CKB` is the rate path B charges for fronting a receiver's coin cell (about 142 CKB), in coins per CKB, a decimal (default 1, e.g. `2.5`). That is the LSP selling CKB for the coin, and it does so only for invoices asked for with a payer key (the operator's bounties) or the receiver's own token (a seller's sale). Set it at or above what a CKB is worth in the coin.
 
 5. **Start the operator API**, which also serves the card market:
 
@@ -306,9 +310,9 @@ Steps:
 
    `EMBERS_LSP_PAYER_KEY_FILE` (or `EMBERS_LSP_PAYER_KEY`, the key itself) is sent to the LSP as a bearer token when the operator asks for a bounty invoice. Without it, bounties share the LSP's small anonymous cap with everyone else.
 
-   Offers on L1 need `embers-offer` in `contracts/deployments/testnet.json` (step 3); the board checks every listing's offer cell on chain.
+   Offers on L1 need `embers-offer` in `contracts/deployments/testnet.json` (step 3). The board scans the chain for offer cells and lists every one with standard terms: nobody posts a listing, and there is no market secret to configure.
 6. **Optional: the shop and cosmetics.**
-   - The shop buys back cards listed at or under its buy-back price and resells them, through offer cells, with its own L1 wallet. It mints nothing: its stock is only what it buys back. Make a key with `scripts/chain/new-key.mts`, fund its address with CKB (for offer cells and fees; the test env gives it 3,000) and EMB from the issuer (the test env gives it 20,000), and add `SHOP_KEY_FILE=~/.embers/shop.key` to the operator API's command. Prices are `SHOP_PRICES` in `operator/shop.ts`.
+   - The shop buys back cards listed at or under its buy-back price and resells them, through offer cells, with its own L1 wallet. It mints nothing: its stock is only what it buys back. Make a key with `scripts/chain/new-key.mts`, fund its address with CKB and EMB from the issuer (the test env gives it 20,000), and add `SHOP_KEY_FILE=~/.embers/shop.key` to the operator API's command. Each of its offer cells holds about 292 CKB, so give it enough CKB for the offers it keeps (up to `SHOP_MAX_OFFER_CKB`, default 1,500, about five offers) plus fees. The test env funds it once with 3,000 CKB; for the testnet runs after the second round of adversarial testing it was topped up with 3,000 CKB. Prices are `SHOP_PRICES` in `operator/shop.ts`.
    - To sell cosmetics, issue them once from the coin's issuer key: adapt `scripts/fiber/cosmetics.mts`, which mints 10 of each of the 8 cosmetics to the shop's wallet and writes `embers-cosmetics.json`. Add `EMBERS_COSMETICS=embers-cosmetics.json` to the operator API's command. The shop keeps one offer of each, and `/api/info` lists the catalog.
 7. Put both APIs behind HTTPS: browsers call the operator API (`/api/info`, `/api/bounty`, `/api/market`) and the LSP API. Both send CORS headers for any origin and use no cookies.
 8. Build the site with `VITE_OPERATOR_URL=https://operator.example.org`. With GitHub Pages, set a repository variable `OPERATOR_URL`; the workflow passes it to the build.
@@ -324,6 +328,10 @@ Limits, all optional. The defaults suit testnet:
 | LSP module | `LSP_ANON_EXPIRY_SECONDS` | 600 | Expiry of those anonymous invoices |
 | LSP module | `LSP_MAX_RECEIVERS` | 50000 | Registered receivers |
 | LSP module | `LSP_REGISTRATIONS_PER_HOUR` | 30 | Registrations per client address per hour |
+| LSP module | `LSP_MAX_EXPOSURE_CKB` | 50000 | CKB in claim cells at once. Over a limit, a payment waits for room, and goes back to its payer if none appears before its claim window closes |
+| LSP module | `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB` | 2000 | The same, for one receiver |
+| LSP module | `LSP_MAX_EXPOSURE_PER_PEER_CKB` | 25000 | The same, for payments that came in through one channel peer: receiver ids cost nothing, channels do |
+| LSP module | `LSP_COIN_PER_CKB` | 1 | Not a limit: the rate, in coins per CKB, at which path B charges for the coin cell it fronts (step 4) |
 
 Client addresses are socket addresses. Behind a reverse proxy, every client shares one address and so one limit.
 

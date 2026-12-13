@@ -5,7 +5,8 @@
 // swap.ts and fiber.ts run against it), and the operator, its board, its LSP and the player's own
 // Fiber node as a stubbed fetch. Nothing reaches the network.
 //
-// "VULN: …" asserts an attack that works against the page as it is; "refuses: …" one it stops.
+// Each attack this round found is now a "refuses: …" regression test, next to a "control: …" that the
+// legitimate flow still works.
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -230,38 +231,63 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------- buying over Fiber
 
 describe("buyer over Fiber: the invoice's hash algorithm", () => {
-  it("VULN: a seller whose LSP invoice uses sha256 while the card's lock uses ckb_hash is paid, and the buyer's preimage cannot open the card", async () => {
+  const seller = secp("5e");
+  const price = 300n * EMB;
+  /** A card locked (ckb_hash, on H) for this buyer from the offer cell X this page took, and the board showing it locked. */
+  const lockedTrade = (H: string, X = op("0f"), at = op("1c")) => {
+    const lock = claimLock(KNOWN_DEPLOYMENTS.testnet!, { hashAlgorithm: "ckb_hash", paymentHash: H as ccc.Hex, receiverLockHash: lockHash20(me), refundLockHash: lockHash20(seller), expirySeconds: BigInt(Math.floor(Date.now() / 1000)) + 40n * 3600n, receiverCapacity: 142n * CKB });
+    const cell = put({ lock, type: tokenType(0), capacity: 211n * CKB + 100_000n, data: amount16(1n), at });
+    h.txs.set(at.txHash, { status: "committed", blockNumber: 100n, transaction: ccc.Transaction.from({ inputs: [{ previousOutput: X }] }) });
+    h.mem.set(`embers.market.buy.${me.hash()}`, JSON.stringify({ [`${X.txHash}:0`]: { id: "t1", l1: X, token: 0, amount: "1", price: price.toString(), seller: { lock: plain(seller), lockHash: seller.hash() }, takenAtMs: Date.now() } }));
+    h.offers = [{ id: "t1", token: 0, amount: "1", price: price.toString(), seller: { lock: plain(seller), lockHash: seller.hash() }, state: "locked", createdAtMs: 0, l1: X, buyer: { lock: plain(me), lockHash: me.hash(), takenAtMs: 0 }, lock: at, invoice: "fibt1lsp", paymentHash: H }];
+    return cell;
+  };
+  const invoice = (H: string, attrs: Record<string, unknown>[] = []) => ({ invoice: { amount: "0x" + price.toString(16), currency: "Fibt", data: { payment_hash: H, attrs: [{ udt_script: unitHex }, { payee_public_key: LSP_PUB }, ...attrs] } } });
+
+  it("refuses: a seller whose LSP invoice uses sha256 while the card's lock uses ckb_hash is not paid (its preimage could not open the card)", async () => {
     // Any player can register a receiver of its own at the operator's LSP with hash_algorithm "sha256" and
-    // ask (with its own token) for an invoice on a hash of its choosing: the LSP's hold invoice then uses
-    // sha256. The seller locks the card under ckb_hash on that same hash value, which verifyLockedCard
-    // accepts. payAndClaim checks the invoice's hash, amount, coin and payee, never its hash algorithm.
+    // ask for an invoice on a hash of its choosing; the seller then locks the card under ckb_hash on that hash.
     useStore.getState().setProfile({ fiberNode: NODE });
-    const seller = secp("5e");
-    const price = 300n * EMB;
-    const X = op("0f");
     const p2 = ("0x" + "42".repeat(32)) as ccc.Hex;
     const H = await sha256(p2);
     expect(hashPreimage("ckb_hash", p2)).not.toBe(H);
-    // The lock: ckb_hash, the buyer as receiver, the seller as refund, made by a transaction that spent the offer cell.
-    const lock = claimLock(KNOWN_DEPLOYMENTS.testnet!, { hashAlgorithm: "ckb_hash", paymentHash: H as ccc.Hex, receiverLockHash: lockHash20(me), refundLockHash: lockHash20(seller), expirySeconds: BigInt(Math.floor(Date.now() / 1000)) + 40n * 3600n, receiverCapacity: 142n * CKB });
-    const cell = put({ lock, type: tokenType(0), capacity: 211n * CKB + 100_000n, data: amount16(1n), at: op("1c") });
-    h.txs.set(op("1c").txHash, { status: "committed", blockNumber: 100n, transaction: ccc.Transaction.from({ inputs: [{ previousOutput: X }] }) });
-    // This page took the offer (its record), and the board now shows it locked.
-    h.mem.set(`embers.market.buy.${me.hash()}`, JSON.stringify({ [`${X.txHash}:0`]: { id: "t1", l1: X, token: 0, amount: "1", price: price.toString(), seller: { lock: plain(seller), lockHash: seller.hash() }, takenAtMs: Date.now() } }));
-    h.offers = [{ id: "t1", token: 0, amount: "1", price: price.toString(), seller: { lock: plain(seller), lockHash: seller.hash() }, state: "locked", createdAtMs: 0, l1: X, buyer: { lock: plain(me), lockHash: me.hash(), takenAtMs: 0 }, lock: op("1c"), invoice: "fibt1lsp", paymentHash: H }];
-    // The LSP's invoice: right hash, price, coin and payee; sha256.
-    h.parse = { invoice: { amount: "0x" + price.toString(16), currency: "Fibt", data: { payment_hash: H, attrs: [{ udt_script: unitHex }, { payee_public_key: LSP_PUB }, { hash_algorithm: "sha256" }] } } };
-    // The seller settles with p2 (sha256(p2) = H): the buyer's node gets p2 as the proof of payment.
+    lockedTrade(H);
+    h.parse = invoice(H, [{ hash_algorithm: "sha256" }]);
     h.nodePay = { status: "Success", payment_preimage: p2 };
     await game.marketTick();
-    await vi.waitFor(() => expect(sent()).toHaveLength(1));
-    expect(h.nodeCalls.some((c) => c.method === "send_payment")).toBe(true);
-    const claim = sent()[0];
-    expect(claim.inputs[0].previousOutput.eq(cell.outPoint)).toBe(true);
-    expect(ccc.WitnessArgs.fromBytes(claim.witnesses[0]).lock).toBe(p2);
-    // The claim lock checks ckb_hash(preimage) = H: this claim is invalid, and the card goes back to the seller at expiry.
-    expect(hashPreimage("ckb_hash", p2)).not.toBe(H);
-    expect(hashPreimage("sha256", p2)).toBe(H);
+    await vi.waitFor(() => expect(useStore.getState().market.status.t1).toMatch(/hash algorithm/));
+    expect(h.nodeCalls.some((c) => c.method === "send_payment")).toBe(false);
+    expect(sent()).toHaveLength(0);
+  });
+
+  it("control: an invoice that names ckb_hash, or none (Fiber's default), is paid and the card claimed with the preimage", async () => {
+    useStore.getState().setProfile({ fiberNode: NODE });
+    // Offer cells of their own: the refused trade above stays stalled until the player retries it.
+    for (const [attrs, X, at] of [[[{ hash_algorithm: "ckb_hash" }], op("0d"), op("1d")], [[], op("0c"), op("1e")]] as const) {
+      h.cells.length = 0;
+      h.sent.length = 0;
+      h.nodeCalls.length = 0;
+      h.nodePaid = false;
+      game.resetFiber();
+      const p = ccc.hexFrom(crypto.getRandomValues(new Uint8Array(32)));
+      const H = hashPreimage("ckb_hash", p);
+      const cell = lockedTrade(H, X, at);
+      h.parse = invoice(H, [...attrs]);
+      h.nodePay = { status: "Success", payment_preimage: p };
+      await game.marketTick();
+      await vi.waitFor(() => expect(sent()).toHaveLength(1));
+      expect(h.nodeCalls.some((c) => c.method === "send_payment")).toBe(true);
+      expect(sent()[0].inputs[0].previousOutput.eq(cell.outPoint)).toBe(true);
+      expect(ccc.WitnessArgs.fromBytes(sent()[0].witnesses[0]).lock).toBe(p);
+      await vi.waitFor(() => expect(useStore.getState().market.status.t1).toMatch(/yours/));
+    }
+  });
+
+  it("control: parseInvoiceAt reports the invoice's hash algorithm, ckb_hash when it names none", async () => {
+    h.parse = invoice("0x" + "11".repeat(32), [{ hash_algorithm: "sha256" }]);
+    expect((await fiber.parseInvoiceAt(NODE, "fibt1x")).hashAlgorithm).toBe("sha256");
+    h.parse = invoice("0x" + "11".repeat(32));
+    expect((await fiber.parseInvoiceAt(NODE, "fibt1x")).hashAlgorithm).toBe("ckb_hash");
   });
 });
 
@@ -270,62 +296,148 @@ describe("buyer over Fiber: the invoice's hash algorithm", () => {
 describe("secrets derived from the wallet seed", () => {
   const X = op("0f");
   const openTx = "0x" + "0a".repeat(32);
+  /** A finished on-chain run in the history, not yet recorded (closed). */
+  const finished = (over: Record<string, unknown> = {}) =>
+    ({ id: "r1", date: 1, hex: "", status: "cleared", fights_passed: 9, total_settlement: 0, embers: 0, debt: 0, state_hash: "", loadout: [], commission: null, payout: { kind: "none" }, chain: { openTx, blockHash: "0x" + "bb".repeat(32), runData: "0x", result: { txHash: "", index: 0, data: "0x01" }, payout: null, ...over } }) as unknown as TapeRecord;
+  /** Runs submitRecord up to the close transaction, and returns the close as built (it is not sent). */
+  const recordUpToClose = async (record: TapeRecord) => {
+    put({ lock: me, capacity: 1000n * CKB });
+    useStore.getState().set({ history: [record] });
+    let built: ccc.Transaction | undefined;
+    const spy = vi.spyOn(ccc.Transaction.prototype, "completeInputsByCapacity").mockImplementation(async function (this: ccc.Transaction) {
+      built = this;
+      throw new Error("captured");
+    } as never);
+    try {
+      await game.submitRecord(record);
+    } finally {
+      spy.mockRestore();
+    }
+    return built!;
+  };
+  const committed = (close: ccc.Transaction) => ccc.hexFrom(ccc.bytesFrom(ccc.WitnessArgs.fromBytes(close.witnesses[0]).outputType!).slice(chain.BOUNTY_TAG.length));
+  const bountyBody = () => h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string };
 
-  it("VULN: any other fiber-claim-cell page that got the same receive-key signature derives this seller's sale preimages and run bounty tokens", async () => {
+  it("refuses: another fiber-claim-cell page that got the same receive-key signature derives neither this seller's sale preimage nor a run's bounty token", async () => {
     // The seed is sha256 of the wallet's signature over fiber-claim-cell's generic receive-key message, which
-    // names no app or origin and tells the player it can only ever release payments to the player. Every app
-    // built on the library asks for exactly this message. Embers derives from it what does far more: the sale
-    // preimage of each offer cell (it opens a card's lock for its buyer) and each run's bounty token.
+    // names no app. A sale's preimage (it opens a card's lock for its buyer) and a run's bounty token are now
+    // random, kept on this device: nothing derived from that signature gives them.
     h.mem.delete(SEED_KEY);
     h.sign = vi.fn(deterministicSign);
     const r = (await game.connectFiber())!;
     const { paymentHash } = await r.requestOwnInvoice(300n * EMB, "Embers card L1 s1", COIN, X);
-    const bountyHash = await fiber.bountyProof(h.signer as ccc.Signer, openTx);
-    // Another site, on another origin, asks the same wallet for the library's message.
     const msg = receiveSeedMessage(me);
     expect(msg).not.toMatch(/embers/i);
     const seed = seedFromSignature((await deterministicSign(msg)).signature);
+    expect(h.mem.get(SEED_KEY)).toBe(seed);
     const [sale] = derivePool(seed, `embers-sale/${X.txHash}:${X.index}`, 0, 1, "ckb_hash");
-    expect(hashPreimage("ckb_hash", sale.preimage)).toBe(paymentHash);
-    // With it, a buyer that site works with claims the card from its lock without paying (claimCard needs only the preimage).
-    expect(deriveAuth(seed, `embers-bounty/${openTx}`).authHash).toBe(bountyHash);
+    expect(paymentHash).not.toBe(sale.hash);
+    expect(paymentHash).not.toBe(fiber.saleEntry(seed, X).hash);
+    // The run's bounty: the close commits to a random token kept with the record, not to the seed's.
+    const close = await recordUpToClose(finished());
+    const token = useStore.getState().history[0].chain!.bountyToken!;
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    expect(committed(close)).toBe(fiber.bountyHashOf(token));
+    expect(committed(close)).not.toBe(deriveAuth(seed, `embers-bounty/${openTx}`).authHash);
+    expect(h.sign).toHaveBeenCalledTimes(1); // the token cost no signature
   });
 
-  it("VULN: the LSP names the bounty scope as its node pubkey and is handed a run's bounty token as its bearer token", async () => {
-    // nodePubkey is not checked to be a public key; it is the scope of deriveAuth, as `embers-bounty/<openTx>`
-    // is for the bounty token. With the token, anyone can register a receiver under the player's lock with a
-    // node of its own and ask the operator for that run's bounty.
-    h.lspInfo = lspInfo({ nodePubkey: `embers-bounty/${openTx}` });
+  it("control: the sale's random preimage is kept in its record and settles it after a reload; a bounty request shows the record's token", async () => {
+    useStore.getState().setProfile({ fiberNode: undefined });
+    const r = (await game.connectFiber())!;
+    const { paymentHash } = await r.requestOwnInvoice(300n * EMB, "Embers card L1 s1", COIN, X);
+    const rec = JSON.parse(h.mem.get(`embers.fiber.expect.${me.hash()}`)!)[paymentHash];
+    expect(rec).toMatchObject({ sale: true, offer: `${X.txHash}:0`, invoice: "fibt1lsp" });
+    expect(hashPreimage("ckb_hash", rec.preimage)).toBe(paymentHash);
+    // Asked again for the same offer: the same hash and invoice.
+    await expect(r.requestOwnInvoice(300n * EMB, "Embers card L1 s1", COIN, X)).resolves.toEqual({ invoice: "fibt1lsp", paymentHash });
+    game.resetFiber();
+    const again = (await game.connectFiber())!;
+    expect(again.isSale(paymentHash)).toBe(true);
+    expect((again as unknown as { sales: Map<string, string> }).sales.get(paymentHash)).toBe(rec.preimage);
+    // The bounty: the record's token, whose hash the close committed to.
+    const close = await recordUpToClose(finished());
+    const token = useStore.getState().history[0].chain!.bountyToken!;
+    const [poolHash] = [...(again as unknown as { preimages: Map<string, string> }).preimages.keys()];
+    h.bountyReply = { paymentHash: poolHash, amount: (5n * EMB).toString() };
+    const closedRec = { ...useStore.getState().history[0], chain: { ...useStore.getState().history[0].chain!, closeTx: "0x" + "c1".repeat(32), result: { txHash: "0x" + "c1".repeat(32), index: 0, data: "0x01" } } };
+    useStore.getState().set({ history: [closedRec] });
+    await game.requestBounty(closedRec);
+    expect(bountyBody().bounty_token).toBe(token);
+    expect(fiber.bountyHashOf(bountyBody().bounty_token)).toBe(committed(close));
+    // A close that failed is tried again with the same token (it is in the record before the close is sent).
+    const retry = await recordUpToClose(finished({ bountyToken: token }));
+    expect(committed(retry)).toBe(fiber.bountyHashOf(token));
+  });
+
+  it("control: records from before random secrets still work: a sale recorded without a preimage uses the derived one, a run recorded without a token shows the derived token", async () => {
+    const seed = "0x" + "5a".repeat(32);
+    const legacy = fiber.saleEntry(seed, X);
+    h.mem.set(`embers.fiber.expect.${me.hash()}`, JSON.stringify({ [legacy.hash]: { amount: (300n * EMB).toString(), sale: true, offer: `${X.txHash}:0`, invoice: "fibt1old" } }));
+    const r = (await game.connectFiber())!;
+    expect(r.isSale(legacy.hash)).toBe(true);
+    expect((r as unknown as { sales: Map<string, string> }).sales.get(legacy.hash)).toBe(legacy.preimage);
+    await expect(r.requestOwnInvoice(300n * EMB, "Embers card L1 s1", COIN, X)).resolves.toEqual({ invoice: "fibt1old", paymentHash: legacy.hash });
+    // A run closed by an older page committed to the token derived from the seed: it is shown for it.
+    const [poolHash] = [...(r as unknown as { preimages: Map<string, string> }).preimages.keys()];
+    h.bountyReply = { paymentHash: poolHash, amount: (5n * EMB).toString() };
+    const old = finished({ closeTx: "0x" + "c1".repeat(32), result: { txHash: "0x" + "c1".repeat(32), index: 0, data: "0x01" } });
+    useStore.getState().set({ history: [old] });
+    await game.requestBounty(old);
+    expect(bountyBody().bounty_token).toBe(deriveAuth(seed, `embers-bounty/${openTx}`).token);
+    expect(fiber.bountyHashOf(bountyBody().bounty_token)).toBe(await fiber.bountyProof(h.signer as ccc.Signer, openTx));
+  });
+
+  it("refuses: the LSP naming a derivation scope (a run's bounty scope, a sale's scope) as its node pubkey is not registered with, nor a node whose key is not one", async () => {
+    for (const nodePubkey of [`embers-bounty/${openTx}`, `embers-sale/${X.txHash}:0`, "0x" + LSP_PUB, "04" + "ab".repeat(32), LSP_PUB.toUpperCase()]) {
+      game.resetFiber();
+      h.lspCalls.length = 0;
+      h.lspInfo = lspInfo({ nodePubkey });
+      expect(await game.connectFiber()).toBe(null);
+      expect(useStore.getState().fiber.error).toMatch(/node public key/);
+      expect(h.lspCalls.map((c) => c.method)).toEqual(["lsp_async_get_info"]);
+    }
+    // The player's own node reporting a scope as its key (it would name the receiver's scope too).
+    h.lspInfo = lspInfo();
+    const real = globalThis.fetch;
+    const bad = "http://bad-node.test";
+    vi.stubGlobal("fetch", async (url: string, init?: unknown) => (url === bad ? { ok: true, status: 200, json: async () => ({ result: { pubkey: `embers-bounty/${openTx}` } }) } : (real as (u: string, i?: unknown) => Promise<unknown>)(url, init)));
+    try {
+      h.lspCalls.length = 0;
+      await expect(fiber.Receiver.open(h.signer as ccc.Signer, bad)).rejects.toThrow(/public key/);
+      expect(h.lspCalls.some((c) => c.method === "lsp_async_register")).toBe(false);
+    } finally {
+      vi.stubGlobal("fetch", real);
+    }
+  });
+
+  it("control: a real LSP key is registered with, in a scope of the receiver's own (prefixed): never a bounty's or a sale's", async () => {
+    const seed = "0x" + "5a".repeat(32);
     const r = (await game.connectFiber())!;
     await r.poll();
-    const bountyHash = await fiber.bountyProof(h.signer as ccc.Signer, openTx);
     const register = h.lspCalls.find((c) => c.method === "lsp_async_register")!;
-    expect(register.params.auth_hash).toBe(bountyHash);
+    expect(register.params.auth_hash).toBe(deriveAuth(seed, `embers-receiver/${LSP_PUB}`).authHash);
+    expect(register.params.hashes).toEqual(derivePool(seed, `embers-receiver/${LSP_PUB}`, 0, 16, "ckb_hash").map((e) => e.hash));
     const bearer = h.lspCalls.find((c) => c.method === "lsp_async_list_payments")!.auth!.replace("Bearer ", "");
-    expect(await sha256(ccc.hexFrom(ccc.bytesFrom(bearer, "utf8")))).toBe(bountyHash);
+    expect(bearer).toBe(deriveAuth(seed, `embers-receiver/${LSP_PUB}`).token);
   });
 
-  it("refuses: the LSP names a sale's scope as its node pubkey, so its pool hash 0 is a sale's hash, but no preimage serves both a bounty and a sale", async () => {
-    h.lspInfo = lspInfo({ nodePubkey: `embers-sale/${X.txHash}:0` });
-    const sale = fiber.saleEntry("0x" + "5a".repeat(32), X);
-    const r = (await game.connectFiber())!;
-    const pool = [...(r as unknown as { preimages: Map<string, string> }).preimages.keys()];
-    expect(pool[0]).toBe(sale.hash);
-    // The operator names that hash for a bounty first: the sale on it is then refused, so the preimage a
-    // bounty claim reveals never opens a card.
-    r.expect(sale.hash, 1n);
-    await expect(r.requestOwnInvoice(300n * EMB, "Embers card L1 s1", COIN, X)).rejects.toThrow(/already used/);
-  });
-
-  it("VULN (low, availability): a wallet whose signatures are not deterministic (passkeys) loses a run's bounty once the stored seed is gone", async () => {
+  it("refuses (availability): a wallet whose signatures are not deterministic (passkeys) keeps a run's bounty once the stored seed is gone: the token is the record's", async () => {
     let n = 0;
     h.sign = vi.fn(async () => ({ signature: ccc.hexFrom(ccc.numLeToBytes(++n, 32)) }));
     h.mem.delete(SEED_KEY);
-    const committed = await fiber.bountyProof(h.signer as ccc.Signer, openTx);
+    const close = await recordUpToClose(finished());
+    const token = useStore.getState().history[0].chain!.bountyToken!;
+    // The seed is gone (site data cleared, say): the next one differs, but the bounty request shows the record's token.
     h.mem.delete(SEED_KEY);
-    const later = await fiber.bountyProof(h.signer as ccc.Signer, openTx);
-    // The close transaction committed to the first; every later request shows a token for the second.
-    expect(later).not.toBe(committed);
+    const r = (await game.connectFiber())!;
+    const [poolHash] = [...(r as unknown as { preimages: Map<string, string> }).preimages.keys()];
+    h.bountyReply = { paymentHash: poolHash, amount: (5n * EMB).toString() };
+    const rec = { ...useStore.getState().history[0], chain: { ...useStore.getState().history[0].chain!, closeTx: "0x" + "c1".repeat(32), result: { txHash: "0x" + "c1".repeat(32), index: 0, data: "0x01" } } };
+    useStore.getState().set({ history: [rec] });
+    await game.requestBounty(rec);
+    expect(fiber.bountyHashOf(bountyBody().bounty_token)).toBe(committed(close));
+    expect(bountyBody().bounty_token).toBe(token);
   });
 });
 
@@ -335,32 +447,31 @@ describe("wallet prompts the page opens on its own", () => {
   const openTx = "0x" + "0a".repeat(32);
   const myLockedOffer = { id: "m1", token: 0, amount: "1", price: (300n * EMB).toString(), seller: { lock: plain(me), lockHash: me.hash() }, state: "locked", createdAtMs: 0, l1: op("0f") };
 
-  it("VULN: a board that shows any 'locked' offer naming this wallet as seller makes every market tick (every 4 s, on any screen) open a signMessage prompt", async () => {
-    // boot() runs marketTick every 4 s while the operator is configured; the tick calls connectFiber whenever
-    // the board shows one of this wallet's offers locked. With no seed stored yet, each call signs again.
+  it("refuses: a board that shows a 'locked' offer naming this wallet as seller makes no market tick open a signMessage prompt (no seed yet)", async () => {
     h.mem.delete(SEED_KEY);
     h.sign = vi.fn(async () => {
       throw new Error("User rejected");
     });
     h.offers = [myLockedOffer];
-    await game.marketTick();
-    await flush();
-    await game.marketTick();
-    await flush();
-    await game.marketTick();
-    await flush();
-    expect(h.sign).toHaveBeenCalledTimes(3);
+    for (let i = 0; i < 3; i++) {
+      await game.marketTick();
+      await flush();
+    }
+    expect(h.sign).not.toHaveBeenCalled();
+    expect(h.lspCalls).toHaveLength(0);
+    expect(useStore.getState().fiber.state).toBe("off");
+    // The seller is told how to collect.
+    expect(useStore.getState().market.status.m1).toMatch(/Register on the Fiber screen/);
   });
 
-  it("VULN: connectFiber has no in-flight guard: calls while a prompt is open stack more prompts (BountyLine calls it on every render while not ready)", async () => {
+  it("refuses: one prompt at a time: connectFiber calls while one is open share it, and BountyLine's render opens none", async () => {
     h.mem.delete(SEED_KEY);
-    h.sign = vi.fn(() => new Promise<{ signature: string }>(() => undefined));
-    void game.connectFiber();
-    void game.connectFiber();
-    void game.connectFiber();
+    let answer!: (x: { signature: string }) => void;
+    h.sign = vi.fn(() => new Promise<{ signature: string }>((res) => (answer = res)));
+    const calls = [game.connectFiber(), game.connectFiber(), game.connectFiber("auto"), game.connectFiber("never")];
     await flush();
-    expect(h.sign).toHaveBeenCalledTimes(3);
-    // The Result screen's BountyLine calls connectFiber from its render body.
+    expect(h.sign).toHaveBeenCalledTimes(1);
+    // The Result screen's BountyLine: a bounty under way, the receiver not ready.
     const record = { id: "r1", date: 1, hex: "", status: "cleared", fights_passed: 9, total_settlement: 0, embers: 0, debt: 0, state_hash: "", loadout: [], commission: null, payout: { kind: "none" }, chain: { openTx, blockHash: "0x", runData: "0x", closeTx: "0x" + "c1".repeat(32), result: { txHash: "0x" + "c1".repeat(32), index: 0, data: "0x" }, bounty: { paymentHash: "0x" + "99".repeat(32), amount: "1" } } } as unknown as TapeRecord;
     const init = useStore.getInitialState();
     const saved = { wallet: init.wallet, fiber: init.fiber };
@@ -372,14 +483,48 @@ describe("wallet prompts the page opens on its own", () => {
       Object.assign(init, saved);
     }
     await flush();
-    expect(h.sign).toHaveBeenCalledTimes(5);
+    expect(h.sign).toHaveBeenCalledTimes(1);
+    // The one signature answers every call.
+    answer(await deterministicSign(receiveSeedMessage(me)));
+    const got = await Promise.all(calls);
+    expect(got.every((r) => r && r === got[0])).toBe(true);
+    expect(h.lspCalls.filter((c) => c.method === "lsp_async_register")).toHaveLength(1);
   });
-  it("refuses: with a seed stored, the board's locked offers make the tick connect without any prompt", async () => {
+
+  it("refuses: after the player declines the signature, opening a screen ('auto') does not ask again; their own click does", async () => {
+    h.mem.delete(SEED_KEY);
+    h.sign = vi.fn(async () => {
+      throw new Error("User rejected");
+    });
+    expect(await game.connectFiber("user")).toBe(null);
+    expect(h.sign).toHaveBeenCalledTimes(1);
+    expect(await game.connectFiber("auto")).toBe(null);
+    expect(await game.connectFiber("auto")).toBe(null);
+    expect(h.sign).toHaveBeenCalledTimes(1);
+    expect(useStore.getState().fiber).toMatchObject({ state: "error" });
+    // The Register / Retry button.
+    h.sign = vi.fn(deterministicSign);
+    expect(await game.connectFiber("user")).not.toBe(null);
+    expect(h.sign).toHaveBeenCalledTimes(1);
+  });
+
+  it("control: a click while a quiet (no-prompt) registration is under way still asks the wallet, once", async () => {
+    h.mem.delete(SEED_KEY);
+    h.sign = vi.fn(deterministicSign);
+    const quiet = game.connectFiber("never");
+    const click = game.connectFiber("user");
+    expect(await quiet).toBe(null);
+    expect(await click).not.toBe(null);
+    expect(h.sign).toHaveBeenCalledTimes(1);
+  });
+
+  it("control: with a seed stored, the board's locked offers make the tick connect without any prompt", async () => {
     h.offers = [myLockedOffer];
     await game.marketTick();
     await flush();
     expect(h.sign).not.toHaveBeenCalled();
     expect(submitted()).toHaveLength(0);
+    expect(useStore.getState().fiber.state).toBe("ready");
   });
 });
 
@@ -391,18 +536,38 @@ describe("market records on this device", () => {
   const sellKey = `embers.market.sell.${me.hash()}`;
   const price = 300n * EMB;
   const book = () => JSON.parse(h.mem.get(buyKey) ?? "{}") as Record<string, Record<string, unknown>>;
+  const cell0e = `${op("0e").txHash}:0`;
 
-  it("VULN: two buy records an older page kept under two board ids for one offer cell collapse to the later one, and the market loop then deletes the paid trade", async () => {
-    // The page at HEAD keyed buy records by the board's id, and let the player take the same offer cell again
-    // under a new id. The migration keeps whichever comes last; here the unpaid one, which the loop drops.
-    const paid = { id: "x1", l1: op("0e"), token: 5, amount: "1", price: (5000n * EMB).toString(), seller: { lock: plain(seller), lockHash: seller.hash() }, lock: op("1c"), invoice: "fibt1lsp", paymentHash: "0x" + "44".repeat(32), paid: true };
-    const again = { id: "x2", l1: op("0e"), token: 5, amount: "1", price: (5000n * EMB).toString(), seller: { lock: plain(seller), lockHash: seller.hash() } };
-    h.mem.set(buyKey, JSON.stringify({ x1: paid, x2: again }));
+  it("refuses: of two buy records an older page kept under two board ids for one offer cell, the paid one is kept, and the market loop never deletes it", async () => {
+    const paid = { id: "x1", l1: op("0e"), token: 5, amount: "1", price: (5000n * EMB).toString(), seller: { lock: plain(seller), lockHash: seller.hash() }, lock: op("1c"), invoice: "fibt1lsp", paymentHash: "0x" + "44".repeat(32), paid: true, takenAtMs: 1 };
+    const again = { id: "x2", l1: op("0e"), token: 5, amount: "1", price: (5000n * EMB).toString(), seller: { lock: plain(seller), lockHash: seller.hash() }, takenAtMs: 2 };
+    for (const order of [{ x1: paid, x2: again }, { x2: again, x1: paid }]) {
+      h.mem.set(buyKey, JSON.stringify(order));
+      h.offers = [];
+      await game.marketTick();
+      await flush();
+      expect(book()).toEqual({ [cell0e]: expect.objectContaining({ id: "x1", paid: true, lock: op("1c") }) });
+    }
+  });
+
+  it("control: of two unpaid records for one cell a locked one is kept over a newer unlocked one; of two unlocked ones the newer; an unpaid, unlocked trade the board dropped is forgotten", async () => {
+    const base = { l1: op("0e"), token: 5, amount: "1", price: (5000n * EMB).toString(), seller: { lock: plain(seller), lockHash: seller.hash() } };
+    h.mem.set(buyKey, JSON.stringify({ x1: { ...base, id: "x1", lock: op("1c"), invoice: "fibt1lsp", paymentHash: "0x" + "44".repeat(32), takenAtMs: 1 }, x2: { ...base, id: "x2", takenAtMs: 2 } }));
+    await game.marketTick();
+    await flush();
+    expect(book()).toEqual({ [cell0e]: expect.objectContaining({ id: "x1", lock: op("1c") }) });
+    // Another offer cell (a trade that failed stays stalled until the player retries it).
+    const other = { ...base, l1: op("0b") };
+    h.mem.set(buyKey, JSON.stringify({ x1: { ...other, id: "x1", takenAtMs: 1 }, x2: { ...other, id: "x2", takenAtMs: 2 } }));
+    h.offers = [{ id: "x2", token: 5, amount: "1", price: base.price, seller: base.seller, state: "open", createdAtMs: 0, l1: op("0b") }];
+    await game.marketTick();
+    await flush();
+    expect(book()).toEqual({ [`${op("0b").txHash}:0`]: expect.objectContaining({ id: "x2", takenAtMs: 2 }) });
+    // The board drops it (more than a minute after it was taken): the unpaid, unlocked record goes.
     h.offers = [];
     await game.marketTick();
     await flush();
-    expect(Object.values(book()).some((r) => r.paid)).toBe(false);
-    expect(h.mem.get(buyKey)).toBe("{}");
+    expect(book()).toEqual({});
   });
 
   /** An expired lock of this seller's card, and the sell record that remembers it. */
@@ -412,32 +577,54 @@ describe("market records on this device", () => {
     return put({ lock, type: tokenType(0), capacity: 211n * CKB + 100_000n, data: amount16(1n) });
   };
 
-  it("VULN: the board answers a new listing with the id of an older one: its sell record (and the lock it must refund) is overwritten", async () => {
+  it("refuses: the board answers a new listing with the id of an older one: both sell records are kept (by offer cell), and the older one's expired lock is still refunded", async () => {
     const locked = expiredLock();
     h.mem.set(sellKey, JSON.stringify({ s1: { id: "s1", l1: op("0f"), token: 0, amount: "1", price: price.toString(), lock: { txHash: locked.outPoint.txHash, index: 0 } } }));
-    expect(game.listing(me.hash(), "s1")?.lock).toBeTruthy();
-    // The player lists another card; the board says its id is "s1".
     put({ lock: me, type: tokenType(1), capacity: 142n * CKB, data: amount16(1n) });
     h.listingId = "s1";
     await game.sellCard(1, price);
-    expect(game.listing(me.hash(), "s1")?.lock).toBeUndefined();
+    expect(game.listingOf(me.hash(), { id: "s1", l1: op("0f") })?.lock).toEqual({ txHash: locked.outPoint.txHash, index: 0 });
+    expect(Object.values(JSON.parse(h.mem.get(sellKey)!))).toHaveLength(2);
     await game.marketTick();
     await flush();
-    // The expired lock is never refunded by the page (no other record of it is kept).
-    expect(sent()).toHaveLength(0);
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].inputs[0].previousOutput.eq(locked.outPoint)).toBe(true);
+    expect(sent()[0].outputs.every((o) => o.lock.eq(me))).toBe(true);
   });
 
-  it("VULN (low): Withdraw on a row the board shows goes to the offer cell this device recorded under that id, not the cell the row shows", async () => {
+  it("refuses: Withdraw signs only for the offer cell the row shows, and not at all when this device listed that cell under another board id; Lock for buyer likewise", async () => {
     const offerLock = swap.offerLock({ sellerLockHash: me.hash(), coinTypeHash: COIN.hash(), price, allowance: swap.ALLOWANCE });
     const A = put({ lock: offerLock, type: tokenType(5), capacity: 292n * CKB, data: amount16(1n) });
     const B = put({ lock: offerLock, type: tokenType(0), capacity: 292n * CKB, data: amount16(1n) });
-    h.mem.set(sellKey, JSON.stringify({ s1: { id: "s1", l1: { txHash: A.outPoint.txHash, index: 0 }, token: 5, amount: "1", price: price.toString() } }));
-    const row: MarketOffer = { id: "s1", token: 0, amount: "1", price: price.toString(), seller: { lock: plain(me), lockHash: me.hash() }, state: "open", createdAtMs: 0, l1: { txHash: B.outPoint.txHash, index: 0 } };
-    await game.cancelOffer(row);
-    expect(submitted()[0].inputs[0].previousOutput.eq(A.outPoint)).toBe(true);
+    const cellA = { txHash: A.outPoint.txHash, index: 0 };
+    const cellB = { txHash: B.outPoint.txHash, index: 0 };
+    h.mem.set(sellKey, JSON.stringify({ s1: { id: "s1", l1: cellA, token: 5, amount: "1", price: price.toString() } }));
+    const row = (id: string, l1: { txHash: string; index: number }, state: MarketOffer["state"] = "open"): MarketOffer => ({ id, token: 0, amount: "1", price: price.toString(), seller: { lock: plain(me), lockHash: me.hash() }, state, createdAtMs: 0, l1, buyer: { lock: plain(secp("b7")), lockHash: secp("b7").hash(), takenAtMs: 0 } });
+    // The board shows cell A under another id: this device and the board disagree. Nothing is signed.
+    await game.cancelOffer(row("s9", cellA));
+    expect(submitted()).toHaveLength(0);
+    await expect(game.lockForBuyer(row("s9", cellA, "taken"))).rejects.toThrow(/not the one listed here/);
+    // The board shows "s1" on cell B: Lock for buyer is refused (this device listed "s1" as cell A) ...
+    await expect(game.lockForBuyer(row("s1", cellB, "taken"))).rejects.toThrow(/not the one listed here/);
+    expect(submitted()).toHaveLength(0);
+    // ... and Withdraw takes back the cell the row shows (B), never A.
+    await game.cancelOffer(row("s1", cellB));
+    expect(submitted()).toHaveLength(1);
+    expect(submitted()[0].inputs[0].previousOutput.eq(B.outPoint)).toBe(true);
+    expect(game.listingOf(me.hash(), { id: "s1", l1: cellA })).toBeTruthy();
   });
 
-  it("refuses: an expired claim cell anyone made, refunding to this seller, is refunded keylessly to the seller only; a lock still inside the 15 min margin is left; a missing one costs nothing", async () => {
+  it("control: Withdraw on a row this device listed takes back that cell and forgets its record", async () => {
+    const offerLock = swap.offerLock({ sellerLockHash: me.hash(), coinTypeHash: COIN.hash(), price, allowance: swap.ALLOWANCE });
+    const A = put({ lock: offerLock, type: tokenType(5), capacity: 292n * CKB, data: amount16(1n) });
+    const cellA = { txHash: A.outPoint.txHash, index: 0 };
+    h.mem.set(sellKey, JSON.stringify({ s1: { id: "s1", l1: cellA, token: 5, amount: "1", price: price.toString() } }));
+    await game.cancelOffer({ id: "s1", token: 5, amount: "1", price: price.toString(), seller: { lock: plain(me), lockHash: me.hash() }, state: "open", createdAtMs: 0, l1: cellA });
+    expect(submitted()[0].inputs[0].previousOutput.eq(A.outPoint)).toBe(true);
+    expect(game.listingOf(me.hash(), { id: "s1", l1: cellA })).toBeUndefined();
+  });
+
+  it("control: an expired claim cell anyone made, refunding to this seller, is refunded keylessly to the seller only; a lock still inside the 15 min margin is left; a missing one costs nothing", async () => {
     // The board names locks for this device's listing: a planted cell, then one that expired 5 min ago, then none.
     const planted = expiredLock();
     const recent = claimLock(KNOWN_DEPLOYMENTS.testnet!, { hashAlgorithm: "ckb_hash", paymentHash: ("0x" + "45".repeat(32)) as ccc.Hex, receiverLockHash: lockHash20(secp("b7")), refundLockHash: lockHash20(me), expirySeconds: BigInt(Math.floor(Date.now() / 1000)) - 300n, receiverCapacity: 142n * CKB });
@@ -460,70 +647,205 @@ describe("market records on this device", () => {
 // ---------------------------------------------------------------------------- the wallet refusal
 
 describe("the anyone-can-pay refusal", () => {
-  it("VULN (low): the connector's signer object switching to an anyone-can-pay account is never checked again (setSigner returns early on the same object)", async () => {
-    const actual = await vi.importActual<typeof import("../src/chain/chain")>("../src/chain/chain");
+  const actualChain = () => vi.importActual<typeof import("../src/chain/chain")>("../src/chain/chain");
+  const acpOf = async (b: string) => {
     const acp = await (h.client as ccc.Client).getKnownScript(ccc.KnownScript.AnyoneCanPay);
+    return ccc.Script.from({ codeHash: acp.codeHash, hashType: acp.hashType, args: "0x" + b.repeat(20) });
+  };
+
+  it("refuses: the connector's signer object switching to an anyone-can-pay account is judged again (offered again, or read again by readAccount)", async () => {
+    const actual = await actualChain();
     let script = secp("3e");
     const wallet = { ...(h.signer as object), getRecommendedAddressObj: async () => ({ script }) } as unknown as ccc.Signer;
     try {
       chain.setSigner(wallet);
       await flush();
       expect(actual.getSigner()).toBe(wallet);
-      // The account changes inside the same signer object (the connector keeps it when the wallet reports a switch).
-      script = ccc.Script.from({ codeHash: acp.codeHash, hashType: acp.hashType, args: "0x" + "3e".repeat(20) });
+      // The account changes inside the same signer object, which the connector offers again.
+      script = await acpOf("3e");
+      chain.setSigner(wallet);
+      await flush();
+      expect(chain.signerRefusal()).toBe("anyone-can-pay");
+      expect(actual.getSigner()).toBe(null);
+      // Back to a plain account: accepted again.
+      script = secp("3f");
       chain.setSigner(wallet);
       await flush();
       expect(chain.signerRefusal()).toBe(null);
       expect(actual.getSigner()).toBe(wallet);
-      expect(await swap.anyoneCanUnlock((await wallet.getRecommendedAddressObj()).script)).toBe(true);
+      // The switch seen only by readAccount (nothing offered again): no account is read for it, and it is refused.
+      script = await acpOf("40");
+      expect(await actual.readAccount()).toBe(null);
+      await flush();
+      expect(chain.signerRefusal()).toBe("anyone-can-pay");
+      expect(actual.getSigner()).toBe(null);
     } finally {
       chain.setSigner(h.signer as ccc.Signer);
       await flush();
     }
   });
+
+  it("refuses: a wallet that reports the switch (onReplaced) is judged again at once", async () => {
+    const actual = await actualChain();
+    let script = secp("3e");
+    let replaced: (() => void) | undefined;
+    const wallet = { ...(h.signer as object), getRecommendedAddressObj: async () => ({ script }), onReplaced: (f: () => void) => ((replaced = f), () => (replaced = undefined)) } as unknown as ccc.Signer;
+    try {
+      chain.setSigner(wallet);
+      await flush();
+      expect(actual.getSigner()).toBe(wallet);
+      script = await acpOf("3e");
+      replaced!();
+      await flush();
+      expect(chain.signerRefusal()).toBe("anyone-can-pay");
+      expect(actual.getSigner()).toBe(null);
+    } finally {
+      chain.setSigner(h.signer as ccc.Signer);
+      await flush();
+    }
+    expect(replaced).toBeUndefined(); // unhooked when another signer is offered
+    expect(actual.getSigner()).toBe(h.signer);
+  });
 });
 
 // ---------------------------------------------------------------------------- the newcomer grant
 
-describe("newcomer grant: the largest pool cell wins", () => {
+describe("newcomer grant: pool candidates", () => {
   const s = deployment.sponsor as G.SponsorPool;
   const poolLock = G.poolLockOf(s);
   const head = ccc.hexFrom([0, s.partitions ?? 1]);
+  const listsMe = ccc.hexFrom(ccc.bytesConcat(head, ccc.bytesFrom(me.hash()).slice(0, 20)));
   const occupiedBytes = (c: { lock: ccc.Script }, data: string) => BigInt(8 + 32 + 1 + ccc.bytesFrom(c.lock.args).length + ccc.bytesFrom(data).length) * CKB;
 
-  it("VULN (low): a decoy 1 CKB larger than the pool that lists the newcomer makes the page say 'already had its grant'", async () => {
-    put({ lock: poolLock, capacity: 100_000n * CKB, data: head });
-    put({ lock: poolLock, capacity: 100_001n * CKB, data: ccc.hexFrom(ccc.bytesConcat(head, ccc.bytesFrom(me.hash()).slice(0, 20))) });
-    await expect(chain.requestGrant(() => undefined)).rejects.toBeInstanceOf(chain.AlreadyGranted);
-    expect(sent()).toHaveLength(0);
+  it("refuses: a decoy 1 CKB larger than the pool that lists the newcomer does not make the page say 'already had its grant': the pool pays", async () => {
+    const pool = put({ lock: poolLock, capacity: 100_000n * CKB, data: head });
+    put({ lock: poolLock, capacity: 100_001n * CKB, data: listsMe });
+    await expect(chain.requestGrant(() => undefined)).resolves.toBeTruthy();
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].inputs[0].previousOutput.eq(pool.outPoint)).toBe(true);
   });
 
-  it("VULN (low): a decoy 1 CKB larger than the pool whose list fills its capacity: every grant the page builds from it is invalid (no newcomer is served)", async () => {
-    put({ lock: poolLock, capacity: 100_000n * CKB, data: head });
+  it("refuses: a decoy 1 CKB larger than the pool whose list fills its capacity is skipped (no valid grant can come from it): the pool pays, validly", async () => {
+    const pool = put({ lock: poolLock, capacity: 100_000n * CKB, data: head });
     const junk = ccc.hexFrom(ccc.bytesConcat(head, new Uint8Array(99_000).fill(7)));
-    const decoy = put({ lock: poolLock, capacity: 100_001n * CKB, data: junk });
+    put({ lock: poolLock, capacity: 100_001n * CKB, data: junk });
     await chain.requestGrant(() => undefined);
     const tx = sent()[0];
-    expect(tx.inputs[0].previousOutput.eq(decoy.outPoint)).toBe(true);
-    // The pool cell it gives back cannot hold its own data (ccc raises its capacity to fit), so the outputs ask for
-    // more than the decoy holds: the chain refuses the grant, with an error the page does not retry.
-    expect(occupiedBytes(tx.outputs[0], tx.outputsData[0])).toBeGreaterThan(decoy.cellOutput.capacity - G.GRANT_FEE - BigInt(s.grant));
-    expect(tx.outputs.reduce((n, o) => n + o.capacity, 0n)).toBeGreaterThan(decoy.cellOutput.capacity);
+    expect(tx.inputs[0].previousOutput.eq(pool.outPoint)).toBe(true);
+    expect(occupiedBytes(tx.outputs[0], tx.outputsData[0])).toBeLessThanOrEqual(tx.outputs[0].capacity);
+    expect(tx.outputs.reduce((n, o) => n + o.capacity, 0n)).toBeLessThanOrEqual(pool.cellOutput.capacity);
+  });
+
+  it("control: 'already granted' when every pool cell a grant could come from lists the newcomer; 'empty' when none could", async () => {
+    put({ lock: poolLock, capacity: 100_001n * CKB, data: listsMe });
+    put({ lock: poolLock, capacity: 100_000n * CKB, data: listsMe });
+    put({ lock: poolLock, capacity: 900n * CKB, data: head }); // too small to grant from
+    await expect(chain.requestGrant(() => undefined)).rejects.toBeInstanceOf(chain.AlreadyGranted);
+    h.cells.length = 0;
+    put({ lock: poolLock, capacity: 900n * CKB, data: head });
+    await expect(chain.requestGrant(() => undefined)).rejects.toThrow(/empty/);
+    expect(sent()).toHaveLength(0);
   });
 });
 
 // ---------------------------------------------------------------------------- what the board shows
 
 describe("what an offer row shows", () => {
-  it("VULN (low): an offer cell of Ash shards (token 6) is shown as card 'L7 Soot-Stained Folio' (PAGES[6], an in-run page)", () => {
+  const show = (lang: "en" | "zh") => {
+    useStore.getState().setProfile({ lang });
     Object.assign(useStore.getInitialState(), {
       chainStatus: "ready",
+      profile: { ...useStore.getInitialState().profile, lang },
       wallet: { address: "ckt1qtest", lockHash: me.hash(), ckb: 0n, tokens: [0n, 0n, 0n, 0n, 0n, 0n, 0n], openRuns: [], results: [] },
-      market: { offers: [{ id: "a6", token: 6, amount: "1", price: "30000000000", seller: { lock: plain(secp("5e")), lockHash: secp("5e").hash() }, state: "open", createdAtMs: 0, l1: op("0f") }], status: {} },
+      market: { offers: [{ id: "a6", token: 6, amount: "1", price: "30000000000", seller: { lock: plain(secp("5e")), lockHash: secp("5e").hash() }, state: "open", createdAtMs: 0, l1: op("0f") }, { id: "a0", token: 0, amount: "1", price: "30000000000", seller: { lock: plain(secp("5e")), lockHash: secp("5e").hash() }, state: "open", createdAtMs: 0, l1: op("0e") }], status: {} },
     });
-    const html = renderToString(createElement(MarketScreen)).replace(/<!-- -->/g, "");
-    expect(html).toContain("L7 Soot-Stained Folio");
-    expect(html).not.toMatch(/Ash shard/i);
+    return renderToString(createElement(MarketScreen)).replace(/<!-- -->/g, "");
+  };
+
+  it("refuses: an offer cell of Ash shards (token 6) is shown as Ash shards, not as card 'L7 Soot-Stained Folio' (PAGES[6], an in-run page)", () => {
+    const en = show("en");
+    expect(en).toContain("Ash shard");
+    expect(en).not.toContain("Soot-Stained Folio");
+    expect(en).not.toContain("L7 ");
+    expect(show("zh")).toContain("灰烬碎片");
     expect(deployment.tokens[6].name).toBe("Ash shard");
+  });
+
+  it("control: a card offer is still shown as its card", () => {
+    expect(show("en")).toContain("L1 ");
+  });
+});
+
+// ---------------------------------------------------------------------------- mint cells cycled by anyone
+
+describe("claims against cycled mint cells", () => {
+  const mintLock = (t: number) => ccc.Script.from({ codeHash: deployment.mint.codeHash, hashType: "data2", args: deployment.tokens[t].mintLockArgs });
+  const RESULT = op("e5");
+  /** A recorded result of this player's under the keyless result lock, paying token 0. */
+  const result = () => {
+    const cell = put({ lock: chain.resultLock(me.hash()), type: chain.runType, capacity: 400n * CKB, data: "0x01", at: RESULT });
+    h.txs.set(RESULT.txHash, { status: "committed", blockNumber: 100n, transaction: ccc.Transaction.from({ outputs: [cell.cellOutput], outputsData: [cell.outputData] }) });
+    return { txHash: RESULT.txHash, index: 0, data: "0x01" };
+  };
+  /** Runs `f` with sendTransaction failing as a cycled mint cell makes it fail, `fails` times; drives the retry waits. */
+  const withCycling = async <T,>(fails: number, onFail: (tx: ccc.Transaction) => void, f: () => Promise<T>) => {
+    const client = h.client as { sendTransaction: (tx: ccc.Transaction) => Promise<string> };
+    const orig = client.sendTransaction;
+    let n = 0;
+    client.sendTransaction = async (tx) => {
+      h.sent.push(tx);
+      if (n++ < fails) {
+        onFail(tx);
+        throw new Error(`TransactionFailedToResolve: Resolve failed Dead(OutPoint(${tx.inputs[0].previousOutput.txHash}))`);
+      }
+      return tx.hash();
+    };
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      const p = f();
+      let done = false;
+      let out: { ok: boolean; v?: T; e?: unknown } = { ok: false };
+      p.then((v) => ((out = { ok: true, v }), (done = true)), (e) => ((out = { ok: false, e }), (done = true)));
+      for (let i = 0; i < 200 && !done; i++) await vi.advanceTimersByTimeAsync(chain.MINT_RETRY_MS / 4);
+      if (!out.ok) throw out.e;
+      return out.v as T;
+    } finally {
+      vi.useRealTimers();
+      client.sendTransaction = orig;
+    }
+  };
+  /** Anyone spends the mint cell and gives it back: a new out point. */
+  const cycle = (tx: ccc.Transaction) => {
+    const i = (h.cells as ccc.Cell[]).findIndex((c) => c.outPoint.eq(tx.inputs[0].previousOutput));
+    if (i < 0) return;
+    const [old] = (h.cells as ccc.Cell[]).splice(i, 1);
+    h.gone.push(old);
+    put({ lock: old.cellOutput.lock, capacity: old.cellOutput.capacity });
+  };
+
+  it("refuses: a mint cell cycled under a keyless claim does not lose the claim: it is built again on the mint cell as it is now", async () => {
+    put({ lock: mintLock(0), capacity: 200n * CKB });
+    const res = result();
+    const out = await withCycling(2, cycle, () => chain.claimKeyless(res, { token: 0, amount: 1n }, () => undefined));
+    expect(out.claimTx).toMatch(/^0x/);
+    expect(sent()).toHaveLength(3);
+    const live = (h.cells as ccc.Cell[]).find((c) => c.cellOutput.lock.eq(mintLock(0)))!;
+    expect(sent()[2].inputs[0].previousOutput.eq(live.outPoint)).toBe(true);
+    expect(sent()[2].inputs[1].previousOutput.eq(ccc.OutPoint.from(RESULT))).toBe(true);
+    expect(sent()[0].inputs[0].previousOutput.eq(sent()[2].inputs[0].previousOutput)).toBe(false);
+  });
+
+  it("control: retries are bounded, and stop once the result cell itself is gone (claimed elsewhere)", async () => {
+    put({ lock: mintLock(0), capacity: 200n * CKB });
+    const res = result();
+    await expect(withCycling(99, cycle, () => chain.claimKeyless(res, { token: 0, amount: 1n }, () => undefined))).rejects.toThrow(/Dead/);
+    expect(sent()).toHaveLength(chain.MINT_RETRIES);
+    h.sent.length = 0;
+    const gone = (tx: ccc.Transaction) => {
+      cycle(tx);
+      h.cells = (h.cells as ccc.Cell[]).filter((c) => !c.outPoint.eq(ccc.OutPoint.from(RESULT)));
+    };
+    await expect(withCycling(99, gone, () => chain.claimKeyless(res, { token: 0, amount: 1n }, () => undefined))).rejects.toThrow(/Dead/);
+    expect(sent()).toHaveLength(1);
   });
 });

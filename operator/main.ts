@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { callLsp, ccc, FiberRpc, KNOWN_DEPLOYMENTS, type Hex } from "fiber-claim-cell";
-import { Market, type TakeLimits } from "./market.js";
+import { type InvoiceCheck, Market, type TakeLimits } from "./market.js";
 import { Shop } from "./shop.js";
 import type { Coin } from "./bounty.js";
 
@@ -69,6 +69,25 @@ export function operatorDeps(params: {
       },
       params.lspPayerKey,
     );
+  // Invoices are read on the operator's own node; the LSP's node is named by the LSP (asked once).
+  // Used for the bounties the operator pays and for the invoices of locked cards on the board.
+  const invoices: InvoiceCheck = {
+    parse: async (invoice) => {
+      const r = await params.fiber.parseInvoice(invoice);
+      const attr = (name: string) => r.invoice.data.attrs.find((a: Record<string, unknown>) => name in a)?.[name] as string | undefined;
+      return {
+        paymentHash: r.invoice.data.payment_hash,
+        amount: r.invoice.amount ? BigInt(r.invoice.amount) : 0n,
+        udt: attr("udt_script"),
+        payee: attr("payee_public_key"),
+        hashAlgorithm: attr("hash_algorithm"),
+      };
+    },
+    lspNode: (() => {
+      let node: Promise<string> | undefined;
+      return () => (node ??= callLsp<{ nodePubkey: string }>(params.lspUrl, "lsp_async_get_info", {}).then((i) => i.nodePubkey).catch((e) => ((node = undefined), Promise.reject(e))));
+    })(),
+  };
   const market = new Market(params.statePath.replace(/\.json$/, "") + "-market.json", params.client, params.coin.name, {
     offerCodeHash: deployment.offer.codeHash,
     coinTypeHash: ccc.Script.from(params.coin.script).hash(),
@@ -79,18 +98,7 @@ export function operatorDeps(params: {
     },
     items: params.cosmetics ? Math.max(-1, ...params.cosmetics.items.map((x) => x.id)) + 1 : 0,
     claimLockCodeHash: KNOWN_DEPLOYMENTS.testnet!.codeHash,
-  }, params.takeLimits, {
-    // An invoice for a locked card is read on the operator's own node; it must be the LSP's.
-    parse: async (invoice) => {
-      const r = await params.fiber.parseInvoice(invoice);
-      const attr = (name: string) => r.invoice.data.attrs.find((a: Record<string, unknown>) => name in a)?.[name] as string | undefined;
-      return { paymentHash: r.invoice.data.payment_hash, amount: r.invoice.amount ? BigInt(r.invoice.amount) : 0n, udt: attr("udt_script"), payee: attr("payee_public_key") };
-    },
-    lspNode: (() => {
-      let node: Promise<string> | undefined;
-      return () => (node ??= callLsp<{ nodePubkey: string }>(params.lspUrl, "lsp_async_get_info", {}).then((i) => i.nodePubkey).catch((e) => ((node = undefined), Promise.reject(e))));
-    })(),
-  });
+  }, params.takeLimits, invoices);
   const shop = params.shopSigner
     ? new Shop({
         client: params.client,
@@ -115,6 +123,9 @@ export function operatorDeps(params: {
     coin: params.coin,
     requestInvoice,
     pay: async (invoice) => (await params.fiber.sendPayment({ invoice })).payment_hash,
+    // A bounty's invoice is read before it is paid: the LSP's node, the amount, the coin, ckb_hash, the hash.
+    parseInvoice: invoices.parse,
+    lspNode: invoices.lspNode,
     paymentStatus: async (hash) => {
       try {
         return (await params.fiber.getPayment(hash as Hex)).status;

@@ -67,7 +67,7 @@ npm ci
 ```
 
 **检查：**
-- 引擎 19 项、脚本 76 项（另有 1 项特意忽略：一个已知情形，见 [SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）、游戏 45 项测试全部通过；
+- 引擎 19 项、脚本 113 项（另有 6 项特意忽略：已知情形，见 [SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）、游戏 121 项测试全部通过；
 - 六个二进制都在 `contracts/*/target/riscv64imac-unknown-none-elf/release/` 下。
 
 ## 2. 测试网私钥和测试网 CKB（仅全部部署）
@@ -278,7 +278,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 | 进程 | 命令 | 需要 |
 | --- | --- | --- |
 | 运营方 Fiber 节点 | `fnn -c config.yml -d <目录>`（[Fiber v0.10.1](https://github.com/nervosnetwork/fiber)） | 一个有 CKB 的 L1 钱包，用来开通道 |
-| LSP 节点 + LSP 模块 | 节点用 `fnn …`，模块用 `npx tsx operator/lsp.ts` | 一个持有 CKB 和 EMB 的 L1 私钥（`LSP_KEY_FILE`），用来建 claim Cell：一笔 EMB 的 B 路付款会占用这笔 EMB 和约 211 CKB，其中 142 CKB 是替玩家垫付的代币 Cell，按 EMB 扣回 |
+| LSP 节点 + LSP 模块 | 节点用 `fnn …`，模块用 `npx tsx operator/lsp.ts` | 一个持有 CKB 和 EMB 的 L1 私钥（`LSP_KEY_FILE`），用来建 claim Cell：一笔 EMB 的 B 路付款会占用这笔 EMB 和约 211 CKB，其中 142 CKB 是替玩家垫付的代币 Cell，按 `LSP_COIN_PER_CKB` 以 EMB 扣回 |
 | 运营方 API | `npx tsx operator/main.ts` | 运营方节点的 RPC 和 LSP 的 API。记录保存在 `OPERATOR_STATE` 及其旁边（`-market.json`）。开商店还需要一把持有 CKB 和 EMB 的 L1 私钥（`SHOP_KEY_FILE`） |
 
 步骤：
@@ -291,12 +291,16 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key LSP_PAYER_KEY_HASHES=0x… npx tsx operator/lsp.ts
    ```
 
-   `LSP_PAYER_KEY_HASHES` 列出运营方付款密钥的 sha256（逗号分隔，`0x` 十六进制），这样赏金发票可以用满接收方的发票上限。在仓库之外生成一次密钥，把它的哈希交给 LSP：
+   LSP 模块就是 fiber-claim-cell，在 `package.json` 里钉在提交 `ad8d713`；`npm ci` 会装好它。
+
+   `LSP_PAYER_KEY_HASHES` 列出运营方付款密钥的 sha256（逗号分隔，`0x` 十六进制），这样赏金发票可以用满接收方的发票上限，B 路也会为赏金垫付代币 Cell。在仓库之外生成一次密钥，把它的哈希交给 LSP：
 
    ```bash
    openssl rand -hex 32 > ~/.embers/lsp-payer.key
    echo 0x$(tr -d '\n' < ~/.embers/lsp-payer.key | sha256sum | cut -d' ' -f1)
    ```
+
+   `LSP_COIN_PER_CKB` 是 B 路为垫付接收方的代币 Cell（约 142 CKB）收取的汇率，单位是每 CKB 多少个币，可以是小数（默认 1，例如 `2.5`）。这等于 LSP 拿 CKB 换游戏币，它只为带付款方密钥（运营方的赏金）或接收方自己令牌（卖家自己的卖卡）要的发票这样做。把它设成不低于一个 CKB 在游戏币里的价值。
 
 5. **启动运营方 API**（卡牌市场也由它提供）：
 
@@ -306,9 +310,9 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
    运营方向 LSP 要赏金发票时，会把 `EMBERS_LSP_PAYER_KEY_FILE`（或直接给出密钥的 `EMBERS_LSP_PAYER_KEY`）作为 bearer 令牌发过去。不配置的话，赏金要和所有人共用 LSP 那个很小的匿名上限。
 
-   L1 挂单要求 `contracts/deployments/testnet.json` 里有 `embers-offer`（第 3 步）；公告板会在链上核对每张挂单的挂单 Cell。
+   L1 挂单要求 `contracts/deployments/testnet.json` 里有 `embers-offer`（第 3 步）。公告板扫描链上的挂单 Cell，把条款标准的每一个都列出来：没人需要贴挂单，也没有要配置的市场密钥。
 6. **可选：商店与外观。**
-   - 商店回收价格不高于它回收价的挂单卡，再转卖出去，全部经挂单 Cell，用它自己的 L1 钱包。它不铸任何东西：库存只来自回收。用 `scripts/chain/new-key.mts` 生成一把私钥，给它的地址转入 CKB（用于挂单 Cell 和手续费；测试环境给 3,000）和发行方的 EMB（测试环境给 20,000），然后在运营方 API 的命令里加上 `SHOP_KEY_FILE=~/.embers/shop.key`。价格在 `operator/shop.ts` 的 `SHOP_PRICES` 里。
+   - 商店回收价格不高于它回收价的挂单卡，再转卖出去，全部经挂单 Cell，用它自己的 L1 钱包。它不铸任何东西：库存只来自回收。用 `scripts/chain/new-key.mts` 生成一把私钥，给它的地址转入 CKB 和发行方的 EMB（测试环境给 20,000），然后在运营方 API 的命令里加上 `SHOP_KEY_FILE=~/.embers/shop.key`。它的每个挂单 Cell 约 292 CKB，所以要给够它保持的挂单所需的 CKB（最多 `SHOP_MAX_OFFER_CKB`，默认 1,500，约五张挂单），再加上手续费。测试环境一开始给它 3,000 CKB；第二轮对抗测试之后的测试网运行前，又给它充了 3,000 CKB。价格在 `operator/shop.ts` 的 `SHOP_PRICES` 里。
    - 要卖外观，先用游戏币的发行私钥发行一次：参照 `scripts/fiber/cosmetics.mts`，它给商店的钱包把 8 种外观各铸 10 个，并写出 `embers-cosmetics.json`。在运营方 API 的命令里加上 `EMBERS_COSMETICS=embers-cosmetics.json`。商店每种保持一张挂单，`/api/info` 会列出目录。
 7. 给两个 API 都加上 HTTPS：浏览器会调用运营方 API（`/api/info`、`/api/bounty`、`/api/market`）和 LSP 的 API。两者都对任意来源返回 CORS 头，不使用 cookie。
 8. 构建网站时设置 `VITE_OPERATOR_URL=https://operator.example.org`。用 GitHub Pages 的话，设置仓库变量 `OPERATOR_URL`，工作流会把它传给构建。
@@ -324,6 +328,10 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 | LSP 模块 | `LSP_ANON_EXPIRY_SECONDS` | 600 | 这些匿名发票的有效期 |
 | LSP 模块 | `LSP_MAX_RECEIVERS` | 50000 | 可注册的接收方数量 |
 | LSP 模块 | `LSP_REGISTRATIONS_PER_HOUR` | 30 | 每个客户端地址每小时的注册次数 |
+| LSP 模块 | `LSP_MAX_EXPOSURE_CKB` | 50000 | 同时放在 claim Cell 里的 CKB。超出上限时付款等着腾出空间，claim 窗口关闭前还没有空间就退回付款方 |
+| LSP 模块 | `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB` | 2000 | 同上，针对一个接收方 |
+| LSP 模块 | `LSP_MAX_EXPOSURE_PER_PEER_CKB` | 25000 | 同上，针对经同一个通道对端进来的付款：接收方 id 不花钱，通道要花钱 |
+| LSP 模块 | `LSP_COIN_PER_CKB` | 1 | 不是限额：B 路为垫付的代币 Cell 收取的汇率，每 CKB 多少个币（第 4 步） |
 
 客户端地址取的是 socket 地址。在反向代理后面，所有客户端共用一个地址，也就共用一个限额。
 

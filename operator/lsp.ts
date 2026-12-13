@@ -20,6 +20,13 @@
  *   A path-B payment in EMB ties up about 211 CKB of LSP_KEY_FILE's wallet until it is claimed
  *   or refunded. Over a limit, a payment waits for room, and goes back to its payer if none
  *   appears before its claim window closes.
+ *   LSP_COIN_PER_CKB   the rate path B charges for fronting a receiver's coin cell (about 142 CKB,
+ *                   repaid out of the payment, in the coin): coins per CKB, a decimal (default 1,
+ *                   e.g. "2.5"). That is the LSP selling CKB for the coin, so it is done only for
+ *                   invoices requested with a payer key (the operator's bounties) or with the
+ *                   receiver's own token (a seller's sale); an anonymous coin invoice is not issued
+ *                   to a receiver with no Fiber node. Set the rate at or above what a CKB is worth
+ *                   in the coin, or the LSP's CKB is sold cheap to every bounty winner and seller.
  *
  *   npx tsx operator/lsp.ts
  */
@@ -50,6 +57,20 @@ export type LspLimits = {
   maxExposurePerPeer?: bigint;
 };
 
+/**
+ * LSP_COIN_PER_CKB → the coin's base units per CKB (`unitsPerCkb`). A positive decimal with at most
+ * the coin's decimals; unset means 1 coin per CKB.
+ */
+export function coinUnitsPerCkb(value: string | undefined, decimals: number): bigint {
+  if (value === undefined || value.trim() === "") return 10n ** BigInt(decimals);
+  const v = value.trim();
+  const m = /^([0-9]{1,12})(?:\.([0-9]+))?$/.exec(v);
+  if (!m || (m[2]?.length ?? 0) > decimals) throw new Error(`LSP_COIN_PER_CKB must be a positive decimal with at most ${decimals} decimals, got ${JSON.stringify(value)}`);
+  const units = BigInt(m[1]) * 10n ** BigInt(decimals) + BigInt((m[2] ?? "").padEnd(decimals, "0") || "0");
+  if (units <= 0n) throw new Error("LSP_COIN_PER_CKB must be more than 0");
+  return units;
+}
+
 /** The LSP's parameters. Timings follow RFC 0001; see fiber-claim-cell for what each one bounds. */
 export function lspConfig(p: {
   fiber: FiberRpc;
@@ -59,8 +80,10 @@ export function lspConfig(p: {
   tWakeSeconds?: bigint;
   /** TEST ONLY: shortens the claim window to show a refund in minutes. */
   testClaimExpirySeconds?: bigint;
-  /** The operator's coin: accepted at 1 coin per CKB for fronting coin cells on path B. */
+  /** The operator's coin: accepted at `coinUnitsPerCkb` for fronting coin cells on path B. */
   coin: Coin;
+  /** The coin's base units per CKB that path B charges for the CKB it fronts (default 1 coin per CKB). */
+  coinUnitsPerCkb?: bigint;
   /** sha256 (0x hex) of payer keys that may use a receiver's whole invoice cap (the operator's). */
   payerKeyHashes?: string[];
   limits?: LspLimits;
@@ -95,7 +118,7 @@ export function lspConfig(p: {
     minConfirmations: 4,
     invoiceExpirySeconds: 3600n,
     testClaimExpirySeconds: p.testClaimExpirySeconds,
-    udts: [{ name: p.coin.name, script: p.coin.script, cellDeps: p.coin.cellDeps, unitsPerCkb: 100_000_000n }],
+    udts: [{ name: p.coin.name, script: p.coin.script, cellDeps: p.coin.cellDeps, unitsPerCkb: p.coinUnitsPerCkb ?? 10n ** BigInt(p.coin.decimals ?? 8) }],
     wake: async () => {},
     log: p.log,
   };
@@ -109,13 +132,15 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   };
   const client = new ccc.ClientPublicTestnet({ url: process.env.CKB_RPC_URL ?? "https://testnet.ckb.dev/" });
   const log = (m: string) => console.log(`[${new Date().toISOString()}] ${m}`);
+  const coin: Coin = JSON.parse(readFileSync(need("EMBERS_COIN"), "utf8"));
   const lsp = new AsyncReceiveLsp(
     lspConfig({
       fiber: new FiberRpc(need("LSP_FIBER_RPC")),
       client,
       signer: new ccc.SignerCkbPrivateKey(client, readFileSync(need("LSP_KEY_FILE"), "utf8").trim()),
       statePath: process.env.LSP_STATE ?? "lsp-state.json",
-      coin: JSON.parse(readFileSync(need("EMBERS_COIN"), "utf8")),
+      coin,
+      coinUnitsPerCkb: coinUnitsPerCkb(process.env.LSP_COIN_PER_CKB, coin.decimals ?? 8),
       payerKeyHashes: (process.env.LSP_PAYER_KEY_HASHES ?? "").split(",").map((h) => h.trim().toLowerCase()).filter((h) => /^0x[0-9a-f]{64}$/.test(h)),
       limits: {
         ...(process.env.LSP_ANON_INVOICES ? { maxAnonymousInvoicesPerReceiver: Number(process.env.LSP_ANON_INVOICES) } : {}),

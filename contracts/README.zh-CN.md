@@ -227,7 +227,7 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 (cd tests && cargo test --release -- --nocapture)
 ```
 
-测试通过 ckb-testtool 在 CKB-VM 里运行这些二进制，以及真实的 xUDT 二进制（`tests/deps/xudt_rce`，就是测试网上部署的那份，来自 [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts)，MIT）：76 项通过，1 项特意忽略（一个已知情形，见下）。覆盖：
+测试通过 ckb-testtool 在 CKB-VM 里运行这些二进制，以及真实的 xUDT 二进制（`tests/deps/xudt_rce`，就是测试网上部署的那份，来自 [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts)，MIT）：113 项通过，6 项特意忽略（已知情形，见下）。覆盖：
 
 - 整局的正常结束（含 cycles），以及结束交易可能出错的每一种情况；
 - 持有与不持有卡时开局，包括别人的卡和不对的卡；
@@ -238,7 +238,12 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 - 免签名的结果 lock：无需签名的领取；CKB 被转走或被当成过多的手续费；找零放进玩家可能花不掉的 Cell；混入外部输入；应得奖励的结果在没有铸币 Cell、或用别的代币的铸币 Cell 时被销毁；没有奖励的结果退回给玩家；
 - 完整的一场对决（发起、接受、承诺、揭示、结算），以及每一种作弊：少押、带未持有的卡、冒名发起或撤回、未被指定的人接受、篡改条款、替对方承诺或重复承诺、伪造种子来源、揭示抄来的或别的种子的磁带、记录与重放不符的结果、提前结束承诺期或提前结算、把押注付给输家、漏掉一份押注、没有对决 Cell 就移动押注；
 - L1 挂单：任何人付钱给卖家就能拿走卡；卖家必须在挂单自己的序号上以一个游戏币 Cell 足额收款（少付一个单位、用别的代币付、买家留下超出余量的 CKB、游戏币 data 不标准、足额但付在别的序号上，都被拒绝）；游戏币不能是卡自己；一笔付款只能拿走一张挂单；不付钱时只有卖家能把卡收回；格式错误的 args 被拒绝；
-- 攻击（[`tests/src/adversarial.rs`](tests/src/adversarial.rs)）：单独攻击每个脚本，也把几个脚本放进同一笔交易攻击。对决的押注绑定在这场对决上，对决 id 选不了；付给一方的钱套不进 type；结算不能和挂单共用输出；一笔付款跨 hash type 或跨部署也拿不走两张挂单；仿冒的币、带 data 的 Cell 里的容量、两个铸币 Cell、别的游戏的铸币、赞助名单在读取边界上的重复、伪造的池子、磁带花招。每一项都断言脚本的错误码。名为 `note_…` 的测试展示设计上接受的行为（谁都可以退回池子；一个卡代币能开很多局；直通的铸币 Cell 让任何人能铸出没有任何余烬脚本接受的仿冒代币）。有一项标为 KNOWN 并 `#[ignore]`：用真实的 anyone-can-pay lock（`tests/deps/anyone_can_pay`），这种 lock 下的卖家会被白白拿走卡；页面拒绝从这样的 lock 挂单；
+- 攻击（[`tests/src/adversarial.rs`](tests/src/adversarial.rs)）：单独攻击每个脚本，也把几个脚本放进同一笔交易攻击。对决的押注绑定在这场对决上，对决 id 选不了；付给一方的钱套不进 type；结算不能和挂单共用输出；一笔付款跨 hash type 或跨部署也拿不走两张挂单；仿冒的币、带 data 的 Cell 里的容量、两个铸币 Cell、别的游戏的铸币、赞助名单在读取边界上的重复、伪造的池子、磁带花招。每一项都断言脚本的错误码。名为 `note_…` 的测试展示设计上接受的行为（谁都可以退回池子；一个卡代币能开很多局；直通的铸币 Cell 让任何人能铸出没有任何余烬脚本接受的仿冒代币）。有一项标为 KNOWN 并 `#[ignore]`：用真实的 anyone-can-pay lock（`tests/deps/anyone_can_pay`），这种 lock 下的卖家会被白白拿走卡；页面拒绝这样的钱包；
+- 第二轮攻击（[`tests/src/adversarial2.rs`](tests/src/adversarial2.rs)）：hash type 与脚本角色（同一个脚本当 lock 和当 type 时哈希相同）、在脚本自己的交易之外造出的 Cell、谁都能解锁的 lock，以及把几个脚本放进同一笔交易。有两项标为 KNOWN 并 `#[ignore]`：anyone-can-pay lock 下的对决一方，发起会被任何人撤回、押注被拿走，或者承诺被伪造。脚本分辨不出这种 lock 和签了名的 lock，所以页面在连接时就拒绝 lock 谁都能解锁的钱包，所有流程都一样；
+- 第三轮（[`tests/src/adversarial3.rs`](tests/src/adversarial3.rs)）：引擎与磁带重放（对 240 个种子、6 套卡组做模糊测试）、「结果 → 铸币」路径、种子、对决重放（平局、卡组、迟到的揭示）、共享 Cell，以及更多脚本组合。有三项标为 VULN 并 `#[ignore]`，是脚本允许的经济问题。现在都不在脚本里修：重新部署 `embers-run` 或 `embers-mint` 会改变测试网上每种卡和灰烬碎片的 type hash，因为它们的 type 由铸币 lock 推出。
+  - `run_open_many_runs_and_keep_the_legendary_commission`：玩家在一笔交易里开很多局，留下最好的委托，其余放弃，于是 70/25/5 的比例成了玩家的选择。要修需要每局交入场费，或押一笔会被没收的押金。
+  - `mint_cells_cycled_by_anyone_with_nothing_owed`：任何人都能在什么都不欠时把每个铸币 Cell 花掉再还回去，待领奖交易会失败，只花手续费。页面会重新读取铸币 Cell 再试；脚本里的修法是拒绝这样的花费。
+  - `engine_payout_pick_is_chosen_by_the_player`：带着债务时，免费的重排会改变状态哈希，而状态哈希决定通关后发的低一档的那张卡。档位不变；要修就只从种子推出这张卡。
 - 赞助池：发放直接付给玩家并把玩家记进名单；同一个地址只能领一次（名单有 120 个地址、它排在脚本一次读入的那一段之后时也能查到）；名单不能改写；每个池子 Cell 只负责自己那份地址；发放必须完全照池子的规定（金额、池子留够、赞助 Cell 不带 data、不能付给池子自己、不能有第三个输出、不能有第二个输入）；池子只能退回给赞助方。
 
 链上脚本在 [`scripts/chain/`](../scripts/chain/)：
@@ -263,3 +268,4 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 - 截止时间要有人去执行：如果没人结束承诺期，玩家仍然可以晚交承诺。到期时结束承诺期即可阻止。
 - 押注 Cell 的 CKB 和代币一起归赢家（每份押注约 170 CKB）。只给代币的话，赢家得另出容量为输家的代币建 Cell。
 - 单人局的种子可以在结束前离线搜索。对决里双方同一个种子、同样的时间，搜索在这里是公平的。
+- 第三轮攻击里的三种经济问题（见上）：一次开很多局，委托就可以挑；任何人都能把铸币 Cell 转一圈；带着债务时低一档的那张卡可以挑。见 [SECURITY.zh-CN.md](../SECURITY.zh-CN.md#已知未修复)。

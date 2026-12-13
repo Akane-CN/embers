@@ -260,6 +260,13 @@ test("refuses: anyone stealing any player's bounty: the LSP registers a receiver
       status.set(h, "Received"); // the operator's payment reaches the LSP and is held
       return h;
     },
+    // The operator's node reads the LSP's invoice (what the LSP issued for that hash).
+    parseInvoice: async (invoice) => {
+      const h = invoice.replace("lsp-invoice-", "") as Hex;
+      const p = lsp.getPayment(h);
+      return { paymentHash: h, amount: BigInt(p.amount), udt: p.udt && ccc.hexFrom(ccc.Script.from(p.udt as ccc.ScriptLike).toBytes()), payee: LSP_NODE };
+    },
+    lspNode: async () => LSP_NODE,
     paymentStatus: async () => "Inflight",
     operatorNode: async () => "02" + "00".repeat(32),
   };
@@ -295,8 +302,10 @@ test("refuses: replaying one result's bounty under another spelling (upper-case 
     store: new BountyStore(join(tmp("adv2-op-"), "s.json")),
     lspUrl: "http://lsp",
     coin: COIN,
-    requestInvoice: async () => ({ invoice: "inv", paymentHash: hash(7) }),
+    requestInvoice: async (_id, amount) => ({ invoice: `inv:${amount}`, paymentHash: hash(7) }),
     pay: async (i) => (paid.push(i), hash(7)),
+    parseInvoice: async (i) => ({ paymentHash: hash(7), amount: BigInt(i.split(":")[1]), udt: ccc.hexFrom(COIN_SCRIPT.toBytes()), payee: LSP_NODE }),
+    lspNode: async () => LSP_NODE,
     paymentStatus: async () => "Success",
     operatorNode: async () => "02",
   };

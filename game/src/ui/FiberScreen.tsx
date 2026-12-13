@@ -73,11 +73,16 @@ export function BountyLine({ record, zh }: { record: TapeRecord; zh: boolean }) 
   useEffect(() => {
     if (fiber.enabled()) fiber.operatorInfo().then((i) => setTable({ ...i.bounty, unit: i.unit }), () => setTable(null));
   }, []);
+  const sent = !!record.chain?.closeTx && !!record.chain.bounty;
+  // A bounty under way is followed by the receiver: connect it, but only with a seed this device already
+  // has (never a wallet prompt from a screen), and only once (not again after an error).
+  useEffect(() => {
+    if (fiber.enabled() && sent && wallet && f.state === "off") void connectFiber("never");
+  }, [sent, wallet?.lockHash, f.state]);
   if (!fiber.enabled() || !record.chain?.closeTx || !wallet) return null;
   const b = record.chain.bounty;
   if (b) {
     const view = f.bounties.find((x) => x.paymentHash === b.paymentHash);
-    if (f.state !== "ready") void connectFiber();
     const u = table?.unit ?? "";
     return view ? <BountyRow b={view} zh={zh} /> : <span className="muted">{zh ? `Fiber 赏金 ${ckb(BigInt(b.amount))} ${u} 已发出…` : `Fiber bounty of ${ckb(BigInt(b.amount))} ${u} sent…`}</span>;
   }
@@ -123,14 +128,15 @@ export function FiberScreen() {
     return () => clearInterval(t);
   }, [wallet?.lockHash, profile.fiberNode]);
   useEffect(() => {
-    if (wallet && f.state === "off") void connectFiber();
+    // Opening this screen registers (a prompt, unless the player just declined one); the button asks again.
+    if (wallet && f.state === "off") void connectFiber("auto");
     else if (f.state === "ready") void pollFiber();
   }, [wallet?.lockHash]);
 
   const saveNode = async () => {
     await saveProfile({ fiberNode: node.trim() || undefined });
     resetFiber();
-    await connectFiber();
+    await connectFiber("user");
   };
 
   return (
@@ -205,12 +211,12 @@ export function FiberScreen() {
             ) : f.state === "error" ? (
               <div className="col">
                 <p className="red">{f.error}</p>
-                <button className="btn" onClick={() => void connectFiber()}>
+                <button className="btn" onClick={() => void connectFiber("user")}>
                   {zh ? "重试" : "Retry"}
                 </button>
               </div>
             ) : f.state === "off" ? (
-              <button className="btn orange" onClick={() => void connectFiber()}>
+              <button className="btn orange" onClick={() => void connectFiber("user")}>
                 {zh ? "登记收款（签名一次）" : "Register to receive (one signature)"}
               </button>
             ) : f.bounties.length === 0 ? (

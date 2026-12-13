@@ -216,19 +216,23 @@ describe("bounty receiver against a lying LSP", () => {
     expect(nodeCalls.some((c) => c.method === "new_invoice")).toBe(false);
   });
 
-  it("refuses: a seller's invoice on any payment hash but the sale's own (from the seed and the offer cell), or one already used", async () => {
+  it("refuses: a seller's invoice on any payment hash but the sale's own (random, kept by this device for the offer cell), or one already used", async () => {
     // lockForBuyer (game.ts) locks the card under this hash. If the LSP chose a hash whose preimage it
     // holds, it would settle the buyer's payment itself and the seller would never be paid.
     lspInfo = lspInfoFor();
     const fiber = await import("../src/chain/fiber");
     const { r, hash } = await open();
     const offer = { txHash: "0x" + "0f".repeat(32), index: 0 };
-    const sale = fiber.saleEntry("0x" + "5a".repeat(32), offer);
     // A pool hash, or any other, is refused.
     for (const other of [ccc.hashCkb("0x" + "99".repeat(32)), hash]) {
       invoiceHash = other;
       await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 x", EMB, offer)).rejects.toThrow(/not on the payment hash this sale asked for/);
     }
+    // The sale's own hash: one per offer cell, the same on every try, and not the one the seed would derive.
+    const sales = [...(r as unknown as { sales: Map<string, ccc.Hex> }).sales.keys()];
+    expect(sales).toHaveLength(1);
+    const sale = { hash: sales[0] };
+    expect(sale.hash).not.toBe(fiber.saleEntry("0x" + "5a".repeat(32), offer).hash);
     invoiceHash = sale.hash;
     await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 x", EMB, offer)).resolves.toMatchObject({ paymentHash: sale.hash });
     expect(r.isSale(sale.hash)).toBe(true);

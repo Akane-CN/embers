@@ -3,26 +3,26 @@
   "network": "ckb-testnet",
   "token": "L1",
   "price": "250 EMB",
-  "offer": "7c155ddaae1cf357",
-  "offerCell": "https://testnet.explorer.nervos.org/transaction/0xd2362fd76d128a07d92d296dfdf2009cc18b2cdcd5d747ec7b037b2ace652c08",
-  "lock": "https://testnet.explorer.nervos.org/transaction/0x9220cc7904bf6f49ed0fc46940d3180bd169c3cdc174323577c188992b2fd38d",
-  "claim": "https://testnet.explorer.nervos.org/transaction/0x5a55b95d720fa3b84f2a4f5cbf60c8b6e4530e17b08a5f41b8eda86f5af7defc",
-  "payment": "0x8b40659781dd9eb34d9b85c017545022ff93af32984dab0edf72e78231b70928",
+  "offer": "c4f20aa8fa6b419e",
+  "offerCell": "https://testnet.explorer.nervos.org/transaction/0xd3ffc82470db15db945f31abdca2185762d0ac1f9eb216b02c0291094d80e37a",
+  "lock": "https://testnet.explorer.nervos.org/transaction/0x78c85573713f4ce748747b004461a78e74bbcf8bda2f9fc194b656f7790ed068",
+  "claim": "https://testnet.explorer.nervos.org/transaction/0x18ad591a99a402ab3950b804f61b0c7838d12d2bd280e944b37e2ccc14f19324",
+  "payment": "0x2c7e504e2c22fa1c0e9bb2f13fb1d38d1983853fbeb2df9346d739fe22b83026",
   "checks": [
     {
       "name": "the card is listed in an offer cell on L1, at the listed price",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0xd2362fd76d128a07d92d296dfdf2009cc18b2cdcd5d747ec7b037b2ace652c08; 292 CKB"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0xd3ffc82470db15db945f31abdca2185762d0ac1f9eb216b02c0291094d80e37a; 292 CKB"
     },
     {
       "name": "the seller's page moved the card from the offer cell into a claim lock for this buyer",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0x9220cc7904bf6f49ed0fc46940d3180bd169c3cdc174323577c188992b2fd38d"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x78c85573713f4ce748747b004461a78e74bbcf8bda2f9fc194b656f7790ed068"
     },
     {
       "name": "the buyer paid over Fiber and claimed the card with the preimage",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0x5a55b95d720fa3b84f2a4f5cbf60c8b6e4530e17b08a5f41b8eda86f5af7defc"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x18ad591a99a402ab3950b804f61b0c7838d12d2bd280e944b37e2ccc14f19324"
     },
     {
       "name": "the card moved from seller to buyer",
@@ -37,5 +37,5 @@
   ],
   "passed": 5,
   "failed": 0,
-  "finishedAt": "2026-12-13T16:17:53.289Z"
+  "finishedAt": "2026-12-13T18:07:54.975Z"
 }

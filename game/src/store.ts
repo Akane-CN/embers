@@ -67,7 +67,18 @@ export type MarketOffer = {
 export type ChainRun = { openTx: string; blockHash: string; runData: string };
 
 /** On-chain progress of a finished run. */
-export type ChainRecord = ChainRun & { closeTx?: string; claimTx?: string; result?: CellRef; payout?: { token: number; amount: string } | null; bounty?: { paymentHash: string; amount: string } };
+export type ChainRecord = ChainRun & {
+  closeTx?: string;
+  claimTx?: string;
+  result?: CellRef;
+  payout?: { token: number; amount: string } | null;
+  bounty?: { paymentHash: string; amount: string };
+  /**
+   * This run's bounty token (random, 32 bytes of hex): the close commits to its hash, and the bounty
+   * request shows it. Runs recorded before tokens were random have none (theirs is derived from the seed).
+   */
+  bountyToken?: string;
+};
 
 export type OpStep = { label: string; state: "todo" | "active" | "done" | "error"; hash?: string };
 export type ChainOp = { title: string; steps: OpStep[]; error?: string; done?: boolean; note?: string };

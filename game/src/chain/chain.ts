@@ -49,31 +49,82 @@ let signer: ccc.Signer | null = null;
 /** The signer last offered: it becomes the signer once its lock is checked. */
 let offered: ccc.Signer | null = null;
 let refusal: "anyone-can-pay" | "unreadable" | null = null;
+/** The lock hash the offered signer was judged by: the same signer object may switch accounts. */
+let judged: string | null = null;
+/** Bumped by every check: only the latest one decides. */
+let checks = 0;
+let unhookReplaced: (() => void) | undefined;
 const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((f) => f());
 export function setSigner(s: ccc.Signer | null) {
-  if (s === offered) return;
+  // The same object again (the connector keeps it across an account switch): judge its lock again.
+  if (s === offered) {
+    if (s) void checkSigner(s);
+    return;
+  }
+  unhookReplaced?.();
+  unhookReplaced = undefined;
   offered = s;
   signer = null;
   refusal = null;
-  listeners.forEach((f) => f());
+  judged = null;
+  notify();
   if (!s) return;
-  void (async () => {
-    if (MOCK) return false;
+  // A wallet that reports a switch of account: judge the new lock.
+  if (typeof s.onReplaced === "function") {
+    try {
+      const off = s.onReplaced(() => void checkSigner(s));
+      unhookReplaced = () => void off();
+    } catch {
+      // A signer without the hook: readAccount and setSigner still check.
+    }
+  }
+  void checkSigner(s);
+}
+
+/**
+ * Judges the offered signer by its current lock: a lock anyone can unlock is refused. Checked again
+ * whenever the signer is offered again, the wallet reports a switch, or readAccount sees another lock.
+ */
+async function checkSigner(s: ccc.Signer) {
+  const n = ++checks;
+  if (MOCK) {
+    // The simulated chain has no locks to judge.
+    if (offered === s && signer !== s) {
+      signer = s;
+      notify();
+    }
+    return;
+  }
+  let lockHash: string;
+  let bad: boolean;
+  try {
     const { script } = await s.getRecommendedAddressObj();
-    return anyoneCanUnlock(client, script);
-  })().then(
-    (bad) => {
-      if (offered !== s) return;
-      if (bad) refusal = "anyone-can-pay";
-      else signer = s;
-      listeners.forEach((f) => f());
-    },
-    () => {
-      if (offered !== s) return;
-      refusal = "unreadable";
-      listeners.forEach((f) => f());
-    },
-  );
+    lockHash = script.hash();
+    if (offered !== s || n !== checks) return;
+    // Already judged by this lock: nothing changed.
+    if (lockHash === judged && (signer === s || refusal === "anyone-can-pay")) return;
+    if (judged !== null && lockHash !== judged) {
+      // Another account in the same object: not usable until it is judged.
+      signer = null;
+      refusal = null;
+      judged = null;
+      notify();
+    }
+    bad = await anyoneCanUnlock(client, script);
+  } catch {
+    if (offered !== s || n !== checks) return;
+    signer = null;
+    refusal = "unreadable";
+    judged = null;
+    notify();
+    return;
+  }
+  if (offered !== s || n !== checks) return;
+  judged = lockHash;
+  signer = bad ? null : s;
+  refusal = bad ? "anyone-can-pay" : null;
+  notify();
 }
 export const getSigner = () => signer;
 /** Why the wallet last offered was refused, if it was. */
@@ -121,10 +172,16 @@ async function collect(lock: ccc.Script, type: ccc.Script | undefined) {
 export async function readAccount(): Promise<Account | null> {
   if (MOCK) return mock.readAccount();
   if (!signer) return null;
-  const { script: lock } = await signer.getRecommendedAddressObj();
-  const address = await signer.getRecommendedAddress();
+  const s = signer;
+  const { script: lock } = await s.getRecommendedAddressObj();
+  // The wallet switched accounts inside the same signer object: judge the new lock before using it.
+  if (lock.hash() !== judged) {
+    void checkSigner(s);
+    return null;
+  }
+  const address = await s.getRecommendedAddress();
   const [ckb, tokenCells, runCells] = await Promise.all([
-    signer.getBalance(),
+    s.getBalance(),
     Promise.all(deployment.tokens.map((_, t) => collect(lock, tokenType(t)))),
     collect(lock, runType),
   ]);
@@ -299,6 +356,26 @@ export async function closeRun(openTx: string, blockHash: string, tape: Uint8Arr
 const KEYLESS_FEE = 100_000n;
 
 /**
+ * Mint cells are shared, and anyone can spend one and give it back (the mint lock allows it): a claim
+ * built on a mint cell that moved meanwhile is refused as dead or unknown. Such a claim is built again on
+ * the mint cell as it is now, a few times, a little apart (as duel steps are, see game.ts duelOp).
+ */
+export const MINT_RETRIES = 5;
+export const MINT_RETRY_MS = 4000;
+const inputGone = (e: unknown) => /Dead|Unknown|Resolve|conflict|Duplicated|rejected/i.test(String((e as Error)?.message ?? e));
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** A live plain mint cell of `token`'s, preferring one not seen fail since (the indexer may lag behind a spend). */
+async function liveMint(token: number, failed: Set<string>) {
+  const mints = (await collect(mintLock(token), undefined)).filter(isPlain);
+  const fresh = mints.filter((m) => !failed.has(`${m.outPoint.txHash}:${Number(m.outPoint.index)}`));
+  const pool = fresh.length ? fresh : mints;
+  const mint = pool[Math.floor(Math.random() * pool.length)];
+  if (!mint) throw new Error("mint cell not found");
+  return mint;
+}
+
+/**
  * Claims a result under the keyless result lock: burns it, spends the token's mint cell (given
  * back) and mints the payout, with the result cell's own CKB paying for the token cell and the
  * change. No signature: the page sends it right after the run is recorded. With `token` null
@@ -313,12 +390,13 @@ export async function claimKeyless(result: CellRef, payout: { token: number; amo
   const playerHash = ccc.hexFrom(ccc.bytesFrom(cell.lock.args).slice(0, 32));
   const owner = signer ? (await signer.getRecommendedAddressObj()).script : null;
   if (!owner || owner.hash() !== playerHash) throw new Error("this result belongs to another wallet");
+  const failed = new Set<string>();
   for (let attempt = 0; ; attempt++) {
     const tx = ccc.Transaction.from({ cellDeps: [...deps, resultDep()] });
+    let mintKey = "";
     if (payout) {
-      const mints = (await collect(mintLock(payout.token), undefined)).filter(isPlain);
-      const mint = mints[Math.floor(Math.random() * mints.length)];
-      if (!mint) throw new Error("mint cell not found");
+      const mint = await liveMint(payout.token, failed);
+      mintKey = `${mint.outPoint.txHash}:${Number(mint.outPoint.index)}`;
       tx.inputs.push(ccc.CellInput.from({ previousOutput: mint.outPoint }));
       tx.addOutput({ lock: mintLock(payout.token), capacity: mint.cellOutput.capacity }, "0x");
     }
@@ -336,9 +414,11 @@ export async function claimKeyless(result: CellRef, payout: { token: number; amo
       await client.waitTransaction(hash, 0, 900_000, 3000);
       return { claimTx: hash };
     } catch (e) {
-      const msg = String((e as Error).message ?? e);
-      if (payout && attempt < 2 && /Dead|Unknown|Resolve|conflict/i.test(msg)) continue;
-      throw e;
+      if (!payout || attempt + 1 >= MINT_RETRIES || !inputGone(e)) throw e;
+      // Only while the result cell is still there to claim (a claim that went through needs no other).
+      if (!(await client.getCellLive({ txHash: result.txHash, index: result.index }, false))) throw e;
+      failed.add(mintKey);
+      await pause(MINT_RETRY_MS);
     }
   }
 }
@@ -356,11 +436,10 @@ export async function claim(result: CellRef, token: number, amount: bigint, prog
   if (!signer) throw new Error("no wallet");
   progress("build");
   const { script: lock } = await signer.getRecommendedAddressObj();
+  const failed = new Set<string>();
   for (let attempt = 0; ; attempt++) {
-    // Mint cells are shared: if another claim took this one, read it again.
-    const mints = (await collect(mintLock(token), undefined)).filter(isPlain);
-    const mint = mints[Math.floor(Math.random() * mints.length)];
-    if (!mint) throw new Error("mint cell not found");
+    // Mint cells are shared: if another claim (or anyone) moved this one, read it again.
+    const mint = await liveMint(token, failed);
     const tx = ccc.Transaction.from({
       inputs: [{ previousOutput: { txHash: result.txHash, index: result.index } }, { previousOutput: mint.outPoint }],
       outputs: [{ lock: mintLock(token), capacity: mint.cellOutput.capacity }, { lock, type: tokenType(token) }],
@@ -373,9 +452,10 @@ export async function claim(result: CellRef, token: number, amount: bigint, prog
       const { hash } = await submit(tx, progress);
       return { claimTx: hash };
     } catch (e) {
-      const msg = String((e as Error).message ?? e);
-      if (attempt < 2 && /Dead|Unknown|Resolve|conflict/i.test(msg)) continue;
-      throw e;
+      if (attempt + 1 >= MINT_RETRIES || !inputGone(e)) throw e;
+      if (!(await client.getCellLive({ txHash: result.txHash, index: result.index }, false))) throw e;
+      failed.add(`${mint.outPoint.txHash}:${Number(mint.outPoint.index)}`);
+      await pause(MINT_RETRY_MS);
     }
   }
 }
@@ -413,21 +493,24 @@ export async function requestGrant(onStep: (i: number, state: "active" | "done",
   if (MOCK) return mock.requestGrant(onStep);
   if (!signer || !sponsor) throw new Error("no wallet or no sponsor");
   const { script: lock } = await signer.getRecommendedAddressObj();
-  const grant = BigInt(sponsor.grant);
   const partition = G.partitionOf(lock, sponsor.partitions ?? 1);
   onStep(0, "active");
   // The pool cell moves with every grant: read it again on a conflict.
   for (let attempt = 0; attempt < 5; attempt++) {
-    // Anyone can put cells under the pool lock: take the largest one with pool data, and judge only by it.
-    const pool = (await collect(G.poolLockOf(sponsor), undefined))
-      .filter((c) => {
-        const d = ccc.bytesFrom(c.outputData);
-        return !c.cellOutput.type && d.length >= 2 && (d.length - 2) % 20 === 0 && d[0] === partition && d[1] === (sponsor.partitions ?? 1);
-      })
-      .reduce<ccc.Cell | undefined>((best, c) => (!best || c.cellOutput.capacity > best.cellOutput.capacity ? c : best), undefined);
-    if (!pool) throw new Error("the sponsor pool has no cell for this address");
-    if (G.alreadyGranted(pool.outputData, lock)) throw new AlreadyGranted("this address has already had its starter grant");
-    if (pool.cellOutput.capacity < grant + G.GRANT_FEE + 200n * 100_000_000n) throw new Error("the sponsor pool is empty");
+    // Anyone can put cells under the pool lock (with pool-like data). Candidates are tried largest first;
+    // one whose re-created pool cell could not hold its list, this address and the grant is skipped (no
+    // valid grant can come from it), and "already granted" is said only if every other one lists it.
+    const candidates = (await collect(G.poolLockOf(sponsor), undefined)).filter((c) => {
+      const d = ccc.bytesFrom(c.outputData);
+      return !c.cellOutput.type && d.length >= 2 && (d.length - 2) % 20 === 0 && d[0] === partition && d[1] === (sponsor.partitions ?? 1);
+    });
+    if (!candidates.length) throw new Error("the sponsor pool has no cell for this address");
+    const pools = candidates
+      .filter((c) => G.canGrant(sponsor, c))
+      .sort((a, b) => (b.cellOutput.capacity > a.cellOutput.capacity ? 1 : b.cellOutput.capacity < a.cellOutput.capacity ? -1 : 0));
+    if (!pools.length) throw new Error("the sponsor pool is empty");
+    const pool = pools.find((c) => !G.alreadyGranted(c.outputData, lock));
+    if (!pool) throw new AlreadyGranted("this address has already had its starter grant");
     try {
       const hash = await client.sendTransaction(G.grantTx(sponsor, pool, lock));
       onStep(0, "active", hash);

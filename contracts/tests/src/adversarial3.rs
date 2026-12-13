@@ -3,7 +3,7 @@
 //! combinations of scripts in one transaction.
 //!
 //! A refused attack asserts the script's (or the engine's) error. An attack that goes through is
-//! `#[ignore = "VULN: ..."]` and asserts success (run with `cargo test --release -- --ignored`).
+//! `#[ignore = "KNOWN: ..."]` (found, documented, not fixed in the scripts) and asserts success (run with `cargo test --release -- --ignored`).
 //! Tests named `note_...` show behaviour that verifies but takes nothing from anyone.
 use ckb_testtool::ckb_types::bytes::Bytes;
 use ckb_testtool::ckb_types::core::{HeaderView, ScriptHashType, TransactionBuilder, TransactionView};
@@ -133,7 +133,7 @@ fn concede_tape(block: [u8; 32], op: [u8; 36], loadout: &[u8]) -> Tape {
 /// back. The 70/25/5 split becomes the player's choice at the cost of fees. The README admits
 /// searching the play of one seed, not choosing among many seeds.
 #[test]
-#[ignore = "VULN: many run cells opened in one transaction let the player pick a Legendary commission and abandon the rest for fees only"]
+#[ignore = "KNOWN (R3-V1): many run cells opened in one transaction let the player pick a Legendary commission and abandon the rest for fees only; not fixed in the script: redeploying embers-run or embers-mint changes every card and Ash shard type on testnet (see SECURITY.md)"]
 fn run_open_many_runs_and_keep_the_legendary_commission() {
     let mut e = env();
     let p = e.player(1);
@@ -184,7 +184,7 @@ fn run_open_many_runs_and_keep_the_legendary_commission() {
 /// add (here Star Chart Fragment, Vigil Candle and Ledger of the Dead), but the order is hashed.
 /// Six orders, the same status, fights, Embers, Debt and settlement, different picks.
 #[test]
-#[ignore = "VULN (low): the pick within a lower tier (Rare→which Common, Legendary→L4 or L5) is grindable by free, score-neutral actions"]
+#[ignore = "KNOWN (R3-V3, low): the pick within a lower tier (Rare→which Common, Legendary→L4 or L5) is grindable by free, score-neutral actions; not fixed in the script: redeploying embers-run or embers-mint changes every card and Ash shard type on testnet (see SECURITY.md)"]
 fn engine_payout_pick_is_chosen_by_the_player() {
     let loadout = [0u8, 2, 3];
     let mut found = None;
@@ -542,7 +542,7 @@ fn note_run_tape_padded_with_free_reorders() {
 /// back, so every claim built on the old out points is dead; with the tx pool's replace-by-fee,
 /// a pending claim can be replaced too. No reward can be claimed while it goes on.
 #[test]
-#[ignore = "VULN: anyone can spend every mint cell with nothing owed, at fee cost, blocking all claims (shared-cell contention)"]
+#[ignore = "KNOWN (R3-V2): anyone can spend every mint cell with nothing owed, at fee cost, blocking claims; the page re-reads the mint cell and retries; not fixed in the script: redeploying embers-run or embers-mint changes every card and Ash shard type on testnet (see SECURITY.md)"]
 fn mint_cells_cycled_by_anyone_with_nothing_owed() {
     let mut e = env();
     let griefer = e.player(9);

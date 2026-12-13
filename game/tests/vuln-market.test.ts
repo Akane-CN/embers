@@ -57,7 +57,7 @@ vi.mock("../src/chain/swap", () => ({
   listCard: vi.fn(async () => ({ txHash: "0x" + "0f".repeat(32), index: 0 })),
   readOffer: vi.fn(async () => ({})),
   lockCard: vi.fn(async () => ({ txHash: "0x" + "1c".repeat(32), index: 0, expirySeconds: 1n })),
-  verifyLockedCard: vi.fn(async () => ({ expirySeconds: BigInt(Math.floor(Date.now() / 1000)) + 40n * 3600n })),
+  verifyLockedCard: vi.fn(async () => ({ expirySeconds: BigInt(Math.floor(Date.now() / 1000)) + 40n * 3600n, args: { hashAlgorithm: "ckb_hash" } })),
   claimCard: vi.fn(async () => "0x" + "c1".repeat(32)),
 }));
 
@@ -164,7 +164,7 @@ describe("buyer side against a lying board", () => {
     // this page ever took it, at the board's current price.
     h.offers = [{ ...lockedFor(offer({ id: "b1", amount: "0", price: (5000n * EMB).toString() })), invoice: "fibt1attacker" }];
     vi.mocked(fiber.nodePayment).mockRejectedValue(new Error("payment not found"));
-    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE });
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE, hashAlgorithm: "ckb_hash" });
     await marketTick();
     await new Promise((r) => setTimeout(r, 20));
     expect(swap.verifyLockedCard).not.toHaveBeenCalled();
@@ -178,7 +178,7 @@ describe("buyer side against a lying board", () => {
     expect(h.posts.some((p) => p.path === "/api/market/offers/b2/take")).toBe(true);
     h.offers = [lockedFor(o)];
     vi.mocked(fiber.nodePayment).mockRejectedValueOnce(new Error("payment not found")).mockResolvedValue({ status: "Inflight" });
-    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE });
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE, hashAlgorithm: "ckb_hash" });
     await marketTick();
     await vi.waitFor(() => expect(fiber.payFromNode).toHaveBeenCalled());
     const v = vi.mocked(swap.verifyLockedCard).mock.calls[0][0];
@@ -191,7 +191,7 @@ describe("buyer side against a lying board", () => {
     await buyOffer(o);
     h.offers = [{ ...lockedFor(o), price: (5000n * EMB).toString() }];
     vi.mocked(fiber.nodePayment).mockRejectedValue(new Error("payment not found"));
-    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE });
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE, hashAlgorithm: "ckb_hash" });
     await marketTick();
     await vi.waitFor(() => expect(useStore.getState().market.status.b3).toMatch(/not the one this page took/));
     expect(fiber.payFromNode).not.toHaveBeenCalled();
@@ -205,10 +205,31 @@ describe("buyer side against a lying board", () => {
     await buyOffer(o);
     h.offers = [lockedFor(o)];
     vi.mocked(fiber.nodePayment).mockRejectedValue(new Error("payment not found"));
-    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: "0x02" + "66".repeat(32) });
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: "0x02" + "66".repeat(32), hashAlgorithm: "ckb_hash" });
     await marketTick();
     await vi.waitFor(() => expect(useStore.getState().market.status.b9).toMatch(/invoice does not match/));
     expect(fiber.payFromNode).not.toHaveBeenCalled();
+  });
+
+  it("control: a buyer's trade that failed once (an RPC hiccup) is tried again a minute later, not left stalled", async () => {
+    const o = offer({ id: "b10" });
+    await buyOffer(o);
+    h.offers = [lockedFor(o)];
+    vi.mocked(fiber.nodePayment).mockRejectedValue(new Error("payment not found"));
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE, hashAlgorithm: "ckb_hash" });
+    vi.mocked(swap.verifyLockedCard).mockRejectedValueOnce(new Error("rpc: connection reset"));
+    await marketTick();
+    await vi.waitFor(() => expect(useStore.getState().market.status.b10).toMatch(/connection reset/));
+    await marketTick();
+    expect(fiber.payFromNode).not.toHaveBeenCalled();
+    const now = Date.now;
+    Date.now = () => now() + 61_000;
+    try {
+      await marketTick();
+      await vi.waitFor(() => expect(fiber.payFromNode).toHaveBeenCalled());
+    } finally {
+      Date.now = now;
+    }
   });
 
   it("refuses: an invoice for more than the price this page took the offer at", async () => {
@@ -216,7 +237,7 @@ describe("buyer side against a lying board", () => {
     await buyOffer(o);
     h.offers = [lockedFor(o)];
     vi.mocked(fiber.nodePayment).mockRejectedValue(new Error("payment not found"));
-    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE });
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 5000n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE, hashAlgorithm: "ckb_hash" });
     await marketTick();
     await vi.waitFor(() => expect(useStore.getState().market.status.b4).toMatch(/invoice does not match/));
     expect(fiber.payFromNode).not.toHaveBeenCalled();
@@ -227,7 +248,7 @@ describe("buyer side against a lying board", () => {
     await buyOffer(o);
     h.offers = [lockedFor(o)];
     vi.mocked(fiber.nodePayment).mockRejectedValueOnce(new Error("payment not found")).mockResolvedValue({ status: "Inflight" });
-    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE });
+    vi.mocked(fiber.parseInvoiceAt).mockResolvedValue({ amount: 300n * EMB, paymentHash: H as ccc.Hex, udt: unit, payee: LSP_NODE, hashAlgorithm: "ckb_hash" });
     await marketTick();
     await vi.waitFor(() => expect(useStore.getState().market.status.b5).toMatch(/waiting for the seller/));
     // The seller collects (the preimage is out) and the board drops the offer.

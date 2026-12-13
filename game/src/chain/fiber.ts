@@ -10,8 +10,14 @@
  * - Nobody claims before expiry: the LSP takes the cell back, cancels the held
  *   payment, and the bounty returns to the operator's node.
  *
- * The preimages come from one wallet signature (fiber-claim-cell's receive key),
+ * The pool's preimages come from one wallet signature (fiber-claim-cell's receive key),
  * so another device with the same wallet recovers them. The LSP only sees hashes.
+ *
+ * That signature is over the library's generic message: any other page built on the
+ * library (or a page that imitates one) can get the same seed from the same wallet. So
+ * the seed only ever opens what pays the player (the pool, the LSP token). What it must
+ * not open (a sale's preimage, which releases a card to its buyer, and a run's bounty
+ * token) is drawn at random and kept on this device.
  */
 import {
   buildClaimForVerifiedCell,
@@ -22,6 +28,7 @@ import {
   derivePool,
   FEE_CAP,
   FEE_RESERVE,
+  hashPreimage,
   KNOWN_DEPLOYMENTS,
   minimalCapacity,
   receiveSeedMessage,
@@ -92,8 +99,18 @@ export type BountyView = {
 };
 
 export const enabled = () => !!OPERATOR_URL;
-/** What this device recorded for a payment hash; a sale names its offer cell and keeps its invoice. */
-type Expected = { amount: string; sale?: boolean; offer?: string; invoice?: string };
+/**
+ * What this device recorded for a payment hash; a sale names its offer cell and keeps its invoice
+ * and its preimage (random, from this device). A sale recorded before preimages were random has none:
+ * its preimage is the old one derived from the seed (saleEntry).
+ */
+type Expected = { amount: string; sale?: boolean; offer?: string; invoice?: string; preimage?: string };
+/** A Fiber node public key (compressed secp256k1, hex), as the LSP and the player's node report it. */
+export const NODE_PUBKEY = /^0[23][0-9a-f]{64}$/;
+const HEX32 = /^0x[0-9a-f]{64}$/;
+/** An out point as a record key. */
+const offerKey = (o: { txHash: string; index: number }) => `${o.txHash.toLowerCase()}:${Number(o.index)}`;
+const randomPreimage = () => ccc.hexFrom(crypto.getRandomValues(new Uint8Array(32)));
 /** `x`, at least 0 and at most `max`. */
 const cap = (x: bigint, max: bigint) => (x < 0n ? 0n : x > max ? max : x);
 
@@ -186,35 +203,49 @@ export class Receiver {
   ) {
     this.claims = JSON.parse(store(`embers.fiber.claims.${receiverId}`) ?? "{}");
     this.expected = JSON.parse(store(`embers.fiber.expect.${lock.hash()}`) ?? "{}");
-    for (const e of Object.values(this.expected)) {
-      if (!e.sale || !e.offer) continue;
-      const [txHash, index] = e.offer.split(":");
-      const sale = saleEntry(seed, { txHash, index: Number(index) });
-      this.sales.set(sale.hash, sale.preimage);
+    for (const [hash, e] of Object.entries(this.expected)) {
+      if (!e.sale) continue;
+      // A sale's own random preimage; a sale from before has the one derived from the seed.
+      let preimage = typeof e.preimage === "string" && HEX32.test(e.preimage) ? (e.preimage as ccc.Hex) : undefined;
+      if (!preimage && !e.preimage && e.offer) {
+        const [txHash, index] = e.offer.split(":");
+        preimage = saleEntry(seed, { txHash, index: Number(index) }).preimage;
+      }
+      if (preimage && hashPreimage("ckb_hash", preimage) === hash) this.sales.set(hash, preimage);
     }
   }
 
-  static async open(signer: ccc.Signer, nodeUrl?: string): Promise<Receiver> {
+  /**
+   * Registers this wallet with the operator's LSP. `prompt` says whether the wallet may be asked for
+   * the seed's signature (see walletSeed): "never" opens only with a seed already on this device.
+   */
+  static async open(signer: ccc.Signer, nodeUrl?: string, prompt: SeedPrompt = "user"): Promise<Receiver> {
+    const lock = (await signer.getRecommendedAddressObj()).script;
+    // Nothing to ask the operator or the LSP for when it could not go on without a prompt anyway.
+    if (prompt === "never" && !storedSeed(lock)) throw new NoSeed("no wallet seed on this device yet");
     const op = await operatorInfo();
     const info = await lsp<LspInfo>(op.lsp, "get_info");
     // This build talks to testnet only, so it trusts only the testnet claim lock, whatever the LSP says.
     if (info.network !== "testnet") throw new Error(`the LSP says it is on ${String(info.network)}; this page is for testnet`);
     const deployment: Deployment = KNOWN_DEPLOYMENTS.testnet!;
     if (deployment.codeHash !== info.claimLock?.codeHash) throw new Error("the LSP uses a claim lock this page does not know");
+    // The LSP's key names the scope this wallet's hashes and token are derived in: only a node key is taken.
+    if (typeof info.nodePubkey !== "string" || !NODE_PUBKEY.test(info.nodePubkey)) throw new Error("the LSP's node public key is not a node public key");
     const client = new ccc.ClientPublicTestnet(RPC_URL ? { url: RPC_URL } : undefined);
-    const lock = (await signer.getRecommendedAddressObj()).script;
 
-    const seed = await walletSeed(signer, lock);
+    const seed = await walletSeed(signer, lock, prompt);
     let node: { url: string; pubkey: string } | undefined;
     if (nodeUrl) {
       const nodeInfo = await nodeRpc<{ pubkey: string }>(nodeUrl, "node_info").catch(() => {
         throw new Error(`cannot reach your Fiber node at ${nodeUrl} (is CORS enabled for this page?)`);
       });
+      if (typeof nodeInfo?.pubkey !== "string" || !NODE_PUBKEY.test(nodeInfo.pubkey)) throw new Error("your Fiber node reports a public key that is not one");
       node = { url: nodeUrl, pubkey: nodeInfo.pubkey };
     }
     // One receiver per (LSP, node): a registration's node cannot change later, so a
-    // wallet that adds a node gets a second receiver id with its own hashes.
-    const scope = node ? `${info.nodePubkey}:${node.pubkey}` : info.nodePubkey;
+    // wallet that adds a node gets a second receiver id with its own hashes. The prefix keeps
+    // this scope apart from every other scope derived from the seed.
+    const scope = `embers-receiver/${node ? `${info.nodePubkey}:${node.pubkey}` : info.nodePubkey}`;
     const auth = deriveAuth(seed, scope);
     const r = new Receiver("", auth.authHash, auth.token, seed, scope, lock, op.lsp, info, client, deployment, op.coin, node);
     r.grow(BATCH);
@@ -297,23 +328,35 @@ export class Receiver {
 
   /**
    * An LSP invoice that pays this receiver for the sale of the card in `offer` (its offer cell). The
-   * hash is the sale's own, derived from the seed and the offer cell: no one else, the LSP included,
-   * can know its preimage, and no other payment uses it. It is registered (add_hashes), then asked for.
+   * hash is the sale's own: its preimage is drawn at random on this device and kept in the sale's
+   * record, so no one else (the LSP, or another page the wallet's seed signature was given to) can
+   * know it, and no other payment uses it. It is registered (add_hashes), then asked for.
    */
   async requestOwnInvoice(amount: bigint, description: string, udt: ccc.ScriptLike, offer: { txHash: string; index: number }) {
     const u = ccc.Script.from(udt);
     if (!u.eq(ccc.Script.from(this.coin.script))) throw new Error("a sale is paid only in the game coin");
     if (amount < 1n) throw new Error("nothing to be paid");
-    const sale = saleEntry(this.seed, offer);
-    const key = `${offer.txHash.toLowerCase()}:${Number(offer.index)}`;
-    const had = this.expected[sale.hash];
-    if (had && !(had.sale && had.offer === key && BigInt(had.amount) === amount)) throw new Error("this offer's payment hash is already used for something else");
-    if (this.claims[sale.hash] || this.forwarded.has(sale.hash) || this.seen.has(sale.hash)) throw new Error("this offer's payment hash was already paid");
-    // Asked again (the lock failed, say): the same invoice.
-    if (had?.invoice) return { invoice: had.invoice, paymentHash: sale.hash };
-    // Recorded first, so that no bounty can be put on it meanwhile.
-    this.sales.set(sale.hash, sale.preimage);
-    this.record(sale.hash, { amount: amount.toString(), sale: true, offer: key });
+    const key = offerKey(offer);
+    // This offer's sale, if this device already started it: the same hash (and invoice) again.
+    const had = Object.entries(this.expected).find(([, e]) => e.sale && e.offer === key);
+    let hash: ccc.Hex;
+    if (had) {
+      const [h, e] = had;
+      hash = h as ccc.Hex;
+      if (BigInt(e.amount) !== amount) throw new Error("this offer's payment hash is already used for something else");
+      if (this.claims[hash] || this.forwarded.has(hash) || this.seen.has(hash)) throw new Error("this offer's payment hash was already paid");
+      if (!this.sales.has(hash)) throw new Error("this device no longer has the preimage of this offer's sale");
+      // Asked again (the lock failed, say): the same invoice.
+      if (e.invoice) return { invoice: e.invoice, paymentHash: hash };
+    } else {
+      const preimage = randomPreimage();
+      hash = hashPreimage("ckb_hash", preimage);
+      if (this.expected[hash] || this.preimages.has(hash)) throw new Error("this offer's payment hash is already used for something else");
+      // Recorded first (with its preimage), so that no bounty can be put on it meanwhile and a reload keeps it.
+      this.sales.set(hash, preimage);
+      this.record(hash, { amount: amount.toString(), sale: true, offer: key, preimage });
+    }
+    const sale = { hash, preimage: this.sales.get(hash)! };
     await lsp(this.lspUrl, "add_hashes", { receiver_id: this.receiverId, hashes: [sale.hash] }, this.token);
     const got = await lsp<{ invoice: string; paymentHash: ccc.Hex }>(this.lspUrl, "request_invoice", {
       receiver_id: this.receiverId,
@@ -327,16 +370,20 @@ export class Receiver {
     // when the money arrives: it is collected only if it is the full price (terms above).
     if (this.node) {
       const inv = await parseInvoiceAt(this.node.url, got.invoice);
-      if (inv.paymentHash !== got.paymentHash || inv.amount !== amount || inv.udt !== ccc.hexFrom(u.toBytes())) throw new Error("the LSP's invoice is not for this sale");
+      if (inv.paymentHash !== got.paymentHash || inv.amount !== amount || inv.udt !== ccc.hexFrom(u.toBytes()) || inv.hashAlgorithm !== "ckb_hash") throw new Error("the LSP's invoice is not for this sale");
     }
-    this.record(sale.hash, { amount: amount.toString(), sale: true, offer: key, invoice: got.invoice });
+    this.record(sale.hash, { ...this.expected[sale.hash], invoice: got.invoice });
     return got;
   }
 
-  /** Asks the operator for a recorded run's bounty. */
-  /** Asks for a run's bounty, showing the token its close transaction committed to (see bountyProof). */
-  async requestBounty(result: CellRef, openTx: string) {
-    const { token } = bountyToken(this.seed, openTx);
+  /**
+   * Asks the operator for a recorded run's bounty, showing the token its close transaction committed to:
+   * the run's own random token (newBountyToken), kept with its record. A run recorded before tokens were
+   * random has none: its token is the one derived from the seed (bountyProof).
+   */
+  async requestBounty(result: CellRef, openTx: string, runToken?: string) {
+    if (runToken !== undefined && !/^[0-9a-f]{64}$/.test(runToken)) throw new Error("this run's bounty token is malformed");
+    const token = runToken ?? bountyToken(this.seed, openTx).token;
     return json<{ paymentHash: string; amount: string }>(`${OPERATOR_URL}/api/bounty`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -499,34 +546,88 @@ export async function nodePayment(nodeUrl: string, paymentHash: string) {
 }
 
 /**
- * The wallet's seed for Fiber and bounties: from its signature of a fixed message, so the same
- * wallet gets it back on any device (one signature, the first time on a device).
+ * When the page may ask the wallet for the seed's signature: "user" on the player's own action (a
+ * click); "auto" when a screen opens (not again for a while after the player declined); "never" from
+ * timers and renders, which use only a seed already on this device.
  */
-export async function walletSeed(signer: ccc.Signer, lock?: ccc.Script) {
+export type SeedPrompt = "user" | "auto" | "never";
+/** No seed on this device, and the wallet was not asked for one. */
+export class NoSeed extends Error {
+  override name = "NoSeed";
+}
+/** After the player declines the seed's signature, "auto" does not ask again for this long. */
+export const SEED_BACKOFF_MS = 5 * 60_000;
+/** The signature being asked for, by lock hash: one prompt at a time. */
+const asking = new Map<string, Promise<ccc.Hex>>();
+/** When the player last declined the seed's signature, by lock hash. */
+const declined = new Map<string, number>();
+
+/** The wallet seed this device already has for `lock`, if any. */
+export const storedSeed = (lock: ccc.Script) => store(`embers.fiber.seed.${lock.hash()}`) as ccc.Hex | null;
+
+/**
+ * The wallet's seed for the receiver: from its signature of fiber-claim-cell's fixed message, so the
+ * same wallet gets it back on any device (one signature, the first time on a device). Any page using
+ * the library asks for the same message, so the seed opens only what pays the player. One prompt at a
+ * time; see SeedPrompt for when the wallet is asked at all.
+ */
+export async function walletSeed(signer: ccc.Signer, lock?: ccc.Script, prompt: SeedPrompt = "user"): Promise<ccc.Hex> {
   lock ??= (await signer.getRecommendedAddressObj()).script;
   const seedKey = `embers.fiber.seed.${lock.hash()}`;
-  let seed = store(seedKey) as ccc.Hex | null;
-  if (!seed) {
-    const signed = await signer.signMessage(receiveSeedMessage(lock));
-    seed = store(seedKey, seedFromSignature(signed.signature)) as ccc.Hex;
-  }
-  return seed;
+  const seed = storedSeed(lock);
+  if (seed) return seed;
+  const pending = asking.get(seedKey);
+  if (pending) return pending;
+  if (prompt === "never") throw new NoSeed("no wallet seed on this device yet");
+  if (prompt === "auto" && Date.now() - (declined.get(seedKey) ?? -Infinity) < SEED_BACKOFF_MS) throw new NoSeed("the wallet declined to sign; register again to retry");
+  const message = receiveSeedMessage(lock);
+  const asked = (async () => {
+    try {
+      const signed = await signer.signMessage(message);
+      declined.delete(seedKey);
+      return store(seedKey, seedFromSignature(signed.signature)) as ccc.Hex;
+    } catch (e) {
+      declined.set(seedKey, Date.now());
+      throw e;
+    }
+  })();
+  asking.set(seedKey, asked);
+  const done = () => {
+    if (asking.get(seedKey) === asked) asking.delete(seedKey);
+  };
+  asked.then(done, done);
+  return asked;
 }
 
-/** A sale's preimage and hash: one per offer cell, from the seed, in a scope of its own (not the pool's). */
+/**
+ * A sale's preimage and hash as pages before random sale preimages derived them: from the seed and the
+ * offer cell. Used only for such sales' records, which kept no preimage of their own.
+ */
 export function saleEntry(seed: ccc.HexLike, offer: { txHash: string; index: number }) {
-  return derivePool(seed, `embers-sale/${offer.txHash.toLowerCase()}:${Number(offer.index)}`, 0, 1, "ckb_hash")[0];
+  return derivePool(seed, `embers-sale/${offerKey(offer)}`, 0, 1, "ckb_hash")[0];
 }
 
-/** A run's bounty token, from the seed and the run's open transaction: one per run. */
+/** A run's bounty token as pages before random tokens derived it: from the seed and the run's open transaction. */
 function bountyToken(seed: ccc.Hex, openTx: string) {
   const { token, authHash } = deriveAuth(seed, `embers-bounty/${openTx.toLowerCase()}`);
   return { token, hash: authHash };
 }
 
+/** The commitment to a bounty token: sha256 of its text, as the operator checks it. */
+export const bountyHashOf = (token: string) => hashPreimage("sha256", ccc.bytesFrom(token, "utf8"));
+
 /**
- * The commitment the close transaction carries so that only this player can ask for the run's
- * bounty: sha256 of the run's token. The operator checks the token against it.
+ * A new run's bounty token, drawn at random: the close transaction commits to its hash so that only
+ * this player can ask for the run's bounty, and the token is kept with the run's record until then.
+ */
+export function newBountyToken() {
+  const token = randomPreimage().slice(2);
+  return { token, hash: bountyHashOf(token) };
+}
+
+/**
+ * The commitment a run recorded before bounty tokens were random carries (its token derived from the
+ * seed). Kept for such runs only; a new run's commitment is newBountyToken's.
  */
 export async function bountyProof(signer: ccc.Signer, openTx: string) {
   return bountyToken(await walletSeed(signer), openTx).hash;
@@ -535,12 +636,15 @@ export async function bountyProof(signer: ccc.Signer, openTx: string) {
 export async function parseInvoiceAt(nodeUrl: string, invoice: string) {
   const r = await nodeRpc<{ invoice: { amount?: string | null; currency: string; data: { payment_hash: ccc.Hex; attrs: Record<string, unknown>[] } } }>(nodeUrl, "parse_invoice", { invoice });
   const attr = (name: string) => r.invoice.data.attrs.find((a) => name in a)?.[name];
+  const algorithm = attr("hash_algorithm");
   return {
     amount: r.invoice.amount ? BigInt(r.invoice.amount) : 0n,
     paymentHash: r.invoice.data.payment_hash,
     udt: attr("udt_script") as string | undefined,
     /** The node the payment is routed to. */
     payee: attr("payee_public_key") as string | undefined,
+    /** How the preimage hashes to the payment hash: Fiber's default, ckb_hash, when the invoice names none. */
+    hashAlgorithm: algorithm === undefined || algorithm === null ? "ckb_hash" : String(algorithm),
   };
 }
 
@@ -549,7 +653,10 @@ let lspNode: Promise<string> | undefined;
 export function lspNodePubkey() {
   lspNode ??= operatorInfo()
     .then((op) => lsp<LspInfo>(op.lsp, "get_info"))
-    .then((i) => i.nodePubkey)
+    .then((i) => {
+      if (typeof i.nodePubkey !== "string" || !NODE_PUBKEY.test(i.nodePubkey)) throw new Error("the LSP's node public key is not a node public key");
+      return i.nodePubkey;
+    })
     .catch((e) => {
       lspNode = undefined;
       throw e;

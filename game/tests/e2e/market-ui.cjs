@@ -126,7 +126,9 @@ const rpc = async (method, params) => {
     // The seller's page locks the card only when the seller clicks "Lock for buyer".
     await S.p.waitForFunction((id) => embers.store.getState().market.offers.find((o) => o.id === id && o.state === 'taken'), offer.id, { timeout: 120000 });
     await S.p.locator(`.offer[data-id="${offer.id}"] button.lock-for-buyer`).click({ timeout: 30000 });
-    const locked = await S.p.waitForFunction((id) => embers.store.getState().market.offers.find((o) => o.id === id && o.state === 'locked'), offer.id, { timeout: 900000 }).then((h) => h.jsonValue());
+    // "locked" may last less than one refresh of the seller's page when the buyer pays and claims fast:
+    // a done offer with its lock recorded counts too.
+    const locked = await S.p.waitForFunction((id) => embers.store.getState().market.offers.find((o) => o.id === id && o.lock && (o.state === 'locked' || o.state === 'done')), offer.id, { timeout: 900000 }).then((h) => h.jsonValue());
     await S.p.evaluate(() => embers.store.getState().set({ op: null }));
     const lockTx = (await rpc('get_transaction', [locked.lock.txHash])).transaction;
     check('the seller\'s page moved the card from the offer cell into a claim lock for this buyer', lockTx.inputs.some((i) => i.previous_output.tx_hash === offer.l1.txHash), `${EXPLORER}${locked.lock.txHash}`);
@@ -136,8 +138,13 @@ const rpc = async (method, params) => {
     await B.shot('03-bought');
   }
 
-  await new Promise((r) => setTimeout(r, 8000));
-  const after = { seller: await tokens(S.p), buyer: await tokens(B.p) };
+  // The wallets' views follow the indexer, a few seconds behind the chain: look for up to a minute.
+  let after;
+  for (let i = 0; i < 12; i++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    after = { seller: await tokens(S.p), buyer: await tokens(B.p) };
+    if (BigInt(after.buyer[TOKEN]) === BigInt(before.buyer[TOKEN]) + 1n) break;
+  }
   check('the card moved from seller to buyer', BigInt(after.seller[TOKEN]) === BigInt(before.seller[TOKEN]) - 1n && BigInt(after.buyer[TOKEN]) === BigInt(before.buyer[TOKEN]) + 1n, `seller L${TOKEN + 1} ${before.seller[TOKEN]}→${after.seller[TOKEN]}, buyer ${before.buyer[TOKEN]}→${after.buyer[TOKEN]}`);
   const errs = [...S.p.errs, ...B.p.errs];
   check('no script errors on either page', errs.length === 0, errs.slice(0, 4).join(' | ') || 'none');

@@ -6,7 +6,9 @@
  * or a price, so a player needs no CKB to be paid.
  *
  *   GET  /api/info                    the LSP to register with, the bounty table
- *   POST /api/bounty                  { receiver_id, auth_hash, result: { tx_hash, index } }
+ *   POST /api/bounty                  { receiver_id, auth_hash, bounty_token, result: { tx_hash, index } }
+ *                                     bounty_token: the player's token for this run (32 bytes of lower-case
+ *                                     hex, no 0x); the run's close tx commits to its sha256 (see verify.ts)
  *   GET  /api/bounty?tx_hash=&index=  what happened to that result's bounty: { state, amount, unit, atMs, payment }
  *                                     (no receiver id, lock hash or payment hash: anyone can ask)
  *
@@ -15,12 +17,15 @@
  * forwards it over the player's channel if the player is online with a Fiber
  * node (path A), or locks it on L1 for the player to claim with no signature
  * and no CKB (path B). Unclaimed, it returns to the operator's node.
+ *
+ * The LSP's invoice is read on the operator's own node before it is paid: it must be the LSP
+ * node's, for the bounty, in the coin, under ckb_hash, on the payment hash the LSP named.
  */
 import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { ccc } from "fiber-claim-cell";
 import { bountyFor, DEFAULT_POLICY, receiverIdFor, type Coin, type Policy } from "./bounty.js";
-import { Market, MarketError } from "./market.js";
+import { type InvoiceCheck, Market, MarketError } from "./market.js";
 import type { Shop } from "./shop.js";
 import { BountyStore } from "./store.js";
 import { NotARecordedRun, verifyResult, type RunScript } from "./verify.js";
@@ -39,6 +44,10 @@ export type OperatorDeps = {
   requestInvoice: (receiverId: string, amount: bigint, description: string, udt: ccc.ScriptLike) => Promise<{ invoice: string; paymentHash: string }>;
   /** Pays an invoice from the operator's Fiber node; returns the payment hash. */
   pay: (invoice: string) => Promise<string>;
+  /** Reads an invoice on the operator's own node (parse_invoice): what pay() would send. */
+  parseInvoice: InvoiceCheck["parse"];
+  /** The LSP's node id (from lsp_async_get_info): a bounty is paid only to an invoice of that node. */
+  lspNode: () => Promise<string>;
   /**
    * The payment's status at the operator's node ("Created", "Inflight", "Success", "Failed").
    * Throws `PaymentUnknown` when the node has no payment for that hash.
@@ -64,6 +73,36 @@ export class OperatorError extends Error {
 export class PaymentUnknown extends Error {}
 
 const HEX32 = /^0x[0-9a-f]{64}$/;
+
+/**
+ * Reads the LSP's invoice on the operator's own node before it is paid: whatever the LSP (or
+ * anyone between it and this service) hands back, the node pays what the invoice says. It must
+ * be for the bounty's amount, in the coin, payable to the LSP's node, under ckb_hash, on the
+ * payment hash the LSP named. Returns the invoice's payment hash.
+ */
+async function checkBountyInvoice(deps: OperatorDeps, got: { invoice: string; paymentHash: string }, amount: bigint): Promise<string> {
+  if (typeof got?.invoice !== "string" || got.invoice === "") throw new Error("the LSP returned no invoice");
+  let inv: Awaited<ReturnType<InvoiceCheck["parse"]>>;
+  try {
+    inv = await deps.parseInvoice(got.invoice);
+  } catch (err) {
+    throw new Error(`the LSP's invoice cannot be read: ${(err as Error).message}`);
+  }
+  let udt: string | undefined;
+  try {
+    udt = inv.udt ? ccc.Script.fromBytes(inv.udt).hash() : undefined;
+  } catch {
+    udt = undefined;
+  }
+  const wrong: string[] = [];
+  if (inv.amount !== amount) wrong.push(`amount ${inv.amount}, not ${amount}`);
+  if (udt === undefined || udt !== ccc.Script.from(deps.coin.script).hash()) wrong.push(`not in ${deps.coin.name}`);
+  if (!inv.payee || inv.payee !== (await deps.lspNode())) wrong.push("not payable to the LSP's node");
+  if ((inv.hashAlgorithm ?? "ckb_hash") !== "ckb_hash") wrong.push(`hash algorithm ${inv.hashAlgorithm}, not ckb_hash`);
+  if (typeof inv.paymentHash !== "string" || !HEX32.test(inv.paymentHash) || inv.paymentHash !== got.paymentHash) wrong.push("not on the payment hash the LSP named");
+  if (wrong.length > 0) throw new Error(`the LSP's invoice is wrong (${wrong.join("; ")}); not paid`);
+  return inv.paymentHash;
+}
 
 /**
  * Before a FAILED bounty is paid again: did the previous payment go out after all? A pay() call
@@ -140,10 +179,13 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
   let paymentHash: string | undefined;
   try {
     const invoice = await deps.requestInvoice(receiverId, amount, `Embers bounty ${key}`, deps.coin.script);
+    // The hash read from the invoice itself (the one the node will pay), not the LSP's word for it.
+    const invoiceHash = await checkBountyInvoice(deps, invoice, amount);
     // Recorded before paying: if pay() throws after the payment left, a retry finds it by this hash.
-    paymentHash = invoice.paymentHash;
+    paymentHash = invoiceHash;
     deps.store.update(key, { paymentHash });
-    paymentHash = await deps.pay(invoice.invoice);
+    const sent = await deps.pay(invoice.invoice);
+    if (sent !== invoiceHash) deps.log?.(`bounty for ${key}: the node reports payment ${sent} for invoice hash ${invoiceHash}`);
     deps.store.update(key, { state: "SENT", paymentHash });
     deps.log?.(`bounty ${ccc.fixedPointToString(amount)} ${deps.coin.name} for ${key} → ${receiverId.slice(0, 8)}…: ${paymentHash}`);
     return done(paymentHash);

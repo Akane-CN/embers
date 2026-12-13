@@ -10,7 +10,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { ccc } from "@ckb-ccc/core";
-import { claimLock, decodeClaimArgs, KNOWN_DEPLOYMENTS, lockHash20, udtCellCapacity } from "fiber-claim-cell/receiver";
+import { claimLock, decodeClaimArgs, KNOWN_DEPLOYMENTS, hashPreimage, lockHash20, udtCellCapacity } from "fiber-claim-cell/receiver";
 import deployment from "../../contracts/deployments/testnet.json";
 
 type Rpc = { method: string; params: unknown };
@@ -260,6 +260,18 @@ async function openReceiver(node?: string) {
 const held = (paymentHash: string, amount: bigint) => ({ paymentHash, amount: amount.toString(), udt: plain(COIN), state: "HELD", createdAtMs: Date.now() });
 const newInvoices = () => h.nodeCalls.filter((c) => c.method === "new_invoice").map((c) => (c.params as Record<string, string>[])[0]);
 const invoiceFor = (paymentHash: string, amount: bigint) => ({ invoice: { amount: "0x" + amount.toString(16), currency: "Fibt", data: { payment_hash: paymentHash, attrs: [{ udt_script: unitHex }, { payee_public_key: LSP_PUB }] } } });
+/** The payment hash the page last asked the LSP's invoice for (a sale's own hash is random, drawn by the page). */
+const askedHash = () => h.lspCalls.filter((c) => c.method === "lsp_async_request_invoice").at(-1)?.params.payment_hash as string;
+/** The LSP's invoice, as the node parses it, on whatever hash the page asked for. */
+const invoiceForAsked = (amount: bigint) => ({
+  invoice: {
+    amount: "0x" + amount.toString(16),
+    currency: "Fibt",
+    get data() {
+      return { payment_hash: askedHash(), attrs: [{ udt_script: unitHex }, { payee_public_key: LSP_PUB }] };
+    },
+  },
+});
 
 // ---------------------------------------------------------------------------- newcomer grant
 
@@ -613,10 +625,12 @@ describe("market over Fiber: the seller's side", () => {
     h.parse = invoiceFor(h0, price);
     const B = await openReceiver(NODE);
     h.lspCalls.length = 0;
-    const sale = fiber.saleEntry("0x" + "5a".repeat(32), op("0f"));
     await expect(B.r.requestOwnInvoice(price, "Embers card L1 s1", COIN, op("0f"))).rejects.toThrow(/not on the payment hash this sale asked for/);
-    // The page asked for the sale's own hash, registered first with the receiver's own token.
+    // The page asked for the sale's own hash (random, recorded by this device), registered first with the receiver's own token.
     const [add, req] = h.lspCalls;
+    const sale = { hash: (add.params.hashes as string[])[0] };
+    expect(B.r.isSale(sale.hash)).toBe(true);
+    expect(sale.hash).not.toBe(h0);
     expect(add).toMatchObject({ method: "lsp_async_add_hashes", params: { receiver_id: "rid", hashes: [sale.hash] } });
     expect(req).toMatchObject({ method: "lsp_async_request_invoice", params: { payment_hash: sale.hash } });
     expect(add.auth).toMatch(/^Bearer [0-9a-f]{64}$/);
@@ -626,10 +640,12 @@ describe("market over Fiber: the seller's side", () => {
 
   it("control: the sale's own hash is asked for and its preimage, kept on this device by hash, settles the sale over path A (also after a reload)", async () => {
     useStore.getState().setProfile({ fiberNode: NODE });
-    const sale = fiber.saleEntry("0x" + "5a".repeat(32), op("0f"));
-    h.parse = invoiceFor(sale.hash, price);
+    h.parse = invoiceForAsked(price);
     const { r } = await openReceiver(NODE);
-    await expect(r.requestOwnInvoice(price, "Embers card L1 s1", COIN, op("0f"))).resolves.toEqual({ invoice: "fibt1lsp", paymentHash: sale.hash });
+    const got = await r.requestOwnInvoice(price, "Embers card L1 s1", COIN, op("0f"));
+    const sale = { hash: got.paymentHash, preimage: (r as unknown as { sales: Map<string, ccc.Hex> }).sales.get(got.paymentHash)! };
+    expect(got).toEqual({ invoice: "fibt1lsp", paymentHash: askedHash() });
+    expect(hashPreimage("ckb_hash", sale.preimage)).toBe(sale.hash);
     expect(r.isSale(sale.hash)).toBe(true);
     // A new receiver (the page reloaded) finds the preimage again from the record.
     const again = await openReceiver(NODE);
@@ -641,10 +657,8 @@ describe("market over Fiber: the seller's side", () => {
   it("refuses: the operator's bounty reply may not name a pending sale's payment hash: the sale record stays, and no preimage goes out for a 5 EMB invoice", async () => {
     useStore.getState().setProfile({ fiberNode: NODE });
     const r = (await game.connectFiber())!;
-    const sale = fiber.saleEntry("0x" + "5a".repeat(32), op("0f"));
-    const hs = sale.hash;
-    h.parse = invoiceFor(hs, 1000n * EMB);
-    await r.requestOwnInvoice(1000n * EMB, "Embers card L6 s1", COIN, op("0f"));
+    h.parse = invoiceForAsked(1000n * EMB);
+    const hs = (await r.requestOwnInvoice(1000n * EMB, "Embers card L6 s1", COIN, op("0f"))).paymentHash;
     expect(r.isSale(hs)).toBe(true);
     // The seller locks the card under hs (not shown). Then the player collects a run's bounty.
     h.bountyReply = { paymentHash: hs, amount: (5n * EMB).toString() };

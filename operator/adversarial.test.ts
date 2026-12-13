@@ -77,6 +77,12 @@ function bountyDeps(overrides: Partial<OperatorDeps> = {}) {
       return { invoice: `inv:${id}:${amount}:${n++}`, paymentHash: hash(1000 + n) };
     },
     pay: async (invoice) => (paid.push(invoice), hash(2000 + paid.length)),
+    // The operator's node reads the LSP's invoice: here, the honest LSP's (inv:<id>:<amount>:<k> is on hash 1000 + k + 1).
+    parseInvoice: async (invoice) => {
+      const [, , amount, k] = invoice.split(":");
+      return { paymentHash: hash(1000 + Number(k) + 1), amount: BigInt(amount), udt: ccc.hexFrom(COIN_SCRIPT.toBytes()), payee: "02" + "1a".repeat(32) };
+    },
+    lspNode: async () => "02" + "1a".repeat(32),
     paymentStatus: async () => "Success",
     operatorNode: async () => "02" + "00".repeat(32),
     ...overrides,

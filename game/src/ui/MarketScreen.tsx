@@ -4,7 +4,7 @@ import * as fiber from "../chain/fiber";
 import { COIN_NAME } from "../chain/pinned";
 import { PAGES } from "../content";
 import { COSMETICS, KIND_NAMES, equippedOf, type CosmeticKind } from "../cosmetics";
-import { buyOffer, buyOfferOnL1, cancelOffer, equipCosmetic, listing, lockOfferForBuyer, marketTick, MIN_PRICE, refreshCosmetics, retryOffer, sellCard, validOffer } from "../game";
+import { buyOffer, buyOfferOnL1, cancelOffer, equipCosmetic, listingOf, lockOfferForBuyer, marketTick, MIN_PRICE, refreshCosmetics, retryOffer, sellCard, validOffer } from "../game";
 import { useStore, type MarketOffer } from "../store";
 import { Sprite } from "./Sprite";
 import { WalletButton } from "./Wallet";
@@ -37,17 +37,21 @@ function OfferRow({ o, me, zh, funds }: { o: MarketOffer; me: string; zh: boolea
   const price = BigInt(o.price);
   const canL1 = !!o.l1 && !!funds && funds.l1 >= price;
   const canFiber = !!profile.fiberNode && (funds?.channel === undefined || funds.channel >= price);
-  const page = o.item === undefined ? PAGES[o.token] : undefined;
+  // Token 6 is the Ash shard, not a card (PAGES[6] is an in-run page).
+  const shard = o.item === undefined && o.token === 6;
+  const page = o.item === undefined && !shard ? PAGES[o.token] : undefined;
   const item = o.item === undefined ? undefined : COSMETICS.find((c) => c.id === o.item);
   const mine = o.seller.lockHash === me;
   const bought = o.buyer?.lockHash === me;
   const status = market.status[o.id];
   // A seller locks only an offer this device listed, at the price it listed it at.
-  const listed = mine && o.state === "taken" ? listing(me, o.id) : undefined;
+  const listed = mine && o.state === "taken" ? listingOf(me, o) : undefined;
   return (
     <div className="bounty offer" data-id={o.id} data-state={o.state}>
       <div className="row">
-        {page ? (
+        {shard ? (
+          <span className="shard-name">{zh ? "灰烬碎片" : "Ash shard"}</span>
+        ) : page ? (
           <>
             <Sprite k={page.key} scale={0.35} />
             <span>

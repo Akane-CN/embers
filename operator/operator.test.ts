@@ -70,6 +70,9 @@ function deps(overrides: Partial<OperatorDeps> = {}) {
     coin: COIN,
     requestInvoice: async (id, amount) => ({ invoice: `inv:${id}:${amount}`, paymentHash: "0x" + "11".repeat(32) }),
     pay: async (invoice) => (paid.push(invoice), "0x" + "22".repeat(32)),
+    // The operator's node reads the LSP's invoice: here, the honest LSP's.
+    parseInvoice: async (invoice) => ({ paymentHash: "0x" + "11".repeat(32), amount: BigInt(invoice.split(":")[2]), udt: ccc.hexFrom(ccc.Script.from(COIN.script).toBytes()), payee: "02" + "15".repeat(32) }),
+    lspNode: async () => "02" + "15".repeat(32),
     paymentStatus: async () => "Success",
     operatorNode: async () => "02" + "00".repeat(32),
     ...overrides,

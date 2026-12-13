@@ -2,8 +2,8 @@
 // the board's take/lapse/late-lock rules and sweep.
 // npx tsx --test operator/adversarial3.test.ts
 //
-// "VULN: ..." tests show an attack (or failure) that works today (they assert the bad outcome);
-// "refuses: ..." tests show an attack that is turned away.
+// Each "refuses: ..." test shows an attack (or failure) that is turned away, with a control for the
+// honest path. Most were written as "VULN: ..." tests that asserted the bad outcome, then fixed.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtempSync } from "node:fs";
@@ -13,6 +13,7 @@ import { after, test } from "node:test";
 import { ccc, encodeClaimArgs, type Hex } from "fiber-claim-cell";
 import { ALLOWANCE, offerLock, tokenCellCapacity } from "../game/src/chain/offerTx.js";
 import { receiverIdFor } from "./bounty.js";
+import { coinUnitsPerCkb, lspConfig } from "./lsp.js";
 import { Market, MarketError, type InvoiceCheck } from "./market.js";
 import { OperatorError, payBounty, PaymentUnknown, type OperatorDeps } from "./server.js";
 import { BountyStore } from "./store.js";
@@ -44,6 +45,7 @@ const COIN_SCRIPT = ccc.Script.from({ codeHash: "0x" + "c0".repeat(32), hashType
 const COIN = { name: "EMB", decimals: 8, script: COIN_SCRIPT, cellDeps: [] as ccc.CellDepLike[] };
 const CARD = (t: number) => ccc.Script.from({ codeHash: "0x" + "ca".repeat(32), hashType: "type", args: "0x" + t.toString(16).padStart(2, "0").repeat(32) });
 const LSP_NODE = "02" + "15".repeat(32);
+const COIN_UDT = ccc.hexFrom(COIN_SCRIPT.toBytes());
 const mkStatus = (p: Promise<unknown> | (() => unknown)) =>
   Promise.resolve()
     .then(() => (typeof p === "function" ? p() : p))
@@ -96,8 +98,13 @@ function bountyDeps(client: ccc.Client) {
     store: new BountyStore(join(tmp("adv3-op-"), "s.json")),
     lspUrl: "http://lsp",
     coin: COIN,
-    requestInvoice: async (id, amount) => ({ invoice: `inv:${id}:${amount}`, paymentHash: hash(0x7000 + paid.length) }),
+    requestInvoice: async (id, amount) => ({ invoice: `inv:${id}:${amount}:${hash(0x7000 + paid.length)}`, paymentHash: hash(0x7000 + paid.length) }),
     pay: async (invoice) => (paid.push(invoice), hash(0x7000 + paid.length - 1)),
+    parseInvoice: async (invoice) => {
+      const [, , amount, h] = invoice.split(":");
+      return { paymentHash: h, amount: BigInt(amount), udt: COIN_UDT, payee: LSP_NODE };
+    },
+    lspNode: async () => LSP_NODE,
     paymentStatus: async () => "Success",
     operatorNode: async () => "02" + "00".repeat(32),
   };
@@ -172,8 +179,8 @@ function wired(lsp: OperatorDeps["requestInvoice"]) {
   const c = bountyChain();
   c.close(hash(0x201), PLAYER, [PLAYER], [witness({ outputType: commitment(PLAYER_TOKEN) })]);
   /** What the operator's node sends: the invoice's own amount, unit, payee and hash. */
-  const invoices = new Map<string, { amount: bigint; udt?: string; payee: string; hash: string }>();
-  const sent: { amount: bigint; udt?: string; payee: string; hash: string }[] = [];
+  const invoices = new Map<string, { amount: bigint; udt?: string; payee: string; hash: string; algorithm?: string }>();
+  const sent: { amount: bigint; udt?: string; payee: string; hash: string; algorithm?: string }[] = [];
   const nodeStatus = new Map<string, string>();
   let throwAfterSend = 0;
   const deps: OperatorDeps = {
@@ -193,6 +200,13 @@ function wired(lsp: OperatorDeps["requestInvoice"]) {
       }
       return inv.hash;
     },
+    // parse_invoice on the operator's own node: what the invoice itself says.
+    parseInvoice: async (invoice) => {
+      const inv = invoices.get(invoice);
+      if (!inv) throw new Error("invalid invoice");
+      return { paymentHash: inv.hash, amount: inv.amount, udt: inv.udt, payee: inv.payee, hashAlgorithm: inv.algorithm };
+    },
+    lspNode: async () => LSP_NODE,
     paymentStatus: async (h) => {
       const s = nodeStatus.get(h);
       if (!s) throw new PaymentUnknown("Payment session not found");
@@ -200,37 +214,80 @@ function wired(lsp: OperatorDeps["requestInvoice"]) {
     },
     operatorNode: async () => "02" + "00".repeat(32),
   };
-  return { deps, invoices, sent, failNextSendAfterItLeft: () => void (throwAfterSend = 1) };
+  return { deps, invoices, sent, store: deps.store, failNextSendAfterItLeft: () => void (throwAfterSend = 1) };
 }
 const askPlayer = (deps: OperatorDeps) =>
   payBounty(deps, { receiver_id: receiverIdFor(PLAYER.hash(), AUTH), auth_hash: AUTH, bounty_token: PLAYER_TOKEN, result: { tx_hash: hash(0x201), index: 0 } });
 
-test("VULN: the operator pays whatever invoice the LSP hands back: 100x the bounty, in CKB, to another node — nothing reads it before paying", async () => {
+test("refuses: paying whatever invoice the LSP hands back (another amount, CKB, another UDT, another node, sha256, garbage); control: the LSP's own invoice for the bounty is paid", async () => {
+  type Inv = { amount: bigint; udt?: string; payee: string; hash: string; algorithm?: string };
+  let make: (amount: bigint) => Inv | "garbage" = (amount) => ({ amount, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x301) });
+  let n = 0;
   const w = wired(async (_id, amount) => {
     // A hostile or compromised LSP (lsp.ts: "players' bounties may go through a third party's LSP"),
     // or anyone on the path to LSP_URL if it is plain HTTP.
-    w.invoices.set("evil", { amount: amount * 100n, udt: undefined, payee: "03" + "ee".repeat(32), hash: hash(0x301) });
-    return { invoice: "evil", paymentHash: hash(0x301) };
+    const inv = make(amount);
+    const name = `inv-${n++}`;
+    if (inv !== "garbage") w.invoices.set(name, inv);
+    return { invoice: name, paymentHash: inv === "garbage" ? hash(0x301) : inv.hash };
   });
+  const attempts: [string, (amount: bigint) => Inv | "garbage"][] = [
+    ["100x the bounty", (amount) => ({ amount: amount * 100n, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x301) })],
+    ["one unit more", (amount) => ({ amount: amount + 1n, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x301) })],
+    ["in CKB", (amount) => ({ amount, udt: undefined, payee: LSP_NODE, hash: hash(0x301) })],
+    ["in another UDT", (amount) => ({ amount, udt: ccc.hexFrom(CARD(1).toBytes()), payee: LSP_NODE, hash: hash(0x301) })],
+    ["to another node", (amount) => ({ amount, udt: COIN_UDT, payee: "03" + "ee".repeat(32), hash: hash(0x301) })],
+    ["under sha256", (amount) => ({ amount, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x301), algorithm: "sha256" })],
+    ["not an invoice", () => "garbage"],
+  ];
+  for (const [what, f] of attempts) {
+    make = f;
+    assert.equal(await opStatus(askPlayer(w.deps)), 502, what);
+    assert.deepEqual(w.sent, [], `${what}: nothing sent`);
+    assert.equal(w.store.get(`${hash(0x201)}:0`)?.state, "FAILED");
+  }
+  // Control: the LSP's invoice — its node, the bounty's amount, the coin, ckb_hash (named or not).
+  make = (amount) => ({ amount, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x302), algorithm: "ckb_hash" });
   const out = await askPlayer(w.deps);
-  assert.equal(out.amount, (1000n * EMB).toString(), "the operator reports 1,000 EMB…");
-  assert.deepEqual(w.sent, [{ amount: 100_000n * EMB, udt: undefined, payee: "03" + "ee".repeat(32), hash: hash(0x301) }], "…and its node sent 100,000 in CKB to a node that is not the LSP");
+  assert.equal(out.amount, (1000n * EMB).toString());
+  assert.deepEqual(w.sent, [{ amount: 1000n * EMB, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x302), algorithm: "ckb_hash" }]);
+  assert.equal(w.store.get(`${hash(0x201)}:0`)?.paymentHash, hash(0x302));
 });
 
-test("VULN: the payment hash is taken on the LSP's word: an LSP that names another hash than its invoice's gets a bounty paid twice after one lost answer", async () => {
+test("refuses: an LSP naming another payment hash than its invoice's (which would get a bounty paid twice after one lost answer); control: a lost answer for an honest invoice is not paid twice", async () => {
   let n = 0;
+  let lie = true;
   const w = wired(async (_id, amount) => {
     const real = hash(0x400 + n);
     const inv = `inv-${n++}`;
-    w.invoices.set(inv, { amount, udt: ccc.hexFrom(COIN_SCRIPT.toBytes()), payee: LSP_NODE, hash: real });
-    return { invoice: inv, paymentHash: hash(0x4ff) }; // not the invoice's hash
+    w.invoices.set(inv, { amount, udt: COIN_UDT, payee: LSP_NODE, hash: real });
+    return { invoice: inv, paymentHash: lie ? hash(0x4ff) : real }; // not the invoice's hash, while lying
   });
   w.failNextSendAfterItLeft();
-  assert.equal(await opStatus(askPlayer(w.deps)), 502, "the first payment left, but its answer was lost");
-  // The retry asks the node about the recorded hash, which the node never saw: "never started", so it pays again.
+  assert.equal(await opStatus(askPlayer(w.deps)), 502);
+  assert.equal(w.sent.length, 0, "not paid: the invoice is on another hash than the LSP said");
+  assert.equal(w.store.get(`${hash(0x201)}:0`)?.paymentHash, undefined);
+  // Control: the honest LSP. The first payment leaves but its answer is lost; the retry asks the
+  // node about the invoice's own hash, finds it paid, and pays nothing more.
+  lie = false;
+  assert.equal(await opStatus(askPlayer(w.deps)), 502, "the payment left, but its answer was lost");
+  assert.equal(w.sent.length, 1);
+  assert.equal(w.store.get(`${hash(0x201)}:0`)?.paymentHash, w.sent[0].hash, "the hash read from the invoice is recorded");
   assert.equal(await opStatus(askPlayer(w.deps)), 200);
-  assert.equal(w.sent.length, 2);
-  assert.equal(w.sent.reduce((s, x) => s + x.amount, 0n), 2000n * EMB, "two bounties for one run");
+  assert.equal(await opStatus(askPlayer(w.deps)), 409);
+  assert.equal(w.sent.length, 1, "one bounty for one run");
+  assert.equal(w.store.get(`${hash(0x201)}:0`)?.state, "SENT");
+});
+
+test("LSP_COIN_PER_CKB sets the rate path B charges for the CKB it fronts (default 1 coin per CKB)", () => {
+  assert.equal(coinUnitsPerCkb(undefined, 8), 100_000_000n);
+  assert.equal(coinUnitsPerCkb("", 8), 100_000_000n);
+  assert.equal(coinUnitsPerCkb("2.5", 8), 250_000_000n);
+  assert.equal(coinUnitsPerCkb("0.00000001", 8), 1n);
+  for (const bad of ["0", "0.0", "-1", "abc", "1e3", "1.000000001", " 1 2"]) assert.throws(() => coinUnitsPerCkb(bad, 8), /LSP_COIN_PER_CKB/, bad);
+  const base = { fiber: {} as never, client: {} as never, signer: {} as never, statePath: "x", coin: COIN };
+  assert.equal(lspConfig(base).udts![0].unitsPerCkb, 100_000_000n);
+  assert.equal(lspConfig({ ...base, coinUnitsPerCkb: 250_000_000n }).udts![0].unitsPerCkb, 250_000_000n);
 });
 
 // ================================================================ board: a small chain
@@ -291,11 +348,11 @@ function list(c: Chain, seller = SELLER, price = 250n * EMB) {
 }
 
 /** The seller's lock of the card for `buyer`: spends the offer cell (and a cell of the seller's). */
-function lockTx(c: Chain, at: { txHash: string; index: number }, buyer: ccc.Script, paymentHash: Hex, status = "committed") {
+function lockTx(c: Chain, at: { txHash: string; index: number }, buyer: ccc.Script, paymentHash: Hex, status = "committed", hashAlgorithm: "ckb_hash" | "sha256" = "ckb_hash") {
   const offer = c.all.get(key(at))!;
   const fee = c.give(SELLER, undefined, 0n, 100n * CKB);
   const args = encodeClaimArgs({
-    hashAlgorithm: "ckb_hash",
+    hashAlgorithm,
     paymentHash,
     receiverLockHash: buyer.hash().slice(0, 42) as Hex,
     refundLockHash: SELLER.hash().slice(0, 42) as Hex,
@@ -309,7 +366,7 @@ function lockTx(c: Chain, at: { txHash: string; index: number }, buyer: ccc.Scri
   return { tx_hash: h, index: 0 };
 }
 
-const invoiceBook = new Map<string, { paymentHash: string; amount: bigint; udt?: string; payee?: string }>();
+const invoiceBook = new Map<string, { paymentHash: string; amount: bigint; udt?: string; payee?: string; hashAlgorithm?: string }>();
 const invoices: InvoiceCheck = {
   parse: async (inv) => {
     const p = invoiceBook.get(inv);
@@ -318,7 +375,7 @@ const invoices: InvoiceCheck = {
   },
   lspNode: async () => LSP_NODE,
 };
-const sellerInvoice = (name: string, paymentHash: Hex) => invoiceBook.set(name, { paymentHash, amount: 250n * EMB, udt: ccc.hexFrom(COIN_SCRIPT.toBytes()), payee: LSP_NODE });
+const sellerInvoice = (name: string, paymentHash: Hex, hashAlgorithm?: string) => invoiceBook.set(name, { paymentHash, amount: 250n * EMB, udt: ccc.hexFrom(COIN_SCRIPT.toBytes()), payee: LSP_NODE, hashAlgorithm });
 
 function market(c: Chain) {
   return new Market(join(tmp("adv3-mk-"), "m.json"), c.client, "EMB", { offerCodeHash: OFFER_CODE, coinTypeHash: COIN_SCRIPT.hash(), tokenTypeHash: (t) => CARD(t).hash(), claimLockCodeHash: CLAIM_CODE }, {}, invoices);
@@ -326,7 +383,7 @@ function market(c: Chain) {
 
 // ================================================================ board
 
-test("VULN: a stranger who takes an offer in the gap between its take lapsing and the seller's lock confirming wipes the lapsed buyer: the real lock is never recorded, and the trade is lost", async () => {
+test("refuses: a stranger who takes an offer in the gap between its take lapsing and the seller's lock confirming wiping the lapsed buyer; every buyer lapsed in the last 2 h can still be locked for", async () => {
   advance(60_000);
   const c = chain();
   const m = market(c);
@@ -342,19 +399,46 @@ test("VULN: a stranger who takes an offer in the gap between its take lapsing an
   // a stranger (any made-up lock, from any address) takes it at once.
   assert.deepEqual(await m.take(id, { buyer_lock: plain(ATTACKER) }, "198.51.100.9"), { state: "taken" });
   c.commit(lk.tx_hash);
-  // The seller's page posts the genuine lock and invoice: refused, the board wants a lock for the stranger.
-  assert.equal(await mkStatus(m.locked(id, { lock: lk, invoice: "inv-gap" })), 422);
-  // The stranger's take lapses in turn; now the stranger is the "last buyer", and BUYER is forgotten,
-  // although BUYER's take is only 31 minutes old (the late-lock window is 2 h).
-  advance(15 * 60_000 + 1000);
-  assert.equal(await mkStatus(m.locked(id, { lock: lk, invoice: "inv-gap" })), 422);
+  // The seller's page posts the genuine lock and invoice: recorded, for BUYER.
+  assert.deepEqual(await m.locked(id, { lock: lk, invoice: "inv-gap" }), { state: "locked" });
   const o = (await m.list()).find((x) => x.id === id)!;
-  assert.equal(o.state === "open" || o.state === "closed", true);
-  assert.equal(o.lastBuyer?.lockHash, ATTACKER.hash());
-  assert.equal(o.invoice, undefined, "BUYER's page never sees the invoice; the card sits locked for BUYER until it refunds in 48 h");
+  assert.equal(o.buyer?.lockHash, BUYER.hash());
+  assert.equal(o.invoice, "inv-gap", "BUYER's page sees the invoice");
+  assert.equal(o.lastBuyer, undefined);
+
+  // The same when the stranger's take has lapsed too (BUYER is no longer the last buyer).
+  const BUYER2 = person("23");
+  const at2 = list(c);
+  const { id: id2 } = await m.create({ offer: { tx_hash: at2.txHash, index: at2.index } });
+  await m.take(id2, { buyer_lock: plain(BUYER2) }, "203.0.113.2");
+  advance(14 * 60_000);
+  sellerInvoice("inv-gap2", hash(0x502));
+  const lk2 = lockTx(c, at2, BUYER2, hash(0x502), "pending");
+  advance(60_000 + 1000);
+  const STRANGER2 = person("67");
+  await m.take(id2, { buyer_lock: plain(STRANGER2) }, "198.51.100.11");
+  advance(15 * 60_000 + 1000);
+  assert.equal((await m.list()).find((x) => x.id === id2)!.lastBuyer?.lockHash, STRANGER2.hash());
+  c.commit(lk2.tx_hash);
+  // A lock for a lock that never took the offer is refused; BUYER2's (taken 31 minutes ago) is recorded.
+  sellerInvoice("inv-nobody", hash(0x503));
+  const nobody = lockTx(c, at2, person("68"), hash(0x503));
+  assert.equal(await mkStatus(m.locked(id2, { lock: nobody, invoice: "inv-nobody" })), 422);
+  assert.deepEqual(await m.locked(id2, { lock: lk2, invoice: "inv-gap2" }), { state: "locked" });
+  assert.equal((await m.list()).find((x) => x.id === id2)!.buyer?.lockHash, BUYER2.hash());
+
+  // Control: the window is 2 h from the take. A lock for a buyer whose take was 2 h ago is refused.
+  const BUYER3 = person("24");
+  const at3 = list(c);
+  const { id: id3 } = await m.create({ offer: { tx_hash: at3.txHash, index: at3.index } });
+  await m.take(id3, { buyer_lock: plain(BUYER3) }, "203.0.113.3");
+  sellerInvoice("inv-late", hash(0x504));
+  const lk3 = lockTx(c, at3, BUYER3, hash(0x504));
+  advance(2 * 3600_000 + 1000);
+  assert.equal(await mkStatus(m.locked(id3, { lock: lk3, invoice: "inv-late" })), 409);
 });
 
-test("VULN: a lock transaction rolled back by a reorg leaves its offer 'locked' for good: the sweep waits for the lock to commit, and nothing reopens it", async () => {
+test("refuses: a lock transaction rolled back by a reorg leaving its offer 'locked' for good; control: a lock back in the pool, or a node that does not see the offer cell, keeps it locked", async () => {
   advance(60_000);
   const c = chain();
   const m = market(c);
@@ -368,19 +452,52 @@ test("VULN: a lock transaction rolled back by a reorg leaves its offer 'locked' 
   const args = encodeClaimArgs({ hashAlgorithm: "ckb_hash", paymentHash: hash(0x601), receiverLockHash: BUYER.hash().slice(0, 42) as Hex, refundLockHash: person("12").hash().slice(0, 42) as Hex, expirySeconds: BigInt(Math.floor(Date.now() / 1000)) + 48n * 3600n, receiverCapacity: 0n });
   const h = c.apply({ inputs: [{ previousOutput: offer.outPoint }, { previousOutput: fee.outPoint }], outputs: [{ lock: { codeHash: CLAIM_CODE, hashType: "data2", args }, type: CARD(0), capacity: 300n * CKB }], outputsData: [le(1n)] });
   assert.deepEqual(await m.locked(id, { lock: { tx_hash: h, index: 0 }, invoice: "inv-reorg" }), { state: "locked" });
-  // A reorg drops the lock transaction: the offer cell is live again, the lock cell never existed.
+  const state = async () => (await m.list()).find((x) => x.id === id)!;
+
+  // A reorg drops the lock transaction; it is back in the pool (pending): it will be mined again. Kept.
   c.reorgOut(h);
-  for (let i = 0; i < 5; i++) {
-    advance(24 * 3600_000);
-    await m.list();
+  c.txs.get(h)!.status = "pending";
+  for (let i = 0; i < 3; i++) (advance(3600_000), await m.list());
+  assert.equal((await state()).state, "locked");
+  // The node does not know it, but says the offer cell is gone too (it is behind, or the cell went another way): kept.
+  c.txs.get(h)!.status = "unknown";
+  c.live.delete(key(at));
+  for (let i = 0; i < 3; i++) (advance(3600_000), await m.list());
+  assert.equal((await state()).state, "locked");
+
+  // Unknown, and the offer cell live again: not on the first look, but on a second one a minute later.
+  c.live.set(key(at), c.all.get(key(at))!);
+  advance(3600_000);
+  assert.equal((await state()).state, "locked", "one look is not enough");
+  advance(61_000);
+  const o = await state();
+  assert.equal(o.state, "open", "the offer is back on the board");
+  for (const k of ["lock", "invoice", "paymentHash", "buyer", "lockedAtMs"] as const) assert.equal(o[k], undefined, k);
+  // It can be taken again (BUYER's lock is gone; someone else takes it), and the seller can lock it for that buyer.
+  assert.deepEqual(await m.take(id, { buyer_lock: plain(ATTACKER) }, "198.51.100.10"), { state: "taken" });
+});
+
+test("refuses: a locked card whose invoice and lock use another hash algorithm than ckb_hash (a seller registered with sha256)", async () => {
+  advance(60_000);
+  const c = chain();
+  const m = market(c);
+  const cases: [string, "ckb_hash" | "sha256", string | undefined, number][] = [
+    ["sha256 invoice, ckb_hash lock", "ckb_hash", "sha256", 422],
+    ["ckb_hash invoice, sha256 lock", "sha256", "ckb_hash", 422],
+    ["sha256 invoice, sha256 lock", "sha256", "sha256", 422],
+    ["no attribute (ckb_hash), sha256 lock", "sha256", undefined, 422],
+    ["no attribute (ckb_hash), ckb_hash lock", "ckb_hash", undefined, 200],
+    ["ckb_hash invoice, ckb_hash lock", "ckb_hash", "ckb_hash", 200],
+  ];
+  for (const [i, [what, lockAlg, invAlg, want]] of cases.entries()) {
+    const buyer = person((0x30 + i).toString(16));
+    const at = list(c);
+    const { id } = await m.create({ offer: { tx_hash: at.txHash, index: at.index } });
+    await m.take(id, { buyer_lock: plain(buyer) }, `203.0.113.${20 + i}`);
+    sellerInvoice(`inv-alg-${i}`, hash(0x800 + i), invAlg);
+    const lk = lockTx(c, at, buyer, hash(0x800 + i), "committed", lockAlg);
+    assert.equal(await mkStatus(m.locked(id, { lock: lk, invoice: `inv-alg-${i}` })), want, what);
   }
-  const o = (await m.list()).find((x) => x.id === id)!;
-  assert.equal(o.state, "locked", "five days later the board still shows the card locked for BUYER");
-  assert.ok(c.live.has(key(at)), "while the offer cell is live on chain");
-  // Nobody can take it, and an L1 purchase of the live cell cannot be recorded.
-  assert.equal(await mkStatus(m.take(id, { buyer_lock: plain(ATTACKER) }, "198.51.100.10")), 409);
-  assert.equal(await mkStatus(m.create({ offer: { tx_hash: at.txHash, index: at.index } })), 200, "a post of the cell does not reopen it either");
-  assert.equal((await m.list()).find((x) => x.id === id)!.state, "locked");
 });
 
 test("refuses: a late lock for the lapsed buyer once someone else's lock has been recorded, and a second lock report for a locked offer", async () => {

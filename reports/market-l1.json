@@ -2,21 +2,21 @@
   "mode": "L1",
   "network": "ckb-testnet",
   "token": "L2",
-  "price": "250 EMB",
-  "offer": "99241f63a5799982",
-  "offerCell": "https://testnet.explorer.nervos.org/transaction/0xc2cff40c93b3b5880b4d4484843e472dacad7c9329f231adb8da0e75f80e4132",
-  "purchase": "https://testnet.explorer.nervos.org/transaction/0x963c76d5fd7542825f1a31d43223c354d46193979048f5263b329db3d721e575",
-  "withdrawnOffer": "https://testnet.explorer.nervos.org/transaction/0x83a81261bb4f86a4deab3ee60f2871c13eac59fd446f58f35ffad88305f6575b",
+  "price": "450 EMB",
+  "offer": "2865e36375c766ba",
+  "offerCell": "https://testnet.explorer.nervos.org/transaction/0x3295851a3a8bf4c77eb7bec0421899fb2432abb5a409817f3694a54a09aba50f",
+  "purchase": "https://testnet.explorer.nervos.org/transaction/0x8c020d334d71b23f1c694304e2c3837e95652ca8c94c891a04123de4d6bf5d87",
+  "withdrawnOffer": "https://testnet.explorer.nervos.org/transaction/0x5f730c7a6199724bcb852cf6051ee92114eaf346a1667e21a03b56fce8595c19",
   "checks": [
     {
       "name": "the card is listed in an offer cell on L1, at the listed price",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0xc2cff40c93b3b5880b4d4484843e472dacad7c9329f231adb8da0e75f80e4132; 292 CKB"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x3295851a3a8bf4c77eb7bec0421899fb2432abb5a409817f3694a54a09aba50f; 292 CKB"
     },
     {
       "name": "one L1 transaction took the card from the offer cell and paid the seller the price",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0x963c76d5fd7542825f1a31d43223c354d46193979048f5263b329db3d721e575"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x8c020d334d71b23f1c694304e2c3837e95652ca8c94c891a04123de4d6bf5d87"
     },
     {
       "name": "the seller did nothing for the sale; the buyer signed once",
@@ -26,12 +26,12 @@
     {
       "name": "the seller withdrew a second listing and took the card back",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0x83a81261bb4f86a4deab3ee60f2871c13eac59fd446f58f35ffad88305f6575b spent"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x5f730c7a6199724bcb852cf6051ee92114eaf346a1667e21a03b56fce8595c19 spent"
     },
     {
       "name": "the card moved from seller to buyer",
       "ok": true,
-      "detail": "seller L2 2→1, buyer 0→1"
+      "detail": "seller L2 1→0, buyer 0→1"
     },
     {
       "name": "no script errors on either page",
@@ -41,5 +41,5 @@
   ],
   "passed": 6,
   "failed": 0,
-  "finishedAt": "2026-12-13T16:27:13.584Z"
+  "finishedAt": "2026-12-13T18:04:26.530Z"
 }

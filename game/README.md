@@ -20,7 +20,7 @@ The page reloads as you edit. Practice mode plays fully offline.
 | `npm run dev` | The game; practice offline, and on chain when the testnet is reachable |
 | `npm run dev:mock` | The same with a **simulated chain**: a mock wallet, mock transactions and blocks with short delays, so the wallet, progress and reward screens work with no network and no wallet. A "MOCK CHAIN" tag shows it; ↺ resets it |
 | `?mockchain` on the dev server | The simulated chain without restarting, e.g. `localhost:5173/?mockchain`. `?mockchain=rich` starts with every card and 5,000 CKB. Builds ignore it, so a link to the live site can never show a fake wallet |
-| `npm test` | Whole runs through the WebAssembly interface; every tape must verify. Also the page's market and Fiber code against a lying board, LSP and operator (`tests/vuln-*.test.ts`) |
+| `npm test` | Whole runs through the WebAssembly interface; every tape must verify. Also the page's market and Fiber code against a lying board, LSP and operator (`tests/vuln*.test.ts`, three rounds) |
 | `npm run build` | The static site in `dist/` |
 
 Where things are:
@@ -67,7 +67,7 @@ The wallet signs in witness 0 on a plain cell of the player's; the run cell's ow
 
 ## Market and cosmetics
 
-With an operator configured, the title screen offers **Market** (`src/ui/MarketScreen.tsx`). Listing a card locks it on L1 in an offer cell, with one signature. Every listing can be bought two ways: with EMB the wallet holds on L1, in one transaction and one signature, with no channel and no step from the seller; or over Fiber, from the EMB in the buyer's own node's channel, once the seller clicks **Lock for buyer** and the page locks the card for that buyer. The page acts only on offers this device listed or took, kept in `localStorage`. The seller can withdraw an offer nobody has taken. The operator's shop shows its offers with a tag, and a card at its buy-back price can be sold to it with one button ([docs/FIBER.md](../docs/FIBER.md#card-trades-buy-on-l1-or-over-fiber)).
+With an operator configured, the title screen offers **Market** (`src/ui/MarketScreen.tsx`). Listing a card locks it on L1 in an offer cell, with one signature; the operator's board finds the cell on chain, so nothing else is posted. Every listing can be bought two ways: with EMB the wallet holds on L1, in one transaction and one signature, with no channel and no step from the seller; or over Fiber, from the EMB in the buyer's own node's channel, once the seller clicks **Lock for buyer** and the page locks the card for that buyer. The page acts only on offers this device listed or took, kept in `localStorage`. The seller can withdraw an offer nobody has taken, by spending its cell on L1; the page refunds a card locked for a buyer who never pays once the lock expires, with no signature. The operator's shop shows its offers with a tag, and a card at its buy-back price can be sold to it with one button ([docs/FIBER.md](../docs/FIBER.md#card-trades-buy-on-l1-or-over-fiber)).
 
 Cosmetics (`src/cosmetics.ts`) change looks, never rules: ember colours, table tints and card frames, bought for EMB like a card. The player equips one per kind under "My cosmetics"; the page applies only what the wallet holds, and drops one the wallet no longer holds.
 
