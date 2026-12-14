@@ -15,27 +15,27 @@ Six CKB scripts; `embers-run`, `embers-mint` and `embers-duel` are built from th
 
 | | Code hash (data hash of the binary) | Cell dep | Size |
 | --- | --- | --- | --- |
-| `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` index 0 | 46,120 B |
-| `embers-mint` | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9` | `0xa56a7788…cb78` index 0 | 26,336 B |
-| `embers-duel` | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | `0x7903e7ad…bda1` index 0 | 62,728 B |
+| `embers-run` | `0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a23` | `0xe54dc99b…5150` index 0 | 42,304 B |
+| `embers-mint` | `0x8b23589585393016a9a8cde90e4d46757b9dec84d47c510dda9fae0a43ec79c4` | `0xe54dc99b…5150` index 1 | 22,432 B |
+| `embers-duel` | `0x1d3957e2434b363f328c55b5f78febcc602571e389baf9966ca8633c0c51c5db` | `0xe54dc99b…5150` index 2 | 58,784 B |
 | `embers-sponsor` | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | `0x0eb3e23a…fd3e` index 0 | 4,048 B |
 | `embers-result` | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | `0xb0d74bdb…5460` index 0 | 4,912 B |
 | `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | `0x4f7145f6…2b00` index 0 | 4,168 B |
 | xUDT (standard, by type id) | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` index 0 | |
 
-All six scripts use `hash_type = data2` (CKB-VM v2) and are referenced by data hash, not type id: a code hash names exactly one binary and ruleset, and nobody can swap it. A new ruleset is a new deployment. The full record, including every token's type hash and its mint lock args, is in [deployments/testnet.json](deployments/testnet.json); it also keeps the first deployment (v1, without tokens) under `previous`. `embers-duel` and `embers-offer` were redeployed on 2026-12-13 after adversarial testing ([SECURITY.md](../SECURITY.md#adversarial-testing-2026-12-13)), and `embers-duel` twice more on 2026-12-14, after round 4 ([R4-V1](../SECURITY.md#round-4)) and after round 5 ([R5-V1](../SECURITY.md#round-5)); the code cells they replaced were reclaimed, and `reclaimedIn` records each reclaim. `embers-mint` was redeployed later on 2026-12-14 to fix R3-V2 ([SECURITY.md](../SECURITY.md#after-round-5-r3-v2-fixed)), with new mint cells ([deploy](https://testnet.explorer.nervos.org/transaction/0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78), [mint cells](https://testnet.explorer.nervos.org/transaction/0x2dab4f88d36e324c7de1319fe6c1c629b272e69bff375e3a15559b02b2929d58)). Its old code cell stays: the old mint cells still use it, so it cannot be reclaimed.
+All six scripts use `hash_type = data2` (CKB-VM v2) and are referenced by data hash, not type id: a code hash names exactly one binary and ruleset, and nobody can swap it. A new ruleset is a new deployment. The full record, including every token's type hash and its mint lock args, is in [deployments/testnet.json](deployments/testnet.json); it also keeps the first deployment (v1, without tokens) under `previous`. `embers-duel` and `embers-offer` were redeployed on 2026-12-13 after adversarial testing ([SECURITY.md](../SECURITY.md#adversarial-testing-2026-12-13)), and `embers-duel` twice more on 2026-12-14, after round 4 ([R4-V1](../SECURITY.md#round-4)) and after round 5 ([R5-V1](../SECURITY.md#round-5)); the code cells they replaced were reclaimed, and `reclaimedIn` records each reclaim. `embers-mint` was redeployed later on 2026-12-14 to fix R3-V2 ([SECURITY.md](../SECURITY.md#after-round-5-r3-v2-fixed)), with new mint cells ([deploy](https://testnet.explorer.nervos.org/transaction/0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78), [mint cells](https://testnet.explorer.nervos.org/transaction/0x2dab4f88d36e324c7de1319fe6c1c629b272e69bff375e3a15559b02b2929d58)). Later that day, `embers-run`, `embers-mint` and `embers-duel` were rebuilt smaller, with the same rules, and redeployed in one code transaction with 7 new mint cells ([deploy](https://testnet.explorer.nervos.org/transaction/0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150), [mint cells](https://testnet.explorer.nervos.org/transaction/0x11720185e1f9f7e7d852d70ee3eeb498fac1cc2581661fa8685ac67b212b4eaf); [devlog, part 18](../docs/devlog/2026-12-14-f.md)). This code replaced the previous run, mint and duel code. The previous run and duel code cells were reclaimed (46,181 CKB, [reclaim](https://testnet.explorer.nervos.org/transaction/0x21e3a7e81874e01b6f418a861be81dc4e4c390250d7538a98e47c93bc99bb4ea); 62,789 CKB, [reclaim](https://testnet.explorer.nervos.org/transaction/0x1661c72f5c58941c2d1cebc4b8dc337cbffd2c65b2c1c3ae42be99da01da969f)), and so was the superseded sponsor code cell (17,653 CKB, [reclaim](https://testnet.explorer.nervos.org/transaction/0xa581b2acd5f5e5f7f92d65110aea25d1c3598e831c0fd5fa4ae10fd30e5258c2)). The old mint code cells stay: the old mint cells still use them, and always will, since a mint cell moves only to pay what is owed. The run code of the first deployment (42,304 B) stays too: old result cells still use it.
 
-Run type script args: `embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type` (65 bytes). They name the mint code hash, and each token's type names its mint lock, so the mint redeploy changed the run args and every token type below. Cards and shards of the old types are no longer this game's; the full list, old values included, is in [deployments/testnet.json](deployments/testnet.json).
+Run type script args: `embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type` (65 bytes). They name the mint code hash, and each token's type names its mint lock, whose args name the run code hash. So the mint redeploy, and then the redeploy of the smaller engine scripts, each changed the run args and every token type below: on testnet, cards were reset twice on 2026-12-14. Cards and shards of the old types are no longer this game's; the full list, old values included, is in [deployments/testnet.json](deployments/testnet.json).
 
 | Token | xUDT type hash |
 | --- | --- |
-| L1 Star Chart Fragment | `0x01840626…dff0` |
-| L2 Brass Gear | `0x5bccde4e…c270` |
-| L3 Vigil Candle | `0x6886e08b…b9fa` |
-| L4 Ledger of the Dead | `0x6cbec081…a365` |
-| L5 Mirrored Contract | `0xdee344e9…afdf` |
-| L6 The Nameless Leaf | `0x84a2b7c5…18a8` |
-| Ash shard | `0xe2438595…0621` |
+| L1 Star Chart Fragment | `0x6b3cac18…98e9` |
+| L2 Brass Gear | `0x35b74150…451c` |
+| L3 Vigil Candle | `0xfa350ba3…6020` |
+| L4 Ledger of the Dead | `0x85e8a6ba…85c2` |
+| L5 Mirrored Contract | `0x795dfdc9…608f` |
+| L6 The Nameless Leaf | `0x2a6da2ee…f420` |
+| Ash shard | `0x30684fe8…12ca` |
 
 End-to-end on testnet: [reports/chain-e2e.json](../reports/chain-e2e.json).
 
@@ -124,7 +124,7 @@ Pool args (28 bytes): the sponsor's lock hash, first 20 bytes ‖ grant (u64 LE,
 
 Why the lock-args limit: a resolve pays each side only out of the duel cell and its stakes. A side whose lock needs more CKB than its stake cell holds could never be paid back on a tie or when nobody revealed, and the other side's stake and A's deposit would be stuck with it. 64 bytes covers every usual lock. A side may not use a lock of the duel code either, under any hash type: the duel cell's own lock (32 zero bytes of args) is an input of every accept, so a side under it would "sign" with no key, and it could never be paid, since the duel's type refuses any other cell under that lock.
 
-Deployed: code hash `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c`, cell dep `0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1` index 0, 62,728 B (2026-12-14, after round 5). It replaced the code deployed earlier that day after round 4 (`0x18f19297…86bc`, 62,552 B), which lacked errors 78 and 79; that code cell was reclaimed (62,612 CKB, [`0xb4aa0cdc…40de`](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)) once no live cell used it. That code had replaced the code of 2026-12-13 (`0xbf0109b7…8596`, 62,104 B), without the lock-args limit, whose cell was reclaimed too (62,165 CKB, [`0x7808428d…d762`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)). The card and shard types did not change. End-to-end on testnet, on the code of round 4, with the game's own transaction builders and two wallets, the resolve sent with no signature: [reports/chain-duel-e2e.json](../reports/chain-duel-e2e.json). The runs after round 5 are in the [devlog, part 14](../docs/devlog/2026-12-14-b.md#final-runs-on-testnet).
+Deployed: code hash `0x1d3957e2434b363f328c55b5f78febcc602571e389baf9966ca8633c0c51c5db`, cell dep `0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150` index 2, 58,784 B (2026-12-14, the smaller build of the round-5 rules, deployed with `embers-run` and `embers-mint`). It replaced the code deployed after round 5 (`0xb24c368d…8f1c`, 62,728 B), whose rules are the same; that code cell was reclaimed (62,789 CKB, [`0x1661c72f…969f`](https://testnet.explorer.nervos.org/transaction/0x1661c72f5c58941c2d1cebc4b8dc337cbffd2c65b2c1c3ae42be99da01da969f)). That code had replaced the code deployed earlier that day after round 4 (`0x18f19297…86bc`, 62,552 B), which lacked errors 78 and 79; that code cell was reclaimed (62,612 CKB, [`0xb4aa0cdc…40de`](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)) once no live cell used it. That code had replaced the code of 2026-12-13 (`0xbf0109b7…8596`, 62,104 B), without the lock-args limit, whose cell was reclaimed too (62,165 CKB, [`0x7808428d…d762`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)). The card and shard types did not change with these duel redeploys; they changed with the mint redeploy and with the smaller engine scripts ([above](#deployed-on-testnet)). End-to-end on testnet, on the code of round 4, with the game's own transaction builders and two wallets, the resolve sent with no signature: [reports/chain-duel-e2e.json](../reports/chain-duel-e2e.json). The runs after round 5 are in the [devlog, part 14](../docs/devlog/2026-12-14-b.md#final-runs-on-testnet). No duel was played on testnet after the smaller build was deployed: the card reset left no wallet with a new-type Ledger card and 4 shards to stake ([devlog, part 18](../docs/devlog/2026-12-14-f.md#the-duel-not-rerun)).
 
 ## Card offers on L1
 
@@ -219,7 +219,7 @@ End-to-end on testnet, through the real pages: a card bought on L1 in one transa
 
 ## Cost
 
-A whole run replays in about 0.6–1.2 M cycles in the tests, and a claim takes about 0.11 M. A duel reveal (one replay) takes about 1.1 M and a resolution about 0.4 M. On testnet, closing a cleared 9-fight run took 2.71 M cycles including the signature check. The earlier TypeScript engine needed about 30 M cycles in ckb-js-vm for the replay alone.
+A whole run replays in about 0.6–1.2 M cycles in the tests, and a claim takes about 0.11 M. A duel reveal (one replay) takes about 1.1 M and a resolution about 0.4 M. On testnet, closing a cleared 9-fight run took 2.71 M cycles including the signature check. The earlier TypeScript engine needed about 30 M cycles in ckb-js-vm for the replay alone. These figures predate the smaller build of 2026-12-14, whose BLAKE2b costs about 30–40% more cycles: closing a 37-action run went from about 1.0 M to about 1.3 M, and a 20,000-action padded tape from 11.8 M to 16.7 M. Fees did not change: the transaction pool weighs a transaction by the larger of its size and cycles × 0.000170571 bytes per cycle, and for these transactions the size is larger.
 
 ## Build and test
 
@@ -257,6 +257,7 @@ The tests run the binaries and the real xUDT binary (`tests/deps/xudt_rce`, the 
 On-chain scripts in [`scripts/chain/`](../scripts/chain/):
 
 - `deploy.mts` deploys both binaries and creates one mint cell per token.
+- `deploy-engine.mts` redeploys the three scripts built from the engine (run, mint and duel) in one code transaction, plus 7 new mint cells, and keeps the result lock, the offer lock and the sponsor pool ([DEPLOY.md](../DEPLOY.md#redeploying-a-script)).
 - `deploy-mint.mts` redeploys only the mint lock and creates 7 new mint cells. It keeps the run code cell, and updates the run args, every token's mint lock hash and type hash, and the duel's type args in `deployments/testnet.json`, with the old values under `previous` ([DEPLOY.md](../DEPLOY.md#redeploying-a-script)).
 - `deploy-result.mts` deploys the keyless result lock. `deploy-duel.mts` deploys the duel script; `duel-cleanup.mts` withdraws a wallet's open offers and settles its matches that can be settled; `duel-e2e.mts` plays a whole duel between two wallets with the game's own builders and shows the node refusing a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73).
 - `deploy-sponsor.mts [partitions] [CKB per pool]` deploys the sponsor lock and funds one pool cell per partition (defaults 1 and 10,000), after returning any old pool cells to the sponsor. `grant-twice.mts` takes a wallet that already had its grant and shows the node refusing a second one (52).
@@ -269,7 +270,7 @@ Built with rustc 1.97.0 and clang 18. Another toolchain may not give a byte-iden
 
 `embers-result`, `embers-sponsor` and `embers-offer` use raw syscalls into fixed buffers and no allocator, which keeps them at 4.9 KB, 4.0 KB and 4.2 KB.
 
-Build notes: CKB-VM has no atomic instructions, so the scripts read molecule data through readers and never clone a `bytes::Bytes` (its reference count is atomic). Script hashes are computed without the molecule library (`cells::script_hash`, checked against ckb-types in the tests). The linker drops the unwind tables (`discard.ld`), about 6 KB of capacity per script.
+Build notes: CKB-VM has no atomic instructions, so the scripts read molecule data through readers and never clone a `bytes::Bytes` (its reference count is atomic). Script hashes are computed without the molecule library (`cells::script_hash`, checked against ckb-types in the tests). The linker drops the unwind tables (`discard.ld`), about 6 KB of capacity per script. The engine hashes with its own BLAKE2b, written for size ([engine README](../engine/README.md#blake2b)): its compression is 590 bytes of RISC-V instead of the reference crate's 5,124.
 
 ## Not yet
 

@@ -67,7 +67,7 @@ npm ci
 ```
 
 **检查：**
-- 引擎 19 项、脚本 134 项（另有 5 项特意忽略：已知情形，见 [SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）、游戏 164 项测试全部通过；
+- 引擎 36 项、脚本 134 项（另有 5 项特意忽略：已知情形，见 [SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）、游戏 179 项测试全部通过；
 - 六个二进制都在 `contracts/*/target/riscv64imac-unknown-none-elf/release/` 下。
 
 ## 2. 测试网私钥和测试网 CKB（仅全部部署）
@@ -361,16 +361,16 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
 ## 重新部署一个脚本
 
-修过的脚本是新的二进制，也就有新的 code hash：旧代码下的 Cell 仍然留在旧代码下。下面是 2026-12-13 对抗测试之后重新部署 `embers-offer` 和 `embers-duel`、2026-12-14 第四轮和第五轮之后两次重新部署 `embers-duel`、以及同一天稍晚为修复 R3-V2 重新部署 `embers-mint` 时的顺序（[SECURITY.zh-CN.md](SECURITY.zh-CN.md#对抗测试2026-12-13)、[R4-V1](SECURITY.zh-CN.md#第四轮)、[R5-V1](SECURITY.zh-CN.md#第五轮)、[R3-V2](SECURITY.zh-CN.md#第五轮之后修复-r3-v2)）：
+修过的脚本是新的二进制，也就有新的 code hash：旧代码下的 Cell 仍然留在旧代码下。下面是 2026-12-13 对抗测试之后重新部署 `embers-offer` 和 `embers-duel`、2026-12-14 第四轮和第五轮之后两次重新部署 `embers-duel`、同一天稍晚为修复 R3-V2 重新部署 `embers-mint`、以及把 `embers-run`、`embers-mint` 和 `embers-duel` 重新编译得更小后一起重新部署时的顺序（[SECURITY.zh-CN.md](SECURITY.zh-CN.md#对抗测试2026-12-13)、[R4-V1](SECURITY.zh-CN.md#第四轮)、[R5-V1](SECURITY.zh-CN.md#第五轮)、[R3-V2](SECURITY.zh-CN.md#第五轮之后修复-r3-v2)、[开发日志第十八篇](docs/devlog/2026-12-14-f.zh-CN.md)）：
 
-1. **先把旧代码下的东西清空。** 停掉运营方 API，免得商店又挂出新单。趁 `contracts/deployments/testnet.json` 里还是旧的挂单 lock，为每个挂过单的钱包（包括商店）撤回旧 lock 下的所有挂单：`withdraw-offers.mts` 用的是它读到的那份部署。测试网上这一步撤回了商店的 9 张挂单。重新部署铸币 lock 之前，也要撤回每一张卡或碎片的挂单：部署之后，它们就是游戏不再认的旧 type 代币。测试网上商店里旧 type 卡的挂单就是这样撤回的。
+1. **先把旧代码下的东西清空。** 停掉运营方 API，免得商店又挂出新单。趁 `contracts/deployments/testnet.json` 里还是旧的挂单 lock，为每个挂过单的钱包（包括商店）撤回旧 lock 下的所有挂单：`withdraw-offers.mts` 用的是它读到的那份部署。测试网上这一步撤回了商店的 9 张挂单。重新部署铸币 lock 之前，也要撤回每一张卡或碎片的挂单：部署之后，它们就是游戏不再认的旧 type 代币。测试网上商店里旧 type 卡的挂单就是这样撤回的。重新部署引擎脚本之前，链上没有活着的挂单 Cell，所以没什么要撤回的。
 
    ```bash
    TESTNET_KEY_FILE=~/.embers/shop.key NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/withdraw-offers.mts
    ```
 
    对决脚本则要确认旧代码下没有活着的对决 Cell：`duel-cleanup.mts` 撤回一个钱包未被接受的发起，结算它能结算的对局，并打印仍在等待的对局。
-2. **部署新代码**，用 `deploy-offer.mts` 或 `deploy-duel.mts`（第 3 步），铸币 lock 则用 `deploy-mint.mts`。旧记录移到 `previous`，带上 `supersededAt`。
+2. **部署新代码**，用 `deploy-offer.mts` 或 `deploy-duel.mts`（第 3 步），铸币 lock 用 `deploy-mint.mts`，由规则引擎构建的三个脚本则用 `deploy-engine.mts`。旧记录移到 `previous`，带上 `supersededAt`。
 
    ```bash
    (cd contracts/embers-mint && cargo build --release)
@@ -378,6 +378,15 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    ```
 
    `deploy-mint.mts` 只部署铸币 lock 和 7 个新的铸币 Cell，保留对局的代码 Cell。它会改变 `run.args`（里面写着铸币代码的 hash）、每种代币的铸币 lock hash 和 type hash，以及对决的 `typeArgs`。之前铸出的卡和碎片变成旧 type 的代币，之前记录的结果 Cell 不再能领赏金。
+
+   引擎本身改了之后（2026-12-14 那次是同一套规则的更小构建），把 `embers-run`、`embers-mint` 和 `embers-duel` 一起重新部署：
+
+   ```bash
+   (cd contracts/embers-run && cargo build --release) && (cd contracts/embers-mint && cargo build --release) && (cd contracts/embers-duel && cargo build --release)
+   NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-engine.mts
+   ```
+
+   `deploy-engine.mts` 在一笔代码交易里部署这三个二进制，再加 7 个新的铸币 Cell。它保留结果 lock、挂单 lock 和赞助池：它们自己不写任何引擎代码的 hash，而是从它们检查的 Cell 里读对局和铸币的 code hash。它更新 `run`（code hash、args、cell dep、大小）、`mint`、`tokens` 和 `duel`（code hash、cell dep、大小、type args），旧值放在 `previous` 里；`deploy.mts` 则会把整份记录重写。和铸币 lock 一样，之前铸出的卡和碎片变成旧 type 的代币，之前记录的结果 Cell 属于旧的对局 type。新的代码 Cell 大约每字节要 1 CKB：测试网上部署者有 33,938 CKB，部署需要约 124,000 CKB，所以先收回了用不着的代码 Cell（第 4 步），包括之前的对局和对决代码。
 3. **重新构建、重启。** 构建并发布网站（第 5 步），重启运营方 API：两者都从 `contracts/deployments/testnet.json` 读 code hash。
 4. **收回旧的代码 Cell。** 代码 Cell 每字节占 1 CKB。`reclaim-code.mts` 按 Cell 的 out point（`previous` 下那条记录的 `cellDep.txHash:index`）把它收回：
 
@@ -385,7 +394,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/reclaim-code.mts 0x…:0 0x…:0
    ```
 
-   只有代码 Cell 属于这个钱包，并且链上没有任何活着的 Cell 在任何 hash type（`data`、`data1`、`data2`）下把这份代码用作 lock 或 type，它才会花掉这个 Cell。lock 的代码一旦没了，这个 lock 下的 Cell 就永远花不掉，所以仍在使用的代码 Cell 会原样留下，并打印出正在用它的那个 Cell。把这次收回记成 `previous` 下那条记录的 `reclaimedIn`。旧的铸币代码 Cell 收不回来：旧的铸币 Cell 还在用它。
+   只有代码 Cell 属于这个钱包，并且链上没有任何活着的 Cell 在任何 hash type（`data`、`data1`、`data2`）下把这份代码用作 lock 或 type，它才会花掉这个 Cell。lock 的代码一旦没了，这个 lock 下的 Cell 就永远花不掉，所以仍在使用的代码 Cell 会原样留下，并打印出正在用它的那个 Cell。把这次收回记成 `previous` 下那条记录的 `reclaimedIn`。旧的铸币代码 Cell 收不回来：旧的铸币 Cell 还在用它们，而铸币 Cell 只在支付应付的代币时才动。第一版部署的对局代码（42,304 B）也收不回来：旧的结果 Cell 还在用它。
 
 到目前为止的重新部署：
 
@@ -394,10 +403,13 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 | 2026-12-13 | `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | [`0x4f7145f6…2b00`](https://testnet.explorer.nervos.org/transaction/0x4f7145f6588e6d7415f8725f490ec32df403131a9fe357d5a5fc59841b192b00) |
 | 2026-12-13 | `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596`（2026-12-14 被替换） | [`0x42a62111…a7b8`](https://testnet.explorer.nervos.org/transaction/0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8) |
 | 2026-12-14 | `embers-duel` | `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc`（2026-12-14 被替换） | [`0xcfe6956b…1cbd`](https://testnet.explorer.nervos.org/transaction/0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd) |
-| 2026-12-14 | `embers-duel` | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | [`0x7903e7ad…bda1`](https://testnet.explorer.nervos.org/transaction/0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1) |
-| 2026-12-14 | `embers-mint` | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9` | [`0xa56a7788…cb78`](https://testnet.explorer.nervos.org/transaction/0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78) |
+| 2026-12-14 | `embers-duel` | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c`（2026-12-14 被替换） | [`0x7903e7ad…bda1`](https://testnet.explorer.nervos.org/transaction/0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1) |
+| 2026-12-14 | `embers-mint` | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9`（2026-12-14 被替换） | [`0xa56a7788…cb78`](https://testnet.explorer.nervos.org/transaction/0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78) |
+| 2026-12-14 | `embers-run` | `0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a23` | [`0xe54dc99b…5150`](https://testnet.explorer.nervos.org/transaction/0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150) |
+| 2026-12-14 | `embers-mint` | `0x8b23589585393016a9a8cde90e4d46757b9dec84d47c510dda9fae0a43ec79c4` | [`0xe54dc99b…5150`](https://testnet.explorer.nervos.org/transaction/0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150) |
+| 2026-12-14 | `embers-duel` | `0x1d3957e2434b363f328c55b5f78febcc602571e389baf9966ca8633c0c51c5db` | [`0xe54dc99b…5150`](https://testnet.explorer.nervos.org/transaction/0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150) |
 
-收回：两个旧的对决代码 Cell 各 60,405 CKB（[`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2)、[`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)），上一个挂单代码 Cell 4,357 CKB（[`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)），都在 2026-12-13；2026-12-14 确认没有活着的 Cell 还在用之后，收回了 2026-12-13 那个对决代码 Cell 的 62,165 CKB（[`0x7808428d…`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)）；同一天稍晚，经过同样的确认，又收回了第四轮之后部署的那个对决代码 Cell 的 62,612 CKB（[`0xb4aa0cdc…`](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)）。
+收回：两个旧的对决代码 Cell 各 60,405 CKB（[`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2)、[`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)），上一个挂单代码 Cell 4,357 CKB（[`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)），都在 2026-12-13；2026-12-14 确认没有活着的 Cell 还在用之后，收回了 2026-12-13 那个对决代码 Cell 的 62,165 CKB（[`0x7808428d…`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)）；同一天稍晚，经过同样的确认，又收回了第四轮之后部署的那个对决代码 Cell 的 62,612 CKB（[`0xb4aa0cdc…`](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)）。重新部署引擎脚本之前，仍在 2026-12-14，经过同样的确认，收回了被替换的赞助池代码 Cell 的 17,653 CKB（[`0xa581b2ac…`](https://testnet.explorer.nervos.org/transaction/0xa581b2acd5f5e5f7f92d65110aea25d1c3598e831c0fd5fa4ae10fd30e5258c2)）、之前的对局代码 Cell 的 46,181 CKB（[`0x21e3a7e8…`](https://testnet.explorer.nervos.org/transaction/0x21e3a7e81874e01b6f418a861be81dc4e4c390250d7538a98e47c93bc99bb4ea)），以及第五轮之后部署的对决代码 Cell 的 62,789 CKB（[`0x1661c72f…`](https://testnet.explorer.nervos.org/transaction/0x1661c72f5c58941c2d1cebc4b8dc337cbffd2c65b2c1c3ae42be99da01da969f)）。
 
 ## 汇报
 

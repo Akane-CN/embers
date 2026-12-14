@@ -10,6 +10,7 @@ extern crate alloc;
 #[cfg(test)]
 extern crate std;
 
+pub mod blake2b;
 pub mod cards;
 pub mod cells;
 pub mod content;

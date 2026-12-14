@@ -7,4 +7,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+
+[dev-dependencies]
+# The reference the size-written BLAKE2b (src/blake2b.rs) is tested against.
 blake2b-ref = "0.3"

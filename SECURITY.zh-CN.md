@@ -120,7 +120,7 @@
 | V4 | 潜在 | `embers-offer` | 「只能有一张挂单」按 (code hash, hash type) 比较，所以一笔付款能拿走同一卖家在两种 hash type 或两次部署下的两张挂单。 | 挂单只按 code hash 数。货款绑定在挂单上：和挂单输入同一个序号的输出必须是卖家的游戏币 Cell（lock 是卖家，type 是该币，data 恰好 16 字节、数量不少于价格，容量不少于挂单的减去余量）。什么都不再累加，所以没有东西能算给两张挂单或别的脚本。 | `offer_one_payment_two_offers_across_hash_types_is_refused`（91）、`offer_one_payment_two_offers_across_deployments_is_refused`（92）；`offer.rs`：足额但不在挂单自己的序号上（92） |
 | V6 | 低 | `embers-offer` | 用卡自己的 type 标价的挂单，可以把卡还回去当作「付款」，余量留下。 | 新错误码 `CoinIsTheCard`（96）。 | `offer.rs`：`the_coin_cannot_be_the_card_itself` |
 
-挂单 lock 不再有错误码 94（溢出）：什么都不累加了。挂单二进制 4,168 字节，对决二进制 62,104 字节（第四轮之后是 62,552 字节，[R4-V1](#第四轮)；第五轮起是 62,728 字节，[R5-V1](#第五轮)）。
+挂单 lock 不再有错误码 94（溢出）：什么都不累加了。挂单二进制 4,168 字节，对决二进制 62,104 字节（第四轮之后是 62,552 字节，[R4-V1](#第四轮)；第五轮起是 62,728 字节，[R5-V1](#第五轮)；2026-12-14 的更小构建起是 58,784 字节，[见下文](#第五轮之后修复-r3-v2)）。
 
 脚本设计上接受的几点：谁都可以把赞助池退回（退给赞助方，已领名单随之作废）；一笔交易里出示一个卡代币就能开很多局；每个地址一份挡不住一个人开很多地址。原先还有第三点：直通的铸币 Cell 让任何人能在另一个 type hash 下铸出仿冒的 xUDT，但没有任何余烬脚本接受它。现在这会被拒绝：[R3-V2](#第五轮之后修复-r3-v2) 修复之后，没有直通的铸币 Cell 了（37）。
 
@@ -294,7 +294,7 @@
 | R5-V1 | 中低（捣乱） | `embers-duel` | R4-V1 的 64 字节规则有一个后门：对决 Cell 自己的 lock（对决代码，args 是 32 个零字节）。每次接受都把这个 Cell 当输入，所以用这个 lock 的 B 方不用任何密钥就算「签了名」。B 永远拿不回钱，因为 type 脚本拒绝这个 lock 下的任何其他 Cell。除了「A 严格胜出」，任何结局都会冻住 A 的押注和押金。 | 发起和接受时拒绝 lock 运行对决代码的一方，不论 hash type（新错误码 78，`SideIsDuelLock`）。`data1` 的零 lock 在对决步骤旁边谁都能解锁，也一样被拒绝。 | `duel_zero_lock_accepter_is_refused`、`duel_data1_zero_lock_accepter_is_refused`、`duel_lock_limit_has_no_side_door`、`duel_64_byte_sides_cancel_commit_and_get_paid_back` |
 | R5-V2 | 低（经济，每场被接受的对决） | `embers-duel` | 页面按发起时的数据给发起 Cell 定容量（355 CKB），接受时为了装下对局，用 B 的 CKB 把它扩到 527 CKB。结算把整个对决 Cell 付给 A，于是 B 白给了 A 172 CKB。 | 接受必须让对决 Cell 的容量保持不变（新错误码 79，`CapacityChanged`）。页面一开始就按对局给发起 Cell 定容量（约 527 CKB），B 的页面拒绝更小的。对决页面现在写 A 的押金约 530 CKB。 | `duel_accept_keeps_the_cells_capacity` |
 
-新的对决代码：hash `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c`，62,728 字节，[部署](https://testnet.explorer.nervos.org/transaction/0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1)。确认没有活着的 Cell 还在用之后，第四轮的对决代码 Cell 已收回（62,612 CKB，[收回](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)）。
+新的对决代码：hash `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c`，62,728 字节，[部署](https://testnet.explorer.nervos.org/transaction/0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1)。确认没有活着的 Cell 还在用之后，第四轮的对决代码 Cell 已收回（62,612 CKB，[收回](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)）。2026-12-14 晚些时候，这份代码被同一套规则的更小构建替换，它的 Cell 也收回了（[见下文](#第五轮之后修复-r3-v2)）。
 
 **运营方、公告板和 LSP。**
 
@@ -332,6 +332,8 @@
 重新部署之后在测试网上：一整局用新的铸币 lock 记录、免签名领奖，赏金走路径 B 到账（8/8：[结算](https://testnet.explorer.nervos.org/transaction/0x92e47a443a3ade4aafca1314c3b0c0b9a86d32a23a7e993da4425c648d456e92)，[领赏金](https://testnet.explorer.nervos.org/transaction/0x3308268f01a7107e9f2d387e463f31f3f8d330a93cb7a81d677576a80e15a262)）。R3-V2 的攻击，即在什么都不欠时把 7 个新铸币 Cell 全部花回给自己，以 dry run 发给测试网节点。节点以错误 37 拒绝。
 
 测试：`adversarial3.rs`：`mint_cells_cannot_be_cycled_with_nothing_owed`（原先是 R3-V2 那项被忽略的 KNOWN 测试）；`adversarial.rs`：`mint_cell_cannot_mint_a_lookalike_token`（原先是一个 note）。好几项攻击测试现在也接受 37：铸币 lock 可能先拒绝，节点先报哪个错误取决于脚本组的顺序。现在：合约测试 134 项通过（5 项忽略：V5 三项、R3-V1 和 R3-V3）。其他测试套件没有变。
+
+**2026-12-14 晚些时候：更小的引擎脚本，卡第二次重置。** `embers-run`、`embers-mint` 和 `embers-duel` 用同样的规则重新编译得更小，用 `scripts/chain/deploy-engine.mts` 重新部署（[开发日志第十八篇](docs/devlog/2026-12-14-f.zh-CN.md)）。改的是引擎的哈希函数：引擎自己的、为体积而写的 BLAKE2b-256，由一项单元测试和 `blake2b-ref` crate 对照。引擎的黄金快照没有变，所以每个哈希都和原来一样（[引擎说明](engine/README.zh-CN.md#blake2b)）。溢出检查保留了：它们是脚本安全的一部分。伙伴分配器也保留了：bump 分配器从不释放内存，一局很长但合法的对局可能放不进内存，也就永远记录不了。cycles 多了约 30–40%，仍远低于每笔交易的上限；手续费没有变。新代码在同一笔[部署](https://testnet.explorer.nervos.org/transaction/0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150)里：对局 `0x0fc3f543…8a23`（42,304 字节）、铸币 `0x8b235895…79c4`（22,432 字节）、对决 `0x1d3957e2…c5db`（58,784 字节），以及 7 个新的铸币 Cell（[铸币 Cell](https://testnet.explorer.nervos.org/transaction/0x11720185e1f9f7e7d852d70ee3eeb498fac1cc2581661fa8685ac67b212b4eaf)）。它替换了之前的对局、铸币和对决代码。确认没有活着的 Cell 还在用之后，之前的对局和对决代码 Cell 已收回（[对局](https://testnet.explorer.nervos.org/transaction/0x21e3a7e81874e01b6f418a861be81dc4e4c390250d7538a98e47c93bc99bb4ea)，[对决](https://testnet.explorer.nervos.org/transaction/0x1661c72f5c58941c2d1cebc4b8dc337cbffd2c65b2c1c3ae42be99da01da969f)）。铸币 lock 的 args 写着对局代码的 hash，所以每种卡和灰烬碎片的 type 又变了：测试网上的卡第二次重置。之前记录的结果 Cell 属于旧的对局 type。EMB、装饰品、赞助池、结果 lock 和挂单 lock 都没有变。链上没有活着的挂单 Cell，所以没什么要撤回的。用新的二进制，合约测试 134 项通过（5 项忽略）。重新部署之后在测试网上，赏金走路径 B 9/9 通过，免签名领奖时由新的铸币 lock 铸出一张 L3 卡（[结算](https://testnet.explorer.nervos.org/transaction/0x1388650f40f7d3186d44c6225a3e5666a3f3e98ef02e1752c1fd0772b8fab0fb)，[领赏金](https://testnet.explorer.nervos.org/transaction/0x828cd4d0ff5b4f572eb8c1badbe4b97d6a79846bfbcdb51f02eebb079b14cbfa)）。赏金走路径 A 9/9，新类型的卡经 Fiber 在市场上成交 5/5。重新部署之后，测试网上没有再打对决；原因见开发日志。
 
 ### 第五轮之后：钉住赏金的支付哈希
 

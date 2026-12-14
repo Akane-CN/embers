@@ -1,16 +1,14 @@
 //! Randomness (RULES §12): BLAKE2b-256 seed derivation and xoshiro256**.
 
-use blake2b_ref::Blake2bBuilder;
+use crate::blake2b::Blake2b;
 
 /// BLAKE2b-256 with CKB's personalization, over the concatenation of `parts`.
 pub fn blake2b256(parts: &[&[u8]]) -> [u8; 32] {
-    let mut hasher = Blake2bBuilder::new(32).personal(b"ckb-default-hash").build();
+    let mut hasher = Blake2b::new();
     for part in parts {
         hasher.update(part);
     }
-    let mut out = [0u8; 32];
-    hasher.finalize(&mut out);
-    out
+    hasher.finalize()
 }
 
 /// The run seed: the block hash of the run's start transaction and the run cell's out point.

@@ -27,9 +27,13 @@ cargo build -p embers-core --release --target wasm32-unknown-unknown
 cargo run -p embers-sim --release -- 1000
 ```
 
+## BLAKE2b
+
+`crates/embers-core/src/blake2b.rs` is BLAKE2b-256 with CKB's personalization, written for size: on chain, every byte of a script's code holds one CKB. Its compression is a loop over one G function, where the `blake2b-ref` crate unrolls it fully, so it compiles to 590 bytes of RISC-V instead of 5,124. `rng::blake2b256` uses it. `blake2b-ref` is now only a dev-dependency, kept to test against: a unit test compares the two on every input length from 0 to 300 and on block boundaries, each split at many cut points, and checks CKB's hash of the empty input. The golden snapshots did not change, so every hash is the same. The cost is cycles: the scripts take about 30–40% more, far below the per-transaction limit ([devlog, part 18](../docs/devlog/2026-12-14-f.md)).
+
 ## Tests
 
-`cargo test -p embers-core` runs 35 tests in about a second. The 16 in `crates/embers-core/tests/properties.rs` are the safety net for refactors. They use the public API only, and their runs are played by a small deterministic bot with its own random generator, so the bot does not change when the engine does. They check:
+`cargo test -p embers-core` runs 36 tests in about a second. The 16 in `crates/embers-core/tests/properties.rs` are the safety net for refactors. They use the public API only, and their runs are played by a small deterministic bot with its own random generator, so the bot does not change when the engine does. They check:
 
 - determinism over 200 seeded bot runs;
 - tape replay and the encode round trip;

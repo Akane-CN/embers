@@ -27,9 +27,13 @@ cargo build -p embers-core --release --target wasm32-unknown-unknown
 cargo run -p embers-sim --release -- 1000
 ```
 
+## BLAKE2b
+
+`crates/embers-core/src/blake2b.rs` 是带 CKB 个性化参数的 BLAKE2b-256，为体积而写：在链上，脚本代码的每个字节都要占 1 CKB。它的压缩函数是对同一个 G 函数的循环，而 `blake2b-ref` crate 把它完全展开，所以编译成 RISC-V 只有 590 字节，而不是 5,124 字节。`rng::blake2b256` 用的就是它。`blake2b-ref` 现在只是开发依赖，留着做对照：一项单元测试在 0 到 300 的每种输入长度和分块边界上比较两者，每个输入都在许多切分点上分段喂入，并检查 CKB 对空输入的哈希。黄金快照没有变，所以每个哈希都和原来一样。代价是 cycles：脚本多花约 30–40%，仍远低于每笔交易的上限（[开发日志第十八篇](../docs/devlog/2026-12-14-f.zh-CN.md)）。
+
 ## 测试
 
-`cargo test -p embers-core` 跑 35 项测试，约 1 秒。其中 `crates/embers-core/tests/properties.rs` 里的 16 项是重构的安全网。它们只走公开 API，对局由一个小的确定性机器人来打，机器人有自己的随机数生成器，所以引擎改了，机器人不会跟着变。它们检查：
+`cargo test -p embers-core` 跑 36 项测试，约 1 秒。其中 `crates/embers-core/tests/properties.rs` 里的 16 项是重构的安全网。它们只走公开 API，对局由一个小的确定性机器人来打，机器人有自己的随机数生成器，所以引擎改了，机器人不会跟着变。它们检查：
 
 - 200 局固定种子的机器人对局都是确定的；
 - 磁带重放，以及编码后再解码得到原样；

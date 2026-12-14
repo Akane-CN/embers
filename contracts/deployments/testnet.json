@@ -2,25 +2,25 @@
   "network": "testnet",
   "rulesVersion": 3,
   "run": {
-    "codeHash": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a",
+    "codeHash": "0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a23",
     "hashType": "data2",
-    "args": "0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd925c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+    "args": "0x8b23589585393016a9a8cde90e4d46757b9dec84d47c510dda9fae0a43ec79c425c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
     "cellDep": {
-      "txHash": "0x43a009035bbf270a1b10157fc3941978f36c23081643eb28d5c933dcb3161d8d",
+      "txHash": "0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150",
       "index": 0,
       "depType": "code"
     },
-    "size": 46120
+    "size": 42304
   },
   "mint": {
-    "codeHash": "0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9",
+    "codeHash": "0x8b23589585393016a9a8cde90e4d46757b9dec84d47c510dda9fae0a43ec79c4",
     "hashType": "data2",
     "cellDep": {
-      "txHash": "0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78",
-      "index": 0,
+      "txHash": "0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150",
+      "index": 1,
       "depType": "code"
     },
-    "size": 26336
+    "size": 22432
   },
   "xudt": {
     "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
@@ -35,54 +35,54 @@
     {
       "token": 0,
       "name": "L1 Star Chart Fragment",
-      "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0100",
-      "mintLockHash": "0x599e4c4eb42f932bc753d1acea1f1c6ff6e196f234b932ff7d03b7a50e5e0620",
-      "typeHash": "0x018406262f7354983faab886b05e6d1579d238a513c2df4d1fca266774e2dff0"
+      "mintLockArgs": "0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a2325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0100",
+      "mintLockHash": "0x015595369bbaee31af87dea47e35d57bc2269a2ce0e7cf1e90a4dd4dbe09f2bf",
+      "typeHash": "0x6b3cac18142634faf2be82301cc773ff96f02dc6fd98e81933d5de67240298e9"
     },
     {
       "token": 1,
       "name": "L2 Brass Gear",
-      "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0101",
-      "mintLockHash": "0x8f1d53bc2365dd3fd1c5c15596e2c36b91a1b46b4809c820562c793586e75f80",
-      "typeHash": "0x5bccde4e8f217d3348cf6b182a8e317b949364c92dac1b23b96696a343fec270"
+      "mintLockArgs": "0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a2325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0101",
+      "mintLockHash": "0x5c35b765679cbee8861a0f6c8bd0d05adec385621459ce45b6903e7df17df94a",
+      "typeHash": "0x35b74150c4eb4df81de2e5d6ad689149127c3b37d293447fb48aeba19513451c"
     },
     {
       "token": 2,
       "name": "L3 Vigil Candle",
-      "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0102",
-      "mintLockHash": "0xe7b23c2b93e74061296a91f58e73fae255c161dc445ad277abaa87c0a39a9b3d",
-      "typeHash": "0x6886e08bc74c96d34bae9ce22eaa169badb8ec8a83630a679b3644465c56b9fa"
+      "mintLockArgs": "0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a2325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0102",
+      "mintLockHash": "0xb443af6be6b1e146f27f9782816962ab49ea4ff113365abd366d80b75f0b6f89",
+      "typeHash": "0xfa350ba3dc5f29c934a9bf9e70b1f006c537fd3e217d34ac2e565373485c6020"
     },
     {
       "token": 3,
       "name": "L4 Ledger of the Dead",
-      "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0103",
-      "mintLockHash": "0xbd92401e026a3821397dd4bb805f83b474f5f9ff475b09d830bca09063c7f429",
-      "typeHash": "0x6cbec08162e918f5c546c290ee86c022ddb1c5cdadba10bd9e7449b16293a365"
+      "mintLockArgs": "0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a2325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0103",
+      "mintLockHash": "0x61def91c4a2d84b3d7d8c3ae8383240a5e22e75aa3abde23415404596f992907",
+      "typeHash": "0x85e8a6ba41d6c500162d373d4f335afd4317ddcbbcb756d2699f676ea87985c2"
     },
     {
       "token": 4,
       "name": "L5 Mirrored Contract",
-      "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0104",
-      "mintLockHash": "0xa6a91f242548677c8ae3cd0b7eca34ed9d0bbc60926e3b4d1b9baccbae4ea871",
-      "typeHash": "0xdee344e99fe5204e962d75de5eb448bb1ed870a67bf1be92ee9d308697c6afdf"
+      "mintLockArgs": "0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a2325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0104",
+      "mintLockHash": "0x861441f8309d47899e45b2652846b30232f13f0d21f58548d1d43ee2e77b076f",
+      "typeHash": "0x795dfdc9eb01a69baee55df15c0b43626d7dbeb942bfe194fe3737c171f2608f"
     },
     {
       "token": 5,
       "name": "L6 The Nameless Leaf",
-      "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0105",
-      "mintLockHash": "0x0a682864020477469bd410f955e8912cb50d6c321ac07d59274d87e8df0b6f9d",
-      "typeHash": "0x84a2b7c53728df38c9b7b7e681ce2b536b3ab594bd9587a35df38b6fc0c118a8"
+      "mintLockArgs": "0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a2325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0105",
+      "mintLockHash": "0x042d29bfd761b53fc2afd70b50e5c8199eb06283a13a753e3f7d62bceac5123f",
+      "typeHash": "0x2a6da2ee6a7bc48b84eb3a47beb090dfe191f20c720dd1a0ea11bdfe67b5f420"
     },
     {
       "token": 6,
       "name": "Ash shard",
-      "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0106",
-      "mintLockHash": "0xc33e2c0de37d2e050ed67bae8b5074a13c455d754975b007011b228af920bbfc",
-      "typeHash": "0xe2438595afbf319da8e7d079cbd14efc0a3d7887fe78c5552ec161c4f8740621"
+      "mintLockArgs": "0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a2325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0106",
+      "mintLockHash": "0x4d02c2aed78388d8d577823db50f4a5186253f98b8e9057b8874bea09f92bfaa",
+      "typeHash": "0x30684fe89f65f6b1954f6bed5b0c9a3238498a2fbeefcd94123e618fed9a12ca"
     }
   ],
-  "deployedAt": "2026-12-11T06:10:29.039Z",
+  "deployedAt": "2026-12-14T15:22:10.450Z",
   "previous": [
     {
       "script": "embers-run",
@@ -135,7 +135,8 @@
             "depType": "code"
           }
         },
-        "deployedAt": "2026-12-11T20:00:39.133Z"
+        "deployedAt": "2026-12-11T20:00:39.133Z",
+        "reclaimedIn": "0xa581b2acd5f5e5f7f92d65110aea25d1c3598e831c0fd5fa4ae10fd30e5258c2"
       }
     },
     {
@@ -258,6 +259,95 @@
       ],
       "duelTypeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
       "supersededAt": "2026-12-14T05:57:59.653Z"
+    },
+    {
+      "run": {
+        "codeHash": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a",
+        "hashType": "data2",
+        "args": "0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd925c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+        "cellDep": {
+          "txHash": "0x43a009035bbf270a1b10157fc3941978f36c23081643eb28d5c933dcb3161d8d",
+          "index": 0,
+          "depType": "code"
+        },
+        "size": 46120,
+        "reclaimedIn": "0x21e3a7e81874e01b6f418a861be81dc4e4c390250d7538a98e47c93bc99bb4ea"
+      },
+      "mint": {
+        "codeHash": "0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9",
+        "hashType": "data2",
+        "cellDep": {
+          "txHash": "0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78",
+          "index": 0,
+          "depType": "code"
+        },
+        "size": 26336
+      },
+      "tokens": [
+        {
+          "token": 0,
+          "name": "L1 Star Chart Fragment",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0100",
+          "mintLockHash": "0x599e4c4eb42f932bc753d1acea1f1c6ff6e196f234b932ff7d03b7a50e5e0620",
+          "typeHash": "0x018406262f7354983faab886b05e6d1579d238a513c2df4d1fca266774e2dff0"
+        },
+        {
+          "token": 1,
+          "name": "L2 Brass Gear",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0101",
+          "mintLockHash": "0x8f1d53bc2365dd3fd1c5c15596e2c36b91a1b46b4809c820562c793586e75f80",
+          "typeHash": "0x5bccde4e8f217d3348cf6b182a8e317b949364c92dac1b23b96696a343fec270"
+        },
+        {
+          "token": 2,
+          "name": "L3 Vigil Candle",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0102",
+          "mintLockHash": "0xe7b23c2b93e74061296a91f58e73fae255c161dc445ad277abaa87c0a39a9b3d",
+          "typeHash": "0x6886e08bc74c96d34bae9ce22eaa169badb8ec8a83630a679b3644465c56b9fa"
+        },
+        {
+          "token": 3,
+          "name": "L4 Ledger of the Dead",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0103",
+          "mintLockHash": "0xbd92401e026a3821397dd4bb805f83b474f5f9ff475b09d830bca09063c7f429",
+          "typeHash": "0x6cbec08162e918f5c546c290ee86c022ddb1c5cdadba10bd9e7449b16293a365"
+        },
+        {
+          "token": 4,
+          "name": "L5 Mirrored Contract",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0104",
+          "mintLockHash": "0xa6a91f242548677c8ae3cd0b7eca34ed9d0bbc60926e3b4d1b9baccbae4ea871",
+          "typeHash": "0xdee344e99fe5204e962d75de5eb448bb1ed870a67bf1be92ee9d308697c6afdf"
+        },
+        {
+          "token": 5,
+          "name": "L6 The Nameless Leaf",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0105",
+          "mintLockHash": "0x0a682864020477469bd410f955e8912cb50d6c321ac07d59274d87e8df0b6f9d",
+          "typeHash": "0x84a2b7c53728df38c9b7b7e681ce2b536b3ab594bd9587a35df38b6fc0c118a8"
+        },
+        {
+          "token": 6,
+          "name": "Ash shard",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0106",
+          "mintLockHash": "0xc33e2c0de37d2e050ed67bae8b5074a13c455d754975b007011b228af920bbfc",
+          "typeHash": "0xe2438595afbf319da8e7d079cbd14efc0a3d7887fe78c5552ec161c4f8740621"
+        }
+      ],
+      "duel": {
+        "codeHash": "0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c",
+        "hashType": "data2",
+        "cellDep": {
+          "txHash": "0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1",
+          "index": 0,
+          "depType": "code"
+        },
+        "size": 62728,
+        "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4adabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd925c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+        "deployedAt": "2026-12-14T03:26:03.704Z",
+        "reclaimedIn": "0x1661c72f5c58941c2d1cebc4b8dc337cbffd2c65b2c1c3ae42be99da01da969f"
+      },
+      "supersededAt": "2026-12-14T15:22:10.450Z"
     }
   ],
   "sponsor": {
@@ -277,16 +367,16 @@
     "deployedAt": "2026-12-12T21:00:11.811Z"
   },
   "duel": {
-    "codeHash": "0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c",
+    "codeHash": "0x1d3957e2434b363f328c55b5f78febcc602571e389baf9966ca8633c0c51c5db",
     "hashType": "data2",
     "cellDep": {
-      "txHash": "0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1",
-      "index": 0,
+      "txHash": "0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150",
+      "index": 2,
       "depType": "code"
     },
-    "size": 62728,
-    "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4adabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd925c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
-    "deployedAt": "2026-12-14T03:26:03.704Z"
+    "size": 58784,
+    "typeArgs": "0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a238b23589585393016a9a8cde90e4d46757b9dec84d47c510dda9fae0a43ec79c425c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+    "deployedAt": "2026-12-14T15:22:10.450Z"
   },
   "result": {
     "codeHash": "0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e",

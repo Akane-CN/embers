@@ -74,9 +74,6 @@ dependencies = [
 [[package]]
 name = "embers-core"
 version = "0.1.0"
-dependencies = [
- "blake2b-ref",
-]
 
 [[package]]
 name = "embers-duel"

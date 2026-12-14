@@ -20,7 +20,7 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 
 - **一份引擎，两个目标。** 规则是一个 `no_std` 的 Rust crate。编译成 WebAssembly（112 KB）在浏览器里跑游戏；编译成 RISC-V 在 `embers-run` 脚本里、在 CKB-VM 中运行。浏览器和链对同一局不可能有分歧。
 - **种子由链决定。** 开局时创建一个对局 Cell，种子 = 提交它的区块哈希 + 它的 out point，所以谁都没法挑选牌序，游戏方也不行。委托（无债通关能拿到的卡）也由同一个种子抽出。
-- **结果靠重放，而不是靠信任。** 结束一局时，磁带（约 200 字节）放进 witness。脚本先检查磁带属于这个对局 Cell，再重放每一个操作，结果 Cell 必须与重放结果逐字节一致才被接受。一整局约 100 万 cycles。
+- **结果靠重放，而不是靠信任。** 结束一局时，磁带（约 200 字节）放进 witness。脚本先检查磁带属于这个对局 Cell，再重放每一个操作，结果 Cell 必须与重放结果逐字节一致才被接受。一整局约 130 万 cycles。
 - **卡牌是谁都印不出来的代币。** 每种账本卡和灰烬碎片都是 xUDT 代币，唯一的铸币方是 `embers-mint`。这是一个 lock，任何人不用签名就能动用它，但只能铸出同一笔交易里销毁的结果 Cell 应得的数量，并且只能发给对应的玩家。开局时也只能带钱包里真正持有的卡。
 - **每局只签一次名。** 记录一局时，结果 Cell 放在 `embers-result` 下。这个 lock 不需要签名，但 Cell 里的 CKB 只能回到它的玩家手里；应得奖励的结果，也只能和铸出这份奖励的铸币 Cell 一起被花掉。记录之后页面会自动领取奖励，无需签名，所以玩家只签一次。
 - **押卡对决。** 用 `embers-duel`，两位玩家可以在同一个种子上押账本卡。双方先提交磁带的哈希，再揭示；脚本重放两盘磁带，赢家拿走双方押注。没看到的磁带抄不了，种子也改不了。
@@ -60,14 +60,14 @@ flowchart LR
 
 | 脚本 | Code hash（`data2`） | 大小 |
 | --- | --- | --- |
-| `embers-run`（type） | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | 46,120 B |
-| `embers-mint`（lock） | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9` | 26,336 B |
+| `embers-run`（type） | `0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a23` | 42,304 B |
+| `embers-mint`（lock） | `0x8b23589585393016a9a8cde90e4d46757b9dec84d47c510dda9fae0a43ec79c4` | 22,432 B |
 | `embers-sponsor`（lock） | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | 4,048 B |
-| `embers-duel`（type 和 lock） | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | 62,728 B |
+| `embers-duel`（type 和 lock） | `0x1d3957e2434b363f328c55b5f78febcc602571e389baf9966ca8633c0c51c5db` | 58,784 B |
 | `embers-result`（lock） | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | 4,912 B |
 | `embers-offer`（lock） | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | 4,168 B |
 
-2026-12-14 测试网上的卡重置了。为修复 R3-V2，`embers-mint` 重新部署了（[SECURITY](SECURITY.zh-CN.md#第五轮之后修复-r3-v2)）。对局 type 的 args 写着铸币代码的 hash，所以它变了，每种卡和灰烬碎片的 type 也都变了。之前铸出的卡和碎片不再属于这个游戏。EMB 和装饰品没有变。下面那天之前的证据用的是旧 type。
+2026-12-14 测试网上的卡重置了两次。第一次，为修复 R3-V2，`embers-mint` 重新部署了（[SECURITY](SECURITY.zh-CN.md#第五轮之后修复-r3-v2)）。对局 type 的 args 写着铸币代码的 hash，所以它变了，每种卡和灰烬碎片的 type 也都变了。之后，`embers-run`、`embers-mint` 和 `embers-duel` 用同样的规则重新编译得更小，重新部署了（[开发日志第十八篇](docs/devlog/2026-12-14-f.zh-CN.md)）。铸币 lock 的 args 写着对局代码的 hash，所以卡和碎片的 type 又变了一次。之前铸出的卡和碎片不再属于这个游戏。EMB 和装饰品没有变。下面在这两次重置之前的证据用的是旧 type。
 
 cell dep、对局 type 的 args、代币 type hash、赞助池都在 [contracts/deployments/testnet.json](contracts/deployments/testnet.json)。证据（都可在测试网浏览器查看）：
 
@@ -91,7 +91,7 @@ cell dep、对局 type 的 args、代币 type hash、赞助池都在 [contracts/
 
 | 测试 | 数量 | 内容 |
 | --- | --- | --- |
-| 规则引擎（`engine/`） | 35 | 牌型、计分、余烬、磁带、Cell 布局、奖励、委托概率、对决布局与胜负；在 200 局固定种子的机器人对局上做性质测试（确定性、篡改磁带、解码器模糊测试、每步操作后的不变量），以及黄金快照（[引擎](engine/README.zh-CN.md#测试)） |
+| 规则引擎（`engine/`） | 36 | 牌型、计分、余烬、磁带、Cell 布局、奖励、委托概率、对决布局与胜负；在 200 局固定种子的机器人对局上做性质测试（确定性、篡改磁带、解码器模糊测试、每步操作后的不变量），以及黄金快照（[引擎](engine/README.zh-CN.md#测试)） |
 | CKB-VM 中的脚本（`contracts/tests`） | 134，另有 5 项忽略（已知情形） | 开局、结束、领奖（签名与免签名）、赞助（每个地址一次）、对决、挂单各种被接受和被拒绝的情形，使用真实的 xUDT 二进制；五轮攻击，单独攻击每个脚本，也把几个脚本放进同一笔交易攻击（[SECURITY](SECURITY.zh-CN.md#对抗测试2026-12-13)） |
 | 运营方（`operator/`） | 108 | 赏金（5 项）：赏金规则、解码真实结果 Cell、每个结果只付一次且只付给打这局的玩家、确认数、每日上限、失败重试。公告板（10 项）：挂单就是链上的挂单 Cell，由扫描找到，一个 Cell 一张挂单，L1 购买足额付款才记录，Cell 已被花掉的挂单离开公告板，没有撤单接口。攻击（85 项，五轮）：API、公告板、商店和赏金。缓存（2 项）：CORS 的 max-age，以及 ETag/304 和节点公钥的缓存 |
 | 游戏（`game/`） | 179 | 通过 WebAssembly 接口完整打局（每盘磁带都验证通过）；对决 Cell 数据与胜负；页面对着撒谎的公告板、LSP 和运营方，以及恶意的卖家（五轮）；源码里的每个字符都在游戏字体里；轮询节奏 |

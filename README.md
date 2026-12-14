@@ -20,7 +20,7 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 
 - **One engine, two targets.** The rules are a `no_std` Rust crate. Compiled to WebAssembly (112 KB), it runs the game in the browser; compiled to RISC-V, it runs in CKB-VM inside the `embers-run` script. The browser and the chain cannot disagree about a run.
 - **The chain picks the seed.** A run opens as a cell. Its seed is the hash of the block that commits it plus the cell's out point, so nobody can choose the deck order, not even the game. The commission (the card a clean clear earns) is drawn from the same seed.
-- **Results are replayed, not trusted.** Closing a run puts its tape (about 200 bytes) in the witness. The script checks that the tape belongs to this run cell, replays every action, and accepts the result cell only if it matches the replay byte for byte. A whole run costs about 1 M cycles.
+- **Results are replayed, not trusted.** Closing a run puts its tape (about 200 bytes) in the witness. The script checks that the tape belongs to this run cell, replays every action, and accepts the result cell only if it matches the replay byte for byte. A whole run costs about 1.3 M cycles.
 - **Cards are tokens nobody can print.** Each Ledger card and the Ash shards are xUDT tokens. Their only minter is `embers-mint`, a lock that anyone may use without a signature, but only to mint exactly what the result cells burned in the same transaction earn, to the players they belong to. A run can bring only the cards the player's wallet holds.
 - **One signature per run.** Recording a run puts its result cell under `embers-result`, a lock that needs no signature but lets the cell's CKB go only back to its player, and lets a reward-paying result go only together with the mint that pays it. The page claims the reward right after the record with no signature, so the player signs once.
 - **Duels with staked cards.** `embers-duel` lets two players stake Ledger cards on the same seed. Each commits a hash of their tape, then reveals it; the script replays both, and the winner takes both stakes. Nobody can copy a tape they have not seen, and nobody can change the seed.
@@ -60,14 +60,14 @@ flowchart LR
 
 | Script | Code hash (`data2`) | Size |
 | --- | --- | --- |
-| `embers-run` (type) | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | 46,120 B |
-| `embers-mint` (lock) | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9` | 26,336 B |
+| `embers-run` (type) | `0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a23` | 42,304 B |
+| `embers-mint` (lock) | `0x8b23589585393016a9a8cde90e4d46757b9dec84d47c510dda9fae0a43ec79c4` | 22,432 B |
 | `embers-sponsor` (lock) | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | 4,048 B |
-| `embers-duel` (type and lock) | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | 62,728 B |
+| `embers-duel` (type and lock) | `0x1d3957e2434b363f328c55b5f78febcc602571e389baf9966ca8633c0c51c5db` | 58,784 B |
 | `embers-result` (lock) | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | 4,912 B |
 | `embers-offer` (lock) | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | 4,168 B |
 
-Cards were reset on testnet on 2026-12-14. `embers-mint` was redeployed to fix R3-V2 ([SECURITY](SECURITY.md#after-round-5-r3-v2-fixed)). The run type's args name the mint code hash, so they changed, and so did the type of every card and of Ash shards. Cards and shards minted before are no longer the game's. EMB and the cosmetics did not change. The evidence below from before that date used the old types.
+Cards were reset on testnet twice on 2026-12-14. First, `embers-mint` was redeployed to fix R3-V2 ([SECURITY](SECURITY.md#after-round-5-r3-v2-fixed)). The run type's args name the mint code hash, so they changed, and so did the type of every card and of Ash shards. Then `embers-run`, `embers-mint` and `embers-duel` were rebuilt smaller, with the same rules, and redeployed ([devlog, part 18](docs/devlog/2026-12-14-f.md)). The mint lock's args name the run code hash, so the card and shard types changed again. Cards and shards minted before are no longer the game's. EMB and the cosmetics did not change. The evidence below from before these resets used the old types.
 
 Cell deps, the run type's args, token type hashes and the sponsor pool are in [contracts/deployments/testnet.json](contracts/deployments/testnet.json). Evidence, each on the testnet explorer:
 
@@ -91,7 +91,7 @@ The node refused, as it should: a forged result (script error 14), an over-mint 
 
 | Suite | Count | What |
 | --- | --- | --- |
-| Rules engine (`engine/`) | 35 | Hands, scoring, Embers, tapes, cell layouts, payouts, commission odds, duel layouts and ranking; property tests over 200 seeded bot runs (determinism, tape mutations, decoder fuzzing, invariants after every action) and golden snapshots ([engine](engine/README.md#tests)) |
+| Rules engine (`engine/`) | 36 | Hands, scoring, Embers, tapes, cell layouts, payouts, commission odds, duel layouts and ranking; property tests over 200 seeded bot runs (determinism, tape mutations, decoder fuzzing, invariants after every action) and golden snapshots ([engine](engine/README.md#tests)) |
 | Scripts in CKB-VM (`contracts/tests`) | 134, and 5 ignored (known cases) | Every accepted and refused shape of open, close, claim (signed and keyless), grant (once per address), duel and offer, with the real xUDT binary; five rounds of attacks on each script and on several in one transaction ([SECURITY](SECURITY.md#adversarial-testing-2026-12-13)) |
 | Operator (`operator/`) | 108 | Bounties (5): the table, a real result cell decoded, one payment per result to the player who played it, confirmations, daily cap, retry. The board (10): a listing is the offer cell on chain, found by the scan, one listing per cell, an L1 purchase recorded only if paid in full, a spent offer cell leaves the board, no cancel route. Attacks (85, five rounds) on the API, the board, the shop and bounties. Caching (2): the CORS max-age, and ETag/304 with the node-key cache |
 | Game (`game/`) | 179 | Whole runs through the WebAssembly interface (every tape verifies); duel cell data and ranking; the page against a lying board, LSP and operator, and a malicious seller (five rounds); every character in the source is in the game's font; poll pacing |

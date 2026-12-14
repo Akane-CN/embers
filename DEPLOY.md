@@ -67,7 +67,7 @@ npm ci
 ```
 
 **Check:**
-- 19 engine tests, 134 script tests (and 5 ignored on purpose: known cases, see [SECURITY.md](SECURITY.md#known-not-fixed)) and 164 game tests pass.
+- 36 engine tests, 134 script tests (and 5 ignored on purpose: known cases, see [SECURITY.md](SECURITY.md#known-not-fixed)) and 179 game tests pass.
 - The six binaries exist under `contracts/*/target/riscv64imac-unknown-none-elf/release/`.
 
 ## 2. A testnet key and testnet CKB (full deployment only)
@@ -361,16 +361,16 @@ The bounty table and the daily cap per player (5 in any 24 hours) are in `operat
 
 ## Redeploying a script
 
-A fixed script is a new binary, so a new code hash: cells under the old code stay under the old code. This is the order used on 2026-12-13, when `embers-offer` and `embers-duel` were redeployed after adversarial testing ([SECURITY.md](SECURITY.md#adversarial-testing-2026-12-13)), and on 2026-12-14, when `embers-duel` was redeployed after round 4 ([R4-V1](SECURITY.md#round-4)) and again after round 5 ([R5-V1](SECURITY.md#round-5)), and later that day, when `embers-mint` was redeployed to fix R3-V2 ([SECURITY.md](SECURITY.md#after-round-5-r3-v2-fixed)):
+A fixed script is a new binary, so a new code hash: cells under the old code stay under the old code. This is the order used on 2026-12-13, when `embers-offer` and `embers-duel` were redeployed after adversarial testing ([SECURITY.md](SECURITY.md#adversarial-testing-2026-12-13)), and on 2026-12-14, when `embers-duel` was redeployed after round 4 ([R4-V1](SECURITY.md#round-4)) and again after round 5 ([R5-V1](SECURITY.md#round-5)), and later that day, when `embers-mint` was redeployed to fix R3-V2 ([SECURITY.md](SECURITY.md#after-round-5-r3-v2-fixed)) and when `embers-run`, `embers-mint` and `embers-duel` were rebuilt smaller and redeployed together ([devlog, part 18](docs/devlog/2026-12-14-f.md)):
 
-1. **Empty the old code first.** Stop the operator API, so that its shop lists nothing new. Withdraw every listing under the old offer lock, for each wallet that listed (the shop's included), while `contracts/deployments/testnet.json` still names the old lock: `withdraw-offers.mts` uses the deployment it reads. On testnet this withdrew the shop's 9 listings. Before a redeploy of the mint lock, withdraw every listing of a card or shard too: after it, they are old-type tokens the game no longer recognizes. On testnet the shop's listings of old-type cards were withdrawn this way.
+1. **Empty the old code first.** Stop the operator API, so that its shop lists nothing new. Withdraw every listing under the old offer lock, for each wallet that listed (the shop's included), while `contracts/deployments/testnet.json` still names the old lock: `withdraw-offers.mts` uses the deployment it reads. On testnet this withdrew the shop's 9 listings. Before a redeploy of the mint lock, withdraw every listing of a card or shard too: after it, they are old-type tokens the game no longer recognizes. On testnet the shop's listings of old-type cards were withdrawn this way. Before the redeploy of the engine scripts, no offer cell was live, so there was nothing to withdraw.
 
    ```bash
    TESTNET_KEY_FILE=~/.embers/shop.key NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/withdraw-offers.mts
    ```
 
    For the duel script, check that no duel cell is live under the old code: `duel-cleanup.mts` withdraws a wallet's open offers and settles its matches that can be settled, and prints those still waiting.
-2. **Deploy the new code** with `deploy-offer.mts` or `deploy-duel.mts` (step 3), or `deploy-mint.mts` for the mint lock. The old record moves to `previous`, with `supersededAt`.
+2. **Deploy the new code** with `deploy-offer.mts` or `deploy-duel.mts` (step 3), `deploy-mint.mts` for the mint lock, or `deploy-engine.mts` for the three scripts built from the rules engine. The old record moves to `previous`, with `supersededAt`.
 
    ```bash
    (cd contracts/embers-mint && cargo build --release)
@@ -378,6 +378,15 @@ A fixed script is a new binary, so a new code hash: cells under the old code sta
    ```
 
    `deploy-mint.mts` deploys only the mint lock and 7 new mint cells, and keeps the run code cell. It changes `run.args` (they name the mint code hash), every token's mint lock hash and type hash, and the duel's `typeArgs`. Cards and shards minted before become old-type tokens, and result cells recorded before no longer earn bounties.
+
+   After a change to the engine itself (on 2026-12-14, a smaller build of the same rules), redeploy `embers-run`, `embers-mint` and `embers-duel` together:
+
+   ```bash
+   (cd contracts/embers-run && cargo build --release) && (cd contracts/embers-mint && cargo build --release) && (cd contracts/embers-duel && cargo build --release)
+   NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/deploy-engine.mts
+   ```
+
+   `deploy-engine.mts` deploys the three binaries in one code transaction, plus 7 new mint cells. It keeps the result lock, the offer lock and the sponsor pool: they name no engine code hash of their own, and read the run's and the mint's code hashes from the cells they check. It updates `run` (code hash, args, cell dep, size), `mint`, `tokens` and `duel` (code hash, cell dep, size, type args), with the old values under `previous`; `deploy.mts` would rewrite the whole record. As with the mint lock, cards and shards minted before become old-type tokens, and result cells recorded before belong to the old run type. The new code cells need about one CKB per byte: on testnet the deployer had 33,938 CKB and the deployment needed about 124,000 CKB, so unused code cells were reclaimed first (step 4), the previous run and duel code included.
 3. **Rebuild and restart.** Build and publish the site (step 5), and restart the operator API: both read the code hashes from `contracts/deployments/testnet.json`.
 4. **Reclaim the old code cells.** A code cell holds one CKB per byte. `reclaim-code.mts` takes it back, given the cell's out point (`cellDep.txHash:index` of the record under `previous`):
 
@@ -385,7 +394,7 @@ A fixed script is a new binary, so a new code hash: cells under the old code sta
    NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/reclaim-code.mts 0x…:0 0x…:0
    ```
 
-   It spends a code cell only if it belongs to this wallet and no live cell uses that code as its lock or its type, under any hash type (`data`, `data1`, `data2`). A cell under a lock whose code is gone could never be spent again, so a code cell still in use is left alone, with the cell that uses it printed. Record the reclaim as `reclaimedIn` on the record under `previous`. The old mint code cell cannot be reclaimed: the old mint cells still use it.
+   It spends a code cell only if it belongs to this wallet and no live cell uses that code as its lock or its type, under any hash type (`data`, `data1`, `data2`). A cell under a lock whose code is gone could never be spent again, so a code cell still in use is left alone, with the cell that uses it printed. Record the reclaim as `reclaimedIn` on the record under `previous`. The old mint code cells cannot be reclaimed: the old mint cells still use them, and mint cells move only to pay what is owed. Nor can the run code of the first deployment (42,304 B): old result cells still use it.
 
 Redeployments so far:
 
@@ -394,10 +403,13 @@ Redeployments so far:
 | 2026-12-13 | `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | [`0x4f7145f6…2b00`](https://testnet.explorer.nervos.org/transaction/0x4f7145f6588e6d7415f8725f490ec32df403131a9fe357d5a5fc59841b192b00) |
 | 2026-12-13 | `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596` (replaced on 2026-12-14) | [`0x42a62111…a7b8`](https://testnet.explorer.nervos.org/transaction/0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8) |
 | 2026-12-14 | `embers-duel` | `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc` (replaced on 2026-12-14) | [`0xcfe6956b…1cbd`](https://testnet.explorer.nervos.org/transaction/0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd) |
-| 2026-12-14 | `embers-duel` | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | [`0x7903e7ad…bda1`](https://testnet.explorer.nervos.org/transaction/0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1) |
-| 2026-12-14 | `embers-mint` | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9` | [`0xa56a7788…cb78`](https://testnet.explorer.nervos.org/transaction/0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78) |
+| 2026-12-14 | `embers-duel` | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` (replaced on 2026-12-14) | [`0x7903e7ad…bda1`](https://testnet.explorer.nervos.org/transaction/0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1) |
+| 2026-12-14 | `embers-mint` | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9` (replaced on 2026-12-14) | [`0xa56a7788…cb78`](https://testnet.explorer.nervos.org/transaction/0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78) |
+| 2026-12-14 | `embers-run` | `0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a23` | [`0xe54dc99b…5150`](https://testnet.explorer.nervos.org/transaction/0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150) |
+| 2026-12-14 | `embers-mint` | `0x8b23589585393016a9a8cde90e4d46757b9dec84d47c510dda9fae0a43ec79c4` | [`0xe54dc99b…5150`](https://testnet.explorer.nervos.org/transaction/0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150) |
+| 2026-12-14 | `embers-duel` | `0x1d3957e2434b363f328c55b5f78febcc602571e389baf9966ca8633c0c51c5db` | [`0xe54dc99b…5150`](https://testnet.explorer.nervos.org/transaction/0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150) |
 
-Reclaimed: 60,405 and 60,405 CKB from two old duel code cells ([`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2), [`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)) and 4,357 CKB from the previous offer code cell ([`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)) on 2026-12-13; 62,165 CKB from the duel code cell of 2026-12-13 ([`0x7808428d…`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)) on 2026-12-14, after a check that no live cell used it; and 62,612 CKB from the duel code cell deployed after round 4 ([`0xb4aa0cdc…`](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)), later on 2026-12-14, after the same check.
+Reclaimed: 60,405 and 60,405 CKB from two old duel code cells ([`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2), [`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)) and 4,357 CKB from the previous offer code cell ([`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)) on 2026-12-13; 62,165 CKB from the duel code cell of 2026-12-13 ([`0x7808428d…`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)) on 2026-12-14, after a check that no live cell used it; and 62,612 CKB from the duel code cell deployed after round 4 ([`0xb4aa0cdc…`](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)), later on 2026-12-14, after the same check. Before the redeploy of the engine scripts, still on 2026-12-14, after the same check: 17,653 CKB from the superseded sponsor code cell ([`0xa581b2ac…`](https://testnet.explorer.nervos.org/transaction/0xa581b2acd5f5e5f7f92d65110aea25d1c3598e831c0fd5fa4ae10fd30e5258c2)), 46,181 CKB from the previous run code cell ([`0x21e3a7e8…`](https://testnet.explorer.nervos.org/transaction/0x21e3a7e81874e01b6f418a861be81dc4e4c390250d7538a98e47c93bc99bb4ea)) and 62,789 CKB from the duel code cell deployed after round 5 ([`0x1661c72f…`](https://testnet.explorer.nervos.org/transaction/0x1661c72f5c58941c2d1cebc4b8dc337cbffd2c65b2c1c3ae42be99da01da969f)).
 
 ## Report back
 

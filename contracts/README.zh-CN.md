@@ -15,27 +15,27 @@
 
 | | Code hash（二进制的 data hash） | Cell dep | 大小 |
 | --- | --- | --- | --- |
-| `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` 第 0 个 | 46,120 B |
-| `embers-mint` | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9` | `0xa56a7788…cb78` 第 0 个 | 26,336 B |
-| `embers-duel` | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | `0x7903e7ad…bda1` 第 0 个 | 62,728 B |
+| `embers-run` | `0x0fc3f54336c37ce84d03d661e1db73339f3c07588cf9071f403ffa8e5c738a23` | `0xe54dc99b…5150` 第 0 个 | 42,304 B |
+| `embers-mint` | `0x8b23589585393016a9a8cde90e4d46757b9dec84d47c510dda9fae0a43ec79c4` | `0xe54dc99b…5150` 第 1 个 | 22,432 B |
+| `embers-duel` | `0x1d3957e2434b363f328c55b5f78febcc602571e389baf9966ca8633c0c51c5db` | `0xe54dc99b…5150` 第 2 个 | 58,784 B |
 | `embers-sponsor` | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | `0x0eb3e23a…fd3e` 第 0 个 | 4,048 B |
 | `embers-result` | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | `0xb0d74bdb…5460` 第 0 个 | 4,912 B |
 | `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | `0x4f7145f6…2b00` 第 0 个 | 4,168 B |
 | xUDT（标准脚本，按 type id 引用） | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` 第 0 个 | |
 
-六个脚本都用 `hash_type = data2`（CKB-VM v2），按 data hash 引用而不是 type id：code hash 唯一对应一个二进制和一套规则，谁也换不掉。规则改版就重新部署。完整记录见 [deployments/testnet.json](deployments/testnet.json)，包括每种代币的 type hash 和铸币 lock 的 args；`previous` 里保留了第一版部署（v1，不含代币）。`embers-duel` 和 `embers-offer` 在 2026-12-13 的对抗测试之后重新部署（[SECURITY.zh-CN.md](../SECURITY.zh-CN.md#对抗测试2026-12-13)），`embers-duel` 又在 2026-12-14 重新部署了两次，第四轮之后一次（[R4-V1](../SECURITY.zh-CN.md#第四轮)），第五轮之后一次（[R5-V1](../SECURITY.zh-CN.md#第五轮)）；被替换的代码 Cell 已经收回，每次收回记在 `reclaimedIn` 里。`embers-mint` 在 2026-12-14 晚些时候为修复 R3-V2 重新部署（[SECURITY.zh-CN.md](../SECURITY.zh-CN.md#第五轮之后修复-r3-v2)），并建了新的铸币 Cell（[部署](https://testnet.explorer.nervos.org/transaction/0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78)，[铸币 Cell](https://testnet.explorer.nervos.org/transaction/0x2dab4f88d36e324c7de1319fe6c1c629b272e69bff375e3a15559b02b2929d58)）。它的旧代码 Cell 留着：旧的铸币 Cell 还在用它，所以收不回来。
+六个脚本都用 `hash_type = data2`（CKB-VM v2），按 data hash 引用而不是 type id：code hash 唯一对应一个二进制和一套规则，谁也换不掉。规则改版就重新部署。完整记录见 [deployments/testnet.json](deployments/testnet.json)，包括每种代币的 type hash 和铸币 lock 的 args；`previous` 里保留了第一版部署（v1，不含代币）。`embers-duel` 和 `embers-offer` 在 2026-12-13 的对抗测试之后重新部署（[SECURITY.zh-CN.md](../SECURITY.zh-CN.md#对抗测试2026-12-13)），`embers-duel` 又在 2026-12-14 重新部署了两次，第四轮之后一次（[R4-V1](../SECURITY.zh-CN.md#第四轮)），第五轮之后一次（[R5-V1](../SECURITY.zh-CN.md#第五轮)）；被替换的代码 Cell 已经收回，每次收回记在 `reclaimedIn` 里。`embers-mint` 在 2026-12-14 晚些时候为修复 R3-V2 重新部署（[SECURITY.zh-CN.md](../SECURITY.zh-CN.md#第五轮之后修复-r3-v2)），并建了新的铸币 Cell（[部署](https://testnet.explorer.nervos.org/transaction/0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78)，[铸币 Cell](https://testnet.explorer.nervos.org/transaction/0x2dab4f88d36e324c7de1319fe6c1c629b272e69bff375e3a15559b02b2929d58)）。同一天再晚些时候，`embers-run`、`embers-mint` 和 `embers-duel` 用同样的规则重新编译得更小，在一笔代码交易里一起重新部署，并建了 7 个新的铸币 Cell（[部署](https://testnet.explorer.nervos.org/transaction/0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150)，[铸币 Cell](https://testnet.explorer.nervos.org/transaction/0x11720185e1f9f7e7d852d70ee3eeb498fac1cc2581661fa8685ac67b212b4eaf)；[开发日志第十八篇](../docs/devlog/2026-12-14-f.zh-CN.md)）。这份代码替换了之前的对局、铸币和对决代码。之前的对局和对决代码 Cell 已经收回（46,181 CKB，[收回](https://testnet.explorer.nervos.org/transaction/0x21e3a7e81874e01b6f418a861be81dc4e4c390250d7538a98e47c93bc99bb4ea)；62,789 CKB，[收回](https://testnet.explorer.nervos.org/transaction/0x1661c72f5c58941c2d1cebc4b8dc337cbffd2c65b2c1c3ae42be99da01da969f)），被替换的赞助池代码 Cell 也收回了（17,653 CKB，[收回](https://testnet.explorer.nervos.org/transaction/0xa581b2acd5f5e5f7f92d65110aea25d1c3598e831c0fd5fa4ae10fd30e5258c2)）。旧的铸币代码 Cell 都留着：旧的铸币 Cell 还在用它们，而且会一直用下去，因为铸币 Cell 只在支付应付的代币时才动。第一版部署的对局代码（42,304 B）也留着：旧的结果 Cell 还在用它。
 
-对局 type script 的 args：`embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type`（65 字节）。它写着铸币代码的 hash，每种代币的 type 又写着它的铸币 lock，所以铸币 lock 重新部署改变了对局 args 和下面每种代币的 type。旧 type 的卡和碎片不再属于这个游戏；完整列表（包括旧值）见 [deployments/testnet.json](deployments/testnet.json)。
+对局 type script 的 args：`embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type`（65 字节）。它写着铸币代码的 hash，每种代币的 type 又写着它的铸币 lock，而铸币 lock 的 args 写着对局代码的 hash。所以铸币 lock 重新部署，以及之后更小的引擎脚本重新部署，都各自改变了对局 args 和下面每种代币的 type：2026-12-14 测试网上的卡重置了两次。旧 type 的卡和碎片不再属于这个游戏；完整列表（包括旧值）见 [deployments/testnet.json](deployments/testnet.json)。
 
 | 代币 | xUDT type hash |
 | --- | --- |
-| L1 星图残页 | `0x01840626…dff0` |
-| L2 黄铜齿轮 | `0x5bccde4e…c270` |
-| L3 守夜血烛 | `0x6886e08b…b9fa` |
-| L4 亡者账簿 | `0x6cbec081…a365` |
-| L5 镜中契约 | `0xdee344e9…afdf` |
-| L6 空名之页 | `0x84a2b7c5…18a8` |
-| 灰烬碎片 | `0xe2438595…0621` |
+| L1 星图残页 | `0x6b3cac18…98e9` |
+| L2 黄铜齿轮 | `0x35b74150…451c` |
+| L3 守夜血烛 | `0xfa350ba3…6020` |
+| L4 亡者账簿 | `0x85e8a6ba…85c2` |
+| L5 镜中契约 | `0x795dfdc9…608f` |
+| L6 空名之页 | `0x2a6da2ee…f420` |
+| 灰烬碎片 | `0x30684fe8…12ca` |
 
 测试网端到端记录：[reports/chain-e2e.json](../reports/chain-e2e.json)。
 
@@ -124,7 +124,7 @@
 
 为什么限制 lock args：结算只从对决 Cell 和它的押注里付钱给每一方。如果一方的 lock 需要的 CKB 比它的押注 Cell 装的还多，平局或都没揭示时就永远没法把钱退给它，另一方的押注和 A 的押金也跟着被卡住。64 字节够所有常见的 lock 用。一方也不能用对决代码的 lock，不论 hash type：对决 Cell 自己的 lock（args 是 32 个零字节）是每次接受的输入，用它的一方不用密钥就算「签了名」，而且永远没法付钱给它，因为对决的 type 拒绝这个 lock 下的任何其他 Cell。
 
-部署：code hash `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c`，cell dep `0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1` 第 0 个，62,728 B（2026-12-14，第五轮之后）。它替换了同一天第四轮之后部署的代码（`0x18f19297…86bc`，62,552 B），那份代码没有错误码 78 和 79；确认没有活着的 Cell 还在用之后，那个代码 Cell 已收回（62,612 CKB，[`0xb4aa0cdc…40de`](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)）。那份代码替换的是 2026-12-13 的代码（`0xbf0109b7…8596`，62,104 B，没有 lock args 的限制），它的代码 Cell 也已收回（62,165 CKB，[`0x7808428d…d762`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)）。卡和碎片的 type 没有变。测试网端到端（在第四轮的代码上，用游戏自己的交易构建代码、两个钱包，结算不带签名发出）：[reports/chain-duel-e2e.json](../reports/chain-duel-e2e.json)。第五轮之后的运行见[开发日志第十四篇](../docs/devlog/2026-12-14-b.zh-CN.md#测试网上的最终运行)。
+部署：code hash `0x1d3957e2434b363f328c55b5f78febcc602571e389baf9966ca8633c0c51c5db`，cell dep `0xe54dc99b2a259b1259439dc4ecaa32cefda48a0ac8c2305295edbca04f325150` 第 2 个，58,784 B（2026-12-14，第五轮规则的更小构建，和 `embers-run`、`embers-mint` 一起部署）。它替换了第五轮之后部署的代码（`0xb24c368d…8f1c`，62,728 B），两者规则相同；那个代码 Cell 已收回（62,789 CKB，[`0x1661c72f…969f`](https://testnet.explorer.nervos.org/transaction/0x1661c72f5c58941c2d1cebc4b8dc337cbffd2c65b2c1c3ae42be99da01da969f)）。那份代码替换的是同一天第四轮之后部署的代码（`0x18f19297…86bc`，62,552 B），那份代码没有错误码 78 和 79；确认没有活着的 Cell 还在用之后，那个代码 Cell 已收回（62,612 CKB，[`0xb4aa0cdc…40de`](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)）。那份代码替换的是 2026-12-13 的代码（`0xbf0109b7…8596`，62,104 B，没有 lock args 的限制），它的代码 Cell 也已收回（62,165 CKB，[`0x7808428d…d762`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)）。这几次对决重新部署都没有改变卡和碎片的 type；改变它们的是铸币 lock 的重新部署和更小的引擎脚本（[上文](#测试网部署)）。测试网端到端（在第四轮的代码上，用游戏自己的交易构建代码、两个钱包，结算不带签名发出）：[reports/chain-duel-e2e.json](../reports/chain-duel-e2e.json)。第五轮之后的运行见[开发日志第十四篇](../docs/devlog/2026-12-14-b.zh-CN.md#测试网上的最终运行)。更小的构建部署之后，测试网上没有再打对决：卡重置之后，没有哪个钱包既有新 type 的账本卡，又有 4 枚碎片可押（[开发日志第十八篇](../docs/devlog/2026-12-14-f.zh-CN.md#对决没有重跑)）。
 
 ## L1 上的卡牌挂单
 
@@ -219,7 +219,7 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 
 ## 成本
 
-测试中一整局重放约 60 万到 120 万 cycles，领一次奖约 11 万；对决揭示一次（重放一局）约 110 万，结算约 40 万。测试网上结束一局 9 场全过的对局，连同签名验证共 271 万 cycles。之前的 TypeScript 引擎在 ckb-js-vm 里仅重放就要约 3,000 万。
+测试中一整局重放约 60 万到 120 万 cycles，领一次奖约 11 万；对决揭示一次（重放一局）约 110 万，结算约 40 万。测试网上结束一局 9 场全过的对局，连同签名验证共 271 万 cycles。之前的 TypeScript 引擎在 ckb-js-vm 里仅重放就要约 3,000 万。这些数字早于 2026-12-14 的更小构建；新构建的 BLAKE2b 多花约 30–40% 的 cycles：结束一局 37 步操作的对局从约 100 万变成约 130 万，一盘填充到 20,000 步操作的磁带从 1,180 万变成 1,670 万。手续费没有变：交易池按交易大小和 cycles × 0.000170571 字节/cycle 两者中较大的一个给交易称重，对这些交易来说，交易大小更大。
 
 ## 构建与测试
 
@@ -257,6 +257,7 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 链上脚本在 [`scripts/chain/`](../scripts/chain/)：
 
 - `deploy.mts` 部署两个二进制，并为每种代币创建一个铸币 Cell。
+- `deploy-engine.mts` 在一笔代码交易里重新部署由引擎构建的三个脚本（对局、铸币和对决），再加 7 个新的铸币 Cell，保留结果 lock、挂单 lock 和赞助池（[DEPLOY.zh-CN.md](../DEPLOY.zh-CN.md#重新部署一个脚本)）。
 - `deploy-mint.mts` 只重新部署铸币 lock，并创建 7 个新的铸币 Cell。它保留对局的代码 Cell，在 `deployments/testnet.json` 里更新对局 args、每种代币的铸币 lock hash 和 type hash、对决的 type args，旧值放在 `previous` 里（[DEPLOY.zh-CN.md](../DEPLOY.zh-CN.md#重新部署一个脚本)）。
 - `deploy-result.mts` 部署免签名的结果 lock。`deploy-duel.mts` 部署对决脚本；`duel-cleanup.mts` 撤回一个钱包未被接受的发起，并结算它可以结算的对局；`duel-e2e.mts` 用游戏自己的交易构建代码在两个钱包之间打完整一场对决，并展示节点拒绝替对方承诺（63）、抄袭磁带（71）和把押注付给输家的结算（73）。
 - `deploy-sponsor.mts [分片数] [每个池子的 CKB]` 部署赞助池 lock，并给每个分片存一个池子 Cell（默认 1 和 10,000）；如果已有旧池子，先把它们退回赞助方。`grant-twice.mts` 拿一个已经领过的钱包再领一次，展示节点拒绝（52）。
@@ -269,7 +270,7 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 
 `embers-result`、`embers-sponsor` 和 `embers-offer` 直接用系统调用读入固定缓冲区、不带内存分配器，所以分别只有 4.9 KB、4.0 KB 和 4.2 KB。
 
-构建备注：CKB-VM 不支持原子指令，所以脚本用 reader 读 molecule 数据，从不克隆 `bytes::Bytes`（它的引用计数是原子操作）。脚本哈希不经 molecule 库计算（`cells::script_hash`，测试中已和 ckb-types 的结果核对）。链接时去掉了 unwind 表（`discard.ld`），每个脚本省下约 6 KB 容量。
+构建备注：CKB-VM 不支持原子指令，所以脚本用 reader 读 molecule 数据，从不克隆 `bytes::Bytes`（它的引用计数是原子操作）。脚本哈希不经 molecule 库计算（`cells::script_hash`，测试中已和 ckb-types 的结果核对）。链接时去掉了 unwind 表（`discard.ld`），每个脚本省下约 6 KB 容量。引擎用自己的、为体积而写的 BLAKE2b（[引擎说明](../engine/README.zh-CN.md#blake2b)）：它的压缩函数编译成 RISC-V 是 590 字节，参考实现的 crate 是 5,124 字节。
 
 ## 还没做
 
