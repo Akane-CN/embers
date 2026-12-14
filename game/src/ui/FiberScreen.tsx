@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { client, getSigner, txLink } from "../chain/chain";
 import * as fiber from "../chain/fiber";
-import { claimBounty, connectFiber, pendingReceipts, pollFiber, requestBounty, resetFiber, saveProfile } from "../game";
+import { bountiesOf, claimBounty, connectFiber, pendingReceipts, pollFiber, requestBounty, resetFiber, saveProfile } from "../game";
 import { useStore, type TapeRecord } from "../store";
 import { WalletButton } from "./Wallet";
 
@@ -21,6 +21,7 @@ const STATUS: Record<fiber.BountyView["status"], { zh: string; en: string; color
   ready: { zh: "待领取", en: "Ready to claim", color: "var(--o)" },
   claiming: { zh: "领取中", en: "Claiming", color: "var(--s)" },
   arrived: { zh: "已到账", en: "Arrived", color: "var(--t)" },
+  unconfirmed: { zh: "LSP 说已付，本页未确认", en: "Paid, says the LSP (not confirmed here)", color: "var(--o)" },
   returning: { zh: "正在退回运营方", en: "Returning to the operator", color: "var(--r)" },
   returned: { zh: "已退回运营方", en: "Returned to the operator", color: "var(--r)" },
   error: { zh: "出错了", en: "Error", color: "var(--r)" },
@@ -33,6 +34,10 @@ function how(b: fiber.BountyView, zh: boolean) {
   if (b.status === "arrived") return zh ? `${net} 已在你的 L1 地址里` : `${net} is in your L1 address`;
   if (b.status === "ready") return zh ? `L1 上的 claim Cell 只能付给你；${mins(b.left ?? 0, zh)}内不领就退回运营方` : `A claim cell on L1 that pays only you; unclaimed in ${mins(b.left ?? 0, zh)}, it returns to the operator`;
   if (b.status === "sending") return zh ? "LSP 扣住了这笔付款，正在等你的节点，否则锁上 L1" : "The LSP holds the payment: your node gets it if online, otherwise it is locked on L1";
+  if (b.status === "unconfirmed") {
+    const odd = b.net === undefined ? (zh ? "（金额对不上）" : " (an amount this page did not expect)") : "";
+    return zh ? `LSP 报告这笔已付或已领，但你的节点没报告收到、本页也没有自己的领取交易上链：不算到账，这一局的赏金凭证留着。${odd}` : `${b.note ?? "The LSP reports this paid; nothing on this device confirms it."}${odd} This run's bounty token is kept.`;
+  }
   if (b.status === "returned" || b.status === "returning") return zh ? "没有在期限内领取，付款原路退回运营方的节点" : "Not claimed in time: the payment goes back along its route to the operator's node";
   return b.note ?? "";
 }
@@ -73,18 +78,38 @@ export function BountyLine({ record, zh }: { record: TapeRecord; zh: boolean }) 
   useEffect(() => {
     if (fiber.enabled()) fiber.operatorInfo().then((i) => setTable({ ...i.bounty, unit: i.unit }), () => setTable(null));
   }, []);
-  const sent = !!record.chain?.closeTx && !!record.chain.bounty;
+  const sent = !!record.chain?.closeTx && bountiesOf(record.chain).length > 0;
   // A bounty under way is followed by the receiver: connect it, but only with a seed this device already
   // has (never a wallet prompt from a screen), and only once (not again after an error).
   useEffect(() => {
     if (fiber.enabled() && sent && wallet && f.state === "off") void connectFiber("never");
   }, [sent, wallet?.lockHash, f.state]);
   if (!fiber.enabled() || !record.chain?.closeTx || !wallet) return null;
-  const b = record.chain.bounty;
+  // The current payment of the run's bounty: the last one the operator sent.
+  const all = bountiesOf(record.chain);
+  const b = all[all.length - 1];
   if (b) {
     const view = f.bounties.find((x) => x.paymentHash === b.paymentHash);
     const u = table?.unit ?? "";
-    return view ? <BountyRow b={view} zh={zh} /> : <span className="muted">{zh ? `Fiber 赏金 ${ckb(BigInt(b.amount))} ${u} 已发出…` : `Fiber bounty of ${ckb(BigInt(b.amount))} ${u} sent…`}</span>;
+    if (!view) return <span className="muted">{zh ? `Fiber 赏金 ${ckb(BigInt(b.amount))} ${u} 已发出…` : `Fiber bounty of ${ckb(BigInt(b.amount))} ${u} sent…`}</span>;
+    // Returned to the operator (unclaimed, or no route): it may be asked for again, on a new payment.
+    if (view.status !== "returned" || record.chain.bountyDone) return <BountyRow b={view} zh={zh} />;
+    return (
+      <div className="col">
+        <BountyRow b={view} zh={zh} />
+        <button
+          className="btn gold ask-again"
+          style={{ alignSelf: "flex-start", marginTop: 3 }}
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void requestBounty(record).finally(() => setBusy(false));
+          }}
+        >
+          {busy ? "…" : zh ? "赏金退回了：再领一次" : "The bounty came back: ask for it again"}
+        </button>
+      </div>
+    );
   }
   const amount = table ? fiber.expectedBounty(table, record.status, record.fights_passed) : 0n;
   if (table && amount === 0n) return <span className="muted">{zh ? "这一局没有 Fiber 赏金（至少要打过一场）。" : "This run earns no Fiber bounty (pass at least one fight)."}</span>;

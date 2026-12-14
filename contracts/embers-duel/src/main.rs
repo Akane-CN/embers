@@ -6,13 +6,16 @@
 //! hash and its stakes name it. Shapes, by the duel cells this group spends and
 //! creates:
 //!
-//! - **Offer** (none → offer): A signs (with a lock of at most 64 bytes of args),
+//! - **Offer** (none → offer): A signs (with a lock of at most 64 bytes of args, not
+//!   a lock of this duel code),
 //!   holds every Ledger card the offer brings, and stakes exactly the offered
 //!   amount in one stake cell.
 //! - **Cancel** (offer → none): A signs and gets the stake back.
 //! - **Accept** (offer → match): B (the named player, or anyone if none is
-//!   named) signs (with a lock of at most 64 bytes of args), holds the cards B brings and stakes exactly what the offer
-//!   asked. A's stake stays where it is.
+//!   named) signs (with a lock of at most 64 bytes of args, not a lock of this duel
+//!   code), holds the cards B brings and stakes exactly what the offer asked. A's
+//!   stake stays where it is, and the duel cell keeps exactly its capacity (the
+//!   offer is sized for the match: B pays nothing into A's deposit).
 //! - **Commit**, **Close**, **Reveal** (match → match, action in the witness's
 //!   `input_type`): commit a hash, end the commit window once it is over, reveal
 //!   salt and tape (replayed here, on the match's own seed).
@@ -84,6 +87,8 @@ enum Error {
     NoDuel = 75,
     CapacityTaken = 76,
     LockTooLong = 77,
+    SideIsDuelLock = 78,
+    CapacityChanged = 79,
 }
 
 impl From<SysError> for Error {
@@ -244,8 +249,11 @@ fn signed(lock_hash: &[u8; 32]) -> Result<(), Error> {
 /// or a no-show, and the other side's stake would be stuck with it. 64 bytes covers every usual lock.
 const MAX_LOCK_ARGS: usize = 64;
 
-/// `signed`, and the side's lock (read from that input) has at most MAX_LOCK_ARGS bytes of args.
-fn signed_with_small_lock(lock_hash: &[u8; 32]) -> Result<(), Error> {
+/// `signed`, and the side's lock (read from that input) has at most MAX_LOCK_ARGS bytes of args
+/// and is not a lock of this duel code (under any hash type). The duel cell's own zero lock is an
+/// input of every accept: taken as a side's lock, it would "sign" with no key, and a side under it
+/// could never be paid back (the type script refuses any other cell under that lock).
+fn signed_with_small_lock(lock_hash: &[u8; 32], code_hash: &[u8; 32]) -> Result<(), Error> {
     let mut found: Option<usize> = None;
     each(Source::Input, |i| {
         if found.is_none() && &load_cell_lock_hash(i, Source::Input)? == lock_hash {
@@ -254,7 +262,12 @@ fn signed_with_small_lock(lock_hash: &[u8; 32]) -> Result<(), Error> {
         Ok(())
     })?;
     let i = found.ok_or(Error::NotSigned)?;
-    if load_cell_lock(i, Source::Input)?.as_reader().args().raw_data().len() > MAX_LOCK_ARGS {
+    let lock = load_cell_lock(i, Source::Input)?;
+    let lock = lock.as_reader();
+    if lock.code_hash().raw_data() == code_hash {
+        return Err(Error::SideIsDuelLock);
+    }
+    if lock.args().raw_data().len() > MAX_LOCK_ARGS {
         return Err(Error::LockTooLong);
     }
     Ok(())
@@ -363,7 +376,7 @@ fn verify_type(code_hash: &[u8; 32], args: &[u8]) -> Result<(), Error> {
                 return Err(Error::BadArgs);
             }
             let a = &d.sides[0];
-            signed_with_small_lock(&a.lock_hash)?;
+            signed_with_small_lock(&a.lock_hash, &c.code_hash)?;
             for card in &a.loadout {
                 holds(&a.lock_hash, &c.token(*card))?;
             }
@@ -399,7 +412,11 @@ fn verify_type(code_hash: &[u8; 32], args: &[u8]) -> Result<(), Error> {
                 return Err(Error::CapacityTaken);
             }
             if !d.matched {
-                // Accept.
+                // Accept. The duel cell keeps exactly its capacity: it is A's deposit, all of which goes
+                // back to A, so B adds none of its own CKB to it (the offer is sized for the match).
+                if load_cell_capacity(0, Source::GroupOutput)? != load_cell_capacity(0, Source::GroupInput)? {
+                    return Err(Error::CapacityChanged);
+                }
                 let m = Duel::decode(out).map_err(|_| Error::BadDuel)?;
                 let b = &m.sides[1];
                 let named = d.sides[1].lock_hash;
@@ -409,7 +426,7 @@ fn verify_type(code_hash: &[u8; 32], args: &[u8]) -> Result<(), Error> {
                 if d.accepted_by(b.lock_hash, b.loadout.clone()).encode() != *out {
                     return Err(Error::WrongTransition);
                 }
-                signed_with_small_lock(&b.lock_hash)?;
+                signed_with_small_lock(&b.lock_hash, &c.code_hash)?;
                 for card in &b.loadout {
                     holds(&b.lock_hash, &c.token(*card))?;
                 }

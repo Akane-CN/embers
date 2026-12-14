@@ -7,6 +7,21 @@ export type RunScript = { codeHash: ccc.Hex; hashType: "data2"; args: ccc.Hex };
 export class NotARecordedRun extends Error {}
 
 /**
+ * A transaction as the node itself reports it, never as ccc's cache remembers it (as
+ * fiber-claim-cell's transactionFromNode). ccc's `Client.getTransaction` answers from its cache
+ * whenever the node returns `transaction: null` (dropped from the pool, reorged out, never seen,
+ * rejected): sendTransaction records "sent", and every earlier answer is kept ("committed"
+ * included). Wherever a decision rests on whether the node knows a transaction (committed, given
+ * up, reorged out), it is read here: `getTransactionNoCache` (every ccc client has it) when the
+ * client offers it, and "sent", which only the cache gives, is taken as unknown.
+ */
+export async function transactionFromNode(client: ccc.Client, txHash: ccc.HexLike): Promise<ccc.ClientTransactionResponse | undefined> {
+  const noCache = (client as { getTransactionNoCache?: (h: ccc.HexLike) => Promise<ccc.ClientTransactionResponse | undefined> }).getTransactionNoCache;
+  const res = typeof noCache === "function" ? await noCache.call(client, txHash) : await client.getTransaction(txHash);
+  return !res || res.status === "sent" ? undefined : res;
+}
+
+/**
  * The tag before a bounty commitment. The page puts `BOUNTY_TAG ‖ sha256(token)` in the
  * `output_type` of the witness of the close transaction's first input under the player's own lock:
  * the player's signature covers that witness, so only the player can have put it there. Whoever
@@ -36,7 +51,8 @@ export async function verifyResult(
   outPoint: { txHash: ccc.Hex; index: number },
   minConfirmations: bigint,
 ): Promise<ResultFacts & { blockNumber: bigint; bountyCommit?: ccc.Hex }> {
-  const got = await client.getTransaction(outPoint.txHash);
+  // The node's own answer: ccc's cache would still call a close that a reorg took out committed.
+  const got = await transactionFromNode(client, outPoint.txHash);
   if (!got?.transaction || got.status !== "committed" || got.blockNumber === undefined) {
     throw new NotARecordedRun("that transaction is not on chain");
   }

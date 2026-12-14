@@ -160,8 +160,8 @@ export function DuelScreen() {
             </button>
             <p className="muted" style={{ marginTop: 4 }}>
               {zh
-                ? "每份押注是一个约 170 CKB 的 Cell，连同代币归赢家；发起方另付约 490 CKB 押金，结算后退回。"
-                : "Each stake is a cell of about 170 CKB that goes to the winner with its tokens; the offerer also pays a deposit of about 490 CKB, returned at the end."}
+                ? "每份押注是一个约 170 CKB 的 Cell，连同代币归赢家；发起方另付约 530 CKB 押金（对决 Cell 按接受后的数据大小预留，接受方不用再补），结算后退回。"
+                : "Each stake is a cell of about 170 CKB that goes to the winner with its tokens; the offerer also pays a deposit of about 530 CKB (the duel cell is sized for the match from the start, so the accepter adds none), returned at the end."}
             </p>
           </div>
 

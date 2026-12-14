@@ -151,30 +151,37 @@ test("refuses: a bounty whose payment fails after it was sent (no route; the LSP
     node.set(x.paymentHash, "Failed");
   }
   // … and the next run of the day is paid.
-  await payBounty(d, body(hash(0xdd)));
-  // Control: payments that did not fail still count: three more in flight, and the day is full.
-  for (let i = 0; i < 3; i++) await payBounty(d, body(hash(0xde + i)));
+  node.set((await payBounty(d, body(hash(0xdd)))).paymentHash, "Success");
+  // Control: payments that did not fail still count: three more (paid; since adversarial5 a player
+  // may have only 2 unsettled at once, so they are settled here rather than left in flight), and the day is full.
+  for (let i = 0; i < 3; i++) node.set((await payBounty(d, body(hash(0xde + i)))).paymentHash, "Success");
   assert.equal(d.store.countToday(PLAYER.hash()), DEFAULT_POLICY.perPlayerPerDay);
   assert.equal(await opStatus(payBounty(d, body(hash(0xf0)))), 429);
 });
 
-test("refuses: a run whose payments keep failing being paid again without end; control: at most 5 payments per result, and the failures do not count against the day", async () => {
+test("refuses: a run whose payments keep failing being paid again without end; control: 3 payments back to back, then one an hour (adversarial5: was a lifetime cap of 5 payments per result, which let failures that are not the player's end a bounty), and the failures do not count against the day", async () => {
   const { d, node, paid } = bountyWorld();
   const key = `${hash(0xcd)}:0`;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 3; i++) {
     const x = await payBounty(d, body());
     node.set(x.paymentHash, "Failed");
   }
-  assert.equal(paid.length, 5);
-  assert.equal(await opStatus(payBounty(d, body())), 409);
-  assert.equal(await opStatus(payBounty(d, body())), 409);
-  assert.equal(paid.length, 5, "no sixth payment");
+  assert.equal(paid.length, 3);
+  assert.equal(await opStatus(payBounty(d, body())), 429);
+  advance(30 * 60_000);
+  assert.equal(await opStatus(payBounty(d, body())), 429);
+  assert.equal(paid.length, 3, "no fourth payment within the hour");
   assert.equal(d.store.get(key)?.state, "FAILED");
-  assert.equal(d.store.get(key)?.attempts, 5);
+  assert.equal(d.store.get(key)?.attempts, 3);
   assert.equal(d.store.countToday(PLAYER.hash()), 0);
+  // An hour after the last attempt: one more, and then the next hour's.
+  advance(30 * 60_000);
+  node.set((await payBounty(d, body())).paymentHash, "Failed");
+  assert.equal(await opStatus(payBounty(d, body())), 429);
+  assert.equal(paid.length, 4);
   // Another run of the player's is paid as usual.
   await payBounty(d, body(hash(0xce)));
-  assert.equal(paid.length, 6);
+  assert.equal(paid.length, 5);
 });
 
 test("refuses: a crash (or kill) between recording SENDING and the end of pay() leaving the bounty SENDING for good; control: for 10 minutes it is left alone, then, the node never having seen the payment, it is paid on a new invoice, once; a payment the node has in flight is never paid again", async () => {
@@ -250,8 +257,11 @@ test("refuses: a retry while the earlier payment's status cannot be read, or is 
   down = false;
   assert.equal(await opStatus(payBounty(w.d, body())), 409, "in flight");
   w.node.set(w.paid[0], "Success");
-  const r = await payBounty(w.d, body());
-  assert.equal(r.paymentHash, w.paid[0]);
+  // adversarial5: the record stayed SENDING on its hash (was FAILED), so it is reconciled to PAID and
+  // the retry is told so (409, was 200 with the earlier payment's hash).
+  assert.equal(await opStatus(payBounty(w.d, body())), 409);
+  assert.equal(w.d.store.get(`${hash(0xcd)}:0`)?.state, "PAID");
+  assert.equal(w.d.store.get(`${hash(0xcd)}:0`)?.paymentHash, w.paid[0]);
   assert.equal(w.paid.length, 1, "paid once");
 });
 

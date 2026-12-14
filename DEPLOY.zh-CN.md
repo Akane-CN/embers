@@ -67,7 +67,7 @@ npm ci
 ```
 
 **检查：**
-- 引擎 19 项、脚本 126 项（另有 6 项特意忽略：已知情形，见 [SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）、游戏 142 项测试全部通过；
+- 引擎 19 项、脚本 133 项（另有 6 项特意忽略：已知情形，见 [SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）、游戏 164 项测试全部通过；
 - 六个二进制都在 `contracts/*/target/riscv64imac-unknown-none-elf/release/` 下。
 
 ## 2. 测试网私钥和测试网 CKB（仅全部部署）
@@ -291,7 +291,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key LSP_PAYER_KEY_HASHES=0x… npx tsx operator/lsp.ts
    ```
 
-   LSP 模块就是 fiber-claim-cell，在 `package.json` 里钉在提交 `c0c02a9`；`npm ci` 会装好它。
+   LSP 模块就是 fiber-claim-cell，在 `package.json` 里钉在提交 `9809560`；`npm ci` 会装好它。
 
    `LSP_PAYER_KEY_HASHES` 列出运营方付款密钥的 sha256（逗号分隔，`0x` 十六进制），这样赏金发票可以用满接收方的发票上限，B 路也会为赏金垫付代币 Cell。在仓库之外生成一次密钥，把它的哈希交给 LSP：
 
@@ -341,7 +341,16 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
 客户端地址取的是 socket 地址。在反向代理后面，所有客户端共用一个地址，也就共用一个限额。
 
-赏金规则和每位玩家的每日上限在 `operator/bounty.ts`。想先在本地不用服务器试一遍，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#自己跑一遍不常驻)。
+有几项限额没有对应的变量。它们是代码里的选项，`operator/main.ts` 和 `operator/lsp.ts` 用的都是默认值：
+
+| 进程 | 选项 | 默认 | 限制什么 |
+| --- | --- | --- | --- |
+| 运营方 API | `bountyFreeAttempts`（`OperatorDeps`，`operator/server.ts`） | 3 | 一个结果的赏金可以连续发起的付款次数 |
+| 运营方 API | `bountyRetryIntervalMs`（同上） | 1 小时 | 用完之后，每个间隔最多发起一次新付款。没有终身上限 |
+| 运营方 API | `maxInFlightBountiesPerPlayer`（同上） | 2 | 一位玩家同时未了结（SENDING、SENT，或结果未知）的赏金数 |
+| LSP 模块 | `maxPayerKeyCellsPerLock`（fiber-claim-cell 的 LSP 配置） | 5 | 同一个接收方 lock 同时存在的、为付款方密钥付款（运营方的赏金）建的 claim Cell 数 |
+
+赏金规则和每位玩家的每日上限（任意 24 小时内 5 笔）在 `operator/bounty.ts`。想先在本地不用服务器试一遍，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#自己跑一遍不常驻)。
 
 **检查：**
 - `curl https://operator.example.org/api/info` 返回 LSP 地址、游戏币和赏金规则。
@@ -350,7 +359,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
 ## 重新部署一个脚本
 
-修过的脚本是新的二进制，也就有新的 code hash：旧代码下的 Cell 仍然留在旧代码下。下面是 2026-12-13 对抗测试之后重新部署 `embers-offer` 和 `embers-duel`、以及 2026-12-14 第四轮之后重新部署 `embers-duel` 时的顺序（[SECURITY.zh-CN.md](SECURITY.zh-CN.md#对抗测试2026-12-13)、[R4-V1](SECURITY.zh-CN.md#第四轮)）：
+修过的脚本是新的二进制，也就有新的 code hash：旧代码下的 Cell 仍然留在旧代码下。下面是 2026-12-13 对抗测试之后重新部署 `embers-offer` 和 `embers-duel`、以及 2026-12-14 第四轮和第五轮之后两次重新部署 `embers-duel` 时的顺序（[SECURITY.zh-CN.md](SECURITY.zh-CN.md#对抗测试2026-12-13)、[R4-V1](SECURITY.zh-CN.md#第四轮)、[R5-V1](SECURITY.zh-CN.md#第五轮)）：
 
 1. **先把旧代码下的东西清空。** 停掉运营方 API，免得商店又挂出新单。趁 `contracts/deployments/testnet.json` 里还是旧的挂单 lock，为每个挂过单的钱包（包括商店）撤回旧 lock 下的所有挂单：`withdraw-offers.mts` 用的是它读到的那份部署。测试网上这一步撤回了商店的 9 张挂单。
 
@@ -375,9 +384,10 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 | --- | --- | --- | --- |
 | 2026-12-13 | `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | [`0x4f7145f6…2b00`](https://testnet.explorer.nervos.org/transaction/0x4f7145f6588e6d7415f8725f490ec32df403131a9fe357d5a5fc59841b192b00) |
 | 2026-12-13 | `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596`（2026-12-14 被替换） | [`0x42a62111…a7b8`](https://testnet.explorer.nervos.org/transaction/0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8) |
-| 2026-12-14 | `embers-duel` | `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc` | [`0xcfe6956b…1cbd`](https://testnet.explorer.nervos.org/transaction/0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd) |
+| 2026-12-14 | `embers-duel` | `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc`（2026-12-14 被替换） | [`0xcfe6956b…1cbd`](https://testnet.explorer.nervos.org/transaction/0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd) |
+| 2026-12-14 | `embers-duel` | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | [`0x7903e7ad…bda1`](https://testnet.explorer.nervos.org/transaction/0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1) |
 
-收回：两个旧的对决代码 Cell 各 60,405 CKB（[`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2)、[`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)），上一个挂单代码 Cell 4,357 CKB（[`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)），都在 2026-12-13；2026-12-14 确认没有活着的 Cell 还在用之后，收回了 2026-12-13 那个对决代码 Cell 的 62,165 CKB（[`0x7808428d…`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)）。
+收回：两个旧的对决代码 Cell 各 60,405 CKB（[`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2)、[`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)），上一个挂单代码 Cell 4,357 CKB（[`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)），都在 2026-12-13；2026-12-14 确认没有活着的 Cell 还在用之后，收回了 2026-12-13 那个对决代码 Cell 的 62,165 CKB（[`0x7808428d…`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)）；同一天稍晚，经过同样的确认，又收回了第四轮之后部署的那个对决代码 Cell 的 62,612 CKB（[`0xb4aa0cdc…`](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)）。
 
 ## 汇报
 

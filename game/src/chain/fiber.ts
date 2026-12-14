@@ -85,8 +85,12 @@ type LspPayment = {
 export type BountyView = {
   paymentHash: string;
   amount: bigint;
-  /** sending → (path A) channel → arrived | (path B) confirming → ready → claiming → arrived | returned */
-  status: "sending" | "forwarding" | "confirming" | "ready" | "claiming" | "arrived" | "returning" | "returned" | "error";
+  /**
+   * sending → (path A) channel → arrived | (path B) confirming → ready → claiming → arrived | returned.
+   * "arrived" only on this device's own evidence (path A: an invoice it handed its node, which reports it Paid;
+   * path B: its own claim, committed). "unconfirmed": the LSP says paid or claimed, and nothing here confirms it.
+   */
+  status: "sending" | "forwarding" | "confirming" | "ready" | "claiming" | "arrived" | "unconfirmed" | "returning" | "returned" | "error";
   path?: "A" | "B";
   net?: bigint;
   /** "CKB", or the operator's coin. */
@@ -171,23 +175,80 @@ function mergeExpected(a: Expected | undefined, b: Expected | undefined): Expect
   return { amount: a.amount ?? b.amount, sale: a.sale || b.sale || undefined, offer: a.offer ?? b.offer, invoice: a.invoice ?? b.invoice, preimage: a.preimage ?? b.preimage };
 }
 
-/** Every receiver this wallet registered (one per LSP node and player node), by receiver id. */
-type KnownReceiver = { scope: string; lsp: string };
+/**
+ * Every receiver this wallet registered (one per LSP, LSP node and player node). Stored by receiver id; one
+ * whose id another LSP already gave is stored as `id@lsp`. `quietSinceMs`: since when its polls found nothing
+ * unsettled (unset while something is on its way to it).
+ */
+type KnownReceiver = { id: string; scope: string; lsp: string; addedMs: number; quietSinceMs?: number };
 const receiversKey = (lock: ccc.Script) => `embers.fiber.receivers.${lock.hash()}`;
 /** Only a receiver's own scope (see Receiver.open) is ever derived for a stored receiver. */
 const RECEIVER_SCOPE = /^embers-receiver\/0[23][0-9a-f]{64}(:0[23][0-9a-f]{64})?$/;
+/** The most receivers kept for a wallet: beyond it, the quiet ones (nothing unsettled) go, oldest first. */
+export const MAX_RECEIVERS = 8;
+/** A receiver kept only to be followed, quiet this long, is forgotten. */
+export const RECEIVER_QUIET_MS = 7 * 24 * 3600_000;
+/** A receiver kept only to be followed is polled at most this often. */
+export const RETIRED_POLL_MS = 60_000;
+/** LSP states after which nothing more is on its way. */
+const FINAL_STATES = new Set(["SETTLED", "CLAIMED", "FAILED"]);
+const finiteOr = (x: unknown, d?: number) => (typeof x === "number" && Number.isFinite(x) ? x : d);
 function knownReceivers(lock: ccc.Script) {
   const out: Record<string, KnownReceiver> = {};
-  for (const [id, e] of Object.entries(book<KnownReceiver>(receiversKey(lock)))) {
-    if (e && typeof e.scope === "string" && RECEIVER_SCOPE.test(e.scope) && typeof e.lsp === "string") out[id] = { scope: e.scope, lsp: e.lsp };
+  for (const [key, e] of Object.entries(book<Partial<KnownReceiver>>(receiversKey(lock)))) {
+    if (!e || typeof e.scope !== "string" || !RECEIVER_SCOPE.test(e.scope) || typeof e.lsp !== "string") continue;
+    const id = typeof e.id === "string" ? e.id : key;
+    out[key] = { id, scope: e.scope, lsp: e.lsp, addedMs: finiteOr(e.addedMs, 0)!, quietSinceMs: finiteOr(e.quietSinceMs) };
   }
   return out;
 }
-function rememberReceiver(lock: ccc.Script, id: string, e: KnownReceiver) {
+const keyOfReceiver = (all: Record<string, KnownReceiver>, id: string, lsp: string) => Object.keys(all).find((k) => all[k].id === id && all[k].lsp === lsp);
+/**
+ * Adds a receiver (the one just registered, `id` at `lsp`) and prunes the rest: one quiet for RECEIVER_QUIET_MS is
+ * forgotten, and beyond MAX_RECEIVERS the quiet ones go, oldest first. One with something on its way, or never
+ * polled yet, is kept whatever the count.
+ */
+function rememberReceiver(lock: ccc.Script, id: string, scope: string, lsp: string) {
   const all = knownReceivers(lock);
-  if (all[id]) return;
-  all[id] = e;
+  let keep = keyOfReceiver(all, id, lsp);
+  if (!keep) {
+    keep = all[id] ? `${id}@${lsp}` : id;
+    all[keep] = { id, scope, lsp, addedMs: Date.now() };
+  }
+  const now = Date.now();
+  for (const [k, e] of Object.entries(all)) if (k !== keep && e.quietSinceMs !== undefined && now - e.quietSinceMs > RECEIVER_QUIET_MS) delete all[k];
+  const quiet = Object.entries(all)
+    .filter(([k, e]) => k !== keep && e.quietSinceMs !== undefined)
+    .sort((a, b) => a[1].addedMs - b[1].addedMs);
+  while (Object.keys(all).length > MAX_RECEIVERS && quiet.length) delete all[quiet.shift()![0]];
   store(receiversKey(lock), JSON.stringify(all));
+}
+/** What a poll of a stored receiver found: something on its way to it, or nothing. */
+function markReceiver(lock: ccc.Script, id: string, lsp: string, quiet: boolean) {
+  const all = knownReceivers(lock);
+  const k = keyOfReceiver(all, id, lsp);
+  if (!k || (all[k].quietSinceMs !== undefined) === quiet) return;
+  all[k] = { ...all[k], quietSinceMs: quiet ? Date.now() : undefined };
+  store(receiversKey(lock), JSON.stringify(all));
+}
+/** Payment hashes this device had its own node invoice (path A), per wallet: the evidence a path-A bounty arrived. */
+const handedKey = (lock: ccc.Script) => `embers.fiber.handed.${lock.hash()}`;
+
+/** The LSP at `url`, checked as this page requires: testnet, the known claim lock, a node key. */
+async function lspInfoAt(url: string): Promise<LspInfo> {
+  const info = await lsp<LspInfo>(url, "get_info");
+  // This build talks to testnet only, so it trusts only the testnet claim lock, whatever the LSP says.
+  if (info.network !== "testnet") throw new Error(`the LSP says it is on ${String(info.network)}; this page is for testnet`);
+  if (KNOWN_DEPLOYMENTS.testnet!.codeHash !== info.claimLock?.codeHash) throw new Error("the LSP uses a claim lock this page does not know");
+  // The LSP's key names the scope this wallet's hashes and token are derived in: only a node key is taken.
+  if (typeof info.nodePubkey !== "string" || !NODE_PUBKEY.test(info.nodePubkey)) throw new Error("the LSP's node public key is not a node public key");
+  return info;
+}
+/** `p`, or a rejection once `ms` have passed without an answer. */
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("no answer in time")), ms)));
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
 
 export async function operatorInfo() {
@@ -237,6 +298,9 @@ export class Receiver {
   private others: Receiver[] = [];
   /** A receiver kept only to follow what was sent to it: it asks the LSP for no more hashes. */
   private retired = false;
+  /** When a retired receiver was last polled, and what that poll found (shown until the next one). */
+  private lastPolled = 0;
+  private lastViews: BountyView[] = [];
   /** Set when the player's saved node did not answer: this receiver is the L1-only one (path B) meanwhile. */
   nodeDown?: string;
 
@@ -310,14 +374,11 @@ export class Receiver {
     // Nothing to ask the operator or the LSP for when it could not go on without a prompt anyway.
     if (prompt === "never" && !storedSeed(lock)) throw new NoSeed("no wallet seed on this device yet");
     const op = await operatorInfo();
-    const info = await lsp<LspInfo>(op.lsp, "get_info");
-    // This build talks to testnet only, so it trusts only the testnet claim lock, whatever the LSP says.
-    if (info.network !== "testnet") throw new Error(`the LSP says it is on ${String(info.network)}; this page is for testnet`);
+    const info = await lspInfoAt(op.lsp);
     const deployment: Deployment = KNOWN_DEPLOYMENTS.testnet!;
-    if (deployment.codeHash !== info.claimLock?.codeHash) throw new Error("the LSP uses a claim lock this page does not know");
-    // The LSP's key names the scope this wallet's hashes and token are derived in: only a node key is taken.
-    if (typeof info.nodePubkey !== "string" || !NODE_PUBKEY.test(info.nodePubkey)) throw new Error("the LSP's node public key is not a node public key");
-    const client = new ccc.ClientPublicTestnet(RPC_URL ? { url: RPC_URL } : undefined);
+    // One node, no silent fallbacks: a lagging fallback's answer would have a claim sent again (or a payment
+    // misread) after the primary had taken it.
+    const client = new ccc.ClientPublicTestnet(RPC_URL ? { url: RPC_URL, fallbacks: [] } : { fallbacks: [] });
 
     const seed = await walletSeed(signer, lock, prompt);
     let node: { url: string; pubkey: string } | undefined;
@@ -349,16 +410,27 @@ export class Receiver {
     const ready = new Receiver(reg.receiverId, auth.authHash, auth.token, seed, scope, lock, op.lsp, info, client, deployment, op.coin, node);
     ready.grow(Math.max(BATCH, Number(reg.registered) || 0));
     ready.nodeDown = nodeDown;
-    // Every receiver ever registered for this wallet at this LSP is kept and followed: a node added, changed
-    // or removed makes a new one, and what was already sent to the old one is still collected.
-    rememberReceiver(lock, reg.receiverId, { scope, lsp: op.lsp });
-    for (const [id, e] of Object.entries(knownReceivers(lock))) {
-      if (id === reg.receiverId || e.lsp !== op.lsp) continue;
+    // Every receiver registered for this wallet is kept (up to MAX_RECEIVERS, see rememberReceiver) and followed:
+    // a node added, changed or removed, or another LSP, makes a new one, and what was already sent to the old one
+    // is still collected. Each at its own LSP, on that LSP's terms (checked as this one's are).
+    rememberReceiver(lock, reg.receiverId, scope, op.lsp);
+    const old = Object.values(knownReceivers(lock)).filter((e) => !(e.id === reg.receiverId && e.lsp === op.lsp));
+    const infos = new Map<string, Promise<LspInfo | undefined>>([[op.lsp, Promise.resolve(info)]]);
+    for (const e of old) {
+      if (infos.has(e.lsp)) continue;
+      const at = /^https?:\/\//.test(e.lsp) ? within(lspInfoAt(e.lsp), 10_000) : Promise.reject(new Error("not an LSP URL"));
+      infos.set(e.lsp, at.catch((err) => (console.warn(`LSP ${e.lsp}:`, (err as Error).message), undefined)));
+    }
+    for (const e of old) {
+      const at = await infos.get(e.lsp)!;
+      if (!at) continue;
       const a = deriveAuth(seed, e.scope);
-      const old = new Receiver(id, a.authHash, a.token, seed, e.scope, lock, op.lsp, info, client, deployment, op.coin);
-      old.retired = true;
-      old.grow(BATCH);
-      ready.others.push(old);
+      // A receiver registered with the player's node as it is now: path A again, through it.
+      const withNode = node && e.scope.endsWith(`:${node.pubkey}`) ? node : undefined;
+      const o = new Receiver(e.id, a.authHash, a.token, seed, e.scope, lock, e.lsp, at, client, deployment, op.coin, withNode);
+      o.retired = true;
+      o.grow(BATCH);
+      ready.others.push(o);
     }
     return ready;
   }
@@ -518,6 +590,10 @@ export class Receiver {
         allow_mpp: false,
         udt_type_script: { code_hash: coin.codeHash, hash_type: coin.hashType, args: coin.args },
       });
+      // Kept: this device's own node invoices this hash (the evidence its arrival is read by, see describe).
+      const handed = book<string>(handedKey(this.lock));
+      handed[p.paymentHash] = this.node.pubkey;
+      store(handedKey(this.lock), JSON.stringify(handed));
       await lsp(this.lspUrl, "receive", { receiver_id: this.receiverId, payment_hash: p.paymentHash, invoice: invoice_address }, this.token);
     } catch (err) {
       // The LSP falls back to path B by itself; nothing is lost.
@@ -528,7 +604,12 @@ export class Receiver {
   /** Path B: claims a verified claim cell. No signature, no CKB of the player's own. */
   async claim(paymentHash: string): Promise<string | undefined> {
     // A payment sent to a receiver registered before: claimed through it.
-    if (!this.ready.has(paymentHash)) for (const o of this.others) if (o.ready.has(paymentHash)) return o.claim(paymentHash);
+    if (!this.ready.has(paymentHash))
+      for (const o of this.others)
+        if (o.ready.has(paymentHash)) {
+          o.lastPolled = 0; // read again on the next poll
+          return o.claim(paymentHash);
+        }
     this.load();
     const cell = this.ready.get(paymentHash);
     const preimage = this.preimageOf(paymentHash);
@@ -574,10 +655,27 @@ export class Receiver {
       case "FORWARDING":
         return { ...base, status: "forwarding", path: "A", net: this.netOrNothing(p, this.info.feePathA, "A") };
       case "SETTLED":
-      case "CLAIMED":
-        return p.cell
-          ? { ...base, status: "arrived", path: "B", net: this.netOrNothing(p, this.info.feePathB, "B"), tx: claimed ?? p.cell.txHash }
-          : { ...base, status: "arrived", path: "A", net: this.netOrNothing(p, this.info.feePathA, "A") };
+      case "CLAIMED": {
+        // The LSP's word is not taken for an arrival: only this device's own evidence.
+        if (p.cell) {
+          const net = this.netOrNothing(p, this.info.feePathB, "B");
+          // Path B: this page's own claim, committed.
+          if (claimed) {
+            const sent = await this.client.getTransaction(claimed).catch(() => undefined);
+            if (sent?.status === "committed") return { ...base, status: "arrived", path: "B", net, tx: claimed };
+            return { ...base, status: "claiming", path: "B", net, tx: claimed };
+          }
+          return { ...base, status: "unconfirmed", path: "B", net, tx: p.cell.txHash, note: "The LSP reports this claimed on L1, but not by a claim this page sent: it is not counted as arrived." };
+        }
+        const net = this.netOrNothing(p, this.info.feePathA, "A");
+        // Path A: an invoice this device had its node make for the hash, which the node reports Paid.
+        if (book<string>(handedKey(this.lock))[p.paymentHash]) {
+          const inv = this.node ? await nodeRpc<{ status?: string }>(this.node.url, "get_invoice", { payment_hash: p.paymentHash }).catch(() => undefined) : undefined;
+          if (inv?.status === "Paid") return { ...base, status: "arrived", path: "A", net };
+          return { ...base, status: "forwarding", path: "A", net, note: "The LSP reports this paid; your node does not report it paid yet." };
+        }
+        return { ...base, status: "unconfirmed", path: "A", net, note: "The LSP reports this paid over a channel, but this page never had your node invoice it: it is not counted as arrived." };
+      }
       case "REFUNDING":
         return { ...base, status: "returning", path: "B" };
       case "FAILED":
@@ -634,7 +732,13 @@ export class Receiver {
     const views = await this.pollOwn();
     for (const o of this.others) {
       try {
-        for (const v of await o.pollOwn()) if (!views.some((x) => x.paymentHash === v.paymentHash)) views.push(v);
+        // Less often than this one: what the last poll found is shown meanwhile.
+        // (One whose LSP does not answer is not asked again at every tick either.)
+        if (Date.now() - o.lastPolled >= RETIRED_POLL_MS) {
+          o.lastPolled = Date.now();
+          o.lastViews = await o.pollOwn();
+        }
+        for (const v of o.lastViews) if (!views.some((x) => x.paymentHash === v.paymentHash)) views.push(v);
       } catch (e) {
         console.warn(`receiver ${o.receiverId}:`, (e as Error).message);
       }
@@ -653,6 +757,8 @@ export class Receiver {
       await lsp(this.lspUrl, "add_hashes", { receiver_id: this.receiverId, hashes: next.map((e) => e.hash) }, this.token);
       this.grow(start + BATCH);
     }
+    // Whether anything is still on its way to this receiver (see rememberReceiver).
+    markReceiver(this.lock, this.receiverId, this.lspUrl, result.payments.every((p) => FINAL_STATES.has(p.state)));
     for (const p of result.payments) if (p.state !== "OPEN") this.seen.add(p.paymentHash);
     for (const p of result.payments) if (p.state === "HELD" && !p.cell) await this.forward(p);
     const views: BountyView[] = [];

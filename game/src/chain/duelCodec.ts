@@ -10,8 +10,10 @@ export const ACT_REVEAL = 3;
 export const MIN_WINDOW = 60;
 export const MAX_WINDOW = 7 * 24 * 3600;
 const SIDE_LEN = 53;
-const OFFER_LEN = 10 + 2 * SIDE_LEN;
+export const OFFER_LEN = 10 + 2 * SIDE_LEN;
 const ENTRY_LEN = 47;
+/** A match's data: the offer's, then the origin (block, out point, time), the phase and both entries. */
+export const MATCH_LEN = OFFER_LEN + 172;
 const ZERO32 = "0x" + "00".repeat(32);
 /** `since` for "not before this unix time" (absolute timestamp, seconds). */
 export const sinceAfter = (secs: number | bigint) => (0x40n << 56n) | BigInt(secs);
@@ -101,7 +103,7 @@ export function decode(hex: string): Duel | null {
   const b = ccc.bytesFrom(hex);
   if (b[0] !== KIND_OFFER && b[0] !== KIND_MATCH) return null;
   const matched = b[0] === KIND_MATCH;
-  if (b.length !== (matched ? OFFER_LEN + 172 : OFFER_LEN)) return null;
+  if (b.length !== (matched ? MATCH_LEN : OFFER_LEN)) return null;
   const u32 = (i: number) => Number(ccc.numLeFromBytes(b.slice(i, i + 4)));
   const side = (at: number): Side => ({
     lockHash: ccc.hexFrom(b.slice(at, at + 32)),

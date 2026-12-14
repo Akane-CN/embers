@@ -18,6 +18,7 @@ import { ALLOWANCE, amountOf, decodeOffer, listingTx, PURCHASE_CARD_OUTPUT, purc
 import { COSMETICS } from "../game/src/cosmetics.js";
 import type { Coin } from "./bounty.js";
 import type { Market } from "./market.js";
+import { transactionFromNode } from "./verify.js";
 
 const EMB = 100_000_000n;
 
@@ -112,7 +113,9 @@ export class Shop {
     for (;;) {
       let status: string | undefined;
       try {
-        status = (await this.deps.client.getTransaction(hash))?.status ?? "unknown";
+        // The node's own answer: through ccc's cache a transaction this shop sent reads "sent" for
+        // good once the node drops it, and would never be given up.
+        status = (await transactionFromNode(this.deps.client, hash))?.status ?? "unknown";
       } catch {
         // An RPC error tells nothing about the transaction.
       }

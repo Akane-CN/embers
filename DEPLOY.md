@@ -67,7 +67,7 @@ npm ci
 ```
 
 **Check:**
-- 19 engine tests, 126 script tests (and 6 ignored on purpose: known cases, see [SECURITY.md](SECURITY.md#known-not-fixed)) and 142 game tests pass.
+- 19 engine tests, 133 script tests (and 6 ignored on purpose: known cases, see [SECURITY.md](SECURITY.md#known-not-fixed)) and 164 game tests pass.
 - The six binaries exist under `contracts/*/target/riscv64imac-unknown-none-elf/release/`.
 
 ## 2. A testnet key and testnet CKB (full deployment only)
@@ -291,7 +291,7 @@ Steps:
    EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key LSP_PAYER_KEY_HASHES=0x… npx tsx operator/lsp.ts
    ```
 
-   The LSP module is fiber-claim-cell, pinned in `package.json` at commit `c0c02a9`; `npm ci` installs it.
+   The LSP module is fiber-claim-cell, pinned in `package.json` at commit `9809560`; `npm ci` installs it.
 
    `LSP_PAYER_KEY_HASHES` lists the sha256 of the operator's payer key (comma-separated, `0x` hex), so that bounty invoices may use a receiver's whole invoice cap, and so that path B fronts a coin cell for bounties. Make the key once, outside the repository, and give its hash to the LSP:
 
@@ -341,7 +341,16 @@ Limits, all optional. The defaults suit testnet:
 
 Client addresses are socket addresses. Behind a reverse proxy, every client shares one address and so one limit.
 
-The bounty table and the daily cap per player are in `operator/bounty.ts`. To try everything locally first, without a server, see [docs/FIBER.md](docs/FIBER.md#run-it-yourself-not-resident).
+A few limits have no variable. They are options in the code, and `operator/main.ts` and `operator/lsp.ts` keep their defaults:
+
+| Process | Option | Default | What it limits |
+| --- | --- | --- | --- |
+| Operator API | `bountyFreeAttempts` (`OperatorDeps`, `operator/server.ts`) | 3 | Payments of one result's bounty that may follow each other at once |
+| Operator API | `bountyRetryIntervalMs` (same) | 1 hour | After those, at most one new payment per interval. There is no lifetime limit |
+| Operator API | `maxInFlightBountiesPerPlayer` (same) | 2 | Bounties of one player that may be unsettled (SENDING, SENT, or of unknown outcome) at once |
+| LSP module | `maxPayerKeyCellsPerLock` (fiber-claim-cell's LSP config) | 5 | Claim cells for payer-key payments (the operator's bounties) alive at once for one receiver lock |
+
+The bounty table and the daily cap per player (5 in any 24 hours) are in `operator/bounty.ts`. To try everything locally first, without a server, see [docs/FIBER.md](docs/FIBER.md#run-it-yourself-not-resident).
 
 **Check:**
 - `curl https://operator.example.org/api/info` names the LSP and the coin, and shows the bounty table.
@@ -350,7 +359,7 @@ The bounty table and the daily cap per player are in `operator/bounty.ts`. To tr
 
 ## Redeploying a script
 
-A fixed script is a new binary, so a new code hash: cells under the old code stay under the old code. This is the order used on 2026-12-13, when `embers-offer` and `embers-duel` were redeployed after adversarial testing ([SECURITY.md](SECURITY.md#adversarial-testing-2026-12-13)), and on 2026-12-14, when `embers-duel` was redeployed after round 4 ([R4-V1](SECURITY.md#round-4)):
+A fixed script is a new binary, so a new code hash: cells under the old code stay under the old code. This is the order used on 2026-12-13, when `embers-offer` and `embers-duel` were redeployed after adversarial testing ([SECURITY.md](SECURITY.md#adversarial-testing-2026-12-13)), and on 2026-12-14, when `embers-duel` was redeployed after round 4 ([R4-V1](SECURITY.md#round-4)) and again after round 5 ([R5-V1](SECURITY.md#round-5)):
 
 1. **Empty the old code first.** Stop the operator API, so that its shop lists nothing new. Withdraw every listing under the old offer lock, for each wallet that listed (the shop's included), while `contracts/deployments/testnet.json` still names the old lock: `withdraw-offers.mts` uses the deployment it reads. On testnet this withdrew the shop's 9 listings.
 
@@ -375,9 +384,10 @@ Redeployments so far:
 | --- | --- | --- | --- |
 | 2026-12-13 | `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | [`0x4f7145f6…2b00`](https://testnet.explorer.nervos.org/transaction/0x4f7145f6588e6d7415f8725f490ec32df403131a9fe357d5a5fc59841b192b00) |
 | 2026-12-13 | `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596` (replaced on 2026-12-14) | [`0x42a62111…a7b8`](https://testnet.explorer.nervos.org/transaction/0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8) |
-| 2026-12-14 | `embers-duel` | `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc` | [`0xcfe6956b…1cbd`](https://testnet.explorer.nervos.org/transaction/0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd) |
+| 2026-12-14 | `embers-duel` | `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc` (replaced on 2026-12-14) | [`0xcfe6956b…1cbd`](https://testnet.explorer.nervos.org/transaction/0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd) |
+| 2026-12-14 | `embers-duel` | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | [`0x7903e7ad…bda1`](https://testnet.explorer.nervos.org/transaction/0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1) |
 
-Reclaimed: 60,405 and 60,405 CKB from two old duel code cells ([`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2), [`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)) and 4,357 CKB from the previous offer code cell ([`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)) on 2026-12-13; 62,165 CKB from the duel code cell of 2026-12-13 ([`0x7808428d…`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)) on 2026-12-14, after a check that no live cell used it.
+Reclaimed: 60,405 and 60,405 CKB from two old duel code cells ([`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2), [`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)) and 4,357 CKB from the previous offer code cell ([`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)) on 2026-12-13; 62,165 CKB from the duel code cell of 2026-12-13 ([`0x7808428d…`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)) on 2026-12-14, after a check that no live cell used it; and 62,612 CKB from the duel code cell deployed after round 4 ([`0xb4aa0cdc…`](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)), later on 2026-12-14, after the same check.
 
 ## Report back
 

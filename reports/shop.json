@@ -19,9 +19,9 @@
       "150000000000"
     ]
   },
-  "soldToShop": "https://testnet.explorer.nervos.org/transaction/0x7af43e8ddc4cc1e439a3af151232c4ef15b015394b2601c6224e71fa8b4abfe4",
-  "resale": "c79712fa70201b80",
-  "cosmetic": 3,
+  "soldToShop": "https://testnet.explorer.nervos.org/transaction/0x87ff756a83802e379f113d21d0e297798afd37d624a240a829f753833fbc384d",
+  "resale": "4fcb44d0aae09831",
+  "cosmetic": 4,
   "checks": [
     {
       "name": "the operator's shop is on the board, with its prices",
@@ -31,27 +31,27 @@
     {
       "name": "the shop bought the card on L1 at its buy-back price, in one transaction",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0x7af43e8ddc4cc1e439a3af151232c4ef15b015394b2601c6224e71fa8b4abfe4"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x87ff756a83802e379f113d21d0e297798afd37d624a240a829f753833fbc384d"
     },
     {
       "name": "the shop lists that card again at its selling price",
       "ok": true,
-      "detail": "offer c79712fa70201b80: 300 EMB"
+      "detail": "offer 4fcb44d0aae09831: 300 EMB"
     },
     {
       "name": "the cosmetic is in the wallet",
       "ok": true,
-      "detail": "cosmetic 3"
+      "detail": "cosmetic 4"
     },
     {
       "name": "equipped",
       "ok": true,
-      "detail": "{\"ember\":3}"
+      "detail": "{\"table\":4}"
     },
     {
       "name": "the card left the player's wallet",
       "ok": true,
-      "detail": "L3 1→0"
+      "detail": "L2 1→0"
     },
     {
       "name": "no page errors",
@@ -61,5 +61,5 @@
   ],
   "passed": 7,
   "failed": 0,
-  "finishedAt": "2026-12-14T02:33:06.257Z"
+  "finishedAt": "2026-12-14T04:13:26.648Z"
 }

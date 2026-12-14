@@ -14,7 +14,7 @@ import { ccc, claimLock, encodeClaimArgs, KNOWN_DEPLOYMENTS, lockHash20 } from "
 import { amountOf, offerLock, withdrawalTx } from "../game/src/chain/offerTx.js";
 import { DEFAULT_POLICY, receiverIdFor } from "./bounty.js";
 import { Market, MarketError, type InvoiceCheck } from "./market.js";
-import { createOperatorServer, OperatorError, payBounty, PaymentUnknown, type OperatorDeps } from "./server.js";
+import { createOperatorServer, OperatorError, payBounty, PaymentUnknown, SENDING_GRACE_MS, type OperatorDeps } from "./server.js";
 import { Shop } from "./shop.js";
 import { BountyStore } from "./store.js";
 import { BOUNTY_TAG } from "./verify.js";
@@ -263,7 +263,13 @@ test("bounty: 20 concurrent requests for one result pay once", async () => {
 });
 
 test("bounty: 20 concurrent results of one player stop at the daily cap, whatever auth hash each uses", async () => {
-  const { d, paid } = bountyDeps();
+  // adversarial5: a player may also have at most 2 bounties unsettled at once (maxInFlightBountiesPerPlayer);
+  // with that default, 2 of the 20 are paid. Lifted here to test the daily cap itself.
+  const capped = bountyDeps();
+  const first = await Promise.all(Array.from({ length: 20 }, (_, i) => opStatus(payBounty(capped.d, bountyBody({ tx: hash(0x5000 + i), authHash: "0x" + (i + 1).toString(16).padStart(64, "0") })))));
+  assert.equal(first.filter((c) => c === 200).length, 2, "at most 2 unsettled at once");
+  assert.equal(capped.paid.length, 2);
+  const { d, paid } = bountyDeps({ maxInFlightBountiesPerPlayer: 100 });
   const codes = await Promise.all(
     Array.from({ length: 20 }, (_, i) => {
       const a = ("0x" + (i + 1).toString(16).padStart(64, "0")) as ccc.Hex; // a new receiver per request, same lock
@@ -274,7 +280,7 @@ test("bounty: 20 concurrent results of one player stop at the daily cap, whateve
   assert.equal(paid.length, DEFAULT_POLICY.perPlayerPerDay);
 });
 
-test("bounty: the daily cap is per UTC day, so 2x the cap can be paid within two minutes around midnight (by design)", async () => {
+test("refuses: 2x the daily cap within two minutes around midnight (until adversarial5 the cap was per UTC day, by design; it is now a rolling 24 hours); control: the next day's bounties are paid", async () => {
   const { d, paid } = bountyDeps();
   const realNow = Date.now;
   try {
@@ -283,10 +289,13 @@ test("bounty: the daily cap is per UTC day, so 2x the cap can be paid within two
     for (let i = 0; i < 6; i++) await opStatus(payBounty(d, bountyBody({ tx: hash(0x6000 + i) })));
     Date.now = () => midnight + 60_000;
     for (let i = 6; i < 12; i++) await opStatus(payBounty(d, bountyBody({ tx: hash(0x6000 + i) })));
+    assert.equal(paid.length, DEFAULT_POLICY.perPlayerPerDay, "one day's bounties across midnight");
+    Date.now = () => midnight + 86_400_000 - 30_000;
+    for (let i = 12; i < 18; i++) await opStatus(payBounty(d, bountyBody({ tx: hash(0x6000 + i) })));
   } finally {
     Date.now = realNow;
   }
-  assert.equal(paid.length, 2 * DEFAULT_POLICY.perPlayerPerDay);
+  assert.equal(paid.length, 2 * DEFAULT_POLICY.perPlayerPerDay, "24 hours on, another day's");
 });
 
 test("bounty: unconfirmed result refused; a failed payment can be retried and then is not paid again", async () => {
@@ -299,10 +308,19 @@ test("bounty: unconfirmed result refused; a failed payment can be retried and th
     paymentStatus: async () => { throw new PaymentUnknown("Payment session not found"); },
   });
   assert.equal(await opStatus(payBounty(d, bountyBody())), 502);
-  assert.equal(d.store.get(`${hash(0xcd)}:0`)?.state, "FAILED");
+  // adversarial5: pay() threw, which does not show the node did not take the payment: SENDING on its
+  // hash (was FAILED), and paid again only once the node has still not heard of it after 10 minutes.
+  assert.equal(d.store.get(`${hash(0xcd)}:0`)?.state, "SENDING");
   fail = false;
-  const retries = await Promise.all(Array.from({ length: 10 }, () => opStatus(payBounty(d, bountyBody()))));
-  assert.equal(retries.filter((c) => c === 200).length, 1, "concurrent retries of a FAILED result still pay once");
+  assert.equal(await opStatus(payBounty(d, bountyBody())), 409, "within the grace period");
+  const realNow = Date.now;
+  Date.now = () => realNow() + SENDING_GRACE_MS;
+  try {
+    const retries = await Promise.all(Array.from({ length: 10 }, () => opStatus(payBounty(d, bountyBody()))));
+    assert.equal(retries.filter((c) => c === 200).length, 1, "concurrent retries of a FAILED result still pay once");
+  } finally {
+    Date.now = realNow;
+  }
   assert.equal(paid.length, 1);
 });
 
@@ -324,7 +342,7 @@ test("refuses: paying a bounty twice when pay() threw after the payment went out
   });
   assert.equal(await opStatus(payBounty(d, bountyBody())), 502);
   const rec = d.store.get(`${hash(0xcd)}:0`)!;
-  assert.equal(rec.state, "FAILED");
+  assert.equal(rec.state, "SENDING", "SENDING on its hash since adversarial5 (was FAILED)");
   assert.ok(rec.paymentHash, "the invoice's payment hash is recorded before paying");
   // Still in flight at the node: no second payment.
   assert.equal(await opStatus(payBounty(d, bountyBody())), 409);
@@ -332,9 +350,9 @@ test("refuses: paying a bounty twice when pay() threw after the payment went out
   status = async () => { throw new Error("connect ECONNREFUSED"); };
   assert.equal(await opStatus(payBounty(d, bountyBody())), 503);
   assert.equal(d.store.get(`${hash(0xcd)}:0`)?.paymentHash, rec.paymentHash, "the earlier payment hash is kept");
-  // It succeeded: the bounty is recorded as sent, and nothing is paid again.
+  // It succeeded: the bounty is recorded as paid (the retry is told so: 409 since adversarial5, was 200), and nothing is paid again.
   status = async () => "Success";
-  assert.equal(await opStatus(payBounty(d, bountyBody())), 200);
+  assert.equal(await opStatus(payBounty(d, bountyBody())), 409);
   assert.equal(d.store.get(`${hash(0xcd)}:0`)?.state, "PAID", "the node reports it paid (PAID since adversarial4)");
   assert.equal(sent.length, 1, "one invoice paid for one result");
   assert.equal(await opStatus(payBounty(d, bountyBody())), 409);

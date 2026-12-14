@@ -21,12 +21,21 @@
  * A bounty is SENT once the operator's node has started its payment, which may still fail (no
  * route; the LSP returns it when its claim window closes or its limits are full). A request for
  * a SENT or SENDING bounty asks the node: "Success" records it PAID (final); "Failed" makes it
- * FAILED, and it is paid again on a new invoice, as a FAILED bounty is (at most
- * `maxBountyAttempts` payments per result, default 5); still in flight is a 409. A SENDING record
- * whose payment the node has never heard of, older than `SENDING_GRACE_MS` (10 minutes: the
- * process stopped between recording it and paying), is taken as never sent. A failed payment
- * does not count against the player's day. The server also does this for every unsettled
- * bounty once a minute.
+ * FAILED, and it is paid again on a new invoice, as a FAILED bounty is; still in flight is a 409.
+ * A pay() call that throws leaves the bounty SENDING on its payment hash (a timeout does not show
+ * that the node did not queue the payment). A SENDING record whose payment the node has never
+ * heard of, older than `SENDING_GRACE_MS` (10 minutes: the process stopped between recording it
+ * and paying, or pay() never reached the node), is taken as never sent, but only by the node it
+ * was paid from: each record names that node, and after a switch of node such a record is left
+ * for manual review (409). Only an error before paying (the invoice) makes a bounty FAILED at once.
+ * A failed payment does not count against the player's day. The server also does this for every
+ * unsettled bounty once a minute.
+ *
+ * Retries: the first `bountyFreeAttempts` payments of a result (default 3) may follow each other
+ * at once; after that, one new payment per `bountyRetryIntervalMs` (default 1 hour), without a
+ * lifetime limit (failures that are not the player's, such as a full LSP, must not end a bounty).
+ * Each player has at most `policy.perPlayerPerDay` bounties paid or in flight in any 24 hours
+ * (rolling), and at most `maxInFlightBountiesPerPlayer` (default 2) unsettled at once.
  *
  * The LSP's invoice is read on the operator's own node before it is paid: it must be the LSP
  * node's, for the bounty, in the coin, under ckb_hash, on the payment hash the LSP named. It
@@ -39,7 +48,7 @@ import { ccc } from "fiber-claim-cell";
 import { bountyFor, DEFAULT_POLICY, receiverIdFor, type Coin, type Policy } from "./bounty.js";
 import { type InvoiceCheck, Market, MarketError } from "./market.js";
 import type { Shop } from "./shop.js";
-import { BountyStore, paymentsTried } from "./store.js";
+import { type BountyRecord, BountyStore, paymentsTried, unresolved } from "./store.js";
 import { NotARecordedRun, verifyResult, type RunScript } from "./verify.js";
 
 export type OperatorDeps = {
@@ -66,8 +75,12 @@ export type OperatorDeps = {
    */
   paymentStatus: (paymentHash: string) => Promise<string>;
   operatorNode: () => Promise<string>;
-  /** Payments tried per result before its bounty is given up on (default 5). */
-  maxBountyAttempts?: number;
+  /** Payments of one result that may be tried back to back (default 3); after that, see bountyRetryIntervalMs. */
+  bountyFreeAttempts?: number;
+  /** Once a result's free attempts are used, at most one new payment per this long (default 1 hour). No lifetime limit. */
+  bountyRetryIntervalMs?: number;
+  /** Bounties of one player that may be unsettled (SENDING, SENT, or of unknown outcome) at once (default 2). */
+  maxInFlightBountiesPerPlayer?: number;
   /** The card market's notice board (optional). */
   market?: Market;
   /** The operator's card shop on that board (optional): buys cards back, sells them again. */
@@ -90,7 +103,9 @@ const HEX32 = /^0x[0-9a-f]{64}$/;
 
 /** A SENDING record whose payment the node does not know is taken as never sent after this long. */
 export const SENDING_GRACE_MS = 10 * 60_000;
-const DEFAULT_MAX_BOUNTY_ATTEMPTS = 5;
+export const DEFAULT_BOUNTY_FREE_ATTEMPTS = 3;
+export const DEFAULT_BOUNTY_RETRY_INTERVAL_MS = 3_600_000;
+export const DEFAULT_MAX_IN_FLIGHT_BOUNTIES_PER_PLAYER = 2;
 
 /** Results whose bounty this process is paying right now (per store): never reconciled meanwhile. */
 const payingNow = new WeakMap<BountyStore, Set<string>>();
@@ -138,34 +153,30 @@ async function checkBountyInvoice(deps: OperatorDeps, got: { invoice: string; pa
 }
 
 /**
- * Before a FAILED bounty is paid again: did the previous payment go out after all? A pay() call
- * can throw after the node started the payment (a lost response, a timeout). Returns "paid" when it
- * succeeded, "retry" when it failed or never reached the node; throws while it is unresolved.
+ * Whether a record was paid from another Fiber node than `current` (the operator switched nodes, or
+ * the node's store was wiped and it came back under a new key). Such a node has never heard of the
+ * record's payment whether or not it went out, so "unknown" there says nothing. Records from before
+ * nodes were recorded are taken as the current node's.
  */
-async function previousPayment(deps: OperatorDeps, paymentHash: string): Promise<"paid" | "retry"> {
-  let status: string;
-  try {
-    status = await deps.paymentStatus(paymentHash);
-  } catch (err) {
-    if (err instanceof PaymentUnknown) return "retry";
-    throw new OperatorError(503, `cannot tell whether the previous payment went out: ${(err as Error).message}`);
-  }
-  if (status === "Success") return "paid";
-  if (status === "Failed") return "retry";
-  throw new OperatorError(409, `the previous payment for this run is ${status}; try again later`);
-}
+const otherNode = (r: BountyRecord, current: string) => r.node !== undefined && r.node !== current;
+
+const reviewMessage = (r: BountyRecord) =>
+  `this run's bounty was paid from another Fiber node (${r.node?.slice(0, 12)}…) than the operator's current one, which cannot say whether it went out; it is left for manual review`;
 
 /**
- * Brings a SENT or SENDING record up to date with the operator's node: "Success" → PAID;
- * "Failed" → FAILED; a SENDING record the node has no payment for (or no payment hash yet),
- * older than SENDING_GRACE_MS → FAILED (the process stopped before paying). Anything else is left
- * as it is. Returns the record as it then stands. Throws a 503 if the node cannot be asked.
+ * Brings a record whose payment may still be going out (SENDING, SENT, or FAILED on a payment hash
+ * the node has not said failed) up to date with the operator's node: "Success" → PAID; "Failed" →
+ * FAILED (known failed); in flight → SENT; a SENDING or FAILED record the node has no payment for
+ * (or no payment hash yet), older than SENDING_GRACE_MS, → FAILED (it never reached the node), but
+ * only if the record was paid from the node asked (otherwise it is left, for manual review).
+ * Anything else is left as it is. Returns the record as it then stands. Throws a 503 if the node
+ * cannot be asked.
  */
 export async function reconcileBounty(deps: OperatorDeps, key: string) {
   const r = deps.store.get(key);
-  if (!r || (r.state !== "SENT" && r.state !== "SENDING") || paying(deps).has(key)) return r;
+  if (!r || !unresolved(r) || paying(deps).has(key)) return r;
   const expect = { state: r.state, paymentHash: r.paymentHash, atMs: r.atMs };
-  const stale = r.state === "SENDING" && Date.now() - r.atMs >= SENDING_GRACE_MS;
+  const stale = r.state !== "SENT" && Date.now() - r.atMs >= SENDING_GRACE_MS;
   let status: string | undefined;
   if (r.paymentHash) {
     try {
@@ -175,16 +186,21 @@ export async function reconcileBounty(deps: OperatorDeps, key: string) {
     }
   }
   if (status === "Success") {
-    if (deps.store.transition(key, expect, { state: "PAID", error: undefined })) deps.log?.(`bounty for ${key}: ${r.paymentHash} paid`);
+    if (deps.store.transition(key, expect, { state: "PAID", error: undefined, paymentFailed: undefined })) deps.log?.(`bounty for ${key}: ${r.paymentHash} paid`);
   } else if (status === "Failed") {
-    if (deps.store.transition(key, expect, { state: "FAILED", error: "the payment failed" })) deps.log?.(`bounty for ${key}: ${r.paymentHash} failed; it may be asked for again`);
-  } else if (status === undefined && stale) {
-    if (deps.store.transition(key, expect, { state: "FAILED", error: "the payment never reached the operator's node" })) deps.log?.(`bounty for ${key}: never paid; it may be asked for again`);
+    if (deps.store.transition(key, expect, { state: "FAILED", paymentFailed: true, error: "the payment failed" })) deps.log?.(`bounty for ${key}: ${r.paymentHash} failed; it may be asked for again`);
+  } else if (status !== undefined) {
+    // Created / Inflight: the node has it.
+    if (r.state !== "SENT" && deps.store.transition(key, expect, { state: "SENT" })) deps.log?.(`bounty for ${key}: ${r.paymentHash} is ${status} at the node`);
+  } else if (stale && r.paymentHash && otherNode(r, await deps.operatorNode().catch(() => ""))) {
+    if (r.error !== reviewMessage(r) && deps.store.transition(key, expect, { error: reviewMessage(r) })) deps.log?.(`bounty for ${key}: ${reviewMessage(r)}`);
+  } else if (stale) {
+    if (deps.store.transition(key, expect, { state: "FAILED", paymentFailed: true, error: "the payment never reached the operator's node" })) deps.log?.(`bounty for ${key}: never paid; it may be asked for again`);
   }
   return deps.store.get(key);
 }
 
-/** Reconciles every SENT and SENDING bounty (the server's background check). */
+/** Reconciles every unsettled bounty (the server's background check). */
 export async function reconcileBounties(deps: OperatorDeps) {
   for (const r of deps.store.unsettled()) await reconcileBounty(deps, r.result).catch(() => undefined);
 }
@@ -222,26 +238,42 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
   const policy = deps.policy ?? DEFAULT_POLICY;
   const amount = bountyFor(facts, policy);
   if (amount === 0n) throw new OperatorError(422, "this run earns no bounty");
-  // Today's payments known to have failed do not count: bring this player's unsettled ones up to
-  // date, and this run's (a SENT or SENDING bounty whose payment failed, or never left, is paid
-  // again, as a FAILED one is). The node is asked first; from the daily count to the reservation
-  // nothing is awaited, so that concurrent requests cannot all pass the count.
-  for (const r of deps.store.today(facts.playerLockHash)) {
-    if ((r.state === "SENT" || r.state === "SENDING") && r.result !== key) await reconcileBounty(deps, r.result).catch(() => undefined);
-  }
+  // Payments known to have failed do not count: bring this player's unsettled ones up to date, and
+  // this run's (a SENT or SENDING bounty whose payment failed, or never left, is paid again, as a
+  // FAILED one is). The node is asked first; from the counts to the reservation nothing is
+  // awaited, so that concurrent requests cannot all pass them.
+  const node = await deps.operatorNode().catch((err) => {
+    throw new OperatorError(503, `cannot reach the operator's Fiber node: ${(err as Error).message}`);
+  });
+  for (const r of deps.store.inFlight(facts.playerLockHash, key)) await reconcileBounty(deps, r.result).catch(() => undefined);
   await reconcileBounty(deps, key);
-  if (deps.store.countToday(facts.playerLockHash) >= policy.perPlayerPerDay) {
-    throw new OperatorError(429, "this player has had today's bounties");
-  }
   const previous = deps.store.get(key);
   if (previous?.state === "PAID") throw new OperatorError(409, "this run's bounty has been paid");
-  if (previous && previous.state !== "FAILED") throw new OperatorError(409, "this run's bounty has been sent and is not settled yet; try again later");
-  if (!deps.store.reserve({ result: key, receiverId, playerLockHash: facts.playerLockHash, amount: amount.toString() })) {
+  if (previous && unresolved(previous)) {
+    if (previous.paymentHash && otherNode(previous, node) && Date.now() - previous.atMs >= SENDING_GRACE_MS) throw new OperatorError(409, reviewMessage(previous));
+    throw new OperatorError(409, "this run's bounty has been sent and is not settled yet; try again later");
+  }
+  // Each payment that failed is paid again on a new invoice: a few at once, then one an hour.
+  const tried = previous ? paymentsTried(previous) : 0;
+  const free = deps.bountyFreeAttempts ?? DEFAULT_BOUNTY_FREE_ATTEMPTS;
+  const interval = deps.bountyRetryIntervalMs ?? DEFAULT_BOUNTY_RETRY_INTERVAL_MS;
+  if (previous && tried >= free && Date.now() - previous.atMs < interval) {
+    const at = new Date(previous.atMs + interval).toISOString();
+    throw new OperatorError(429, `this run's bounty payment has failed ${tried} times; it may be asked for again after ${at}`);
+  }
+  if (deps.store.countToday(facts.playerLockHash) >= policy.perPlayerPerDay) {
+    throw new OperatorError(429, "this player has had today's bounties (the last 24 hours)");
+  }
+  const maxInFlight = deps.maxInFlightBountiesPerPlayer ?? DEFAULT_MAX_IN_FLIGHT_BOUNTIES_PER_PLAYER;
+  if (deps.store.inFlight(facts.playerLockHash, key).length >= maxInFlight) {
+    throw new OperatorError(429, "this player's earlier bounties are still being paid; try again once they settle");
+  }
+  if (!deps.store.reserve({ result: key, receiverId, playerLockHash: facts.playerLockHash, amount: amount.toString(), node })) {
     throw new OperatorError(409, "this run's bounty has already been sent");
   }
   paying(deps).add(key);
   try {
-    return await payReserved(deps, key, receiverId, amount, previous, facts);
+    return await payReserved(deps, key, receiverId, amount, tried, facts);
   } finally {
     paying(deps).delete(key);
   }
@@ -252,47 +284,37 @@ async function payReserved(
   key: string,
   receiverId: string,
   amount: bigint,
-  previous: ReturnType<BountyStore["get"]>,
+  tried: number,
   facts: Awaited<ReturnType<typeof verifyResult>>,
 ) {
   const done = (paymentHash: string) => ({ paymentHash, amount: amount.toString(), unit: deps.coin.name, status: facts.status, fightsPassed: facts.fightsPassed });
-  // A retry of a FAILED bounty whose payment had started: pay again only if that payment is known to have failed.
-  if (previous?.state === "FAILED" && previous.paymentHash) {
-    try {
-      if ((await previousPayment(deps, previous.paymentHash)) === "paid") {
-        deps.store.update(key, { state: "PAID", paymentHash: previous.paymentHash, error: undefined, attempts: previous.attempts ?? 1 });
-        deps.log?.(`bounty for ${key}: the earlier payment ${previous.paymentHash} went out after all`);
-        return done(previous.paymentHash);
-      }
-    } catch (err) {
-      deps.store.update(key, { state: "FAILED", paymentHash: previous.paymentHash, error: (err as Error).message });
-      throw err;
-    }
-  }
-  // Each payment that failed is retried on a new invoice, up to a cap per result.
-  const tried = previous ? paymentsTried(previous) : 0;
-  const maxAttempts = deps.maxBountyAttempts ?? DEFAULT_MAX_BOUNTY_ATTEMPTS;
-  if (tried >= maxAttempts) {
-    deps.store.update(key, { ...previous! }); // as it was: FAILED, on its own day
-    throw new OperatorError(409, `this run's bounty failed ${tried} times; it is not tried again`);
-  }
-  let paymentHash: string | undefined;
+  let paymentHash: string;
   try {
     const invoice = await deps.requestInvoice(receiverId, amount, `Embers bounty ${key}`, deps.coin.script);
     // The hash read from the invoice itself (the one the node will pay), not the LSP's word for it.
-    const invoiceHash = await checkBountyInvoice(deps, invoice, amount);
-    // Recorded before paying: if pay() throws after the payment left, a retry finds it by this hash.
-    paymentHash = invoiceHash;
+    paymentHash = await checkBountyInvoice(deps, invoice, amount);
+    // Recorded before paying: if pay() throws after the payment left, the node is asked by this hash.
     deps.store.update(key, { paymentHash, attempts: tried + 1 });
-    const sent = await deps.pay(invoice.invoice);
-    if (sent !== invoiceHash) deps.log?.(`bounty for ${key}: the node reports payment ${sent} for invoice hash ${invoiceHash}`);
-    deps.store.update(key, { state: "SENT", paymentHash });
-    deps.log?.(`bounty ${ccc.fixedPointToString(amount)} ${deps.coin.name} for ${key} → ${receiverId.slice(0, 8)}…: ${paymentHash}`);
-    return done(paymentHash);
+    try {
+      const sent = await deps.pay(invoice.invoice);
+      if (sent !== paymentHash) deps.log?.(`bounty for ${key}: the node reports payment ${sent} for invoice hash ${paymentHash}`);
+    } catch (err) {
+      // pay() threw, but that does not show the node did not take the payment (a timeout while the
+      // node is busy, a lost answer): it stays SENDING on its hash, and is paid again only once the
+      // node says it failed, or has still not heard of it after SENDING_GRACE_MS.
+      deps.store.update(key, { error: (err as Error).message });
+      deps.log?.(`bounty for ${key}: pay() failed (${(err as Error).message}); ${paymentHash} is left SENDING until the node says what became of it`);
+      throw new OperatorError(502, `could not confirm the bounty was sent (${(err as Error).message}); it is checked with the node, ask again later`);
+    }
   } catch (err) {
-    deps.store.update(key, { state: "FAILED", paymentHash, error: (err as Error).message });
+    if (err instanceof OperatorError) throw err;
+    // Before paying (the invoice could not be had or is wrong): nothing went out.
+    deps.store.update(key, { state: "FAILED", paymentHash: undefined, paymentFailed: undefined, error: (err as Error).message });
     throw new OperatorError(502, `could not send the bounty: ${(err as Error).message}`);
   }
+  deps.store.update(key, { state: "SENT", paymentHash });
+  deps.log?.(`bounty ${ccc.fixedPointToString(amount)} ${deps.coin.name} for ${key} → ${receiverId.slice(0, 8)}…: ${paymentHash}`);
+  return done(paymentHash);
 }
 
 function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {

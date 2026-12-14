@@ -388,8 +388,13 @@ describe("run records: the bounty token and what is saved with it", () => {
     expect((h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string }).bounty_token).toBe(token);
     expect(history()![0].chain!.bounty).toEqual(h.bountyReply);
     expect(h.db.get(key)).toBe(token); // still there: the bounty is on its way, not collected
-    // It arrives (path A: settled over the player's channel).
-    h.paymentsBy = { "rid-l1": [{ paymentHash, amount: (5n * EMB).toString(), udt: plain(COIN), state: "SETTLED", createdAtMs: 0 }] };
+    // It arrives: on L1, by this page's own claim, committed (R5-G2: the LSP's word "SETTLED" alone no longer counts).
+    const claimTx = rand32();
+    h.mem.set("embers.fiber.claims.rid-l1", JSON.stringify({ [paymentHash]: claimTx }));
+    const r = (await game.connectFiber("never"))!;
+    (r as unknown as { client: { getTransaction: (x: string) => Promise<unknown> } }).client.getTransaction = async (x: string) => (x === claimTx ? { status: "committed" } : undefined);
+    const cell = { txHash: "0x" + "c7".repeat(32), index: 0, receiverCapacity: (142n * CKB).toString(), expirySeconds: String(Math.floor(Date.now() / 1000) + 86400) };
+    h.paymentsBy = { "rid-l1": [{ paymentHash, amount: (5n * EMB).toString(), udt: plain(COIN), state: "CLAIMED", createdAtMs: 0, cell }] };
     await vi.waitFor(async () => {
       await game.pollFiber();
       expect(history()![0].chain!.bountyDone).toBe(true);

@@ -20,7 +20,7 @@ The page reloads as you edit. Practice mode plays fully offline.
 | `npm run dev` | The game; practice offline, and on chain when the testnet is reachable |
 | `npm run dev:mock` | The same with a **simulated chain**: a mock wallet, mock transactions and blocks with short delays, so the wallet, progress and reward screens work with no network and no wallet. A "MOCK CHAIN" tag shows it; ↺ resets it |
 | `?mockchain` on the dev server | The simulated chain without restarting, e.g. `localhost:5173/?mockchain`. `?mockchain=rich` starts with every card and 5,000 CKB. Builds ignore it, so a link to the live site can never show a fake wallet |
-| `npm test` | Whole runs through the WebAssembly interface; every tape must verify. Also the page's market and Fiber code against a lying board, LSP and operator (`tests/vuln*.test.ts`, four rounds; 142 tests in all) |
+| `npm test` | Whole runs through the WebAssembly interface; every tape must verify. Also the page's market and Fiber code against a lying board, LSP and operator (`tests/vuln*.test.ts`, five rounds; 164 tests in all) |
 | `npm run build` | The static site in `dist/` |
 
 Where things are:
@@ -50,7 +50,7 @@ After changing the Rust engine, rebuild it, then `npm run sync` copies the fresh
 - Title, Black Ledger (choose up to 3 Ledger cards; on chain, the wallet's card tokens), the run commission drawn from the seed when the run opens, the fight board, the Midnight Auction, the result screen, How to play, How it works, Tapes (replay and verify any tape), Settings. English and Chinese.
 - Keys in a fight: 1–8 select (in the order shown), Enter play, D discard, S stoke, Esc clear.
 - The hand is shown sorted by rank; under the Brass Councillor it keeps the drawn order, because his rule discards the rightmost card.
-- Saves to IndexedDB on this device: the collection (stands in for card-token balances), the run in progress (stored as its tape and rebuilt by replay), and up to 40 finished tapes. A run that still has a result, a claim or a bounty to collect is kept beyond that, and its bounty token is also saved under its own key until the bounty arrives. Tabs share the history: each change is merged with what is stored, one record at a time.
+- Saves to IndexedDB on this device: the collection (stands in for card-token balances), the run in progress (stored as its tape and rebuilt by replay), and up to 40 finished tapes. A run that still has a result, a claim or a bounty to collect is kept beyond that, and by **Erase local save** too, and its bounty token is also saved under its own key until the bounty arrives. Tabs share the history: each change is merged with what is stored, one record at a time.
 
 ## On chain (testnet)
 

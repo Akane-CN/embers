@@ -63,7 +63,7 @@ flowchart LR
 | `embers-run` (type) | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | 46,120 B |
 | `embers-mint` (lock) | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | 26,320 B |
 | `embers-sponsor` (lock) | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | 4,048 B |
-| `embers-duel` (type and lock) | `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc` | 62,552 B |
+| `embers-duel` (type and lock) | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | 62,728 B |
 | `embers-result` (lock) | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | 4,912 B |
 | `embers-offer` (lock) | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | 4,168 B |
 
@@ -90,9 +90,9 @@ The node refused, as it should: a forged result (script error 14), an over-mint 
 | Suite | Count | What |
 | --- | --- | --- |
 | Rules engine (`engine/`) | 19 | Hands, scoring, Embers, tapes, cell layouts, payouts, commission odds, duel layouts and ranking |
-| Scripts in CKB-VM (`contracts/tests`) | 126, and 6 ignored (known cases) | Every accepted and refused shape of open, close, claim (signed and keyless), grant (once per address), duel and offer, with the real xUDT binary; four rounds of attacks on each script and on several in one transaction ([SECURITY](SECURITY.md#adversarial-testing-2026-12-13)) |
-| Operator (`operator/`) | 91 | Bounties (5): the table, a real result cell decoded, one payment per result to the player who played it, confirmations, daily cap, retry. The board (10): a listing is the offer cell on chain, found by the scan, one listing per cell, an L1 purchase recorded only if paid in full, a spent offer cell leaves the board, no cancel route. Attacks (76, four rounds) on the API, the board, the shop and bounties |
-| Game (`game/`) | 142 | Whole runs through the WebAssembly interface (every tape verifies); duel cell data and ranking; the page against a lying board, LSP and operator, and a malicious seller (four rounds) |
+| Scripts in CKB-VM (`contracts/tests`) | 133, and 6 ignored (known cases) | Every accepted and refused shape of open, close, claim (signed and keyless), grant (once per address), duel and offer, with the real xUDT binary; five rounds of attacks on each script and on several in one transaction ([SECURITY](SECURITY.md#adversarial-testing-2026-12-13)) |
+| Operator (`operator/`) | 100 | Bounties (5): the table, a real result cell decoded, one payment per result to the player who played it, confirmations, daily cap, retry. The board (10): a listing is the offer cell on chain, found by the scan, one listing per cell, an L1 purchase recorded only if paid in full, a spent offer cell leaves the board, no cancel route. Attacks (85, five rounds) on the API, the board, the shop and bounties |
+| Game (`game/`) | 164 | Whole runs through the WebAssembly interface (every tape verifies); duel cell data and ranking; the page against a lying board, LSP and operator, and a malicious seller (five rounds) |
 | Browser, on testnet | 10 scripts | Two players' runs; one signature per run; a 0-CKB newcomer; a duel between two wallets; the JoyID popup up to its gate; the site loaded from CKBFS; a Fiber bounty's three endings (in CKB and EMB); a card trade between two pages (the earlier swap); the market through offer cells, bought on L1 or over Fiber; the shop's buy-back and a cosmetic bought and equipped |
 
 Balance was tuned by simulating thousands of runs (`engine/crates/embers-sim`). A competent bot clears about 52% of runs with no Ledger cards and about 78% with three; see [RULES §15](docs/RULES.md).

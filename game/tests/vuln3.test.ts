@@ -837,7 +837,7 @@ describe("claims against cycled mint cells", () => {
     expect(sent()[0].inputs[0].previousOutput.eq(sent()[2].inputs[0].previousOutput)).toBe(false);
   });
 
-  it("control: retries are bounded, and stop once the result cell itself is gone (claimed elsewhere)", async () => {
+  it("control: retries are bounded, and stop once the result cell itself is gone (claimed elsewhere: then recorded as claimed, R5-G3)", async () => {
     put({ lock: mintLock(0), capacity: 200n * CKB });
     const res = result();
     await expect(withCycling(99, cycle, () => chain.claimKeyless(res, { token: 0, amount: 1n }, () => undefined))).rejects.toThrow(/Dead/);
@@ -847,7 +847,9 @@ describe("claims against cycled mint cells", () => {
       cycle(tx);
       h.cells = (h.cells as ccc.Cell[]).filter((c) => !c.outPoint.eq(ccc.OutPoint.from(RESULT)));
     };
-    await expect(withCycling(99, gone, () => chain.claimKeyless(res, { token: 0, amount: 1n }, () => undefined))).rejects.toThrow(/Dead/);
+    // The result cell is gone and its close committed: it was claimed (the result lock pays only the player), so the
+    // claim reports it claimed (no indexer here: the close stands for the claim) and sends nothing more.
+    await expect(withCycling(99, gone, () => chain.claimKeyless(res, { token: 0, amount: 1n }, () => undefined))).resolves.toEqual({ claimTx: res.txHash });
     expect(sent()).toHaveLength(1);
   });
 });

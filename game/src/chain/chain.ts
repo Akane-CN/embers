@@ -22,7 +22,12 @@ export const RULES_VERSION = deployment.rulesVersion;
 /** About what a player needs: run cell, result cell, a token cell, fees. */
 export const MIN_CKB = 700n * 100_000_000n;
 
-export const client = new ccc.ClientPublicTestnet();
+/**
+ * One node, no silent fallbacks (as the operator and the LSP have it): ccc's public client otherwise sends a
+ * request on to its fallback nodes, and a lagging one's "Unknown(OutPoint)" after the primary took a claim would
+ * have the page send a second, conflicting one.
+ */
+export const client = new ccc.ClientPublicTestnet({ fallbacks: [] });
 
 const dep = (d: { txHash: string; index: number }) => ccc.CellDep.from({ outPoint: { txHash: d.txHash, index: d.index }, depType: "code" });
 const deps = [dep(deployment.run.cellDep), dep(deployment.mint.cellDep), dep(deployment.xudt.cellDep)];
@@ -460,6 +465,39 @@ export async function closeOf(openTx: string, resultData: string, bountyHash?: s
   return null;
 }
 
+/** The committed transaction that spent `at` (a cell under `lock`, typed `runType`), where the client's indexer has it. */
+async function spenderOf(lock: ccc.Script, at: ccc.OutPoint): Promise<string | undefined> {
+  const indexed = client as unknown as { findTransactionsByLock?: (l: ccc.Script, t: ccc.Script, g: false, o: "desc", n: number) => AsyncIterable<{ txHash: string; isInput: boolean }> };
+  if (typeof indexed.findTransactionsByLock !== "function") return undefined;
+  try {
+    for await (const t of indexed.findTransactionsByLock(lock, runType, false, "desc", 50)) {
+      if (!t.isInput) continue;
+      const got = await client.getTransaction(t.txHash).catch(() => undefined);
+      if (got?.status === "committed" && got.transaction?.inputs.some((i) => i.previousOutput.eq(at))) return t.txHash;
+    }
+  } catch (e) {
+    console.warn("claim lookup:", messageOf(e));
+  }
+  return undefined;
+}
+
+/**
+ * Whether a result cell was claimed already: it is not live, and the close that made it is committed. Under the
+ * keyless result lock any spend pays the player (the lock allows nothing else), and under the player's own lock
+ * only the player can spend it: either way it was claimed, whoever sent the claim (a stranger watching the chain,
+ * another device, or this page's own claim whose answer was lost). Its claim transaction, where the indexer finds
+ * it; else the close itself (whose output it spent), so that the record still reads as claimed. null: not claimed.
+ */
+async function claimedAlready(result: CellRef): Promise<{ claimTx: string } | null> {
+  const at = ccc.OutPoint.from({ txHash: result.txHash, index: result.index });
+  if (await client.getCellLive(at, false)) return null;
+  const close = await client.getTransaction(result.txHash).catch(() => undefined);
+  if (close?.status !== "committed") return null;
+  const lock = close.transaction?.outputs[result.index]?.lock;
+  if (!lock) return null;
+  return { claimTx: (await spenderOf(lock, at)) ?? result.txHash };
+}
+
 /** What a keyless claim may keep as fee (the result lock allows at most 0.01 CKB). */
 const KEYLESS_FEE = 100_000n;
 
@@ -503,6 +541,9 @@ export async function claimKeyless(result: CellRef, payout: { token: number; amo
   const playerHash = ccc.hexFrom(ccc.bytesFrom(cell.lock.args).slice(0, 32));
   const owner = signer ? (await signer.getRecommendedAddressObj()).script : null;
   if (!owner || owner.hash() !== playerHash) throw new Error("this result belongs to another wallet");
+  // Claimed already (anyone may send a keyless claim): nothing to send, and the record says claimed.
+  const already = await claimedAlready(result);
+  if (already) return already;
   const failed = new Set<string>();
   for (let attempt = 0; ; attempt++) {
     const tx = ccc.Transaction.from({ cellDeps: [...deps, resultDep()] });
@@ -527,8 +568,13 @@ export async function claimKeyless(result: CellRef, payout: { token: number; amo
       await client.waitTransaction(hash, 0, 900_000, 3000);
       return { claimTx: hash };
     } catch (e) {
+      // The result cell itself is gone: claimed (by anyone, this page included), and nothing more to send.
+      if (inputGone(e)) {
+        const done = await claimedAlready(result);
+        if (done) return done;
+      }
       if (!payout || attempt + 1 >= MINT_RETRIES || !inputGone(e)) throw e;
-      // Only while the result cell is still there to claim (a claim that went through needs no other).
+      // Only while the result cell is still there to claim.
       if (!(await client.getCellLive({ txHash: result.txHash, index: result.index }, false))) throw e;
       failed.add(mintKey);
       await pause(MINT_RETRY_MS);
@@ -549,6 +595,9 @@ export async function claim(result: CellRef, token: number, amount: bigint, prog
   const signer = await checkedSigner();
   progress("build");
   const { script: lock } = await signer.getRecommendedAddressObj();
+  // Spent already (only this wallet can: from another device, or a claim whose answer was lost): claimed.
+  const already = await claimedAlready(result);
+  if (already) return already;
   const failed = new Set<string>();
   for (let attempt = 0; ; attempt++) {
     // Mint cells are shared: if another claim (or anyone) moved this one, read it again.
@@ -565,6 +614,10 @@ export async function claim(result: CellRef, token: number, amount: bigint, prog
       const { hash } = await submit(tx, progress);
       return { claimTx: hash };
     } catch (e) {
+      if (inputGone(e)) {
+        const done = await claimedAlready(result);
+        if (done) return done;
+      }
       if (attempt + 1 >= MINT_RETRIES || !inputGone(e)) throw e;
       if (!(await client.getCellLive({ txHash: result.txHash, index: result.index }, false))) throw e;
       failed.add(`${mint.outPoint.txHash}:${Number(mint.outPoint.index)}`);

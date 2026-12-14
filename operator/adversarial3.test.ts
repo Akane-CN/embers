@@ -268,12 +268,14 @@ test("refuses: an LSP naming another payment hash than its invoice's (which woul
   assert.equal(w.sent.length, 0, "not paid: the invoice is on another hash than the LSP said");
   assert.equal(w.store.get(`${hash(0x201)}:0`)?.paymentHash, undefined);
   // Control: the honest LSP. The first payment leaves but its answer is lost; the retry asks the
-  // node about the invoice's own hash, finds it paid, and pays nothing more.
+  // node about the invoice's own hash, finds it paid, and pays nothing more (and, since
+  // adversarial5, answers 409 "has been paid" where it answered 200: the record stayed SENDING on
+  // its hash and is reconciled to PAID before anything else).
   lie = false;
   assert.equal(await opStatus(askPlayer(w.deps)), 502, "the payment left, but its answer was lost");
   assert.equal(w.sent.length, 1);
   assert.equal(w.store.get(`${hash(0x201)}:0`)?.paymentHash, w.sent[0].hash, "the hash read from the invoice is recorded");
-  assert.equal(await opStatus(askPlayer(w.deps)), 200);
+  assert.equal(await opStatus(askPlayer(w.deps)), 409);
   assert.equal(await opStatus(askPlayer(w.deps)), 409);
   assert.equal(w.sent.length, 1, "one bounty for one run");
   assert.equal(w.store.get(`${hash(0x201)}:0`)?.state, "PAID", "the node reports it paid (PAID since adversarial4)");

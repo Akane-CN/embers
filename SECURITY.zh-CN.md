@@ -29,7 +29,7 @@
 - **每个结果只领一次，只发给它的玩家。** `embers-mint` 只铸造被销毁的结果 cell 应付的数量，并且只发给结果里写明的 lock。领奖交易不能挪动或销毁已有的代币。
 - **带账本卡必须真的持有。** 开一局时，每张写进 run cell 的卡，都必须从玩家自己的 lock 花费至少一个该卡的代币。
 - **结果的 CKB 和奖励只会到它的玩家手里，且无需签名。** `embers-result` 允许任何人领取它锁着的结果 Cell，但交易必须满足：输入只能是它的 Cell 和铸币 Cell；Cell 的容量（最多扣 0.01 CKB）要以玩家能花掉的 Cell 退给玩家；应得代币的结果必须带上对应那种代币的铸币 Cell，由 `embers-mint` 足额铸出。谁来提交领奖交易，结果都一样。
-- **不打这个种子就赢不了对决。** 每场对决有自己的 type hash：它的 type args 以发起交易第一个输入的 out point 结尾。押注在 lock args 里写着这个 type hash，`embers-duel` 只允许它在花费这一个对决 Cell 的交易里移动，并由这场对决检查它的每一份押注。种子是提交对局的区块，从 `header_deps` 记录。磁带只在双方都承诺后（或承诺期被关闭后）才能揭示：它必须与 `blake2b(玩家 ‖ salt ‖ 磁带)` 一致，并且用该玩家的卡在这个种子上重放。赢家恰好拿走两份押注，发起方的押金退回发起方，各自最多扣 0.01 CKB 手续费，付在普通 Cell 或应付代币的 Cell 里。每一方的 lock 最多 64 字节 args（否则 77），所以总能从它自己的押注 Cell 里把钱退给它。结算只花对决 Cell 和它的押注，所以不需要签名，也不能和别的脚本共用输出。
+- **不打这个种子就赢不了对决。** 每场对决有自己的 type hash：它的 type args 以发起交易第一个输入的 out point 结尾。押注在 lock args 里写着这个 type hash，`embers-duel` 只允许它在花费这一个对决 Cell 的交易里移动，并由这场对决检查它的每一份押注。种子是提交对局的区块，从 `header_deps` 记录。磁带只在双方都承诺后（或承诺期被关闭后）才能揭示：它必须与 `blake2b(玩家 ‖ salt ‖ 磁带)` 一致，并且用该玩家的卡在这个种子上重放。赢家恰好拿走两份押注，发起方的押金退回发起方，各自最多扣 0.01 CKB 手续费，付在普通 Cell 或应付代币的 Cell 里。每一方的 lock 最多 64 字节 args（否则 77），而且不运行对决代码（否则 78），所以每一方的退款都装得进它自己的押注 Cell，对决也接受这个 lock 下的退款 Cell。接受时对决 Cell 的容量保持不变（否则 79）：B 不往 A 的押金里添 CKB。结算只花对决 Cell 和它的押注，所以不需要签名，也不能和别的脚本共用输出。
 - **赞助池的 CKB 只会以「每个地址一份」到达玩家，否则退回赞助方。** 一次发放恰好把 `grant` 放进一个普通 cell，直接付给接收方的 lock，并把这个 lock 的哈希追加到池子 cell 的名单里；名单上已有的 lock 会被拒绝。任何人都可以替任何人发起，但钱只会付到它写明的地址，替别人发起只是把那个人该得的那份给了他。赞助池 cell 必须是交易的唯一输入，除赞助额外都要原样还回，手续费上限是 0.01 CKB。
 
 - **LSP 留不下 Fiber 赏金。** 这是 fiber-claim-cell 的 RFC 0001。LSP 用 hold invoice 扣住付款，只有拿到玩家的原像才能结算。在 A 路，它只有经通道付给玩家才能拿到原像。在 B 路，它只有等玩家领取 claim Cell 才能拿到；这个 Cell 的 lock 过期前只能付给玩家的 lock，过期后只能退给 LSP。脚本之外，运营方只为拿得出这局赏金令牌的请求付款：这局的结束交易在玩家签名覆盖的 witness 里承诺了令牌的 sha256，所以别人要不走这笔赏金。
@@ -52,19 +52,19 @@
 | **对决的截止时间要有人去执行。** CKB 只能证明「之后」，不能证明「之前」。没人关闭承诺期时，晚交的承诺仍然有效。 | 晚交的一方多了搜索时间，但得不到任何信息：承诺期关闭前不会有磁带被揭示。 | 截止后页面会提供「结束承诺期」按钮。 |
 | **对决的 salt 和磁带只存在打这局的设备上。** | 设备上的数据丢了就无法揭示，默认判负。 | 接受。页面把它们存在 IndexedDB，直到对决结算。 |
 | **押注是整个 Cell。** 赢家拿走代币和装代币的 CKB，每份押注约 170 CKB。 | 输家同时失去这部分 CKB。 | 已在对决页和此处说明。只付代币的话，需要赢家另出容量建新 Cell。 |
-| **赏金可以像奖励一样被刷。** 每笔赏金都要一局真实上链的对局，但任何人都能开很多钱包。 | 测试网 CKB 消耗得更快。 | 每个结果只付一次，每个玩家 lock 每天最多 5 笔（`operator/bounty.ts`）。上主网需要更多限制，和赞助池一样。 |
-| **A 路把玩家节点的 RPC 交给了网页。** 节点必须对游戏的源开启 CORS。 | 被允许的源上的任何页面都能调用这个 RPC，而它能发起付款。 | 页面调用 `node_info`、`new_invoice`（A 路）、`list_channels`（EMB 余额）、`parse_invoice`（卖卡的发票，以及付款前的发票）、`send_payment` 和 `get_payment`（经 Fiber 买卡）。玩家应只允许游戏自己的源；Fiber 页面也说明节点是可选的。 |
+| **赏金可以像奖励一样被刷。** 每笔赏金都要一局真实上链的对局，但任何人都能开很多钱包。 | 测试网 CKB 消耗得更快。 | 每个结果只付一次；每个玩家 lock 在任意 24 小时内最多 5 笔（`operator/bounty.ts`），同时最多 2 笔未了结。上主网需要更多限制，和赞助池一样。 |
+| **A 路把玩家节点的 RPC 交给了网页。** 节点必须对游戏的源开启 CORS。 | 被允许的源上的任何页面都能调用这个 RPC，而它能发起付款。 | 页面调用 `node_info`、`new_invoice`（A 路）、`get_invoice`（它自己的 A 路发票是否已付）、`list_channels`（EMB 余额）、`parse_invoice`（卖卡的发票，以及付款前的发票）、`send_payment` 和 `get_payment`（经 Fiber 买卡）。玩家应只允许游戏自己的源；Fiber 页面也说明节点是可选的。 |
 | **收款种子存在浏览器里**（`localStorage`）。它来自对 fiber-claim-cell 通用消息的签名，所以任何基于这个库的页面都能从同一个钱包拿到同一个种子。 | 拿到它的人能替玩家领取等待中的赏金，但钱只会到玩家自己的 lock 或登记的节点。它打不开别的东西：卖卡的原像和每局的赏金令牌都是随机生成的，存在这台设备上卖卡的记录和这局的记录里。 | 与 fiber-claim-cell 的收款页相同。passkey 钱包无法在另一台设备上恢复种子。在记录一局和领取它的赏金之间清除网站数据，这笔赏金就领不到了。随机秘密之前的旧记录仍用推导出来的。 |
 | **经 Fiber 接单的买家一直不付款，卡最多要等 48 小时。** | 锁到期前，卖家不能把卡卖给别人。 | 接受：到期之前，锁分辨不出这笔交易有没有付过款。市场一次只允许一个买家接单，每个买家 lock 同时只能接一单，每个客户端地址每 15 分钟最多接 3 单。卖家点击才锁卡，买家接单后 15 分钟内卖家没锁卡，挂单就重新开放。还没人接的挂单 Cell 随时可以撤回；挂单被接时，任何人仍然可以在 L1 上买下它。锁卡到期仍未付款，卖家的页面会自己把卡退回，不需要签名（到期后 15 分钟，因为链按区块中位时间判断）。 |
 | **在 L1 上买卡的人最多能留下挂单 Cell 里余量那部分 CKB。** | 卖家拿回的是挂单 Cell 的容量减去最多 150 CKB。 | 每张挂单最多 150 CKB，正好是卡自己的代币 Cell 需要的容量。这部分是卖家挂单时放进去的，撤回时会拿回。 |
 | **商店的价格是运营方的规则。** | 它出多少、要多少，由运营方决定，也可以改。 | 接受：没有脚本规定价格。和商店的每一笔交易仍然经过挂单 lock，它不付钱就拿不走卡。 |
 | **公告板不等于挂单本身。** 不诚实的公告板可能显示一张与 Cell 不符的挂单。 | 买家可能看到错误的价格或卡。 | 公告板只列出它在链上找到的挂单 Cell，条款从每个 Cell 读出。买家的页面签名前还会再核对一次；价格写在 Cell 的 args 里，由 lock 强制执行。 |
 | **经 Fiber 购买时页面会用玩家的节点付款。** | 页面只为自己接的挂单的发票在节点上调用 `send_payment`，而且先按自己的记录核对锁住的卡和发票（收款节点、哈希、金额、币种、哈希算法）。 | 玩家应只允许游戏自己的源访问节点 RPC。 |
-| **用 EMB 走 B 路仍然要花 CKB。** 玩家的代币 Cell 需要 142 CKB，由 LSP 垫付，再按 `LSP_COIN_PER_CKB`（默认 1 EMB 换 1 CKB）以 EMB 扣回。 | 每笔 B 路赏金或货款会把 LSP 的 142 CKB 容量转给一位玩家。 | LSP 只为带运营方付款方密钥（赏金）或接收方自己令牌（卖卡）要的发票垫付代币 Cell：赏金的上限是每局上链的对局只付一次，每位玩家每天最多 5 笔。垫付的 Cell 最多 300 CKB，总量受敞口上限约束，其中留出一份给运营方的赏金。A 路（走通道）没有这笔开销。 |
+| **用 EMB 走 B 路仍然要花 CKB。** 玩家的代币 Cell 需要 142 CKB，由 LSP 垫付，再按 `LSP_COIN_PER_CKB`（默认 1 EMB 换 1 CKB）以 EMB 扣回。 | 每笔 B 路赏金或货款会把 LSP 的 142 CKB 容量转给一位玩家。 | LSP 只为带运营方付款方密钥（赏金）或接收方自己令牌（卖卡）要的发票垫付代币 Cell：赏金的上限是每局上链的对局只付一次，每位玩家在任意 24 小时内最多 5 笔，而且 LSP 为每个接收方 lock 最多保留 5 个付款方密钥的 claim Cell。垫付的 Cell 最多 300 CKB，总量受敞口上限约束，其中留出一份给运营方的赏金。A 路（走通道）没有这笔开销。 |
 
 ## 对抗测试（2026-12-13）
 
-每个流程都被有意攻击了一遍：链上脚本、运营方的服务、LSP，以及面对会撒谎的服务器的页面。发现的每个问题要么已修复，要么列在[已知、未修复](#已知未修复)里；每种攻击现在都是一项断言「被拒绝」的测试（TypeScript 里叫 `refuses: …`，Rust 里是普通的测试名）。一共四轮。下面先是第一轮；之后公告板改成跟随链上，又做了三轮（[第二轮](#第二轮)、[第三轮](#第三轮)、[第四轮](#第四轮)）。经过写在开发日志[第十一篇](docs/devlog/2026-12-13.zh-CN.md)、[第十二篇](docs/devlog/2026-12-13-b.zh-CN.md)和[第十三篇](docs/devlog/2026-12-14.zh-CN.md)。
+每个流程都被有意攻击了一遍：链上脚本、运营方的服务、LSP，以及面对会撒谎的服务器的页面。发现的每个问题要么已修复，要么列在[已知、未修复](#已知未修复)里；每种攻击现在都是一项断言「被拒绝」的测试（TypeScript 里叫 `refuses: …`，Rust 里是普通的测试名）。一共五轮。下面先是第一轮；之后公告板改成跟随链上，又做了四轮（[第二轮](#第二轮)、[第三轮](#第三轮)、[第四轮](#第四轮)、[第五轮](#第五轮)）。经过写在开发日志[第十一篇](docs/devlog/2026-12-13.zh-CN.md)、[第十二篇](docs/devlog/2026-12-13-b.zh-CN.md)、[第十三篇](docs/devlog/2026-12-14.zh-CN.md)和[第十四篇](docs/devlog/2026-12-14-b.zh-CN.md)。
 
 **第一轮：四种方法。**
 1. **在测试网上实弹攻击。** [`scripts/chain/attack-testnet.mts`](scripts/chain/attack-testnet.mts) 用游戏自己的交易构建代码造出真实的攻击交易，以试运行的方式发给测试网节点；`send_transaction` 必须一一拒绝。第一轮（旧的挂单 lock）：10 项全部被拒绝或无法构成（[reports/attacks-testnet.json](reports/attacks-testnet.json)）。
@@ -120,7 +120,7 @@
 | V4 | 潜在 | `embers-offer` | 「只能有一张挂单」按 (code hash, hash type) 比较，所以一笔付款能拿走同一卖家在两种 hash type 或两次部署下的两张挂单。 | 挂单只按 code hash 数。货款绑定在挂单上：和挂单输入同一个序号的输出必须是卖家的游戏币 Cell（lock 是卖家，type 是该币，data 恰好 16 字节、数量不少于价格，容量不少于挂单的减去余量）。什么都不再累加，所以没有东西能算给两张挂单或别的脚本。 | `offer_one_payment_two_offers_across_hash_types_is_refused`（91）、`offer_one_payment_two_offers_across_deployments_is_refused`（92）；`offer.rs`：足额但不在挂单自己的序号上（92） |
 | V6 | 低 | `embers-offer` | 用卡自己的 type 标价的挂单，可以把卡还回去当作「付款」，余量留下。 | 新错误码 `CoinIsTheCard`（96）。 | `offer.rs`：`the_coin_cannot_be_the_card_itself` |
 
-挂单 lock 不再有错误码 94（溢出）：什么都不累加了。挂单二进制 4,168 字节，对决二进制 62,104 字节（第四轮起是 62,552 字节，[R4-V1](#第四轮)）。
+挂单 lock 不再有错误码 94（溢出）：什么都不累加了。挂单二进制 4,168 字节，对决二进制 62,104 字节（第四轮之后是 62,552 字节，[R4-V1](#第四轮)；第五轮起是 62,728 字节，[R5-V1](#第五轮)）。
 
 脚本设计上接受的几点：谁都可以把赞助池退回（退给赞助方，已领名单随之作废）；一笔交易里出示一个卡代币就能开很多局；直通的铸币 Cell 让任何人能在另一个 type hash 下铸出仿冒的 xUDT，但没有任何余烬脚本接受它；每个地址一份挡不住一个人开很多地址。
 
@@ -148,7 +148,7 @@
 | P6 | 中 | 如果 `pay()` 在钱已经离开节点后抛错，一笔赏金可能被付两次。 | 付款前先存下支付哈希。重试时先问节点：成功就算已发出，不再付；失败或查不到才付；仍在途中返回 409；节点连不上返回 503。 | `pay()` 抛错后重复付款；只有确知失败才重付 |
 | | 较小 | | 每个挂单 Cell 只能挂一次（409；公告板现在由挂单 Cell 推出挂单 id）。锁卡 Cell 被花掉后，已锁的挂单会被清理。`done` 需要已上链的交易，Fiber 成交必须公开支付哈希的原像（退款不算成交）。`GET /api/bounty` 不再显示接收方 id、lock hash 或支付哈希。空的请求体和非整数返回 400。 | 各有对应的测试 |
 
-**LSP**（fiber-claim-cell `762fb68`，第一轮之后余烬钉住的提交；现在钉住的是 `c0c02a9`）。
+**LSP**（fiber-claim-cell `762fb68`，第一轮之后余烬钉住的提交；现在钉住的是 `9809560`）。
 
 | 编号 | 严重程度 | 问题 | 修复 | 测试（fiber-claim-cell `lsp/test/adversarial.test.ts`） |
 | --- | --- | --- | --- | --- |
@@ -180,7 +180,7 @@
 | R2-P3 | | 落后的 RPC 会让公告板把活着的挂单永久关掉。 | 两次查看、间隔至少 60 秒都不在，才关闭挂单；Cell 又活了就重新开放。商店在链上清点自己的挂单，只算它自己造的 Cell。 | 同上 |
 | R2-P4 | | 公告板的状态无限增长。 | 已关闭和已成交的挂单 7 天后删除。`GET /api/market` 返回进行中的挂单和最多 50 条最近结束的。清扫在后台进行，同时最多 8 个 RPC，GET 最多等它 2 秒。 | 同上 |
 | R2-P5 | | 卖家的锁卡交易还在确认时接单过期，这笔交易就丢了。 | 2 小时内仍接受给过期买家的迟到锁卡。接单时检查挂单 Cell 还活着。接单过期的买家 15 分钟内不能再接这张挂单。 | 同上 |
-| R2-P6 | | 交易被替换时，商店会卡住 10 分钟。 | 它自己轮询，遇到 "rejected" 或 "unknown" 就放弃。 | 同上 |
+| R2-P6 | | 交易被替换时，商店会卡住 10 分钟。 | 它自己轮询，遇到 "rejected" 或 "unknown" 就放弃。第五轮之前它读的是 ccc 的缓存，而缓存对自己发出的交易从不回答 "unknown"（[R5-P1](#第五轮)）。 | 同上 |
 | R2-P7 | | 卖家自己撤下挂单，可能被记成一笔 L1 成交。 | 拒绝。 | 同上 |
 | R2-P8 | | lock 很大的接收方能让 LSP 在 B 路垫付任意多的 CKB。 | lock args 最多 64 字节，唤醒地址最多 256 个字符，每个 B 路游戏币 Cell 的 `maxFrontedCapacity` 是 300 CKB。运营方的 LSP 启动脚本设置敞口上限：`LSP_MAX_EXPOSURE_CKB` 50,000，`LSP_MAX_EXPOSURE_PER_RECEIVER_CKB` 2,000，`LSP_MAX_EXPOSURE_PER_PEER_CKB` 25,000。 | fiber-claim-cell `lsp/test/adversarial2.test.ts` |
 | R2-P9 | | 没人用的注册让 LSP 的状态不断增长。 | 闲置 90 天的接收方被删除（第三轮起留墓碑）。 | 同上 |
@@ -205,7 +205,7 @@
 
 ### 第三轮
 
-同样三类审查，对象是第二轮之后的代码。测试：[`contracts/tests/src/adversarial3.rs`](contracts/tests/src/adversarial3.rs)、[`operator/adversarial3.test.ts`](operator/adversarial3.test.ts)、fiber-claim-cell 的 `lsp/test/adversarial3.test.ts`（修复在 `1ed100a`；测试网运行之后余烬钉住 `ad8d713`，第四轮起钉住 `c0c02a9`）、[`game/tests/vuln3.test.ts`](game/tests/vuln3.test.ts)。
+同样三类审查，对象是第二轮之后的代码。测试：[`contracts/tests/src/adversarial3.rs`](contracts/tests/src/adversarial3.rs)、[`operator/adversarial3.test.ts`](operator/adversarial3.test.ts)、fiber-claim-cell 的 `lsp/test/adversarial3.test.ts`（修复在 `1ed100a`；测试网运行之后余烬钉住 `ad8d713`，第四轮之后钉住 `c0c02a9`，第五轮起钉住 `9809560`）、[`game/tests/vuln3.test.ts`](game/tests/vuln3.test.ts)。
 
 **链上脚本。** 脚本没有改。重新部署 `embers-run` 或 `embers-mint` 会改变测试网上每种卡和灰烬碎片的 type hash，因为它们的 type 由铸币 lock 推出。三种经济上的情形改为记录在[已知、未修复](#已知未修复)里，各有一项被忽略的测试演示它能通过：
 
@@ -221,12 +221,12 @@
 
 | 编号 | 严重程度 | 问题 | 修复 | 测试 |
 | --- | --- | --- | --- | --- |
-| R3-P1 | 高 | 落后的 RPC 回答 "unknown" 时，LSP 会为同一笔付款再建第二个 claim Cell，接收方用一个原像就能把两个都领走。 | "unknown" 从不当作已花掉。待上链的 claim Cell 交易，只有在另一笔交易花掉了它的某个输入、且有 6 个确认（`abandonConfirmations`）、间隔至少 60 秒看到两次时，才放弃；否则重新发送。 | fiber-claim-cell `lsp/test/adversarial3.test.ts` |
+| R3-P1 | 高 | 落后的 RPC 回答 "unknown" 时，LSP 会为同一笔付款再建第二个 claim Cell，接收方用一个原像就能把两个都领走。 | "unknown" 从不当作已花掉。待上链的 claim Cell 交易，只有在另一笔交易花掉了它的某个输入、且有 6 个确认（`abandonConfirmations`）、间隔至少 60 秒看到两次时，才放弃；否则重新发送。第五轮之前 LSP 是通过 ccc 的缓存读这些的，所以被丢掉的交易既不重发也不放弃（[R5-P1](#第五轮)）。 | fiber-claim-cell `lsp/test/adversarial3.test.ts` |
 | R3-P2 | 中 | LSP 返回什么发票，运营方就付什么。 | 它在自己的节点上解析发票，要求：金额等于赏金、币种是游戏币、收款方是 LSP 的节点、哈希算法是 `ckb_hash`、支付哈希就是 LSP 返回的那个。它记下解析出的哈希。 | `operator/adversarial3.test.ts` |
 | R3-P3 | 中 | 闲置被删除之后，回来的玩家被挡在门外。 | 被删除的接收方用过的哈希留作墓碑（`retired`）：它们仍然只能用一次，重新注册的接收方跳过它们。 | fiber-claim-cell `lsp/test/adversarial3.test.ts` |
 | R3-P4 | 中（经济） | B 路让 LSP 成了任何有 EMB 的人都能用的 EMB → CKB 兑换处。 | 给没有节点的接收方开匿名的游戏币发票一律拒绝，匿名的游戏币付款也永远得不到垫付的 Cell。只有运营方的付款方密钥（赏金）和接收方自己的令牌（卖卡）能用游戏币走 B 路。汇率可配置：`LSP_COIN_PER_CKB`（默认 1）。 | 同上；`operator/adversarial3.test.ts`（汇率） |
 | R3-P5 | 低 | 陌生人在空档里接了挂单，迟到的锁卡就丢了。 | 保留最近 2 小时内每个接单过期的买家（最多 16 个）。 | `operator/adversarial3.test.ts` |
-| R3-P6 | 低 | 锁卡交易被重组丢掉后，挂单永远停在「已锁」。 | 两次查看都发现锁卡交易未知、挂单 Cell 还活着，挂单就重新开放。 | 同上 |
+| R3-P6 | 低 | 锁卡交易被重组丢掉后，挂单永远停在「已锁」。 | 两次查看都发现锁卡交易未知、挂单 Cell 还活着，挂单就重新开放。第五轮之前公告板读的是 ccc 的缓存，那里这样的锁卡一直是「已上链」（[R5-P1](#第五轮)）。 | 同上 |
 | | 较小 | | 公告板要求发票的哈希算法是 `ckb_hash`，并且与 claim lock 的一致。 | 同上 |
 
 **页面。**
@@ -247,13 +247,13 @@
 
 ### 第四轮
 
-2026-12-14，同样三类审查，换了三位新的审查者。他们被告知跳过第一到三轮已经覆盖的内容，专攻第二、三轮写的代码。测试：[`contracts/tests/src/adversarial4.rs`](contracts/tests/src/adversarial4.rs)、[`operator/adversarial4.test.ts`](operator/adversarial4.test.ts)、fiber-claim-cell 的 `lsp/test/adversarial4.test.ts`（修复在 `c0c02a9`，余烬钉住它）、[`game/tests/vuln4.test.ts`](game/tests/vuln4.test.ts)。
+2026-12-14，同样三类审查，换了三位新的审查者。他们被告知跳过第一到三轮已经覆盖的内容，专攻第二、三轮写的代码。测试：[`contracts/tests/src/adversarial4.rs`](contracts/tests/src/adversarial4.rs)、[`operator/adversarial4.test.ts`](operator/adversarial4.test.ts)、fiber-claim-cell 的 `lsp/test/adversarial4.test.ts`（修复在 `c0c02a9`；第五轮起余烬钉住 `9809560`）、[`game/tests/vuln4.test.ts`](game/tests/vuln4.test.ts)。
 
 **链上脚本。** 没有发现能拿走资金的办法。审查者试了第三方的 async-claim-lock 装着余烬的卡（Fiber 交易）或 EMB（赏金 B 路）的情形：拿到原像的第三方改道、拆分、填充或调换输出；错误的原像、错误的算法标志、放错位置的原像；到期前退款、退给别人、或用古怪的 `since` 退款；把 claim Cell 和挂单、铸币、赞助池或卖家的 Cell 放进同一笔交易（claim lock 必须是唯一的输入）；陌生人把挂单里的卡移进 claim lock；抢着领赞助；容不下自己名单的赞助池（不再发放，退还仍然可行）。两点按设计接受：到期之后领取和退款都能通过验证（设计上的竞争，买家的 12 小时余量覆盖它）；保留标志位被置上的 claim Cell 永远动不了（只伤害卖家，页面付款前就拒绝这样的 Cell）。一项发现：
 
 | 编号 | 严重程度 | 脚本 | 问题 | 修复 | 测试（`adversarial4.rs`） |
 | --- | --- | --- | --- | --- | --- |
-| R4-V1 | 低（捣乱） | `embers-duel` | 对决一方的 lock 有超过 64 字节的 args 时，可以让没有赢家的结算无法进行：它的押注 Cell 装不下它自己的退款 Cell。另一方的押注和发起方的押金跟着被卡住。 | 发起和接受时拒绝 lock args 超过 64 字节的一方（新错误码 77，`LockTooLong`）。已在测试网重新部署；卡和碎片的 type 不变。 | `duel_fat_accepter_lock_is_refused` |
+| R4-V1 | 低（捣乱） | `embers-duel` | 对决一方的 lock 有超过 64 字节的 args 时，可以让没有赢家的结算无法进行：它的押注 Cell 装不下它自己的退款 Cell。另一方的押注和发起方的押金跟着被卡住。 | 发起和接受时拒绝 lock args 超过 64 字节的一方（新错误码 77，`LockTooLong`）。已在测试网重新部署；卡和碎片的 type 不变。第五轮发现了一个后门：对决 Cell 自己的 lock（[R5-V1](#第五轮)）。 | `duel_fat_accepter_lock_is_refused` |
 
 新的对决代码：hash `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc`，62,552 字节，[部署](https://testnet.explorer.nervos.org/transaction/0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd)。确认没有活着的 Cell 还在用旧代码之后，旧的对决代码 Cell 已收回（62,165 CKB，[收回](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)）。在新脚本上跑完了一整场对决，节点拒绝了 63、71 和 73（[reports/chain-duel-e2e.json](reports/chain-duel-e2e.json)）。
 
@@ -261,11 +261,11 @@
 
 | 编号 | 严重程度 | 问题 | 修复 | 测试 |
 | --- | --- | --- | --- | --- |
-| R4-P1 | 高 | 赏金一旦「已发出」就算定了。`send_payment` 在付款开始时就返回，之后的失败（没有路由，或被 LSP 退回）让这笔赏金丢掉，还占掉玩家当天的一个名额。进程崩溃会让赏金永远停在 SENDING。 | 新增状态 PAID。运营方就 SENT 和 SENDING 的记录询问自己的节点（`reconcileBounty`）：Success → PAID；Failed → 用新发票重付；SENDING 且节点 10 分钟后仍不知道 → 重付；仍在途中 → 409。失败的付款不计入当天。每个结果最多发起 5 次付款（`maxBountyAttempts`）。后台每 60 秒检查一次。 | `operator/adversarial4.test.ts` |
-| R4-P2 | 中高 | LSP 可能建出两个 claim Cell。第三轮测试网运行之后加上的规则（`ad8d713`：第一次发送就被拒的 claim Cell 交易直接丢弃）并不安全：主 RPC 可能已经收下交易、只是回答丢了，而 ccc 默认的备用节点回答「未知的 out point」。 | 发送出错永远不丢弃交易。只有 `spentElsewhere` 会放弃它：某个输入被另一笔交易花掉、埋在 6 个区块之下、看到两次。只有到这时，被花掉的输入和放弃的输出才在客户端缓存里标为不可用。测试网的客户端（LSP 和运营方）用 `fallbacks: []` 构建。`spentElsewhere` 从造出每个输入的那个区块读起它的历史，并从上次停下的地方接着读，所以索引器里很长的历史也藏不住一次花费。 | fiber-claim-cell `lsp/test/adversarial4.test.ts` |
+| R4-P1 | 高 | 赏金一旦「已发出」就算定了。`send_payment` 在付款开始时就返回，之后的失败（没有路由，或被 LSP 退回）让这笔赏金丢掉，还占掉玩家当天的一个名额。进程崩溃会让赏金永远停在 SENDING。 | 新增状态 PAID。运营方就 SENT 和 SENDING 的记录询问自己的节点（`reconcileBounty`）：Success → PAID；Failed → 用新发票重付；SENDING 且节点 10 分钟后仍不知道 → 重付；仍在途中 → 409。失败的付款不计入当天。每个结果最多发起 5 次付款（`maxBountyAttempts`；第五轮起改为先连续 3 次、之后每小时一次，没有终身上限：[R5-P3](#第五轮)）。后台每 60 秒检查一次。 | `operator/adversarial4.test.ts` |
+| R4-P2 | 中高 | LSP 可能建出两个 claim Cell。第三轮测试网运行之后加上的规则（`ad8d713`：第一次发送就被拒的 claim Cell 交易直接丢弃）并不安全：主 RPC 可能已经收下交易、只是回答丢了，而 ccc 默认的备用节点回答「未知的 out point」。 | 发送出错永远不丢弃交易。只有 `spentElsewhere` 会放弃它：某个输入被另一笔交易花掉、埋在 6 个区块之下、看到两次。只有到这时，被花掉的输入和放弃的输出才在客户端缓存里标为不可用。测试网的客户端（LSP 和运营方）用 `fallbacks: []` 构建。`spentElsewhere` 从造出每个输入的那个区块读起它的历史，并从上次停下的地方接着读，所以索引器里很长的历史也藏不住一次花费。第五轮之前这些检查读的是 ccc 的缓存，所以被丢掉的交易既不重发也不放弃（[R5-P1](#第五轮)）。 | fiber-claim-cell `lsp/test/adversarial4.test.ts` |
 | R4-P3 | 中低 | 落后的后端回答一次 "unknown"，就把 LSP 活着的 Cell 标为不可用。 | 随 R4-P2 修好：这样的回答不会让任何东西被标为不可用。 | 同上 |
 | R4-P4 | 中 | 匿名的 CKB 付款能占满共用的敞口上限，让 B 路的赏金和卖卡等着，最后被退回。 | 带付款方密钥的付款（运营方的赏金）有一份保留额度（`payerKeyReservedExposure`、`payerKeyReservedCells`：配置了付款方密钥时是一半）。匿名付款有自己的上限（`maxAnonymousExposure`、`maxAnonymousCells`：10%）。每个通道对端的上限对两者分开计算。LSP 启动脚本读取 `LSP_MAX_ANON_EXPOSURE_CKB` 和 `LSP_PAYER_RESERVED_EXPOSURE_CKB`。 | 同上 |
-| R4-P5 | 低 | 落后一分钟以上的节点，会让公告板把锁卡当成被重组掉，重新开放挂单。 | 公告板记下锁卡所在区块的高度和哈希。只有那个高度上的区块头换了哈希（间隔一分钟看两次）、并且挂单 Cell 又活了，才丢掉锁卡。丢掉的锁卡保留下来（`droppedLock`），之后对它的领取仍然记为这笔成交。 | `operator/adversarial4.test.ts` |
+| R4-P5 | 低 | 落后一分钟以上的节点，会让公告板把锁卡当成被重组掉，重新开放挂单。 | 公告板记下锁卡所在区块的高度和哈希。只有那个高度上的区块头换了哈希（间隔一分钟看两次）、并且挂单 Cell 又活了，才丢掉锁卡。丢掉的锁卡保留下来（`droppedLock`），之后对它的领取仍然记为这笔成交。第五轮之前公告板读的是 ccc 的缓存，被重组掉的锁卡在那里一直是「已上链」，所以这条规则从没运行过（[R5-P1](#第五轮)）。 | `operator/adversarial4.test.ts` |
 | R4-P6 | 低 | `checkBountyInvoice` 分辨不出一张发票是给哪个接收方的。运营方和 LSP 之间的一方，可以换上一张 LSP 为它自己的接收方开的真发票。 | 接受并写明：`LSP_URL` 必须是可信、经过认证的通道（localhost，或 TLS 连到你控制的主机）。见[已知、未修复](#已知未修复)。 | 同上（接受的风险） |
 
 **页面。**
@@ -283,6 +283,46 @@
 
 第四轮之后：合约测试 126 项通过（6 项忽略：下面的已知情形），运营方测试 91 项，LSP 测试 41 项（和以前一样跳过 1 项），游戏单元测试 142 项。第四轮之后的测试网运行在[开发日志第十三篇](docs/devlog/2026-12-14.zh-CN.md#测试网上的最终运行)。
 
+### 第五轮
+
+2026-12-14，同样三类审查，换了三位新的审查者，对象是第四轮写的代码。测试：[`contracts/tests/src/adversarial5.rs`](contracts/tests/src/adversarial5.rs)、[`operator/adversarial5.test.ts`](operator/adversarial5.test.ts)、fiber-claim-cell 的 `lsp/test/adversarial5.test.ts`（修复在 `9809560`，余烬钉住它）、[`game/tests/vuln5.test.ts`](game/tests/vuln5.test.ts)。
+
+**链上脚本。** 两项发现，都在 `embers-duel` 里。它已在测试网重新部署；卡和碎片的 type 不变。
+
+| 编号 | 严重程度 | 脚本 | 问题 | 修复 | 测试（`adversarial5.rs`） |
+| --- | --- | --- | --- | --- | --- |
+| R5-V1 | 中低（捣乱） | `embers-duel` | R4-V1 的 64 字节规则有一个后门：对决 Cell 自己的 lock（对决代码，args 是 32 个零字节）。每次接受都把这个 Cell 当输入，所以用这个 lock 的 B 方不用任何密钥就算「签了名」。B 永远拿不回钱，因为 type 脚本拒绝这个 lock 下的任何其他 Cell。除了「A 严格胜出」，任何结局都会冻住 A 的押注和押金。 | 发起和接受时拒绝 lock 运行对决代码的一方，不论 hash type（新错误码 78，`SideIsDuelLock`）。`data1` 的零 lock 在对决步骤旁边谁都能解锁，也一样被拒绝。 | `duel_zero_lock_accepter_is_refused`、`duel_data1_zero_lock_accepter_is_refused`、`duel_lock_limit_has_no_side_door`、`duel_64_byte_sides_cancel_commit_and_get_paid_back` |
+| R5-V2 | 低（经济，每场被接受的对决） | `embers-duel` | 页面按发起时的数据给发起 Cell 定容量（355 CKB），接受时为了装下对局，用 B 的 CKB 把它扩到 527 CKB。结算把整个对决 Cell 付给 A，于是 B 白给了 A 172 CKB。 | 接受必须让对决 Cell 的容量保持不变（新错误码 79，`CapacityChanged`）。页面一开始就按对局给发起 Cell 定容量（约 527 CKB），B 的页面拒绝更小的。对决页面现在写 A 的押金约 530 CKB。 | `duel_accept_keeps_the_cells_capacity` |
+
+新的对决代码：hash `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c`，62,728 字节，[部署](https://testnet.explorer.nervos.org/transaction/0x7903e7ad1e88816aa88a76101bc60c40574251a03ba2311defb5c8bf0671bda1)。确认没有活着的 Cell 还在用之后，第四轮的对决代码 Cell 已收回（62,612 CKB，[收回](https://testnet.explorer.nervos.org/transaction/0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de)）。
+
+**运营方、公告板和 LSP。**
+
+| 编号 | 严重程度 | 问题 | 修复 | 测试 |
+| --- | --- | --- | --- | --- |
+| R5-P1 | 中 | ccc 的 `getTransaction` 从缓存里回答。一笔交易发出过或见过之后，节点回答「未知」时它返回缓存里的状态。所以 LSP 从不重发、也从不放弃一个被丢掉的 claim Cell 或退款；公告板第四轮的重组规则从没运行过；商店会在被丢掉的交易上卡住；`verifyResult` 可能接受一笔被重组掉的结束交易。 | 每个这样的决定都读节点本身：`transactionFromNode`，经由 `getTransactionNoCache`，缓存里的 "sent" 算作未知。LSP 里：`stepCellPending`、`spentElsewhere`、`stepRefunding` 和接收方对 claim Cell 的检查。运营方里：`verifyResult`、公告板的巡查、锁卡报告和 `done`，以及商店。公告板重新开放挂单时，原来的锁卡保留为 `droppedLock`。 | `operator/adversarial5.test.ts`；fiber-claim-cell `lsp/test/adversarial5.test.ts` |
+| R5-P2 | 中低 | `pay()` 出错就把赏金标为 FAILED，重试时马上再付。`send_payment` 超时、而节点其实已经排上这笔付款时，赏金会付两次。 | `pay()` 出错时，记录停在 SENDING，带着它的支付哈希。只有节点说 Failed，或者同一个节点 10 分钟后仍不知道这笔付款，才会重付。 | `operator/adversarial5.test.ts` |
+| R5-P3 | 中 | 第四轮每个结果最多 5 次付款的上限，把不是玩家造成的失败也算了进去（LSP 的上限满了、没有路由）。刷赏金的人能占满 LSP 给付款方密钥的那一份，别的玩家的赏金就永远丢了。 | 没有终身上限：先连续 3 次，之后每小时一次（`bountyFreeAttempts`、`bountyRetryIntervalMs`）。每日上限改为滚动的 24 小时。每位玩家同时最多 2 笔未了结的赏金（`maxInFlightBountiesPerPlayer`）。LSP 为每个接收方 lock 最多保留 5 个付款方密钥的 claim Cell（`maxPayerKeyCellsPerLock`）。 | 同上；fiber-claim-cell `lsp/test/adversarial5.test.ts` |
+| R5-P4 | 低 | 可以接着读的花费者搜索（R4-P2）可能不再往前走。 | 它从不保存更低的位置，也不计入低于这个位置的条目。 | fiber-claim-cell `lsp/test/adversarial5.test.ts` |
+| R5-P5 | 低 | 记录里没写是哪个节点付的。运营方换了 Fiber 节点之后，新节点的「未知」被读成「从没发出」。 | 每条记录存下付款节点的公钥。对不上时，记录留给人工审查（409）。 | `operator/adversarial5.test.ts` |
+| R5-P6 | 低 | 一条 FAILED 记录的付款其实成功了，却从不核对，也不计入当天。 | 这样的记录会被核对（节点说 Success 就是 PAID），在节点说 Failed 之前一直计入当天。 | 同上 |
+
+**页面。**
+
+| 编号 | 严重程度 | 问题 | 修复 | 测试（`game/tests/vuln5.test.ts`） |
+| --- | --- | --- | --- | --- |
+| R5-G1 | 中 | 失败或被退回的赏金再也不能重新领：记录永远留着第一笔付款，也删不掉。 | 每局保留一份赏金付款的列表，跨标签页合并。当前这笔被退回时，Fiber 页面提供 **再领一次**。这是一个按钮，不会自动进行；运营方用新发票重付。只要其中任何一笔到账，这一局就算领完。 | 赏金发出之后的对局 |
+| R5-G2 | 中低 | LSP 说 SETTLED 或 CLAIMED，就结束了一笔赏金，还删掉了它的令牌。 | 只凭这台设备自己的证据才算「已到账」。A 路：玩家的节点报告它自己为这个哈希开的发票已付（Paid）。B 路：这个页面自己的领取交易已上链。否则这笔赏金显示为「未确认」，令牌保留。 | 同上 |
+| R5-G3 | 低 | 陌生人抢先领走免签名的结果，记录就卡住了。 | 结果 Cell 已不活着、它的结束交易已上链，就算已领取：结果 lock 让任何花费都只能付给玩家。索引器里有领取交易时，会把它找出来。在另一台设备上签名领取的情形也一样。 | 已记录对局的免签名领取 |
+| R5-G4 | 低 | 页面的链客户端保留着 ccc 的备用节点。 | `fallbacks: []`，和 LSP、运营方一样。 | 同上 |
+| R5-G5 | 低 | **清除本地存档** 会丢掉还有东西要领的对局。 | 它们会保留，经由历史记录的锁来改，确认提示里写明有几局。 | 历史记录 |
+| R5-G6 | 低 | 接收方会无限堆积。 | 最多保留 8 个。没有东西在路上、安静了 7 天的会被忘掉。退役的每 60 秒轮询一次。 | 跨节点和 LSP 变更保留的接收方 |
+| R5-G7 | 低 | 在之前的 LSP 地址注册的接收方被丢掉了。 | 每个都在它自己的 LSP 上继续跟进，那个 LSP 的条件按当前 LSP 的标准检查。 | 同上 |
+| R5-G8 | 低 | 只用 L1 的退路（R4-G4）会一直持续到会话结束。 | 每 60 秒重新问一次保存的节点，玩家点击时马上问。节点回答了，接收方就带着它重新打开。 | 同上 |
+| | 较小 | | `payAndClaim` 里写买卡记录时，按键和存着的记录合并，从不清掉 `sending`、`paid` 或 `claimTx`（只有节点报告付款 Failed 时才清掉 `paid`）。 | 市场：从旧副本写入的交易记录 |
+
+第五轮之后：合约测试 133 项通过（6 项忽略：下面的已知情形），运营方测试 100 项，LSP 测试 46 项（和以前一样跳过 1 项），游戏单元测试 164 项。第五轮之后的测试网运行在[开发日志第十四篇](docs/devlog/2026-12-14-b.zh-CN.md#测试网上的最终运行)。
+
 ### 已知、未修复
 
 | 项目 | 影响 | 状态 |
@@ -296,7 +336,10 @@
 | **R4-P6：运营方信任通往它的 LSP 的路径（`LSP_URL`）。** 发票里没有任何内容说明它是给哪个接收方的。 | 能在这条路径上改动 LSP 回答的人，可以向 LSP 要一张给它自己接收方的发票，金额与赏金相同，让运营方去付。 | 接受：`LSP_URL` 必须是可信、经过认证的通道，localhost 或 TLS 连到运营方控制的主机（`operator/main.ts`、`operator/lsp.ts`）。 |
 | **匿名的 CKB 付款仍然能走 B 路。** R3-P4 的游戏币限制只针对 UDT 付款。 | LSP 为匿名的 CKB 付款垫付 claim Cell，同一单位 1:1。 | 受敞口上限（`LSP_MAX_EXPOSURE_*`）约束；第四轮起还有它们自己的上限（`LSP_MAX_ANON_EXPOSURE_CKB`，默认是总量的 10%）。 |
 | **陌生人共用没有保留的那部分敞口。** 不带付款方密钥的付款（匿名的，或带接收方自己令牌的，而谁注册一个接收方都能拿到令牌）共用 `LSP_MAX_EXPOSURE_CKB` 扣掉付款方密钥保留额度之后剩下的部分（R4-P4）。 | 一个有很多接收方和几条通道的人，可以让其他陌生人的 B 路付款（包括卖家的卖款）等着，最后被退回。运营方的赏金保有自己那一份。 | 接受。每个接收方和每个通道对端的上限约束着单独一方。 |
-| **运营方节点从没听说过的一笔 SENT 赏金。** | 请求它会得到 409，它不会自动重付。 | 接受：它不会自动重试，因为节点确实为它发起过一笔付款。SENDING 的记录、以及节点报告得出的付款，会自行了结（R4-P1）。 |
+| **运营方节点从没听说过的一笔 SENT 赏金。** | 请求它会得到 409，它不会自动重付。 | 接受：它不会自动重试，因为节点确实为它发起过一笔付款。SENDING 的记录（包括 `pay()` 出错的，R5-P2）、以及节点报告得出的付款，会自行了结。 |
+| **节点很晚才排上的付款。** `pay()` 超时的赏金停在 SENDING；10 分钟后，同一个节点仍不知道的付款被当作从没发出（R5-P2）。 | 如果节点比这更晚才排上这笔付款，赏金可能付两次。 | 接受。 |
+| **第五轮之前的记录没有节点公钥**（R5-P5）。 | 它们被当作当前节点的记录。换了节点之后，这样一条记录上的「未知」可能被读成「从没发出」。 | 接受。 |
+| **刷赏金的人仍能占满付款方密钥的那一份。** 一个人在很多 lock 上有很多已付的对局，就能占满 LSP 给运营方付款方密钥的那一份。 | 别的玩家的 B 路赏金要等，有的会被退回。被退回的赏金可以再领一次（R5-G1），运营方会重付（R5-P3）。 | 有上限：每位玩家同时最多 2 笔未了结、任意 24 小时内最多 5 笔，每个接收方 lock 最多 5 个这样的 claim Cell（R5-P3）。 |
 | **输入还活着、却一直被拒的 claim Cell 交易。** | LSP 每一轮都重发它，永不放弃：这笔付款一直待定，它的敞口也一直占着。 | 接受：凭节点的回答放弃交易，正是第二个 claim Cell 能出现的原因（R3-P1、R4-P2）。只有某个输入在别处被花掉、已上链并被埋住，才会放弃它。 |
 | **代理后面的按地址限额。** 运营方的接单限额和 LSP 的注册限额按 socket 地址计数。 | 在反向代理后面，所有客户端共用一个地址、一个限额。 | 接受。 |
 | **自己没有 Fiber 节点的卖家页面，解析不了 LSP 的发票。** | 锁卡前没法核对发票的金额和币种。 | 哈希检查照样进行，公告板和买家的页面也会核对发票。少付的发票会被发现：只有按全价用游戏币付款，原像才会公开。在另一台设备上开始的交易显示为「出错」。 |

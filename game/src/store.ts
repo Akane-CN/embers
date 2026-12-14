@@ -72,7 +72,13 @@ export type ChainRecord = ChainRun & {
   claimTx?: string;
   result?: CellRef;
   payout?: { token: number; amount: string } | null;
+  /** The bounty payment the operator sent last (the current one). */
   bounty?: { paymentHash: string; amount: string };
+  /**
+   * Every bounty payment the operator sent for this run, in the order asked: one that came back (unclaimed, no
+   * route) is asked for again, on a new payment. The bounty is collected once any of them arrived.
+   */
+  bounties?: { paymentHash: string; amount: string }[];
   /**
    * This run's bounty token (random, 32 bytes of hex): the close commits to its hash, and the bounty
    * request shows it. Runs recorded before tokens were random have none (theirs is derived from the seed).

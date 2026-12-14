@@ -2,21 +2,21 @@
   "scenario": "B",
   "network": "ckb-testnet",
   "unit": "EMB",
-  "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqt2wunuqut3f9x0x3em7e0p6kn343fy6hc4ytwxr",
+  "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqwanqmzsa33jt6kk9v83tm9m52fx6qxjrcz5s77r",
   "run": {
     "status": "cleared",
     "fights": 9,
     "payout": {
-      "token": 6,
-      "amount": "3"
+      "token": 3,
+      "amount": "1"
     }
   },
-  "closeTx": "https://testnet.explorer.nervos.org/transaction/0xaa346dba3f3b08128cfec6dcb216403e0d3fe1e80b6ce37b32115859762dcc8f",
-  "payment": "0xee19d05cea0ef22a360d27f56e0b40372331eedf465c241b6fc47b01fb0169ee",
+  "closeTx": "https://testnet.explorer.nervos.org/transaction/0x01c2906b269b78e19494a5f06aee0833d5fca1ca4fb83c6ad04bec2dac740035",
+  "payment": "0xc92fe4d9f7c7e3762dcfe9c8c1246c141895f9718dc5c574a98d93f8beb531c5",
   "amount": "100000000000",
-  "claimCell": "https://testnet.explorer.nervos.org/transaction/0x8e9d78b3b0f3c33187d0d44e7121895dfae6d4c91a5a6584a570204c6ffe7eb1",
+  "claimCell": "https://testnet.explorer.nervos.org/transaction/0x800c8912770e8aef8e34cb5462efb7810e93e5702f6cbd0e3c5f481a2f21b11c",
   "claimOutput": "856.0000 EMB in a 142.0000 CKB cell",
-  "claim": "https://testnet.explorer.nervos.org/transaction/0x719a661e33c8156e1ecb77d30524f5a28dc060d0d3b2f2b0e23962a0e02cfbd2",
+  "claim": "https://testnet.explorer.nervos.org/transaction/0x30dc9d5dfe58152b5a6426ea2dd1104ba2ad29d558eb6ba68509a213eeb85810",
   "operatorPayment": "Success",
   "timeline": [
     "sending",
@@ -29,27 +29,27 @@
     {
       "name": "the page registered this wallet with the LSP",
       "ok": true,
-      "detail": "receiver 2cf9e35f219eae0eff324bbbeaa672c2, no node"
+      "detail": "receiver da186abe1be6a34d48c28a42c4fbc85d, no node"
     },
     {
       "name": "the run is recorded on chain (embers-run replayed its tape)",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0xaa346dba3f3b08128cfec6dcb216403e0d3fe1e80b6ce37b32115859762dcc8f"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x01c2906b269b78e19494a5f06aee0833d5fca1ca4fb83c6ad04bec2dac740035"
     },
     {
       "name": "the operator paid the bounty over Fiber",
       "ok": true,
-      "detail": "1000.0000 EMB, payment 0xee19d05cea0ef22a360d27f56e0b40372331eedf465c241b6fc47b01fb0169ee"
+      "detail": "1000.0000 EMB, payment 0xc92fe4d9f7c7e3762dcfe9c8c1246c141895f9718dc5c574a98d93f8beb531c5"
     },
     {
       "name": "the bounty waits on L1 in a claim cell (path B)",
       "ok": true,
-      "detail": "ready; cell 0x8e9d78b3b0f3c33187d0d44e7121895dfae6d4c91a5a6584a570204c6ffe7eb1; 860351 s to claim"
+      "detail": "ready; cell 0x800c8912770e8aef8e34cb5462efb7810e93e5702f6cbd0e3c5f481a2f21b11c; 284341 s to claim"
     },
     {
       "name": "claiming lands the bounty in the player's L1 address",
       "ok": true,
-      "detail": "arrived, claim 0x719a661e33c8156e1ecb77d30524f5a28dc060d0d3b2f2b0e23962a0e02cfbd2"
+      "detail": "arrived, claim 0x30dc9d5dfe58152b5a6426ea2dd1104ba2ad29d558eb6ba68509a213eeb85810"
     },
     {
       "name": "the claim spends only the claim cell: no signature, no CKB of the player's own",
@@ -59,7 +59,7 @@
     {
       "name": "the operator's payment completed (the preimage reached it)",
       "ok": true,
-      "detail": "Success; operator channel 193800.0000 → 192800.0000 EMB"
+      "detail": "Success; operator channel 192200.0000 → 191200.0000 EMB"
     },
     {
       "name": "no script errors on the page",
@@ -69,5 +69,5 @@
   ],
   "passed": 8,
   "failed": 0,
-  "finishedAt": "2026-12-14T02:22:29.016Z"
+  "finishedAt": "2026-12-14T04:02:03.058Z"
 }

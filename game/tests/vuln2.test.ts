@@ -458,7 +458,8 @@ describe("duels", () => {
     const dch = new DuelChain(h.client as ccc.Client, deployment as never);
     const type = dch.duelType(op("01"));
     const offerData = D.newOffer({ rulesVersion: deployment.rulesVersion, commitWindow: 900, revealWindow: 900, a: { lockHash: a.hash(), token: 6, amount: 1n, loadout: [] }, b: { token: 6, amount: 1n } });
-    const offerCell = put({ lock: dch.duelLock(), type, capacity: 355n * CKB, data: D.encode(offerData) });
+    // Sized for the match (R5, duel V2: the accept keeps the duel cell's capacity exactly; B adds nothing).
+    const offerCell = put({ lock: dch.duelLock(), type, capacity: BigInt(8 + 65 + 166 + 288) * CKB, data: D.encode(offerData) });
     // A's stake cell, made by a transaction that spent a cell of A's (that is how the lock is found).
     const spent = ccc.Cell.from({ outPoint: op("a5"), cellOutput: { lock: a, capacity: 1000n * CKB }, outputData: "0x" });
     h.gone.push(spent);
@@ -755,7 +756,8 @@ describe("Fiber receive against a hostile LSP", () => {
     r.expect(h0, 1000n * EMB);
     h.payments = [{ paymentHash: h0, amount: (999n * EMB).toString(), udt: plain(COIN), state: "SETTLED", createdAtMs: Date.now() }];
     const [view] = await r.poll();
-    expect(view).toMatchObject({ status: "arrived", path: "A", net: undefined });
+    // Never forwarded by this page: the LSP's word alone is "unconfirmed", not "arrived" (R5-G2).
+    expect(view).toMatchObject({ status: "unconfirmed", path: "A", net: undefined });
     // FiberScreen, and Result/History through BountyLine, render it.
     const html = renderToString(createElement(BountyRow, { b: view, zh: false }));
     expect(html).toContain("did not expect");

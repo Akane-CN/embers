@@ -106,7 +106,17 @@ test("waits for confirmations, and caps bounties per player per day", async () =
 
 test("a failed payment can be retried", async () => {
   let fail = true;
-  const { d } = deps({ pay: async () => { if (fail) throw new Error("no route"); return "0x" + "33".repeat(32); } });
+  // fnn records a payment it could not route as Failed. Since adversarial5 a pay() error leaves the
+  // bounty SENDING until the node says what became of it (here: Failed), then it is paid again.
+  let nodeSays = "Failed";
+  const { d } = deps({
+    pay: async () => {
+      if (fail) throw new Error("no route");
+      nodeSays = "Success";
+      return "0x" + "33".repeat(32);
+    },
+    paymentStatus: async () => nodeSays,
+  });
   assert.equal(await status(payBounty(d, body())), 502);
   fail = false;
   assert.equal(await status(payBounty(d, body())), 200);

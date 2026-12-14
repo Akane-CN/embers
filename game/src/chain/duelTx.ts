@@ -43,6 +43,13 @@ export class DuelChain {
       args: ccc.hexFrom(ccc.bytesConcat(this.d.duel!.typeArgs, ccc.OutPoint.from(id).toBytes())),
     });
   }
+  /**
+   * The duel cell's capacity, A's deposit: what the cell takes once it holds a match (the longer data), so that
+   * the accept keeps it exactly (the script requires it) and B adds no CKB to it.
+   */
+  duelCapacity(type: ccc.Script) {
+    return ccc.CellOutput.from({ lock: this.duelLock(), type }, ccc.bytesFrom("0x" + "00".repeat(D.MATCH_LEN))).capacity;
+  }
   /** The duel cell's own lock: zero args. */
   duelLock() {
     return ccc.Script.from({ codeHash: this.d.duel!.codeHash, hashType: "data2", args: ZERO32 });
@@ -126,7 +133,8 @@ export class DuelChain {
     const tx = ccc.Transaction.from({ cellDeps: this.deps });
     // The duel's id is the first input's out point, known once putUp picks the inputs: the
     // duel cell starts with a placeholder id of the same size (same capacity).
-    tx.addOutput({ lock: this.duelLock(), type: this.duelType({ txHash: ZERO32, index: 0 }) }, D.encode(duel));
+    const placeholder = this.duelType({ txHash: ZERO32, index: 0 });
+    tx.addOutput({ lock: this.duelLock(), type: placeholder, capacity: this.duelCapacity(placeholder) }, D.encode(duel));
     const type = () => this.duelType(tx.inputs[0].previousOutput);
     await this.putUp(tx, lock, o.stake, o.loadout, () => this.stakeLock(lock.hash(), type().hash()));
     tx.outputs[0].type = type();
@@ -204,8 +212,12 @@ export class DuelChain {
     if (argsLen(aLock) > MAX_DUEL_LOCK_ARGS || plain > dc.cell.cellOutput.capacity - RESOLVE_FEE || tokenCell > stakeCap) {
       throw new Error("the offerer's lock could not take its cells back at the end: this duel could never be settled");
     }
+    // The match keeps the offer cell's capacity exactly (the script requires it): an offer cell too small to hold
+    // the match could never be accepted.
+    const capacity = dc.cell.cellOutput.capacity;
+    if (capacity < this.duelCapacity(type)) throw new Error("this offer's cell is too small to hold the match: it cannot be accepted");
     const tx = ccc.Transaction.from({ inputs: [{ previousOutput: dc.cell.outPoint }], cellDeps: this.deps });
-    tx.addOutput({ lock: this.duelLock(), type }, D.encode(m));
+    tx.addOutput({ lock: this.duelLock(), type, capacity }, D.encode(m));
     const b = dc.duel.sides[1];
     await this.putUp(tx, lock, { token: b.token, amount: b.amount }, loadout, () => this.stakeLock(lock.hash(), type.hash()));
     return tx;

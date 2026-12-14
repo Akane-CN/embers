@@ -400,7 +400,21 @@ export const recKey = (r: TapeRecord) => (r.chain ? `run:${String(r.chain.openTx
 /** Where a run's bounty token is also kept, on its own, until its bounty is collected. */
 const tokenKey = (openTx: string) => `embers.bountyToken.${openTx.toLowerCase()}`;
 
-/** Two copies of one record: `b`'s fields, except that nothing set in `a` is unset (the first token and bounty are kept). */
+type Bounty = NonNullable<ChainRecord["bounty"]>;
+const isBounty = (b: unknown): b is Bounty => !!b && typeof b === "object" && typeof (b as Bounty).paymentHash === "string" && typeof (b as Bounty).amount === "string";
+/** The bounty payments of the lists, each once, in order. */
+const unionBounties = (...lists: unknown[][]) => {
+  const out: Bounty[] = [];
+  for (const list of lists) for (const b of list) if (isBounty(b) && !out.some((x) => x.paymentHash === b.paymentHash)) out.push({ paymentHash: b.paymentHash, amount: b.amount });
+  return out;
+};
+/** Every bounty payment the operator sent for a run, in the order asked; the last is the current one. */
+export const bountiesOf = (c: ChainRecord | undefined): Bounty[] => (c ? unionBounties(Array.isArray(c.bounties) ? c.bounties : [], c.bounty ? [c.bounty] : []) : []);
+
+/**
+ * Two copies of one record: `b`'s fields, except that nothing set in `a` is unset (the first token is kept). The
+ * bounty payments of both are kept (a union, in order); the current one is the last.
+ */
 function mergeRecord(a: TapeRecord, b: TapeRecord): TapeRecord {
   if (!a.chain || !b.chain) return { ...a, ...b, chain: b.chain ?? a.chain };
   const ca = a.chain;
@@ -411,12 +425,14 @@ function mergeRecord(a: TapeRecord, b: TapeRecord): TapeRecord {
     closeTx: cb.closeTx ?? ca.closeTx,
     claimTx: cb.claimTx ?? ca.claimTx,
     bountyDone: cb.bountyDone ?? ca.bountyDone,
-    // The token the close may already commit to, and the bounty the operator already sent, are the first ones.
+    // The token the close may already commit to is the first one.
     bountyToken: ca.bountyToken ?? cb.bountyToken,
-    bounty: ca.bounty ?? cb.bounty,
     // A recorded result cell (with its transaction) over the one computed before recording.
     result: cb.result?.txHash ? cb.result : ca.result?.txHash ? ca.result : (cb.result ?? ca.result),
   };
+  const bounties = unionBounties(bountiesOf(ca), bountiesOf(cb));
+  chain.bounties = bounties.length ? bounties : undefined;
+  chain.bounty = bounties.length ? bounties[bounties.length - 1] : undefined;
   return { ...a, ...b, chain };
 }
 
@@ -444,7 +460,7 @@ export function pendingRecord(r: TapeRecord) {
   const c = r.chain;
   if (!c) return false;
   if (!c.closeTx || (c.payout && !c.claimTx)) return true;
-  if (c.bounty) return !c.bountyDone;
+  if (bountiesOf(c).length) return !c.bountyDone;
   return !!c.bountyToken && earnsBounty(r);
 }
 
@@ -691,11 +707,31 @@ export async function craft() {
   return card;
 }
 
+/** Whether a run still has something to collect, counting a bounty token kept only under its own key. */
+async function pendingWithToken(r: TapeRecord) {
+  if (pendingRecord(r)) return true;
+  const c = r.chain;
+  if (!c || c.bountyToken || bountiesOf(c).length || !earnsBounty(r)) return false;
+  const kept = await db.get<string>(tokenKey(c.openTx)).catch(() => undefined);
+  return typeof kept === "string" && /^[0-9a-f]{64}$/.test(kept);
+}
+
+/** The runs "Erase local save" keeps: those with something still to collect (a reward, a bounty). */
+export const keptOnErase = () => mergeLists(st().history).filter(pendingRecord).length;
+
+/**
+ * Erases the collection, the settings, the run in progress and the history, except the runs that still have
+ * something to collect (a result to record or claim, a bounty token or bounty): those are kept, as a delete keeps
+ * them. The history is changed as every change is (under the history lock, then told to other tabs).
+ */
 export async function eraseSave() {
   await db.del("profile");
-  await db.del("history");
   await db.del("current");
-  st().set({ profile: { ...DEFAULT_PROFILE }, history: [], hasSaved: false });
+  const stored = await db.get<TapeRecord[]>("history").catch(() => undefined);
+  const keep = new Set<string>();
+  for (const r of mergeLists(Array.isArray(stored) ? stored : [], st().history)) if (await pendingWithToken(r)) keep.add(recKey(r));
+  await editHistory((list) => list.filter((r) => pendingRecord(r) || keep.has(recKey(r))));
+  st().set({ profile: { ...DEFAULT_PROFILE }, hasSaved: false });
 }
 
 export async function deleteTape(id: string) {
@@ -926,6 +962,51 @@ let connecting: { key: string; prompt: fiber.SeedPrompt; done: Promise<fiber.Rec
 const PROMPT_LEVEL: Record<fiber.SeedPrompt, number> = { never: 0, auto: 1, user: 2 };
 /** Bumped by resetFiber: a registration started before it is not kept. */
 let fiberEpoch = 0;
+/** While the saved node does not answer (the L1-only receiver is open), it is asked again this often. */
+export const NODE_RECHECK_MS = 60_000;
+let nodeCheckedAt = 0;
+
+/** Makes `r` this page's receiver: the runs' bounties are expected on it, and it is polled. */
+function adoptReceiver(r: fiber.Receiver, key: string) {
+  receiver = r;
+  receiverFor = key;
+  nodeCheckedAt = Date.now();
+  // What the operator said it sent for each run: a bounty is collected only if it is that, in the coin.
+  // One that names a hash in use for something else is refused (and the rest still recorded).
+  for (const h of st().history) {
+    for (const b of bountiesOf(h.chain)) {
+      try {
+        r.expect(b.paymentHash, BigInt(b.amount));
+      } catch (e) {
+        console.warn("bounty:", (e as Error).message);
+      }
+    }
+  }
+  // A saved node that did not answer: the L1-only receiver (path B) is used meanwhile, and the player told.
+  st().set({ fiber: { state: "ready", receiverId: r.receiverId, node: r.node?.pubkey, bounties: [], warning: r.nodeDown } });
+}
+
+/**
+ * The saved node did not answer when the receiver opened (the L1-only one is in use): asked again at most every
+ * NODE_RECHECK_MS (or at once, `now`). Once it answers, the receiver is opened again with it (no wallet prompt:
+ * the seed is on this device); the L1-only one is then followed as an earlier receiver.
+ */
+async function reopenIfNodeBack(now = false) {
+  const r = receiver;
+  const node = st().profile.fiberNode || undefined;
+  const signer = chain.getSigner();
+  if (!r?.nodeDown || !node || !signer || (!now && Date.now() - nodeCheckedAt < NODE_RECHECK_MS)) return;
+  nodeCheckedAt = Date.now();
+  if (!(await fiber.nodePubkey(node).then(() => true, () => false))) return;
+  const epoch = fiberEpoch;
+  const key = receiverFor;
+  const next = await fiber.Receiver.open(signer, node, "never").catch((e) => {
+    console.warn("fiber node:", (e as Error).message);
+    return null;
+  });
+  if (!next || next.nodeDown || epoch !== fiberEpoch || receiver !== r) return;
+  adoptReceiver(next, key);
+}
 
 /**
  * Registers this wallet with the operator's LSP (one signature, once per wallet) and starts watching bounties.
@@ -937,7 +1018,11 @@ export async function connectFiber(prompt: fiber.SeedPrompt = "user"): Promise<f
   if (!fiber.enabled() || !signer) return null;
   const node = st().profile.fiberNode || undefined;
   const key = `${(await signer.getRecommendedAddressObj()).script.hash()}|${node ?? ""}`;
-  if (receiver && receiverFor === key) return receiver;
+  if (receiver && receiverFor === key) {
+    // The player's own click: a node that did not answer is asked again at once.
+    if (prompt === "user" && receiver.nodeDown) await reopenIfNodeBack(true);
+    return receiver;
+  }
   if (connecting?.key === key) {
     if (PROMPT_LEVEL[connecting.prompt] >= PROMPT_LEVEL[prompt]) return connecting.done;
     // A quieter registration is under way (it may stop for want of a seed): this call may ask, after it.
@@ -951,20 +1036,7 @@ export async function connectFiber(prompt: fiber.SeedPrompt = "user"): Promise<f
     try {
       const r = await fiber.Receiver.open(signer, node, prompt);
       if (epoch !== fiberEpoch) return null;
-      receiver = r;
-      receiverFor = key;
-      // What the operator said it sent for each run: a bounty is collected only if it is that, in the coin.
-      // One that names a hash in use for something else is refused (and the rest still recorded).
-      for (const h of st().history) {
-        if (!h.chain?.bounty) continue;
-        try {
-          r.expect(h.chain.bounty.paymentHash, BigInt(h.chain.bounty.amount));
-        } catch (e) {
-          console.warn("bounty:", (e as Error).message);
-        }
-      }
-      // A saved node that did not answer: the L1-only receiver (path B) is used meanwhile, and the player told.
-      st().set({ fiber: { state: "ready", receiverId: r.receiverId, node: r.node?.pubkey, bounties: [], warning: r.nodeDown } });
+      adoptReceiver(r, key);
       void pollFiber();
       if (fiberTimer === undefined) fiberTimer = window.setInterval(() => void pollFiber(), 4000);
       return r;
@@ -989,17 +1061,19 @@ export async function pollFiber() {
   if (!receiver || polling) return;
   polling = true;
   try {
+    await reopenIfNodeBack();
     const bounties = await receiver.poll();
     // Proceeds of a card sale are claimed at once: the buyer gets the card only when the seller is paid.
     for (const b of bounties) if (b.status === "ready" && receiver.isSale(b.paymentHash)) await receiver.claim(b.paymentHash).catch(() => undefined);
     const before = new Map(st().fiber.bounties.map((b) => [b.paymentHash, b.status]));
     st().set({ fiber: { ...st().fiber, bounties, error: undefined } });
     for (const b of bounties) if (b.status === "arrived" && before.get(b.paymentHash) && before.get(b.paymentHash) !== "arrived") sfx("coin");
-    // A run's bounty that arrived: its record says so, and its token (kept on its own until now) is let go.
+    // A run's bounty that arrived (any of its payments, on this device's own evidence: see fiber.ts describe): its
+    // record says so, and its token (kept on its own until now) is let go.
     const arrived = new Set(bounties.filter((b) => b.status === "arrived").map((b) => b.paymentHash));
     for (const h of st().history) {
       const c = h.chain;
-      if (!c?.bounty || c.bountyDone || !arrived.has(c.bounty.paymentHash)) continue;
+      if (!c || c.bountyDone || !bountiesOf(c).some((b) => arrived.has(b.paymentHash))) continue;
       await patchRecord(h, { bountyDone: true });
       await db.del(tokenKey(c.openTx));
     }
@@ -1010,23 +1084,41 @@ export async function pollFiber() {
   }
 }
 
-/** Asks the operator for a recorded run's Fiber bounty. Waits for the confirmations the operator needs. */
+/** Whether the receiver reports this payment returned to the operator (unclaimed in time, or no route). */
+const bountyReturned = (paymentHash: string) => st().fiber.bounties.some((b) => b.paymentHash === paymentHash && b.status === "returned");
+
+/**
+ * Asks the operator for a recorded run's Fiber bounty. Waits for the confirmations the operator needs. Asked
+ * again once the receiver reports the run's current payment returned: the operator pays a failed bounty again,
+ * on a new payment, which is added to the run's list (the bounty is collected once any of them arrived).
+ */
 export async function requestBounty(clicked: TapeRecord) {
   const zh = L() === "zh";
   if (!clicked.chain) return;
   // The record as stored now: another tab may have asked already, and the token may be only under its own key.
   const record = await latest(clicked);
   const result = record.chain?.result;
-  if (!result?.txHash || record.chain?.bounty) return;
+  if (!result?.txHash || record.chain?.bountyDone) return;
+  const asked = bountiesOf(record.chain);
+  const current = asked[asked.length - 1];
+  if (current && !bountyReturned(current.paymentHash)) return;
   const r = await connectFiber("user");
   if (!r) return st().notify(st().fiber.error ?? (zh ? "连不上 Fiber 奖励服务" : "Fiber rewards are unavailable"), "error");
   for (let i = 0; ; i++) {
     try {
       // The run's own token (records from before random tokens have none: the receiver derives theirs).
       const sent = await r.requestBounty(result, record.chain!.openTx, record.chain!.bountyToken);
+      if (asked.some((b) => b.paymentHash === sent.paymentHash)) {
+        // The same payment again: the operator found the earlier one went out after all.
+        st().notify(zh ? "运营方说之前那笔已经付出" : "The operator says the earlier payment went out after all", "info");
+        void pollFiber();
+        return;
+      }
       r.expect(sent.paymentHash, BigInt(sent.amount));
-      // Only the bounty is added, to the record as stored by then (a claim that completed meanwhile stays).
-      await patchRecord(record, { bounty: { paymentHash: sent.paymentHash, amount: sent.amount } });
+      // Only the bounty is added, to the record as stored by then (a claim that completed meanwhile stays); the
+      // earlier payments stay in its list.
+      const bounty = { paymentHash: sent.paymentHash, amount: sent.amount };
+      await patchRecord(record, { bounty, bounties: [...asked, bounty] });
       st().notify(zh ? "赏金已经通过 Fiber 发出" : "Bounty sent over Fiber", "good");
       void pollFiber();
       return;
@@ -1060,7 +1152,10 @@ export async function claimBounty(paymentHash: string) {
  */
 export function pendingReceipts() {
   const open = st().fiber.bounties.filter((b) => b.status !== "arrived" && b.status !== "returned").length;
-  const runs = st().history.filter((h) => h.chain?.bounty && !h.chain.bountyDone && !st().fiber.bounties.some((b) => b.paymentHash === h.chain!.bounty!.paymentHash)).length;
+  const runs = st().history.filter((h) => {
+    const all = bountiesOf(h.chain);
+    return all.length && !h.chain!.bountyDone && !st().fiber.bounties.some((b) => b.paymentHash === all[all.length - 1].paymentHash);
+  }).length;
   const me = st().wallet?.lockHash;
   const sales = me ? st().market.offers.filter((o) => o.seller.lockHash === me && o.state === "locked").length : 0;
   return open + runs + sales;
@@ -1189,6 +1284,31 @@ const buyBook = (me: string) =>
     (a, b) => (progress(a) !== progress(b) ? (progress(a) > progress(b) ? a : b) : (b.takenAtMs ?? 0) >= (a.takenAtMs ?? 0) ? b : a),
     (r) => !!r.paid || !!r.lock,
   );
+/**
+ * Writes a trade's record merged with the one stored under its key now (another tab, or a tick that began on an
+ * older copy, may have written since): the lock, invoice and hash once set are kept, `sending`, `paid` and `done`
+ * once set are never unset, nor is `claimTx`. The one exception is `failed`: the node reported the payment Failed,
+ * and only then is `paid` taken off (so that it is paid again).
+ */
+function mergeBuy(now: BuyRecord | undefined, rec: BuyRecord, failed = false): BuyRecord {
+  if (!now) return rec;
+  return {
+    ...now,
+    ...rec,
+    lock: now.lock ?? rec.lock,
+    invoice: now.invoice ?? rec.invoice,
+    paymentHash: now.paymentHash ?? rec.paymentHash,
+    sending: rec.sending || now.sending || undefined,
+    paid: failed ? false : rec.paid || now.paid || undefined,
+    claimTx: rec.claimTx ?? now.claimTx,
+    done: rec.done || now.done || undefined,
+  };
+}
+function putBuy(book: ReturnType<typeof buyBook>, rec: BuyRecord, failed = false) {
+  const merged = mergeBuy(book.get(cellKey(rec.l1)), rec, failed);
+  book.put(merged);
+  return merged;
+}
 /** What this device listed, keyed by the offer cell; of two older records for one cell, the one with a lock to refund. */
 const sellBook = (me: string) => records<SellRecord>("sell", me, (r) => cellKey(r.l1), (a, b) => (a.lock && !b.lock ? a : b));
 /**
@@ -1472,7 +1592,9 @@ async function payAndClaim(start: BuyRecord, o?: MarketOffer) {
   if (!node) throw new Error(zh ? "先在「Fiber 赏金」页填好你的 Fiber 节点" : "Set your Fiber node on the Fiber screen first");
   const me = await myLock();
   const book = buyBook(me.lockHash);
-  let rec = start;
+  // The record as stored now (the tick's copy may be older: another tab may have paid or claimed meanwhile).
+  let rec = mergeBuy(book.get(cellKey(start.l1)), start);
+  if (rec.done) return;
   if (!rec.lock || !rec.invoice || !rec.paymentHash) {
     if (!o || o.state !== "locked" || !o.lock || !o.invoice || !o.paymentHash) return;
     // The board's offer must still be the one this page took, at the price it took it at.
@@ -1521,17 +1643,15 @@ async function payAndClaim(start: BuyRecord, o?: MarketOffer) {
     const limitMs = (v.expirySeconds - swap.CLAIM_MARGIN_SECONDS) * 1000n - BigInt(Date.now());
     // Recorded before paying, with `sending`: from here on the card is claimed from this record, whatever the
     // board says, and the node is never asked to pay it again unless it reports this payment Failed.
-    rec = { ...rec, sending: true };
-    book.put(rec);
+    rec = putBuy(book, { ...rec, sending: true });
     marketStatus(rec.id, zh ? "卡已在链上锁给你。正在用你的 Fiber 节点付款" : "The card is locked for you on chain. Paying from your Fiber node");
     await fiber.payFromNode(node, rec.invoice!, limitMs);
     paid = true;
   }
-  rec = { ...rec, paid };
-  book.put(rec);
+  rec = putBuy(book, { ...rec, paid });
   const pay = await fiber.nodePayment(node, paymentHash);
   if (pay.status === "Failed") {
-    book.put({ ...rec, paid: false });
+    putBuy(book, { ...rec, paid: false }, true);
     throw new Error((zh ? "付款失败：" : "Payment failed: ") + (pay.failed_error ?? ""));
   }
   if (pay.status !== "Success" || !pay.payment_preimage) {
@@ -1542,8 +1662,7 @@ async function payAndClaim(start: BuyRecord, o?: MarketOffer) {
   const sent = claimTx ? await chain.client.getTransaction(claimTx).catch(() => undefined) : undefined;
   if (!claimTx || !sent || sent.status === "unknown" || sent.status === "rejected") {
     claimTx = await swap.claimCard({ lock, preimage: pay.payment_preimage, buyerLock: me.lock as chain.ccc.ScriptLike, sellerLock: seller });
-    rec = { ...rec, claimTx };
-    book.put(rec);
+    rec = putBuy(book, { ...rec, claimTx });
   }
   for (let i = 0; i < 60; i++) {
     const t = await chain.client.getTransaction(claimTx);
@@ -1551,7 +1670,7 @@ async function payAndClaim(start: BuyRecord, o?: MarketOffer) {
     await new Promise((res) => setTimeout(res, 3000));
   }
   await api(`/api/market/offers/${rec.id}/done`, { claim_tx: claimTx }).catch(() => undefined);
-  book.put({ ...rec, done: true });
+  putBuy(book, { ...rec, done: true });
   marketStatus(rec.id, zh ? "卡已到手" : "The card is yours");
   sfx("coin");
   void refreshWallet();

@@ -19,6 +19,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { ccc, decodeClaimArgs, hashPreimage, spendOfClaimCell } from "fiber-claim-cell";
+import { transactionFromNode } from "./verify.js";
 import { ALLOWANCE, tokenCellCapacity } from "../game/src/chain/offerTx.js";
 
 export type Offer = {
@@ -228,11 +229,16 @@ export class Market {
     return all.filter((b) => Date.now() - b.takenAtMs <= LATE_LOCK_MS);
   }
 
-  /** A closed offer whose cell is live after all (a node that was behind, a reorg) goes back on the board. */
+  /**
+   * A closed offer whose cell is live after all (a node that was behind, a reorg) goes back on the
+   * board. A lock it held is kept as `droppedLock` (as lockDropped does): if that lock is mined
+   * again and claimed, the paid Fiber sale is still recorded.
+   */
   private reopen(o: Offer) {
     if (o.state !== "closed") return;
     o.state = "open";
-    for (const k of ["endedAtMs", "buyer", "lock", "lockedAtMs", "invoice", "paymentHash", "expiry"] as const) delete o[k];
+    if (o.lock) o.droppedLock = { ...o.lock, paymentHash: o.paymentHash, lockBlock: o.lockBlock, droppedAtMs: Date.now() };
+    for (const k of ["endedAtMs", "buyer", "lock", "lockBlock", "lockedAtMs", "invoice", "paymentHash", "expiry"] as const) delete o[k];
     this.goneAt.delete(o.id);
     this.persist();
   }
@@ -363,7 +369,8 @@ export class Market {
     this.checkedAt.set(o.id, Date.now());
     try {
       if (state === "locked") {
-        const made = await this.client.getTransaction(at.txHash as ccc.Hex);
+        // The node's own answer: ccc's cache keeps calling a lock a reorg took out "committed".
+        const made = await transactionFromNode(this.client, at.txHash as ccc.Hex);
         if (made?.status !== "committed") {
           if (made && made.status !== "unknown" && made.status !== "rejected") {
             this.lockDroppedAt.delete(o.id); // pending: on its way (back) into a block
@@ -560,7 +567,7 @@ export class Market {
     if (!HEX32.test(at?.tx_hash ?? "") || !Number.isInteger(at?.index) || at!.index! < 0) throw new MarketError(400, "lock must be { tx_hash, index }");
     if (typeof b.invoice !== "string" || b.invoice.length > 2000) throw new MarketError(400, "invoice is required");
     if (!this.invoices || !this.rules.claimLockCodeHash) throw new MarketError(503, "this board cannot check invoices");
-    const got = await this.client.getTransaction(at!.tx_hash as ccc.Hex);
+    const got = await transactionFromNode(this.client, at!.tx_hash as ccc.Hex);
     if (!got?.transaction || got.status !== "committed") throw new MarketError(409, "the lock transaction is not committed yet");
     const tx = got.transaction;
     if (!tx.inputs.some((i) => i.previousOutput.txHash === o.l1?.txHash && Number(i.previousOutput.index) === o.l1?.index)) throw new MarketError(422, "the lock transaction does not spend this offer's cell");
@@ -636,7 +643,7 @@ export class Market {
     const o = this.get(id);
     const hash = String(b.claim_tx ?? "");
     if (!HEX32.test(hash)) throw new MarketError(400, "claim_tx must be a transaction hash");
-    const got = await this.client.getTransaction(hash);
+    const got = await transactionFromNode(this.client, hash);
     // Only a committed transaction counts: a pending one may still be replaced or dropped.
     if (got?.transaction && got.status !== "committed") throw new MarketError(409, "that transaction is not committed yet");
     const tx = got?.transaction;

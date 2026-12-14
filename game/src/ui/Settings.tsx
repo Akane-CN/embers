@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { eraseSave, saveProfile } from "../game";
+import { eraseSave, keptOnErase, saveProfile } from "../game";
 import { t } from "../i18n";
 import { useStore } from "../store";
 
 export function Settings() {
-  const { profile, go, prev, state } = useStore();
+  const { profile, go, prev, state, history } = useStore();
   const lang = profile.lang;
   const back = () => go(prev === "game" && state ? "game" : "title");
   const [arm, setArm] = useState(false);
@@ -56,7 +56,11 @@ export function Settings() {
             </button>
           ) : (
             <>
-              <span className="red">{t("confirm_reset", lang)}</span>
+              <span className="red">
+                {t("confirm_reset", lang)}
+                {history && keptOnErase() > 0 &&
+                  (lang === "zh" ? ` 还有奖励或赏金没领完的 ${keptOnErase()} 局会保留。` : ` The ${keptOnErase()} run(s) with a reward or bounty still to collect are kept.`)}
+              </span>
               <button
                 className="btn red"
                 onClick={() => {
