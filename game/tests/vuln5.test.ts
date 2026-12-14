@@ -540,10 +540,12 @@ describe("the keyless claim of a recorded run", () => {
     expect(one.requestor.transport.transports?.length ?? 1).toBe(1);
     const dflt = new real.ClientPublicTestnet() as unknown as { requestor: { transport: { transports?: unknown[] } } };
     expect(dflt.requestor.transport.transports!.length).toBeGreaterThan(1);
-    // The receiver's own client (fiber.ts) too.
-    const r = (await game.connectFiber("user"))!;
-    const own = (r as unknown as { client: { requestor: { transport: { transports?: unknown[] } } } }).client;
+    // The receiver's own client (fiber.ts, made by chain/rpc.ts; offline in unit tests, so the real factory is read).
+    const rpc = await vi.importActual<typeof import("../src/chain/rpc")>("../src/chain/rpc");
+    const own = rpc.receiverClient() as unknown as { requestor: { transport: { transports?: unknown[] } } };
     expect(own.requestor.transport.transports?.length ?? 1).toBe(1);
+    const relayed = rpc.receiverClient("http://127.0.0.1:18114/") as unknown as { requestor: { transport: { transports?: unknown[] } } };
+    expect(relayed.requestor.transport.transports?.length ?? 1).toBe(1);
     // The claim committed (from a send whose answer was lost): the next Record sends nothing and records it.
     const rec = closed({ claimTx: undefined, bountyToken: undefined });
     seeded(rec);

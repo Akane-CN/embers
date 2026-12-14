@@ -42,6 +42,7 @@ import {
   verifyClaimCell,
 } from "fiber-claim-cell/receiver";
 import type { CellRef } from "./chain";
+import { receiverClient } from "./rpc";
 import { COIN_NAME, MAX_FEE_BASE, MAX_FEE_PPM, MAX_UNITS_PER_CKB, pinnedCoin, pinnedCosmetic } from "./pinned";
 
 const params = new URLSearchParams(location.search);
@@ -390,7 +391,7 @@ export class Receiver {
     const deployment: Deployment = KNOWN_DEPLOYMENTS.testnet!;
     // One node, no silent fallbacks: a lagging fallback's answer would have a claim sent again (or a payment
     // misread) after the primary had taken it.
-    const client = new ccc.ClientPublicTestnet(RPC_URL ? { url: RPC_URL, fallbacks: [] } : { fallbacks: [] });
+    const client = receiverClient(RPC_URL);
 
     const seed = await walletSeed(signer, lock, prompt);
     let node: { url: string; pubkey: string } | undefined;

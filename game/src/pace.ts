@@ -19,12 +19,29 @@ export function pace(busy: boolean): number {
  * as something starts). One run at a time; `wake()` runs it now (an action that started something, a screen that
  * shows it), as does the tab coming back into view.
  */
-export function loop(tick: () => Promise<unknown>, delay: () => number) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * The timer the loops run on: the page's own (window.setTimeout), as the page's other timers. Where there is a
+ * `window` without one (a test that stubs the window to keep background timers from firing), the loops stay idle and
+ * run only when woken. Without any `window` (a plain script, a unit test), the global timer.
+ */
+function defaultSchedule(): ((f: () => void, ms: number) => unknown) | null {
+  if (typeof window === "undefined") return (f, ms) => setTimeout(f, ms);
+  const w = window as unknown as { setTimeout?: (f: () => void, ms: number) => unknown };
+  return typeof w.setTimeout === "function" ? (f, ms) => w.setTimeout!(f, ms) : null;
+}
+
+export function loop(tick: () => Promise<unknown>, delay: () => number, schedule = defaultSchedule()) {
+  let timer: unknown;
+  const later = (f: () => void, ms: number) => {
+    timer = schedule ? schedule(f, ms) : undefined;
+  };
+  const cancel = () => {
+    if (timer !== undefined) clearTimeout(timer as ReturnType<typeof setTimeout>);
+  };
   let running = false;
   let again = false;
   const run = async () => {
-    clearTimeout(timer);
+    cancel();
     if (running) {
       again = true;
       return;
@@ -39,10 +56,10 @@ export function loop(tick: () => Promise<unknown>, delay: () => number) {
       if (again) {
         again = false;
         void run();
-      } else timer = setTimeout(() => void run(), delay());
+      } else later(() => void run(), delay());
     }
   };
   if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => !hidden() && void run());
-  timer = setTimeout(() => void run(), delay());
+  later(() => void run(), delay());
   return { wake: () => void run() };
 }

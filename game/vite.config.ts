@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -8,4 +9,6 @@ export default defineConfig({
   // The deployment record lives in ../contracts.
   server: { fs: { allow: [".."] } },
   build: { target: "es2022", assetsInlineLimit: 0, chunkSizeWarningLimit: 4000 },
+  // Unit tests run offline (tests/setup.ts).
+  test: { setupFiles: ["tests/setup.ts"] },
 });

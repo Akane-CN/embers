@@ -1101,15 +1101,22 @@ export async function connectFiber(prompt: fiber.SeedPrompt = "user"): Promise<f
   return done;
 }
 
-let polling = false;
+/**
+ * The receiver whose poll is under way, if any. Polls of one receiver never overlap; a new receiver (another node,
+ * a reset) polls at once, even while a poll of the one before it is still waiting on the network, and what that
+ * late poll finds is not shown.
+ */
+let polling: fiber.Receiver | null = null;
 export async function pollFiber() {
-  if (!receiver || polling) return;
-  polling = true;
+  await reopenIfNodeBack();
+  const r = receiver;
+  if (!r || polling === r) return;
+  polling = r;
   try {
-    await reopenIfNodeBack();
-    const bounties = await receiver.poll();
+    const bounties = await r.poll();
     // Proceeds of a card sale are claimed at once: the buyer gets the card only when the seller is paid.
-    for (const b of bounties) if (b.status === "ready" && receiver.isSale(b.paymentHash)) await receiver.claim(b.paymentHash).catch(() => undefined);
+    for (const b of bounties) if (b.status === "ready" && r.isSale(b.paymentHash)) await r.claim(b.paymentHash).catch(() => undefined);
+    if (receiver !== r) return;
     const before = new Map(st().fiber.bounties.map((b) => [b.paymentHash, b.status]));
     st().set({ fiber: { ...st().fiber, bounties, error: undefined } });
     for (const b of bounties) if (b.status === "arrived" && before.get(b.paymentHash) && before.get(b.paymentHash) !== "arrived") sfx("coin");
@@ -1123,9 +1130,9 @@ export async function pollFiber() {
       await db.del(tokenKey(c.openTx));
     }
   } catch (e) {
-    st().set({ fiber: { ...st().fiber, error: String((e as Error).message ?? e) } });
+    if (receiver === r) st().set({ fiber: { ...st().fiber, error: String((e as Error).message ?? e) } });
   } finally {
-    polling = false;
+    if (polling === r) polling = null;
   }
 }
 
