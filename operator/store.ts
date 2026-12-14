@@ -1,16 +1,29 @@
 /** Which results have been paid a bounty: one bounty per result cell, ever. */
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 
+/**
+ * SENDING: reserved; the invoice is being asked for or paid (or the process stopped there).
+ * SENT: the operator's node started the payment; it may still fail (no route, the LSP returns it).
+ * PAID: the node reports the payment succeeded. Final.
+ * FAILED: the payment never started or is known to have failed; the player may ask again.
+ */
+export type BountyState = "SENDING" | "SENT" | "PAID" | "FAILED";
+
 export type BountyRecord = {
   result: string;
   receiverId: string;
   playerLockHash: string;
   amount: string;
-  state: "SENDING" | "SENT" | "FAILED";
+  state: BountyState;
   paymentHash?: string;
   error?: string;
   atMs: number;
+  /** Payments started for this result, each on its own invoice (see paymentsTried). */
+  attempts?: number;
 };
+
+/** Payments started for a result so far (older records have no count: one if a payment hash is recorded). */
+export const paymentsTried = (r: BountyRecord) => r.attempts ?? (r.paymentHash ? 1 : 0);
 
 export class BountyStore {
   private records: Record<string, BountyRecord>;
@@ -20,22 +33,34 @@ export class BountyStore {
   }
 
   get(result: string): BountyRecord | undefined {
-    return this.records[result];
+    return Object.hasOwn(this.records, result) ? this.records[result] : undefined;
   }
 
-  /** Paid (or being paid) today to this player. */
-  countToday(playerLockHash: string, nowMs = Date.now()): number {
+  /** Records whose payment is not settled either way: SENDING or SENT. */
+  unsettled(): BountyRecord[] {
+    return Object.values(this.records).filter((r) => r.state === "SENDING" || r.state === "SENT");
+  }
+
+  /** This player's records from today (UTC). */
+  today(playerLockHash: string, nowMs = Date.now()): BountyRecord[] {
     const day = Math.floor(nowMs / 86_400_000);
-    return Object.values(this.records).filter(
-      (r) => r.playerLockHash === playerLockHash && r.state !== "FAILED" && Math.floor(r.atMs / 86_400_000) === day,
-    ).length;
+    return Object.values(this.records).filter((r) => r.playerLockHash === playerLockHash && Math.floor(r.atMs / 86_400_000) === day);
   }
 
-  /** Claims the result for this payout; false if it already has one. */
-  reserve(record: Omit<BountyRecord, "state" | "atMs">): boolean {
-    const existing = this.records[record.result];
+  /**
+   * Paid (or being paid) today to this player. A payment known to have failed is FAILED and does
+   * not count: the server moves SENT and SENDING records to FAILED once the node says so.
+   */
+  countToday(playerLockHash: string, nowMs = Date.now()): number {
+    return this.today(playerLockHash, nowMs).filter((r) => r.state !== "FAILED").length;
+  }
+
+  /** Claims the result for this payout; false if it already has one (anything but FAILED). */
+  reserve(record: Omit<BountyRecord, "state" | "atMs" | "attempts">): boolean {
+    const existing = this.get(record.result);
     if (existing && existing.state !== "FAILED") return false;
-    this.records[record.result] = { ...record, state: "SENDING", atMs: Date.now() };
+    const attempts = existing ? paymentsTried(existing) : 0;
+    this.records[record.result] = { ...record, state: "SENDING", atMs: Date.now(), ...(attempts > 0 ? { attempts } : {}) };
     this.persist();
     return true;
   }
@@ -43,6 +68,17 @@ export class BountyStore {
   update(result: string, patch: Partial<BountyRecord>) {
     this.records[result] = { ...this.records[result], ...patch };
     this.persist();
+  }
+
+  /**
+   * Applies `patch` only if the record is still in the state, on the payment hash and of the
+   * attempt it was read in (another request may have moved it on meanwhile). Returns whether it did.
+   */
+  transition(result: string, expect: Pick<BountyRecord, "state" | "paymentHash" | "atMs">, patch: Partial<BountyRecord>): boolean {
+    const r = this.get(result);
+    if (!r || r.state !== expect.state || r.paymentHash !== expect.paymentHash || r.atMs !== expect.atMs) return false;
+    this.update(result, patch);
+    return true;
   }
 
   private persist() {

@@ -15,3 +15,5 @@ mod adversarial;
 mod adversarial2;
 #[cfg(test)]
 mod adversarial3;
+#[cfg(test)]
+mod adversarial4;

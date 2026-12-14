@@ -67,7 +67,7 @@ npm ci
 ```
 
 **检查：**
-- 引擎 19 项、脚本 113 项（另有 6 项特意忽略：已知情形，见 [SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）、游戏 121 项测试全部通过；
+- 引擎 19 项、脚本 126 项（另有 6 项特意忽略：已知情形，见 [SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）、游戏 142 项测试全部通过；
 - 六个二进制都在 `contracts/*/target/riscv64imac-unknown-none-elf/release/` 下。
 
 ## 2. 测试网私钥和测试网 CKB（仅全部部署）
@@ -110,7 +110,7 @@ CKB 的用途：
 | `embers-run` 和 `embers-mint` 的代码 Cell | 约 72,600 |
 | 7 个铸币 Cell | 约 750 |
 | `embers-sponsor` 的代码 Cell | 约 4,100 |
-| `embers-duel` 的代码 Cell | 约 62,200 |
+| `embers-duel` 的代码 Cell | 约 62,600 |
 | `embers-result` 的代码 Cell | 约 5,000 |
 | `embers-offer` 的代码 Cell | 约 4,200 |
 | 赞助池（默认 1 × 10,000） | 10,000 |
@@ -180,7 +180,7 @@ NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/e2e.mts
 DUEL_B_KEY_FILE=~/.embers/testnet-b.key NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/duel-e2e.mts
 ```
 
-节点必须拒绝替对方承诺（63）、抄袭磁带（71）和把押注付给输家的结算（73）。结算不带签名发出：手续费从 A 的押金里扣。记录在 `reports/chain-duel-e2e.json`。
+节点必须拒绝替对方承诺（63）、抄袭磁带（71）和把押注付给输家的结算（73）。结算不带签名发出：手续费从 A 的押金里扣。记录在 `reports/chain-duel-e2e.json`。`DUEL_STAKE_TOKEN` 和 `DUEL_LOADOUT` 决定 A 押什么、带什么（默认押一张 L2、带一张 L1；只有一张 L4 的钱包用 `DUEL_STAKE_TOKEN=3 DUEL_LOADOUT=`）。双方打出同一盘磁带时（同一个种子上用同一套卡组），「抄袭磁带」这项检查不适用，会被跳过。
 
 可选：检查 JoyID lock 是否接受游戏的交易结构。脚本像 JoyID 原生密钥那样用 P-256 密钥签名：
 
@@ -291,7 +291,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key LSP_PAYER_KEY_HASHES=0x… npx tsx operator/lsp.ts
    ```
 
-   LSP 模块就是 fiber-claim-cell，在 `package.json` 里钉在提交 `ad8d713`；`npm ci` 会装好它。
+   LSP 模块就是 fiber-claim-cell，在 `package.json` 里钉在提交 `c0c02a9`；`npm ci` 会装好它。
 
    `LSP_PAYER_KEY_HASHES` 列出运营方付款密钥的 sha256（逗号分隔，`0x` 十六进制），这样赏金发票可以用满接收方的发票上限，B 路也会为赏金垫付代币 Cell。在仓库之外生成一次密钥，把它的哈希交给 LSP：
 
@@ -302,6 +302,8 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
    `LSP_COIN_PER_CKB` 是 B 路为垫付接收方的代币 Cell（约 142 CKB）收取的汇率，单位是每 CKB 多少个币，可以是小数（默认 1，例如 `2.5`）。这等于 LSP 拿 CKB 换游戏币，它只为带付款方密钥（运营方的赏金）或接收方自己令牌（卖家自己的卖卡）要的发票这样做。把它设成不低于一个 CKB 在游戏币里的价值。
 
+   LSP 模块和运营方 API 只从 `CKB_RPC_URL` 读链（默认 `https://testnet.ckb.dev/`）。它们的客户端不带备用节点（`fallbacks: []`）：否则 CCC 的公共客户端会把失败的请求转给别的公共节点，而落后的节点会对 `CKB_RPC_URL` 已经有的东西回答「unknown」。LSP 不能把这样的回答当成它自己节点的回答。
+
 5. **启动运营方 API**（卡牌市场也由它提供）：
 
    ```bash
@@ -309,6 +311,8 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    ```
 
    运营方向 LSP 要赏金发票时，会把 `EMBERS_LSP_PAYER_KEY_FILE`（或直接给出密钥的 `EMBERS_LSP_PAYER_KEY`）作为 bearer 令牌发过去。不配置的话，赏金要和所有人共用 LSP 那个很小的匿名上限。
+
+   `LSP_URL` 必须是可信、经过认证的通道：像这里一样用 localhost，或者 TLS 连到你控制的主机。运营方在那里拿到发票，核对金额、币种、LSP 的节点和支付哈希之后就付款，但发票里没有任何内容说明它是给哪个接收方的：能改动 LSP 回答的人，就能让赏金付给它自己的接收方（[SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）。
 
    L1 挂单要求 `contracts/deployments/testnet.json` 里有 `embers-offer`（第 3 步）。公告板扫描链上的挂单 Cell，把条款标准的每一个都列出来：没人需要贴挂单，也没有要配置的市场密钥。
 6. **可选：商店与外观。**
@@ -330,7 +334,9 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 | LSP 模块 | `LSP_REGISTRATIONS_PER_HOUR` | 30 | 每个客户端地址每小时的注册次数 |
 | LSP 模块 | `LSP_MAX_EXPOSURE_CKB` | 50000 | 同时放在 claim Cell 里的 CKB。超出上限时付款等着腾出空间，claim 窗口关闭前还没有空间就退回付款方 |
 | LSP 模块 | `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB` | 2000 | 同上，针对一个接收方 |
-| LSP 模块 | `LSP_MAX_EXPOSURE_PER_PEER_CKB` | 25000 | 同上，针对经同一个通道对端进来的付款：接收方 id 不花钱，通道要花钱 |
+| LSP 模块 | `LSP_MAX_EXPOSURE_PER_PEER_CKB` | 25000 | 同上，针对经同一个通道对端进来的付款：接收方 id 不花钱，通道要花钱。带付款方密钥的付款和其余付款分开计算 |
+| LSP 模块 | `LSP_MAX_ANON_EXPOSURE_CKB` | `LSP_MAX_EXPOSURE_CKB` 的 10% | 匿名付款（不带令牌）能用的部分 |
+| LSP 模块 | `LSP_PAYER_RESERVED_EXPOSURE_CKB` | `LSP_MAX_EXPOSURE_CKB` 的一半（配置了付款方密钥时） | 留给带付款方密钥的付款（运营方的赏金）的部分。不带付款方密钥的付款，无论匿名还是带接收方自己的令牌，都用不了它；它们仍能占满其余部分，让卖家的 B 路卖款等着 |
 | LSP 模块 | `LSP_COIN_PER_CKB` | 1 | 不是限额：B 路为垫付的代币 Cell 收取的汇率，每 CKB 多少个币（第 4 步） |
 
 客户端地址取的是 socket 地址。在反向代理后面，所有客户端共用一个地址，也就共用一个限额。
@@ -344,7 +350,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
 ## 重新部署一个脚本
 
-修过的脚本是新的二进制，也就有新的 code hash：旧代码下的 Cell 仍然留在旧代码下。下面是 2026-12-13 对抗测试之后重新部署 `embers-offer` 和 `embers-duel` 时的顺序（[SECURITY.zh-CN.md](SECURITY.zh-CN.md#对抗测试2026-12-13)）：
+修过的脚本是新的二进制，也就有新的 code hash：旧代码下的 Cell 仍然留在旧代码下。下面是 2026-12-13 对抗测试之后重新部署 `embers-offer` 和 `embers-duel`、以及 2026-12-14 第四轮之后重新部署 `embers-duel` 时的顺序（[SECURITY.zh-CN.md](SECURITY.zh-CN.md#对抗测试2026-12-13)、[R4-V1](SECURITY.zh-CN.md#第四轮)）：
 
 1. **先把旧代码下的东西清空。** 停掉运营方 API，免得商店又挂出新单。趁 `contracts/deployments/testnet.json` 里还是旧的挂单 lock，为每个挂过单的钱包（包括商店）撤回旧 lock 下的所有挂单：`withdraw-offers.mts` 用的是它读到的那份部署。测试网上这一步撤回了商店的 9 张挂单。
 
@@ -363,14 +369,15 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
    只有代码 Cell 属于这个钱包，并且链上没有任何活着的 Cell 在任何 hash type（`data`、`data1`、`data2`）下把这份代码用作 lock 或 type，它才会花掉这个 Cell。lock 的代码一旦没了，这个 lock 下的 Cell 就永远花不掉，所以仍在使用的代码 Cell 会原样留下，并打印出正在用它的那个 Cell。把这次收回记成 `previous` 下那条记录的 `reclaimedIn`。
 
-2026-12-13：
+到目前为止的重新部署：
 
-| | Code hash | 部署交易 |
-| --- | --- | --- |
-| `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | [`0x4f7145f6…2b00`](https://testnet.explorer.nervos.org/transaction/0x4f7145f6588e6d7415f8725f490ec32df403131a9fe357d5a5fc59841b192b00) |
-| `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596` | [`0x42a62111…a7b8`](https://testnet.explorer.nervos.org/transaction/0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8) |
+| 日期 | 脚本 | Code hash | 部署交易 |
+| --- | --- | --- | --- |
+| 2026-12-13 | `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | [`0x4f7145f6…2b00`](https://testnet.explorer.nervos.org/transaction/0x4f7145f6588e6d7415f8725f490ec32df403131a9fe357d5a5fc59841b192b00) |
+| 2026-12-13 | `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596`（2026-12-14 被替换） | [`0x42a62111…a7b8`](https://testnet.explorer.nervos.org/transaction/0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8) |
+| 2026-12-14 | `embers-duel` | `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc` | [`0xcfe6956b…1cbd`](https://testnet.explorer.nervos.org/transaction/0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd) |
 
-收回：两个旧的对决代码 Cell 各 60,405 CKB（[`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2)、[`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)），上一个挂单代码 Cell 4,357 CKB（[`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)）。
+收回：两个旧的对决代码 Cell 各 60,405 CKB（[`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2)、[`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)），上一个挂单代码 Cell 4,357 CKB（[`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)），都在 2026-12-13；2026-12-14 确认没有活着的 Cell 还在用之后，收回了 2026-12-13 那个对决代码 Cell 的 62,165 CKB（[`0x7808428d…`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)）。
 
 ## 汇报
 

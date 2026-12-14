@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { PAGES } from "../content";
-import { deleteTape, startReplay, submitRecord, verifyHex } from "../game";
+import { deleteTape, recKey, startReplay, submitRecord, verifyHex } from "../game";
 import { txLink } from "../chain/chain";
 import { t } from "../i18n";
 import { useStore } from "../store";
 import { payoutText } from "./Result";
 
 export function History() {
-  const { history, profile, go, notify } = useStore();
+  const { history, profile, go, notify, recording } = useStore();
   const lang = profile.lang;
   const [paste, setPaste] = useState("");
   const [out, setOut] = useState<string | null>(null);
@@ -60,7 +60,7 @@ export function History() {
                 <td>
                   <div className="row" style={{ gap: 2 }}>
                     {h.chain && (!h.chain.closeTx || (h.chain.payout && !h.chain.claimTx)) && (
-                      <button className="btn orange" onClick={() => void submitRecord(h)}>
+                      <button className="btn orange" disabled={recording.includes(recKey(h))} onClick={() => void submitRecord(h)}>
                         {lang === "zh" ? "上链" : "Record"}
                       </button>
                     )}

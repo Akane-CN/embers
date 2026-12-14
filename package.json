@@ -11,7 +11,7 @@
     "demo:record": "tsx scripts/demo-record.ts",
     "chain:deploy": "tsx scripts/chain/deploy.mts",
     "chain:e2e": "tsx scripts/chain/e2e.mts",
-    "test:operator": "tsx --test operator/operator.test.ts operator/market.test.ts operator/adversarial.test.ts operator/adversarial2.test.ts operator/adversarial3.test.ts",
+    "test:operator": "tsx --test operator/operator.test.ts operator/market.test.ts operator/adversarial.test.ts operator/adversarial2.test.ts operator/adversarial3.test.ts operator/adversarial4.test.ts",
     "fiber:env": "tsx scripts/fiber/env.mts",
     "operator": "tsx operator/main.ts"
   },
@@ -24,7 +24,7 @@
     "vite": "^6.0.0"
   },
   "dependencies": {
-    "fiber-claim-cell": "git+https://github.com/Akane-CN/fiber-claim-cell.git#ad8d7133456c1573f2205d462f68084ec6a1868e",
+    "fiber-claim-cell": "git+https://github.com/Akane-CN/fiber-claim-cell.git#c0c02a916ecaf8d28e5a9e062f3b26baad095fc0",
     "@ckb-ccc/core": "^1.24.0"
   },
   "overrides": {

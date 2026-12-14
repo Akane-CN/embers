@@ -276,7 +276,7 @@ test("refuses: an LSP naming another payment hash than its invoice's (which woul
   assert.equal(await opStatus(askPlayer(w.deps)), 200);
   assert.equal(await opStatus(askPlayer(w.deps)), 409);
   assert.equal(w.sent.length, 1, "one bounty for one run");
-  assert.equal(w.store.get(`${hash(0x201)}:0`)?.state, "SENT");
+  assert.equal(w.store.get(`${hash(0x201)}:0`)?.state, "PAID", "the node reports it paid (PAID since adversarial4)");
 });
 
 test("LSP_COIN_PER_CKB sets the rate path B charges for the CKB it fronts (default 1 coin per CKB)", () => {
@@ -297,9 +297,12 @@ const key = (op: { txHash: string; index: number | bigint }) => `${op.txHash}:${
 function chain() {
   const live = new Map<string, ccc.Cell>();
   const all = new Map<string, ccc.Cell>();
-  const txs = new Map<string, { transaction: ccc.Transaction; status: string; blockNumber?: bigint }>();
+  const txs = new Map<string, { transaction: ccc.Transaction; status: string; blockNumber?: bigint; blockHash?: string }>();
+  /** The chain's block hash at each height (every transaction here is in block 1). */
+  const headers = new Map<bigint, string>([[1n, hash(0xb10c1)]]);
   let n = 0;
   const client = {
+    getHeaderByNumber: async (b: bigint) => (headers.has(BigInt(b)) ? { number: BigInt(b), hash: headers.get(BigInt(b)) } : undefined),
     getCellLive: async (op: { txHash: string; index: number | bigint }) => (await new Promise((r) => setImmediate(r)), live.get(key(op))),
     getCell: async (op: { txHash: string; index: number | bigint }) => all.get(key(op)),
     getTransaction: async (h: string) => txs.get(h),
@@ -318,7 +321,7 @@ function chain() {
     const tx = ccc.Transaction.from(txLike);
     const h = tx.hash();
     tx.outputs.forEach((out, index) => all.set(`${h}:${index}`, ccc.Cell.from({ outPoint: { txHash: h, index }, cellOutput: out, outputData: tx.outputsData[index] ?? "0x" })));
-    txs.set(h, { transaction: tx, status, blockNumber: 1n });
+    txs.set(h, { transaction: tx, status, blockNumber: 1n, blockHash: headers.get(1n) });
     if (status === "committed") commit(h);
     return h;
   };
@@ -329,10 +332,11 @@ function chain() {
     for (const i of t.transaction.inputs) live.delete(key(i.previousOutput));
     t.transaction.outputs.forEach((_, index) => live.set(`${h}:${index}`, all.get(`${h}:${index}`)!));
   };
-  /** A committed transaction is rolled back by a reorg (and is not mined again). */
+  /** A committed transaction is rolled back by a reorg (and is not mined again): its block is replaced. */
   const reorgOut = (h: string) => {
     const t = txs.get(h)!;
     t.status = "unknown";
+    headers.set(1n, hash(0xb10c2));
     for (const i of t.transaction.inputs) live.set(key(i.previousOutput), all.get(key(i.previousOutput))!);
     t.transaction.outputs.forEach((_, index) => live.delete(`${h}:${index}`));
   };

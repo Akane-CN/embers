@@ -1,52 +1,52 @@
 {
- "date": "2026-12-13T14:56:50.160Z",
+ "date": "2026-12-14T02:12:09.847Z",
  "duel": {
-  "codeHash": "0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596",
+  "codeHash": "0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc",
   "hashType": "data2",
   "cellDep": {
-   "txHash": "0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8",
+   "txHash": "0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd",
    "index": 0,
    "depType": "code"
   },
-  "size": 62104,
+  "size": 62552,
   "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
-  "deployedAt": "2026-12-13T14:52:34.509Z"
+  "deployedAt": "2026-12-14T02:06:22.513Z"
  },
  "steps": [
   {
    "step": "offer (A)",
-   "tx": "0x84b7b274199401365e18f751688c668e4848d2dde5d3e9fd09be2335dd4e965a",
-   "block": "23374687"
+   "tx": "0x368c46be3cb92108a108366fe25547b80b821c6ca0496c6ecbb2248998320744",
+   "block": "23379789"
   },
   {
    "step": "accept (B)",
-   "tx": "0x28a3d99526253459f32da801f6e8e33ef7a198a121f80724a366326d7f26856e",
-   "block": "23374690"
+   "tx": "0x7ab412440de080e11111fa602916a45264c71f03eb1c2edbe6ea9cce09b5e46d",
+   "block": "23379792"
   },
   {
    "step": "commit (A)",
-   "tx": "0x60e0866badbb63b77343adaf247c990b9b36e67190cbbbc3386af4f6c28ddee0",
-   "block": "23374696"
+   "tx": "0x02a11acb4749f48695c028bbd4d35f924472d746b2d659020ea49ad96659fc84",
+   "block": "23379798"
   },
   {
    "step": "commit (B)",
-   "tx": "0xdec489880e5760f25e05bc4785f97f7cc6487330195be89af762e95f4ff4b0e5",
-   "block": "23374699"
+   "tx": "0x728706e5bae7ea7dda29341227e25ef8a0c707e8b960deb3cda23aa22d827275",
+   "block": "23379801"
   },
   {
    "step": "reveal (A)",
-   "tx": "0x00ad75123fa17152e0633bc707f4b86c20ca6067d4c11a8a7c48dda29c305c79",
-   "block": "23374702"
+   "tx": "0xbd2b9f9dc873d9d2b13d68e78ff43d92eb9823d50af76348fabfab360a56c072",
+   "block": "23379804"
   },
   {
    "step": "reveal (B)",
-   "tx": "0x250d23a8fa390fd2e87744ebd6615ca2bc0f4398d8de9a3b2c38390ebe886b10",
-   "block": "23374705"
+   "tx": "0x46239468a872d40095b0b9ff4b45f2b924ef58da80d762ef1aff310533e43770",
+   "block": "23379807"
   },
   {
    "step": "resolve (A)",
-   "tx": "0x3d98e1b77afff426c47be580fae847b9552f087452fd339ca6488ab1bc400c46",
-   "block": "23374708"
+   "tx": "0xfccb2f4d71b29dd979e0f1819b6a8732ace65bc356593d84e0ac384e326f3d3b",
+   "block": "23379810"
   }
  ],
  "refused": [
@@ -65,27 +65,27 @@
  ],
  "balances before": {
   "A": {
-   "ckb": "68856.06373016",
+   "ckb": "1847.99485305",
    "tokens": [
     "1",
-    "1",
     "0",
     "1",
     "0",
     "0",
-    "15"
+    "0",
+    "6"
    ]
   },
   "B": {
-   "ckb": "4140.53649391",
+   "ckb": "2342.5351526",
    "tokens": [
-    "1",
-    "1",
     "0",
     "0",
     "0",
     "0",
-    "12"
+    "0",
+    "0",
+    "8"
    ]
   }
  },
@@ -95,44 +95,44 @@
    "fights_passed": 9,
    "embers": 0,
    "debt": 13,
-   "total_settlement": 21792,
-   "state_hash": "7f0df10b5e9451cd9e49282ac75e0c773f9070a542c54ccc4a6074ab7bafc530",
-   "tapeBytes": 201
+   "total_settlement": 24466,
+   "state_hash": "07263d802b5122ecdef39969336d84b48aa28769de746d45e1a78cdfeb72d23b",
+   "tapeBytes": 217
   },
   {
    "status": "cleared",
    "fights_passed": 9,
    "embers": 0,
    "debt": 13,
-   "total_settlement": 19211,
-   "state_hash": "f8fbedd1bc371f8902daadfb671b712a55b7e3ef8b99e0300a541a96f2173e1b",
-   "tapeBytes": 198
+   "total_settlement": 21126,
+   "state_hash": "3325f3397c781095abb304d677d4d8b0d75d898d4d66fc403d9a1552aa1e1861",
+   "tapeBytes": 216
   }
  ],
  "winner": "A",
  "balances after": {
   "A": {
-   "ckb": "68834.06268405",
+   "ckb": "1975.99381348",
    "tokens": [
     "1",
-    "1",
     "0",
     "1",
     "0",
     "0",
-    "17"
+    "0",
+    "8"
    ]
   },
   "B": {
-   "ckb": "4078.53645515",
+   "ckb": "2126.5351141",
    "tokens": [
-    "2",
-    "1",
     "0",
     "0",
     "0",
     "0",
-    "10"
+    "0",
+    "0",
+    "6"
    ]
   }
  }

@@ -67,7 +67,7 @@ npm ci
 ```
 
 **Check:**
-- 19 engine tests, 113 script tests (and 6 ignored on purpose: known cases, see [SECURITY.md](SECURITY.md#known-not-fixed)) and 121 game tests pass.
+- 19 engine tests, 126 script tests (and 6 ignored on purpose: known cases, see [SECURITY.md](SECURITY.md#known-not-fixed)) and 142 game tests pass.
 - The six binaries exist under `contracts/*/target/riscv64imac-unknown-none-elf/release/`.
 
 ## 2. A testnet key and testnet CKB (full deployment only)
@@ -110,7 +110,7 @@ What the CKB pays for:
 | Code cells for `embers-run` and `embers-mint` | about 72,600 |
 | 7 mint cells | about 750 |
 | Code cell for `embers-sponsor` | about 4,100 |
-| Code cell for `embers-duel` | about 62,200 |
+| Code cell for `embers-duel` | about 62,600 |
 | Code cell for `embers-result` | about 5,000 |
 | Code cell for `embers-offer` | about 4,200 |
 | Sponsor pools (default: 1 × 10,000) | 10,000 |
@@ -180,7 +180,7 @@ Then play a whole duel between two wallets with the game's own transaction build
 DUEL_B_KEY_FILE=~/.embers/testnet-b.key NODE_USE_ENV_PROXY=1 npx tsx scripts/chain/duel-e2e.mts
 ```
 
-The node must refuse a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73). The resolve is sent with no signature: its fee comes out of A's deposit. The record is `reports/chain-duel-e2e.json`.
+The node must refuse a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73). The resolve is sent with no signature: its fee comes out of A's deposit. The record is `reports/chain-duel-e2e.json`. `DUEL_STAKE_TOKEN` and `DUEL_LOADOUT` choose what A stakes and brings (defaults: one L2 staked, an L1 brought; `DUEL_STAKE_TOKEN=3 DUEL_LOADOUT=` for a wallet with one L4). When both sides play the same tape (same loadout on the same seed), the copied-tape check does not apply and is skipped.
 
 Optional: check that the JoyID lock accepts the game's transaction layout. The script signs with a P-256 key, as a JoyID native key does:
 
@@ -291,7 +291,7 @@ Steps:
    EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key LSP_PAYER_KEY_HASHES=0x… npx tsx operator/lsp.ts
    ```
 
-   The LSP module is fiber-claim-cell, pinned in `package.json` at commit `ad8d713`; `npm ci` installs it.
+   The LSP module is fiber-claim-cell, pinned in `package.json` at commit `c0c02a9`; `npm ci` installs it.
 
    `LSP_PAYER_KEY_HASHES` lists the sha256 of the operator's payer key (comma-separated, `0x` hex), so that bounty invoices may use a receiver's whole invoice cap, and so that path B fronts a coin cell for bounties. Make the key once, outside the repository, and give its hash to the LSP:
 
@@ -302,6 +302,8 @@ Steps:
 
    `LSP_COIN_PER_CKB` is the rate path B charges for fronting a receiver's coin cell (about 142 CKB), in coins per CKB, a decimal (default 1, e.g. `2.5`). That is the LSP selling CKB for the coin, and it does so only for invoices asked for with a payer key (the operator's bounties) or the receiver's own token (a seller's sale). Set it at or above what a CKB is worth in the coin.
 
+   The LSP module and the operator API read the chain from `CKB_RPC_URL` alone (default `https://testnet.ckb.dev/`). Their clients are built with no fallbacks (`fallbacks: []`): CCC's public client otherwise sends a failed request to other public nodes, and a node that is behind answers "unknown" for what `CKB_RPC_URL` already has. The LSP must not take such an answer for its own node's.
+
 5. **Start the operator API**, which also serves the card market:
 
    ```bash
@@ -309,6 +311,8 @@ Steps:
    ```
 
    `EMBERS_LSP_PAYER_KEY_FILE` (or `EMBERS_LSP_PAYER_KEY`, the key itself) is sent to the LSP as a bearer token when the operator asks for a bounty invoice. Without it, bounties share the LSP's small anonymous cap with everyone else.
+
+   `LSP_URL` must be a trusted, authenticated channel: localhost, as here, or TLS to a host you control. The operator pays the invoices it gets there after checking the amount, the coin, the LSP's node and the payment hash, but nothing in an invoice says which receiver it is for: whoever can change the LSP's answers can have bounties paid to receivers of its own ([SECURITY.md](SECURITY.md#known-not-fixed)).
 
    Offers on L1 need `embers-offer` in `contracts/deployments/testnet.json` (step 3). The board scans the chain for offer cells and lists every one with standard terms: nobody posts a listing, and there is no market secret to configure.
 6. **Optional: the shop and cosmetics.**
@@ -330,7 +334,9 @@ Limits, all optional. The defaults suit testnet:
 | LSP module | `LSP_REGISTRATIONS_PER_HOUR` | 30 | Registrations per client address per hour |
 | LSP module | `LSP_MAX_EXPOSURE_CKB` | 50000 | CKB in claim cells at once. Over a limit, a payment waits for room, and goes back to its payer if none appears before its claim window closes |
 | LSP module | `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB` | 2000 | The same, for one receiver |
-| LSP module | `LSP_MAX_EXPOSURE_PER_PEER_CKB` | 25000 | The same, for payments that came in through one channel peer: receiver ids cost nothing, channels do |
+| LSP module | `LSP_MAX_EXPOSURE_PER_PEER_CKB` | 25000 | The same, for payments that came in through one channel peer: receiver ids cost nothing, channels do. Counted apart for payments with a payer key and for the rest |
+| LSP module | `LSP_MAX_ANON_EXPOSURE_CKB` | 10% of `LSP_MAX_EXPOSURE_CKB` | The part anonymous payments (no token) may use |
+| LSP module | `LSP_PAYER_RESERVED_EXPOSURE_CKB` | half of `LSP_MAX_EXPOSURE_CKB` (with payer keys set) | The part kept for payments with a payer key (the operator's bounties). Payments without one, anonymous or with a receiver's own token, cannot use it; they can still fill the rest, and make sellers' path-B sales wait |
 | LSP module | `LSP_COIN_PER_CKB` | 1 | Not a limit: the rate, in coins per CKB, at which path B charges for the coin cell it fronts (step 4) |
 
 Client addresses are socket addresses. Behind a reverse proxy, every client shares one address and so one limit.
@@ -344,7 +350,7 @@ The bounty table and the daily cap per player are in `operator/bounty.ts`. To tr
 
 ## Redeploying a script
 
-A fixed script is a new binary, so a new code hash: cells under the old code stay under the old code. This is the order used on 2026-12-13, when `embers-offer` and `embers-duel` were redeployed after adversarial testing ([SECURITY.md](SECURITY.md#adversarial-testing-2026-12-13)):
+A fixed script is a new binary, so a new code hash: cells under the old code stay under the old code. This is the order used on 2026-12-13, when `embers-offer` and `embers-duel` were redeployed after adversarial testing ([SECURITY.md](SECURITY.md#adversarial-testing-2026-12-13)), and on 2026-12-14, when `embers-duel` was redeployed after round 4 ([R4-V1](SECURITY.md#round-4)):
 
 1. **Empty the old code first.** Stop the operator API, so that its shop lists nothing new. Withdraw every listing under the old offer lock, for each wallet that listed (the shop's included), while `contracts/deployments/testnet.json` still names the old lock: `withdraw-offers.mts` uses the deployment it reads. On testnet this withdrew the shop's 9 listings.
 
@@ -363,14 +369,15 @@ A fixed script is a new binary, so a new code hash: cells under the old code sta
 
    It spends a code cell only if it belongs to this wallet and no live cell uses that code as its lock or its type, under any hash type (`data`, `data1`, `data2`). A cell under a lock whose code is gone could never be spent again, so a code cell still in use is left alone, with the cell that uses it printed. Record the reclaim as `reclaimedIn` on the record under `previous`.
 
-On 2026-12-13:
+Redeployments so far:
 
-| | Code hash | Deployed in |
-| --- | --- | --- |
-| `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | [`0x4f7145f6…2b00`](https://testnet.explorer.nervos.org/transaction/0x4f7145f6588e6d7415f8725f490ec32df403131a9fe357d5a5fc59841b192b00) |
-| `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596` | [`0x42a62111…a7b8`](https://testnet.explorer.nervos.org/transaction/0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8) |
+| Date | Script | Code hash | Deployed in |
+| --- | --- | --- | --- |
+| 2026-12-13 | `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | [`0x4f7145f6…2b00`](https://testnet.explorer.nervos.org/transaction/0x4f7145f6588e6d7415f8725f490ec32df403131a9fe357d5a5fc59841b192b00) |
+| 2026-12-13 | `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596` (replaced on 2026-12-14) | [`0x42a62111…a7b8`](https://testnet.explorer.nervos.org/transaction/0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8) |
+| 2026-12-14 | `embers-duel` | `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc` | [`0xcfe6956b…1cbd`](https://testnet.explorer.nervos.org/transaction/0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd) |
 
-Reclaimed: 60,405 and 60,405 CKB from two old duel code cells ([`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2), [`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)) and 4,357 CKB from the previous offer code cell ([`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)).
+Reclaimed: 60,405 and 60,405 CKB from two old duel code cells ([`0x1c44a6e3…`](https://testnet.explorer.nervos.org/transaction/0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2), [`0x6262b4b5…`](https://testnet.explorer.nervos.org/transaction/0x6262b4b52098039995be43bd9c60087b2d61efc5fc0ba3844caef91bc76714ad)) and 4,357 CKB from the previous offer code cell ([`0xcccaa496…`](https://testnet.explorer.nervos.org/transaction/0xcccaa4964fcf40e940588bfd550950e87f4c427f3473f3b8cf8ceb2fb7721e87)) on 2026-12-13; 62,165 CKB from the duel code cell of 2026-12-13 ([`0x7808428d…`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)) on 2026-12-14, after a check that no live cell used it.
 
 ## Report back
 

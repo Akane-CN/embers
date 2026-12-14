@@ -105,6 +105,10 @@ async function settled(txHash: string) {
 }
 
 // B needs the tokens the offer asks for: A gives B a few Ash shards if B has too few.
+// What A stakes and brings (defaults: an L2 staked, an L1 brought). DUEL_STAKE_TOKEN=3 DUEL_LOADOUT= for a wallet with one L4.
+const STAKE_TOKEN = Number(process.env.DUEL_STAKE_TOKEN ?? 1);
+const LOADOUT = (process.env.DUEL_LOADOUT ?? "0").split(",").filter((x) => x !== "").map(Number);
+
 async function fundB(token: number, amount: bigint) {
   let have = 0n;
   for await (const c of client.findCellsByLock(lockB, chain.tokenType(token), true)) have += ccc.numLeFromBytes(ccc.bytesFrom(c.outputData).slice(0, 16));
@@ -125,14 +129,14 @@ await balances("before");
 
 // 1. A offers: stakes one L2, brings L1; asks for two Ash shards from B.
 const offerSpec = {
-  stake: { token: 1, amount: 1n },
-  loadout: [0],
+  stake: { token: STAKE_TOKEN, amount: 1n },
+  loadout: LOADOUT,
   ask: { token: 6, amount: 2n },
   opponent: lockB.hash(),
   commitWindow: 900,
   revealWindow: 900,
 };
-log(`A stakes 1 × ${TOKEN_NAMES[1]}, brings ${TOKEN_NAMES[0]}; B must stake 2 × ${TOKEN_NAMES[6]}`);
+log(`A stakes 1 × ${TOKEN_NAMES[STAKE_TOKEN]}, brings ${LOADOUT.map((t) => TOKEN_NAMES[t]).join(", ") || "no Ledger card"}; B must stake 2 × ${TOKEN_NAMES[6]}`);
 let dc: DuelCell = await at(await send(a, await chain.offer(lockA, offerSpec), "offer (A)"));
 
 // 2. B accepts, bringing no cards.
@@ -143,7 +147,7 @@ await settled(acceptTx);
 // 3. Both play the match's seed.
 const seed = await chain.seedOf(dc);
 log("seed source", seed.blockHash, ccc.hexFrom(seed.outPoint));
-const played = [[lockA, [0]], [lockB, []]].map(([lock, loadout]) => {
+const played = [[lockA, LOADOUT], [lockB, []]].map(([lock, loadout]) => {
   const h = playBot(engine, seed.blockHash, seed.outPoint, loadout as number[]);
   return { lock: lock as ccc.Script, tape: engine.tape(h), result: engine.result(h)!, salt: crypto.getRandomValues(new Uint8Array(32)) };
 });
@@ -159,7 +163,9 @@ if (dc.duel.phase !== 1) throw new Error("both committed but still in the commit
 
 // 5. Reveals. A first; then B tries to pass A's tape off as its own.
 dc = await at(await send(a, chain.reveal(dc, 0, played[0].salt, played[0].tape, played[0].result), "reveal (A)"));
-await mustRefuse(b, chain.reveal(dc, 1, played[1].salt, played[0].tape, played[0].result), "B reveals A's tape", 71);
+// Only meaningful when the two tapes differ: with the same loadout the bot plays the same tape on the same seed.
+if (ccc.hexFrom(played[0].tape) !== ccc.hexFrom(played[1].tape)) await mustRefuse(b, chain.reveal(dc, 1, played[1].salt, played[0].tape, played[0].result), "B reveals A's tape", 71);
+else log("both sides played the same tape (same loadout, same seed): the 'B reveals A's tape' check does not apply");
 dc = await at(await send(b, chain.reveal(dc, 1, played[1].salt, played[1].tape, played[1].result), "reveal (B)"));
 log("recorded on chain", JSON.stringify(dc.duel.entries, (_, v) => (typeof v === "bigint" ? v.toString() : v)));
 

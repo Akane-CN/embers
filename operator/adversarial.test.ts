@@ -335,7 +335,7 @@ test("refuses: paying a bounty twice when pay() threw after the payment went out
   // It succeeded: the bounty is recorded as sent, and nothing is paid again.
   status = async () => "Success";
   assert.equal(await opStatus(payBounty(d, bountyBody())), 200);
-  assert.equal(d.store.get(`${hash(0xcd)}:0`)?.state, "SENT");
+  assert.equal(d.store.get(`${hash(0xcd)}:0`)?.state, "PAID", "the node reports it paid (PAID since adversarial4)");
   assert.equal(sent.length, 1, "one invoice paid for one result");
   assert.equal(await opStatus(payBounty(d, bountyBody())), 409);
 });
@@ -366,7 +366,7 @@ test("refuses: GET /api/bounty disclosing the receiver id, lock hash or payment 
   const r = await get(`/api/bounty?tx_hash=${hash(0xcd)}&index=0`);
   assert.equal(r.status, 200);
   assert.deepEqual(Object.keys(r.body).sort(), ["amount", "atMs", "payment", "result", "state", "unit"]);
-  assert.equal(r.body.state, "SENT");
+  assert.equal(r.body.state, "PAID", "the node reports it paid (PAID since adversarial4)");
   assert.equal(r.body.payment, "Success");
   const text = JSON.stringify(r.body);
   assert.ok(!text.includes(receiverIdFor(lockHash, auth)) && !text.includes(lockHash.slice(2)), "no receiver id, no lock hash");

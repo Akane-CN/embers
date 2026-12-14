@@ -6,11 +6,12 @@
 //! hash and its stakes name it. Shapes, by the duel cells this group spends and
 //! creates:
 //!
-//! - **Offer** (none → offer): A signs, holds every Ledger card the offer brings,
-//!   and stakes exactly the offered amount in one stake cell.
+//! - **Offer** (none → offer): A signs (with a lock of at most 64 bytes of args),
+//!   holds every Ledger card the offer brings, and stakes exactly the offered
+//!   amount in one stake cell.
 //! - **Cancel** (offer → none): A signs and gets the stake back.
 //! - **Accept** (offer → match): B (the named player, or anyone if none is
-//!   named) signs, holds the cards B brings and stakes exactly what the offer
+//!   named) signs (with a lock of at most 64 bytes of args), holds the cards B brings and stakes exactly what the offer
 //!   asked. A's stake stays where it is.
 //! - **Commit**, **Close**, **Reveal** (match → match, action in the witness's
 //!   `input_type`): commit a hash, end the commit window once it is over, reveal
@@ -82,6 +83,7 @@ enum Error {
     NoHeader = 74,
     NoDuel = 75,
     CapacityTaken = 76,
+    LockTooLong = 77,
 }
 
 impl From<SysError> for Error {
@@ -237,6 +239,27 @@ fn signed(lock_hash: &[u8; 32]) -> Result<(), Error> {
     }
 }
 
+/// Most lock args a side may have. A resolve pays each side only out of the duel cell and its stakes,
+/// so a side whose lock needs more CKB than its stake cell holds could never be paid back on a tie
+/// or a no-show, and the other side's stake would be stuck with it. 64 bytes covers every usual lock.
+const MAX_LOCK_ARGS: usize = 64;
+
+/// `signed`, and the side's lock (read from that input) has at most MAX_LOCK_ARGS bytes of args.
+fn signed_with_small_lock(lock_hash: &[u8; 32]) -> Result<(), Error> {
+    let mut found: Option<usize> = None;
+    each(Source::Input, |i| {
+        if found.is_none() && &load_cell_lock_hash(i, Source::Input)? == lock_hash {
+            found = Some(i);
+        }
+        Ok(())
+    })?;
+    let i = found.ok_or(Error::NotSigned)?;
+    if load_cell_lock(i, Source::Input)?.as_reader().args().raw_data().len() > MAX_LOCK_ARGS {
+        return Err(Error::LockTooLong);
+    }
+    Ok(())
+}
+
 /// The transaction spends at least one token of `token_type_hash` from `player`'s lock.
 fn holds(player: &[u8; 32], token_type_hash: &[u8; 32]) -> Result<(), Error> {
     let mut ok = false;
@@ -340,7 +363,7 @@ fn verify_type(code_hash: &[u8; 32], args: &[u8]) -> Result<(), Error> {
                 return Err(Error::BadArgs);
             }
             let a = &d.sides[0];
-            signed(&a.lock_hash)?;
+            signed_with_small_lock(&a.lock_hash)?;
             for card in &a.loadout {
                 holds(&a.lock_hash, &c.token(*card))?;
             }
@@ -386,7 +409,7 @@ fn verify_type(code_hash: &[u8; 32], args: &[u8]) -> Result<(), Error> {
                 if d.accepted_by(b.lock_hash, b.loadout.clone()).encode() != *out {
                     return Err(Error::WrongTransition);
                 }
-                signed(&b.lock_hash)?;
+                signed_with_small_lock(&b.lock_hash)?;
                 for card in &b.loadout {
                     holds(&b.lock_hash, &c.token(*card))?;
                 }

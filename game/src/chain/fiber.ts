@@ -131,20 +131,64 @@ async function lsp<T>(url: string, method: string, callParams: Record<string, un
   return body.result as T;
 }
 
+/** An answer from the player's node itself (a JSON-RPC error): not a failure to reach it. */
+export class NodeRpcError extends Error {
+  override name = "NodeRpcError";
+}
+
 async function nodeRpc<T>(url: string, method: string, callParams?: Record<string, unknown>): Promise<T> {
-  const body = await json<{ result?: T; error?: { message: string } }>(url, {
+  const response = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: callParams ? [callParams] : [] }),
   });
-  if (body.error) throw new Error(`${method}: ${body.error.message}`);
+  const body = (await response.json().catch(() => ({}))) as { result?: T; error?: { message?: string } | string };
+  // A proxy's or server's HTTP error is not the node's answer: its text is not taken as one.
+  if (!response.ok) throw new Error(`${method}: HTTP ${response.status}`);
+  if (body.error) throw new NodeRpcError(`${method}: ${typeof body.error === "string" ? body.error : String(body.error.message ?? "error")}`);
   return body.result as T;
 }
+
 
 const store = (key: string, value?: string) => {
   if (value !== undefined) localStorage.setItem(key, value);
   return localStorage.getItem(key);
 };
+/** A stored record book (an object), or an empty one. */
+function book<T>(key: string): Record<string, T> {
+  try {
+    const v = JSON.parse(store(key) ?? "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, T>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Two records of one payment hash (another tab's, this one's): a field once set is kept. */
+function mergeExpected(a: Expected | undefined, b: Expected | undefined): Expected | undefined {
+  if (!a || typeof a !== "object") return b;
+  if (!b || typeof b !== "object") return a;
+  return { amount: a.amount ?? b.amount, sale: a.sale || b.sale || undefined, offer: a.offer ?? b.offer, invoice: a.invoice ?? b.invoice, preimage: a.preimage ?? b.preimage };
+}
+
+/** Every receiver this wallet registered (one per LSP node and player node), by receiver id. */
+type KnownReceiver = { scope: string; lsp: string };
+const receiversKey = (lock: ccc.Script) => `embers.fiber.receivers.${lock.hash()}`;
+/** Only a receiver's own scope (see Receiver.open) is ever derived for a stored receiver. */
+const RECEIVER_SCOPE = /^embers-receiver\/0[23][0-9a-f]{64}(:0[23][0-9a-f]{64})?$/;
+function knownReceivers(lock: ccc.Script) {
+  const out: Record<string, KnownReceiver> = {};
+  for (const [id, e] of Object.entries(book<KnownReceiver>(receiversKey(lock)))) {
+    if (e && typeof e.scope === "string" && RECEIVER_SCOPE.test(e.scope) && typeof e.lsp === "string") out[id] = { scope: e.scope, lsp: e.lsp };
+  }
+  return out;
+}
+function rememberReceiver(lock: ccc.Script, id: string, e: KnownReceiver) {
+  const all = knownReceivers(lock);
+  if (all[id]) return;
+  all[id] = e;
+  store(receiversKey(lock), JSON.stringify(all));
+}
 
 export async function operatorInfo() {
   const info = await json<OperatorInfo>(`${OPERATOR_URL}/api/info`);
@@ -186,6 +230,15 @@ export class Receiver {
   private expected: Record<string, Expected>;
   /** Sale preimages, by hash: one per offer cell, derived from the seed (never from the pool). */
   private sales = new Map<string, ccc.Hex>();
+  /**
+   * The receivers this wallet registered before (another player node, none, another LSP key): payments
+   * sent to them are still followed and claimed. Never registered with again.
+   */
+  private others: Receiver[] = [];
+  /** A receiver kept only to follow what was sent to it: it asks the LSP for no more hashes. */
+  private retired = false;
+  /** Set when the player's saved node did not answer: this receiver is the L1-only one (path B) meanwhile. */
+  nodeDown?: string;
 
   private constructor(
     readonly receiverId: string,
@@ -201,18 +254,51 @@ export class Receiver {
     private readonly coin: CoinInfo,
     readonly node?: { url: string; pubkey: string },
   ) {
-    this.claims = JSON.parse(store(`embers.fiber.claims.${receiverId}`) ?? "{}");
-    this.expected = JSON.parse(store(`embers.fiber.expect.${lock.hash()}`) ?? "{}");
-    for (const [hash, e] of Object.entries(this.expected)) {
-      if (!e.sale) continue;
-      // A sale's own random preimage; a sale from before has the one derived from the seed.
-      let preimage = typeof e.preimage === "string" && HEX32.test(e.preimage) ? (e.preimage as ccc.Hex) : undefined;
-      if (!preimage && !e.preimage && e.offer) {
-        const [txHash, index] = e.offer.split(":");
-        preimage = saleEntry(seed, { txHash, index: Number(index) }).preimage;
-      }
-      if (preimage && hashPreimage("ckb_hash", preimage) === hash) this.sales.set(hash, preimage);
+    this.claims = {};
+    this.expected = {};
+    this.load();
+  }
+
+  private get expectKey() {
+    return `embers.fiber.expect.${this.lock.hash()}`;
+  }
+  private get claimsKey() {
+    return `embers.fiber.claims.${this.receiverId}`;
+  }
+
+  /**
+   * Reads this wallet's records again: another tab (another Receiver of the same wallet) may have added a
+   * sale or a bounty, or sent a claim, since. Records are only ever added to, never taken from: what this
+   * tab knows and the stored ones are merged, and every write goes through here first.
+   */
+  private load() {
+    for (const [hash, e] of Object.entries(book<Expected>(this.expectKey))) {
+      const merged = mergeExpected(this.expected[hash], e);
+      if (!merged) continue;
+      this.expected[hash] = merged;
+      if (merged.sale && !this.sales.has(hash)) this.addSale(hash, merged);
     }
+    // The stored claims are the truth: a claim is recorded there before it is sent, and taken off only when refused.
+    this.claims = book<string>(this.claimsKey);
+  }
+
+  private addSale(hash: string, e: Expected) {
+    // A sale's own random preimage; a sale from before has the one derived from the seed.
+    let preimage = typeof e.preimage === "string" && HEX32.test(e.preimage) ? (e.preimage as ccc.Hex) : undefined;
+    if (!preimage && !e.preimage && e.offer) {
+      const [txHash, index] = e.offer.split(":");
+      preimage = saleEntry(this.seed, { txHash, index: Number(index) }).preimage;
+    }
+    if (preimage && hashPreimage("ckb_hash", preimage) === hash) this.sales.set(hash, preimage);
+  }
+
+  /** Records (or forgets) one claim: read again, changed by this one key, written back. */
+  private setClaim(paymentHash: string, tx?: string) {
+    const now = book<string>(this.claimsKey);
+    if (tx === undefined) delete now[paymentHash];
+    else now[paymentHash] = tx;
+    store(this.claimsKey, JSON.stringify(now));
+    this.claims = now;
   }
 
   /**
@@ -235,12 +321,16 @@ export class Receiver {
 
     const seed = await walletSeed(signer, lock, prompt);
     let node: { url: string; pubkey: string } | undefined;
+    let nodeDown: string | undefined;
     if (nodeUrl) {
-      const nodeInfo = await nodeRpc<{ pubkey: string }>(nodeUrl, "node_info").catch(() => {
-        throw new Error(`cannot reach your Fiber node at ${nodeUrl} (is CORS enabled for this page?)`);
-      });
-      if (typeof nodeInfo?.pubkey !== "string" || !NODE_PUBKEY.test(nodeInfo.pubkey)) throw new Error("your Fiber node reports a public key that is not one");
-      node = { url: nodeUrl, pubkey: nodeInfo.pubkey };
+      const nodeInfo = await nodeRpc<{ pubkey: string }>(nodeUrl, "node_info").catch(() => undefined);
+      if (!nodeInfo) {
+        // The node does not answer (offline, or no CORS): receive on L1 (path B) meanwhile, rather than not at all.
+        nodeDown = `cannot reach your Fiber node at ${nodeUrl} (is CORS enabled for this page?): receiving on L1 (path B) until it answers`;
+      } else {
+        if (typeof nodeInfo.pubkey !== "string" || !NODE_PUBKEY.test(nodeInfo.pubkey)) throw new Error("your Fiber node reports a public key that is not one");
+        node = { url: nodeUrl, pubkey: nodeInfo.pubkey };
+      }
     }
     // One receiver per (LSP, node): a registration's node cannot change later, so a
     // wallet that adds a node gets a second receiver id with its own hashes. The prefix keeps
@@ -258,6 +348,18 @@ export class Receiver {
     });
     const ready = new Receiver(reg.receiverId, auth.authHash, auth.token, seed, scope, lock, op.lsp, info, client, deployment, op.coin, node);
     ready.grow(Math.max(BATCH, Number(reg.registered) || 0));
+    ready.nodeDown = nodeDown;
+    // Every receiver ever registered for this wallet at this LSP is kept and followed: a node added, changed
+    // or removed makes a new one, and what was already sent to the old one is still collected.
+    rememberReceiver(lock, reg.receiverId, { scope, lsp: op.lsp });
+    for (const [id, e] of Object.entries(knownReceivers(lock))) {
+      if (id === reg.receiverId || e.lsp !== op.lsp) continue;
+      const a = deriveAuth(seed, e.scope);
+      const old = new Receiver(id, a.authHash, a.token, seed, e.scope, lock, op.lsp, info, client, deployment, op.coin);
+      old.retired = true;
+      old.grow(BATCH);
+      ready.others.push(old);
+    }
     return ready;
   }
 
@@ -273,6 +375,7 @@ export class Receiver {
    * a hash already recorded for anything else (a sale above all) or whose preimage is already out.
    */
   expect(paymentHash: string, amount: bigint) {
+    this.load();
     const had = this.expected[paymentHash];
     if (had && !had.sale && BigInt(had.amount) === amount) return;
     if (had || this.sales.has(paymentHash)) throw new Error("the operator names a payment hash this device already uses for something else");
@@ -280,9 +383,12 @@ export class Receiver {
     this.record(paymentHash, { amount: amount.toString() });
   }
 
+  /** Adds to a payment hash's record: read again and merged first, so another tab's records are never written over. */
   private record(paymentHash: string, e: Expected) {
-    this.expected[paymentHash] = e;
-    store(`embers.fiber.expect.${this.lock.hash()}`, JSON.stringify(this.expected));
+    this.load();
+    this.expected[paymentHash] = mergeExpected(this.expected[paymentHash], e)!;
+    if (e.sale && !this.sales.has(paymentHash)) this.addSale(paymentHash, this.expected[paymentHash]);
+    store(this.expectKey, JSON.stringify(this.expected));
   }
 
   /** A pool or sale preimage of this wallet's. */
@@ -292,6 +398,7 @@ export class Receiver {
 
   /** Whether this device sold something for this payment hash. */
   isSale(paymentHash: string) {
+    this.load();
     return !!this.expected[paymentHash]?.sale;
   }
 
@@ -337,6 +444,7 @@ export class Receiver {
     if (!u.eq(ccc.Script.from(this.coin.script))) throw new Error("a sale is paid only in the game coin");
     if (amount < 1n) throw new Error("nothing to be paid");
     const key = offerKey(offer);
+    this.load();
     // This offer's sale, if this device already started it: the same hash (and invoice) again.
     const had = Object.entries(this.expected).find(([, e]) => e.sale && e.offer === key);
     let hash: ccc.Hex;
@@ -353,8 +461,8 @@ export class Receiver {
       hash = hashPreimage("ckb_hash", preimage);
       if (this.expected[hash] || this.preimages.has(hash)) throw new Error("this offer's payment hash is already used for something else");
       // Recorded first (with its preimage), so that no bounty can be put on it meanwhile and a reload keeps it.
-      this.sales.set(hash, preimage);
       this.record(hash, { amount: amount.toString(), sale: true, offer: key, preimage });
+      if (this.sales.get(hash) !== preimage) throw new Error("this offer's payment hash is already used for something else");
     }
     const sale = { hash, preimage: this.sales.get(hash)! };
     await lsp(this.lspUrl, "add_hashes", { receiver_id: this.receiverId, hashes: [sale.hash] }, this.token);
@@ -372,7 +480,7 @@ export class Receiver {
       const inv = await parseInvoiceAt(this.node.url, got.invoice);
       if (inv.paymentHash !== got.paymentHash || inv.amount !== amount || inv.udt !== ccc.hexFrom(u.toBytes()) || inv.hashAlgorithm !== "ckb_hash") throw new Error("the LSP's invoice is not for this sale");
     }
-    this.record(sale.hash, { ...this.expected[sale.hash], invoice: got.invoice });
+    this.record(sale.hash, { amount: amount.toString(), sale: true, offer: key, invoice: got.invoice });
     return got;
   }
 
@@ -418,7 +526,10 @@ export class Receiver {
   }
 
   /** Path B: claims a verified claim cell. No signature, no CKB of the player's own. */
-  async claim(paymentHash: string) {
+  async claim(paymentHash: string): Promise<string | undefined> {
+    // A payment sent to a receiver registered before: claimed through it.
+    if (!this.ready.has(paymentHash)) for (const o of this.others) if (o.ready.has(paymentHash)) return o.claim(paymentHash);
+    this.load();
     const cell = this.ready.get(paymentHash);
     const preimage = this.preimageOf(paymentHash);
     if (!cell || !preimage || this.claims[paymentHash]) return;
@@ -427,8 +538,7 @@ export class Receiver {
     const tx = buildClaimForVerifiedCell({ deployment: this.deployment, cell, preimage, receiverLock: this.lock, refundLock: this.info.refundLock });
     store(`embers.fiber.claimtx.${paymentHash}`, ccc.hexFrom(tx.toBytes()));
     // Recorded before sending: once sent, the preimage is public and the claim must not be dropped.
-    this.claims[paymentHash] = tx.hash();
-    store(`embers.fiber.claims.${this.receiverId}`, JSON.stringify(this.claims));
+    this.setClaim(paymentHash, tx.hash());
     try {
       await this.client.sendTransaction(tx);
     } catch (err) {
@@ -440,8 +550,7 @@ export class Receiver {
   }
 
   private forgetClaim(paymentHash: string) {
-    delete this.claims[paymentHash];
-    store(`embers.fiber.claims.${this.receiverId}`, JSON.stringify(this.claims));
+    this.setClaim(paymentHash);
     localStorage.removeItem?.(`embers.fiber.claimtx.${paymentHash}`);
   }
 
@@ -517,12 +626,28 @@ export class Receiver {
     }
   }
 
-  /** Every bounty of this receiver, newest first; forwards held ones over path A when it can. */
+  /**
+   * Every bounty of this receiver and of the ones this wallet registered before, newest first; forwards held
+   * ones over path A when it can.
+   */
   async poll(): Promise<BountyView[]> {
+    const views = await this.pollOwn();
+    for (const o of this.others) {
+      try {
+        for (const v of await o.pollOwn()) if (!views.some((x) => x.paymentHash === v.paymentHash)) views.push(v);
+      } catch (e) {
+        console.warn(`receiver ${o.receiverId}:`, (e as Error).message);
+      }
+    }
+    return views;
+  }
+
+  private async pollOwn(): Promise<BountyView[]> {
+    this.load();
     const result = await lsp<{ payments: LspPayment[]; registered: number; free: number }>(this.lspUrl, "list_payments", { receiver_id: this.receiverId }, this.token);
     // The LSP's count is only a hint: at most one batch more than this device knows, up to MAX_POOL.
     this.grow(Math.min(Number(result.registered) || 0, this.preimages.size + BATCH));
-    if (result.free < 4 && this.preimages.size < MAX_POOL) {
+    if (!this.retired && result.free < 4 && this.preimages.size < MAX_POOL) {
       const start = this.preimages.size;
       const next = derivePool(this.seed, this.scope, start, BATCH, "ckb_hash");
       await lsp(this.lspUrl, "add_hashes", { receiver_id: this.receiverId, hashes: next.map((e) => e.hash) }, this.token);

@@ -4,7 +4,7 @@
 
 import { ccc } from "@ckb-ccc/connector-react";
 import deployment from "../../../contracts/deployments/testnet.json";
-import { client, getSigner, MOCK, mock, settledBlockOf, submitTx, type Progress } from "./chain";
+import { checkedSigner, client, MOCK, mock, settledBlockOf, submitTx, type Progress } from "./chain";
 import * as D from "./duelCodec";
 import { DuelChain, type DuelCell } from "./duelTx";
 
@@ -33,10 +33,9 @@ export type Offer = {
   revealWindow: number;
 };
 
+/** The wallet's lock, its account judged again first (a silent switch is checked before anything is built). */
 async function lock() {
-  const s = getSigner();
-  if (!s) throw new Error("no wallet");
-  return (await s.getRecommendedAddressObj()).script;
+  return (await (await checkedSigner()).getRecommendedAddressObj()).script;
 }
 
 /** The lock hash of a CKB address, to name an opponent. */
@@ -76,16 +75,19 @@ export async function seedOf(dc: DuelCell): Promise<{ blockHash: string; outPoin
 
 export async function commit(dc: DuelCell, side: number, hash: string, progress: Progress) {
   if (MOCK) return mockDuels.step(dc, progress, (d) => mockDuels.committed(d, side, hash));
+  await checkedSigner();
   return (await submitTx(await real!.commit(dc, side, hash), progress)).hash;
 }
 
 export async function close(dc: DuelCell, progress: Progress) {
   if (MOCK) return mockDuels.step(dc, progress, (d) => ({ ...d, phase: 1 }));
+  await checkedSigner();
   return (await submitTx(await real!.close(dc), progress)).hash;
 }
 
 export async function reveal(dc: DuelCell, side: number, salt: Uint8Array, tape: Uint8Array, result: Parameters<typeof D.withReveal>[2], progress: Progress) {
   if (MOCK) return mockDuels.step(dc, progress, (d) => mockDuels.revealed(D.withReveal(d, side, result)));
+  await checkedSigner();
   return (await submitTx(real!.reveal(dc, side, salt, tape, result), progress)).hash;
 }
 

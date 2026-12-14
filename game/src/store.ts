@@ -78,6 +78,8 @@ export type ChainRecord = ChainRun & {
    * request shows it. Runs recorded before tokens were random have none (theirs is derived from the seed).
    */
   bountyToken?: string;
+  /** The bounty arrived (its token, kept under its own key until then, is no longer needed). */
+  bountyDone?: boolean;
 };
 
 export type OpStep = { label: string; state: "todo" | "active" | "done" | "error"; hash?: string };
@@ -141,10 +143,12 @@ type Store = {
   wallet: Account | null;
   walletLoading: boolean;
   op: ChainOp | null;
+  /** Runs whose Record (close and claim) is under way, by game.recKey: their buttons are disabled. */
+  recording: string[];
   duels: DuelCell[] | null;
   duelsLoading: boolean;
   /** Fiber bounties: off until the player registers this wallet with the LSP. */
-  fiber: { state: "off" | "connecting" | "ready" | "error"; receiverId?: string; node?: string; error?: string; bounties: BountyView[] };
+  fiber: { state: "off" | "connecting" | "ready" | "error"; receiverId?: string; node?: string; error?: string; warning?: string; bounties: BountyView[] };
   /** The card market: offers on the operator's board, and what this page is doing about each. */
   market: { offers: MarketOffer[]; status: Record<string, string>; error?: string; shop?: { lockHash: string; buyBack: string[]; sell: string[] } };
   /** Cosmetic ids this wallet holds (read from L1 against the operator's catalog). */
@@ -178,6 +182,7 @@ export const useStore = create<Store>((set, get) => ({
   wallet: null,
   walletLoading: false,
   op: null,
+  recording: [],
   duels: null,
   duelsLoading: false,
   fiber: { state: "off", bounties: [] },

@@ -48,6 +48,13 @@ export type Offer = {
   /** When the offer was closed or done. */
   endedAtMs?: number;
   lock?: { txHash: string; index: number };
+  /** The block the lock transaction was committed in, when it was reported (or first seen committed). */
+  lockBlock?: { number: string; hash?: string };
+  /**
+   * A lock the board gave up on (a reorg took its block and it was not mined again): kept, so that
+   * a claim of it (it may be mined again later) is still recorded as the sale.
+   */
+  droppedLock?: { txHash: string; index: number; paymentHash?: string; lockBlock?: { number: string; hash?: string }; droppedAtMs: number };
   lockedAtMs?: number;
   invoice?: string;
   paymentHash?: string;
@@ -329,8 +336,10 @@ export class Market {
    * - open: the offer cell was spent (sold or withdrawn on L1);
    * - locked: the lock cell for the Fiber buyer was spent (claimed or refunded). Only once the
    *   lock transaction is committed, so a lock still on its way is not mistaken for a spent one.
-   *   A lock transaction a reorg dropped (unknown or rejected on two looks a minute apart, with the
-   *   offer cell live again) puts the offer back on the board, open, without the lock.
+   *   A lock transaction a reorg dropped (the chain holds another block at the lock's height, the
+   *   lock is unknown or rejected and the offer cell live, on two looks a minute apart) puts the
+   *   offer back on the board, open; the lock is kept as `droppedLock`. A node that is merely
+   *   behind (no block at that height yet) drops nothing.
    * A taken offer is left alone: its seller spends the cell to lock the card for the Fiber buyer,
    * and reports that.
    */
@@ -363,6 +372,12 @@ export class Market {
           return await this.lockDropped(o);
         }
         this.lockDroppedAt.delete(o.id);
+        // Where the lock is committed (it may have been mined again elsewhere after a reorg).
+        const block = made.blockNumber !== undefined ? { number: made.blockNumber.toString(), hash: made.blockHash } : undefined;
+        if (block && (o.lockBlock?.number !== block.number || o.lockBlock?.hash !== block.hash) && o.state === "locked" && this.offers[o.id] === o) {
+          o.lockBlock = block;
+          this.persist();
+        }
       }
       const live = await this.client.getCellLive({ txHash: at.txHash as ccc.Hex, index: at.index }, false);
       // The offer may have moved on while the node answered.
@@ -387,12 +402,20 @@ export class Market {
   }
 
   /**
-   * A locked offer whose lock transaction the node does not know (a reorg dropped it, and it was
-   * not mined again): once that is so on two looks a minute apart, and the offer cell is live again,
-   * the offer is open again and the lock is forgotten.
+   * A locked offer whose lock transaction the node does not know. That alone is not a reorg: a node
+   * that is behind does not know it either. It is taken as dropped only when the chain at the
+   * lock's height holds another block than the one the lock was committed in, and the offer cell
+   * is live again, on two looks a minute apart. The offer is then open again; the lock is kept as
+   * `droppedLock`, so that if it is mined again and claimed the sale is still recorded.
    */
   private async lockDropped(o: Offer) {
-    const live = o.l1 && (await this.client.getCellLive({ txHash: o.l1.txHash as ccc.Hex, index: o.l1.index }, false));
+    const at = o.lockBlock;
+    let reorged = false;
+    if (at?.hash) {
+      const header = await this.client.getHeaderByNumber(BigInt(at.number)).catch(() => undefined);
+      reorged = !!header && header.hash !== at.hash;
+    }
+    const live = reorged && o.l1 && (await this.client.getCellLive({ txHash: o.l1.txHash as ccc.Hex, index: o.l1.index }, false));
     if (o.state !== "locked" || this.offers[o.id] !== o) return;
     if (!live) {
       this.lockDroppedAt.delete(o.id);
@@ -406,7 +429,8 @@ export class Market {
     if (Date.now() - first < GONE_CONFIRM_MS) return;
     this.lockDroppedAt.delete(o.id);
     o.state = "open";
-    for (const k of ["buyer", "lock", "lockedAtMs", "invoice", "paymentHash", "expiry", "endedAtMs"] as const) delete o[k];
+    o.droppedLock = { ...o.lock!, paymentHash: o.paymentHash, lockBlock: o.lockBlock, droppedAtMs: Date.now() };
+    for (const k of ["buyer", "lock", "lockBlock", "lockedAtMs", "invoice", "paymentHash", "expiry", "endedAtMs"] as const) delete o[k];
     this.persist();
   }
 
@@ -587,6 +611,8 @@ export class Market {
     this.goneAt.delete(o.id);
     this.lockDroppedAt.delete(o.id);
     o.lock = { txHash: at!.tx_hash!, index: at!.index! };
+    o.lockBlock = got.blockNumber !== undefined ? { number: got.blockNumber.toString(), hash: got.blockHash } : undefined;
+    delete o.droppedLock;
     o.lockedAtMs = Date.now();
     o.invoice = b.invoice;
     o.paymentHash = args.paymentHash;
@@ -615,14 +641,26 @@ export class Market {
     if (got?.transaction && got.status !== "committed") throw new MarketError(409, "that transaction is not committed yet");
     const tx = got?.transaction;
     const spends = (at?: { txHash: string; index: number }) => !!at && !!tx?.inputs.some((i) => i.previousOutput.txHash === at.txHash && Number(i.previousOutput.index) === at.index);
-    if ((o.state === "locked" || (o.state === "closed" && o.lock)) && spends(o.lock)) {
+    // A lock the board gave up on (see lockDropped) may have been mined again and claimed.
+    const fiberLock =
+      (o.state === "locked" || (o.state === "closed" && o.lock)) && spends(o.lock)
+        ? { at: o.lock!, paymentHash: o.paymentHash }
+        : o.state !== "locked" && o.state !== "done" && o.droppedLock && spends(o.droppedLock)
+          ? { at: o.droppedLock, paymentHash: o.droppedLock.paymentHash }
+          : undefined;
+    if (fiberLock) {
       // A Fiber sale is a claim of the lock cell, which reveals the preimage the buyer's payment
       // released (async-claim-lock; the page locks with ckb_hash). A refund reveals none.
-      const preimage = spendOfClaimCell(ccc.Transaction.from(tx!), { txHash: o.lock!.txHash, index: o.lock!.index })?.preimage;
-      const paid = !!preimage && !!o.paymentHash && (hashPreimage("ckb_hash", preimage) === o.paymentHash || hashPreimage("sha256", preimage) === o.paymentHash);
+      const preimage = spendOfClaimCell(ccc.Transaction.from(tx!), { txHash: fiberLock.at.txHash, index: fiberLock.at.index })?.preimage;
+      const paid = !!preimage && !!fiberLock.paymentHash && (hashPreimage("ckb_hash", preimage) === fiberLock.paymentHash || hashPreimage("sha256", preimage) === fiberLock.paymentHash);
       if (!paid) throw new MarketError(422, "that transaction does not reveal the payment's preimage (a refund is not a sale)");
       o.state = "done";
       o.paidVia = "Fiber";
+      if (o.droppedLock && fiberLock.at === o.droppedLock) {
+        o.lock = { txHash: o.droppedLock.txHash, index: o.droppedLock.index };
+        o.paymentHash = o.droppedLock.paymentHash;
+        delete o.droppedLock;
+      }
     } else if ((o.state === "open" || o.state === "taken" || o.state === "closed") && spends(o.l1)) {
       // Bought on L1: the same transaction pays the seller (the offer lock makes sure of it).
       const paid = tx!.outputs.reduce((n, out, i) => (out.lock.hash() === o.seller.lockHash && out.type?.hash() === this.rules.coinTypeHash ? n + amountOf(tx!.outputsData[i] ?? "0x") : n), 0n);

@@ -37,7 +37,13 @@ export async function get<T>(key: string): Promise<T | undefined> {
   }
 }
 
-export async function set(key: string, value: unknown): Promise<void> {
+/**
+ * Where a write landed. "memory" means the browser allows no storage at all (a private window, say): what
+ * was written is gone when the tab closes, so the page warns before it records anything that pays.
+ */
+export type Saved = "idb" | "local" | "memory";
+
+export async function set(key: string, value: unknown): Promise<Saved> {
   try {
     const d = await conn();
     await new Promise<void>((resolve, reject) => {
@@ -46,11 +52,14 @@ export async function set(key: string, value: unknown): Promise<void> {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
+    return "idb";
   } catch {
     try {
       localStorage.setItem(`embers:${key}`, JSON.stringify(value));
+      return "local";
     } catch {
       memory.set(key, value);
+      return "memory";
     }
   }
 }

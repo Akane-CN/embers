@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PAGES } from "../content";
-import { commitDuel, startReplay, submitRecord, verifyHex } from "../game";
+import { commitDuel, recKey, startReplay, submitRecord, verifyHex } from "../game";
 import { BountyLine } from "./FiberScreen";
 import { KEYLESS_CLAIM, txLink } from "../chain/chain";
 import type { TapeRecord } from "../store";
@@ -155,6 +155,8 @@ export function Result() {
 export function ChainSteps({ record, lang }: { record: TapeRecord; lang: "en" | "zh" }) {
   const c = record.chain!;
   const zh = lang === "zh";
+  // One Record at a time per run: a second click would make a second close.
+  const busy = useStore((s) => s.recording.includes(recKey(record)));
   const owed = c.payout ? payoutText(record.payout, lang) : t("nothing", lang);
   const done = !!c.closeTx && (!c.payout || !!c.claimTx);
   const step = (ok: boolean, label: string, hash?: string) => (
@@ -178,7 +180,7 @@ export function ChainSteps({ record, lang }: { record: TapeRecord; lang: "en" | 
       {c.payout && step(!!c.claimTx, zh ? "领取（铸币 lock 铸出奖励）" : "Claimed (the mint lock mints the reward)", c.claimTx)}
       <BountyLine record={record} zh={zh} />
       {!done && (
-        <button className="btn orange" style={{ alignSelf: "flex-start", marginTop: 3 }} onClick={() => void submitRecord(record)}>
+        <button className="btn orange" style={{ alignSelf: "flex-start", marginTop: 3 }} disabled={busy} onClick={() => void submitRecord(record)}>
           {c.closeTx ? (zh ? "领取奖励" : "Claim reward") : c.payout ? (zh ? `记上链并领取（签名${KEYLESS_CLAIM ? "一" : "两"}次）` : `Record and claim (${KEYLESS_CLAIM ? "one signature" : "two signatures"})`) : zh ? "把结果记上链" : "Record on chain"}
         </button>
       )}

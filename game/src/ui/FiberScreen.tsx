@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { client, getSigner, txLink } from "../chain/chain";
 import * as fiber from "../chain/fiber";
-import { claimBounty, connectFiber, pollFiber, requestBounty, resetFiber, saveProfile } from "../game";
+import { claimBounty, connectFiber, pendingReceipts, pollFiber, requestBounty, resetFiber, saveProfile } from "../game";
 import { useStore, type TapeRecord } from "../store";
 import { WalletButton } from "./Wallet";
 
@@ -134,7 +134,21 @@ export function FiberScreen() {
   }, [wallet?.lockHash]);
 
   const saveNode = async () => {
-    await saveProfile({ fiberNode: node.trim() || undefined });
+    const next = node.trim() || undefined;
+    // Another node registers another receiver. What is under way keeps being followed on the old one, but
+    // the player is told before changing it.
+    const pending = next !== profile.fiberNode ? pendingReceipts() : 0;
+    if (
+      pending &&
+      typeof window.confirm === "function" &&
+      !window.confirm(
+        zh
+          ? `还有 ${pending} 笔赏金或货款在路上。换节点会登记一个新的收款身份；旧的那些页面会继续跟进和领取。确定要换吗？`
+          : `${pending} bounty or sale payment(s) are still on their way. Another node registers another receiver; this page keeps following and claiming the earlier ones. Change the node?`,
+      )
+    )
+      return;
+    await saveProfile({ fiberNode: next });
     resetFiber();
     await connectFiber("user");
   };
@@ -223,6 +237,11 @@ export function FiberScreen() {
               <p className="muted">{zh ? "还没有。打完一局、记上链后，在结算页领取赏金。" : "None yet. Finish a run, record it on chain, and collect its bounty on the result screen."}</p>
             ) : (
               f.bounties.map((b) => <BountyRow key={b.paymentHash} b={b} zh={zh} />)
+            )}
+            {f.warning && f.state === "ready" && (
+              <p className="orange" id="fiber-warning">
+                {f.warning}
+              </p>
             )}
             {f.error && f.state === "ready" && <p className="red">{f.error}</p>}
           </div>

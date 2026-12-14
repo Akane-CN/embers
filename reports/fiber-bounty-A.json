@@ -4,23 +4,24 @@
   "unit": "EMB",
   "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqt2wunuqut3f9x0x3em7e0p6kn343fy6hc4ytwxr",
   "run": {
-    "status": "cleared",
-    "fights": 9,
+    "status": "extinguished",
+    "fights": 8,
     "payout": {
       "token": 6,
-      "amount": "3"
+      "amount": "2"
     }
   },
-  "closeTx": "https://testnet.explorer.nervos.org/transaction/0x9b4e958d1a98b55ec83aa629c87771034b905349c314d686272e262fc1c8f8ce",
-  "payment": "0xcdc9ff067457780ec94dda13681765a7b2c06e3642e1f481e38ad8a6c025376a",
-  "amount": "100000000000",
+  "closeTx": "https://testnet.explorer.nervos.org/transaction/0x4d339a87cbc4cfeb63f20a0ccfa854ba907a38e0e0d277b8b7b0c7799219f129",
+  "payment": "0x5368d9fd797cc2b6cc072460a24a8869874a92844966db150967d1d438b1bbcd",
+  "amount": "60000000000",
   "playerChannel": {
-    "before": "6296.6000",
-    "after": "7295.6000"
+    "before": "6795.6000",
+    "after": "7395.0000"
   },
   "operatorPayment": "Success",
   "timeline": [
     "sending",
+    "forwarding/A",
     "arrived/A"
   ],
   "checks": [
@@ -37,12 +38,12 @@
     {
       "name": "the run is recorded on chain (embers-run replayed its tape)",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0x9b4e958d1a98b55ec83aa629c87771034b905349c314d686272e262fc1c8f8ce"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x4d339a87cbc4cfeb63f20a0ccfa854ba907a38e0e0d277b8b7b0c7799219f129"
     },
     {
       "name": "the operator paid the bounty over Fiber",
       "ok": true,
-      "detail": "1000.0000 EMB, payment 0xcdc9ff067457780ec94dda13681765a7b2c06e3642e1f481e38ad8a6c025376a"
+      "detail": "600.0000 EMB, payment 0x5368d9fd797cc2b6cc072460a24a8869874a92844966db150967d1d438b1bbcd"
     },
     {
       "name": "the bounty arrived over the player's channel (path A)",
@@ -52,12 +53,12 @@
     {
       "name": "the player's channel balance grew by the bounty less the LSP fee",
       "ok": true,
-      "detail": "6296.6000 → 7295.6000 EMB (+999.0000)"
+      "detail": "6795.6000 → 7395.0000 EMB (+599.4000)"
     },
     {
       "name": "the operator's payment completed (the preimage reached it)",
       "ok": true,
-      "detail": "Success; operator channel 194800.0000 → 193800.0000 EMB"
+      "detail": "Success; operator channel 192800.0000 → 192200.0000 EMB"
     },
     {
       "name": "no script errors on the page",
@@ -67,5 +68,5 @@
   ],
   "passed": 8,
   "failed": 0,
-  "finishedAt": "2026-12-13T17:01:18.146Z"
+  "finishedAt": "2026-12-14T02:25:16.155Z"
 }

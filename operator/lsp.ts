@@ -16,7 +16,14 @@
  *   LSP_MAX_EXPOSURE_CKB               most CKB out in claim cells at once (default 50000)
  *   LSP_MAX_EXPOSURE_PER_RECEIVER_CKB  the same for one receiver (default 2000)
  *   LSP_MAX_EXPOSURE_PER_PEER_CKB      the same for payments that came in through one channel
- *                   peer (default 25000): receiver ids cost nothing, channels do
+ *                   peer (default 25000): receiver ids cost nothing, channels do. Counted apart for
+ *                   payments with a payer key and for the rest
+ *   LSP_MAX_ANON_EXPOSURE_CKB          the part of LSP_MAX_EXPOSURE_CKB anonymous payments (no token)
+ *                   may use (default 10% of it)
+ *   LSP_PAYER_RESERVED_EXPOSURE_CKB    the part of LSP_MAX_EXPOSURE_CKB kept for payments with a payer
+ *                   key (the operator's bounties; default half of it): payments without one, anonymous
+ *                   or with a receiver's own token (anyone can register a receiver), cannot use it.
+ *                   Strangers can still fill the rest, and make sellers' path-B sales wait.
  *   A path-B payment in EMB ties up about 211 CKB of LSP_KEY_FILE's wallet until it is claimed
  *   or refunded. Over a limit, a payment waits for room, and goes back to its payer if none
  *   appears before its claim window closes.
@@ -27,6 +34,14 @@
  *                   receiver's own token (a seller's sale); an anonymous coin invoice is not issued
  *                   to a receiver with no Fiber node. Set the rate at or above what a CKB is worth
  *                   in the coin, or the LSP's CKB is sold cheap to every bounty winner and seller.
+ *
+ * The chain client has no fallbacks (`fallbacks: []`): ccc's public client otherwise sends a
+ * request that failed on CKB_RPC_URL to other public nodes, and the claim-cell logic must not take
+ * another node's answer ("unknown out point" from one that is behind) for its own node's.
+ *
+ * The operator reaches this API at its LSP_URL with its payer key, and pays the invoices it gets
+ * back: put that path on localhost or behind TLS to a host you control. Anyone who can change
+ * those answers can have the operator pay bounties to receivers of its own (operator/main.ts).
  *
  *   npx tsx operator/lsp.ts
  */
@@ -55,6 +70,8 @@ export type LspLimits = {
   maxExposure?: bigint;
   maxExposurePerReceiver?: bigint;
   maxExposurePerPeer?: bigint;
+  maxAnonymousExposure?: bigint;
+  payerKeyReservedExposure?: bigint;
 };
 
 /**
@@ -130,7 +147,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     if (!v) throw new Error(`set ${name}`);
     return v;
   };
-  const client = new ccc.ClientPublicTestnet({ url: process.env.CKB_RPC_URL ?? "https://testnet.ckb.dev/" });
+  // One node, no silent fallbacks (see above).
+  const client = new ccc.ClientPublicTestnet({ url: process.env.CKB_RPC_URL ?? "https://testnet.ckb.dev/", fallbacks: [] });
   const log = (m: string) => console.log(`[${new Date().toISOString()}] ${m}`);
   const coin: Coin = JSON.parse(readFileSync(need("EMBERS_COIN"), "utf8"));
   const lsp = new AsyncReceiveLsp(
@@ -149,6 +167,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         ...(process.env.LSP_MAX_EXPOSURE_CKB ? { maxExposure: BigInt(process.env.LSP_MAX_EXPOSURE_CKB) * CKB } : {}),
         ...(process.env.LSP_MAX_EXPOSURE_PER_RECEIVER_CKB ? { maxExposurePerReceiver: BigInt(process.env.LSP_MAX_EXPOSURE_PER_RECEIVER_CKB) * CKB } : {}),
         ...(process.env.LSP_MAX_EXPOSURE_PER_PEER_CKB ? { maxExposurePerPeer: BigInt(process.env.LSP_MAX_EXPOSURE_PER_PEER_CKB) * CKB } : {}),
+        ...(process.env.LSP_MAX_ANON_EXPOSURE_CKB ? { maxAnonymousExposure: BigInt(process.env.LSP_MAX_ANON_EXPOSURE_CKB) * CKB } : {}),
+        ...(process.env.LSP_PAYER_RESERVED_EXPOSURE_CKB ? { payerKeyReservedExposure: BigInt(process.env.LSP_PAYER_RESERVED_EXPOSURE_CKB) * CKB } : {}),
       },
       log,
     }),

@@ -17,13 +17,13 @@
 | --- | --- | --- | --- |
 | `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` 第 0 个 | 46,120 B |
 | `embers-mint` | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | `0x43a00903…1d8d` 第 1 个 | 26,320 B |
-| `embers-duel` | `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596` | `0x42a62111…a7b8` 第 0 个 | 62,104 B |
+| `embers-duel` | `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc` | `0xcfe6956b…1cbd` 第 0 个 | 62,552 B |
 | `embers-sponsor` | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | `0x0eb3e23a…fd3e` 第 0 个 | 4,048 B |
 | `embers-result` | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | `0xb0d74bdb…5460` 第 0 个 | 4,912 B |
 | `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | `0x4f7145f6…2b00` 第 0 个 | 4,168 B |
 | xUDT（标准脚本，按 type id 引用） | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` 第 0 个 | |
 
-六个脚本都用 `hash_type = data2`（CKB-VM v2），按 data hash 引用而不是 type id：code hash 唯一对应一个二进制和一套规则，谁也换不掉。规则改版就重新部署。完整记录见 [deployments/testnet.json](deployments/testnet.json)，包括每种代币的 type hash 和铸币 lock 的 args；`previous` 里保留了第一版部署（v1，不含代币）。`embers-duel` 和 `embers-offer` 在 2026-12-13 的对抗测试之后重新部署（[SECURITY.zh-CN.md](../SECURITY.zh-CN.md#对抗测试2026-12-13)）；被替换的代码 Cell 已经收回，每次收回记在 `reclaimedIn` 里。
+六个脚本都用 `hash_type = data2`（CKB-VM v2），按 data hash 引用而不是 type id：code hash 唯一对应一个二进制和一套规则，谁也换不掉。规则改版就重新部署。完整记录见 [deployments/testnet.json](deployments/testnet.json)，包括每种代币的 type hash 和铸币 lock 的 args；`previous` 里保留了第一版部署（v1，不含代币）。`embers-duel` 和 `embers-offer` 在 2026-12-13 的对抗测试之后重新部署（[SECURITY.zh-CN.md](../SECURITY.zh-CN.md#对抗测试2026-12-13)），`embers-duel` 又在 2026-12-14 第四轮之后重新部署了一次（[R4-V1](../SECURITY.zh-CN.md#第四轮)）；被替换的代码 Cell 已经收回，每次收回记在 `reclaimedIn` 里。
 
 对局 type script 的 args：`embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type`（65 字节）。
 
@@ -115,14 +115,16 @@
 
 **`embers-duel`** 是一个二进制、两种角色。作为对决 Cell 的 **type**（args：run type 的 code hash ‖ run type 的 args ‖ 对决 id，133 字节）时，它管整场对决。对决 id 是发起交易第一个输入的 out point，和 type id 的做法一样：这个输入只能花一次，所以每场对决都有自己的 type hash，两场对决不可能共用。作为押注 Cell 的 **lock**（args：押注者的 lock hash ‖ 这场对决的 type hash，64 字节）时，它只允许押注在花费这一个对决 Cell 的交易里移动；对决的 type 只清点写着自己 type hash 的押注。一份押注不能算到别的对决上。对决 Cell 自己的 lock args 是 32 个零字节。数据布局与胜负判定见 [`embers-core/src/duel.rs`](../engine/crates/embers-core/src/duel.rs)。
 
-1. **发起。** A 创建对决 Cell（它的 type args 以这笔交易第一个输入的 out point 结尾，否则报 60）和一个恰好装着押注代币的押注 Cell，写明 B 必须押什么（也可以指定 B 是谁）。A 要签名，并持有自己带的每张账本卡。在有人接受之前，A 可以**撤回**。
-2. **接受。** B 把发起变成*对局*：条款不变，加上 B 的 lock hash、B 带的卡和 B 自己的押注 Cell。B 要签名并持有这些卡。对局的种子是提交它的区块和它的 out point（RULES §12），双方事先都不知道。
+1. **发起。** A 创建对决 Cell（它的 type args 以这笔交易第一个输入的 out point 结尾，否则报 60）和一个恰好装着押注代币的押注 Cell，写明 B 必须押什么（也可以指定 B 是谁）。A 要签名，并持有自己带的每张账本卡。A 的 lock 最多 64 字节 args（否则报 77）。在有人接受之前，A 可以**撤回**。
+2. **接受。** B 把发起变成*对局*：条款不变，加上 B 的 lock hash、B 带的卡和 B 自己的押注 Cell。B 要签名并持有这些卡，B 的 lock 最多 64 字节 args（否则报 77）。对局的种子是提交它的区块和它的 out point（RULES §12），双方事先都不知道。
 3. **承诺。** 双方各自打这个种子，然后提交 `blake2b(lock hash ‖ salt ‖ 磁带)`。第一次承诺（或结束承诺期）时脚本从 `header_deps` 记下种子来源，谁也选不了。
 4. **结束承诺期。** 承诺期结束时如果有一方还没承诺，任何人都可以把它关掉（对决 Cell 的 `since` 必须不早于截止时间，用绝对时间戳）。
 5. **揭示。** 双方都承诺后（或承诺期已关），任何持有某一方 salt 和磁带的人都可以揭示：脚本检查承诺和种子，重放整局，把结果记进对局。
 6. **结算。** 双方都揭示后，或揭示期结束后：赢家拿走**两个押注 Cell**（代币和装代币的 CKB）。胜负先比是否通关，再比累计清算值，再比剩余余烬。平局或都没揭示，各自取回；只有一方揭示，这一方赢。对决 Cell 的容量是 A 的押金，永远退回给 A。结算交易只花对决 Cell 和它的押注（否则报 61），所以它清点的输出不可能同时为别的脚本的输入付款。手续费从退还的钱里出：每一方最多可以比应得的少拿 `FEE_CAP`（0.01 CKB），页面从 A 的押金里扣 0.001 CKB。所以结算不需要签名，谁都可以发。只有普通 Cell（无 type、无 data）和装着应付代币、data 恰好 16 字节的 Cell 才算付了（否则报 73）：付给一方的钱不能被套进一个它花不掉的 type 里。
 
-部署：code hash `0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596`，cell dep `0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8` 第 0 个，62,104 B（2026-12-13）。测试网端到端（用游戏自己的交易构建代码、两个钱包，结算不带签名发出）：[reports/chain-duel-e2e.json](../reports/chain-duel-e2e.json)。
+为什么限制 lock args：结算只从对决 Cell 和它的押注里付钱给每一方。如果一方的 lock 需要的 CKB 比它的押注 Cell 装的还多，平局或都没揭示时就永远没法把钱退给它，另一方的押注和 A 的押金也跟着被卡住。64 字节够所有常见的 lock 用。
+
+部署：code hash `0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc`，cell dep `0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd` 第 0 个，62,552 B（2026-12-14）。它替换了 2026-12-13 的代码（`0xbf0109b7…8596`，62,104 B），区别只在 lock args 的限制；确认没有活着的 Cell 还在用之后，那个代码 Cell 已收回（62,165 CKB，[`0x7808428d…d762`](https://testnet.explorer.nervos.org/transaction/0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762)）。卡和碎片的 type 没有变。测试网端到端（在新代码上，用游戏自己的交易构建代码、两个钱包，结算不带签名发出）：[reports/chain-duel-e2e.json](../reports/chain-duel-e2e.json)。
 
 ## L1 上的卡牌挂单
 
@@ -202,6 +204,7 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 | 74 | duel | `header_deps` 里缺少对局所在区块 |
 | 75 | duel（lock） | 交易里没有押注自己的对决 Cell，押注却被移动 |
 | 76 | duel | 对决 Cell 的容量减少了 |
+| 77 | duel | 发起或接受的一方，lock 的 args 超过 64 字节 |
 | 80 | result | args 不对（不是 97 字节） |
 | 81 | result | 有输入既不是这个 lock 的 Cell，也不是铸币 Cell |
 | 82 | result | 没把 Cell 的容量（减 0.01 CKB）以玩家能花掉的 Cell 退给玩家 |
@@ -227,7 +230,7 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 (cd tests && cargo test --release -- --nocapture)
 ```
 
-测试通过 ckb-testtool 在 CKB-VM 里运行这些二进制，以及真实的 xUDT 二进制（`tests/deps/xudt_rce`，就是测试网上部署的那份，来自 [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts)，MIT）：113 项通过，6 项特意忽略（已知情形，见下）。覆盖：
+测试通过 ckb-testtool 在 CKB-VM 里运行这些二进制，以及真实的 xUDT 二进制（`tests/deps/xudt_rce`，就是测试网上部署的那份，来自 [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts)，MIT）：126 项通过，6 项特意忽略（已知情形，见下）。覆盖：
 
 - 整局的正常结束（含 cycles），以及结束交易可能出错的每一种情况；
 - 持有与不持有卡时开局，包括别人的卡和不对的卡；
@@ -244,6 +247,7 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
   - `run_open_many_runs_and_keep_the_legendary_commission`：玩家在一笔交易里开很多局，留下最好的委托，其余放弃，于是 70/25/5 的比例成了玩家的选择。要修需要每局交入场费，或押一笔会被没收的押金。
   - `mint_cells_cycled_by_anyone_with_nothing_owed`：任何人都能在什么都不欠时把每个铸币 Cell 花掉再还回去，待领奖交易会失败，只花手续费。页面会重新读取铸币 Cell 再试；脚本里的修法是拒绝这样的花费。
   - `engine_payout_pick_is_chosen_by_the_player`：带着债务时，免费的重排会改变状态哈希，而状态哈希决定通关后发的低一档的那张卡。档位不变；要修就只从种子推出这张卡。
+- 第四轮（[`tests/src/adversarial4.rs`](tests/src/adversarial4.rs)）：第三方的 async-claim-lock（`tests/deps/async_claim_lock`，测试网上部署的那份二进制）装着余烬的卡（Fiber 交易）或 EMB（赏金 B 路）：谁能拿走卡、游戏币或 CKB，退款和 `since`，原像和标志位的花招，以及 claim lock 和余烬脚本放进同一笔交易；然后是赞助池的生命周期，以及对决和对局的组合。一项修复：`duel_fat_accepter_lock_is_refused`（77）。名为 `note_…` 的测试展示能通过验证、但拿不走任何东西的行为（到期之后领取和退款都能通过；保留标志位被置上的 claim Cell 永远动不了；容不下自己名单的池子不再发放，但仍能退还）。
 - 赞助池：发放直接付给玩家并把玩家记进名单；同一个地址只能领一次（名单有 120 个地址、它排在脚本一次读入的那一段之后时也能查到）；名单不能改写；每个池子 Cell 只负责自己那份地址；发放必须完全照池子的规定（金额、池子留够、赞助 Cell 不带 data、不能付给池子自己、不能有第三个输出、不能有第二个输入）；池子只能退回给赞助方。
 
 链上脚本在 [`scripts/chain/`](../scripts/chain/)：

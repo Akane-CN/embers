@@ -127,6 +127,28 @@ async function checkSigner(s: ccc.Signer) {
   notify();
 }
 export const getSigner = () => signer;
+
+/**
+ * The signer, checked again right before anything is built or signed for it: a wallet may switch accounts
+ * inside the same signer object without saying so (no onReplaced, not offered again). A lock other than the
+ * one it was judged by is judged again here, and refused until it passes.
+ */
+export async function checkedSigner(): Promise<ccc.Signer> {
+  const s = signer;
+  // None, or the one offered was refused (or is still being judged).
+  if (!s) throw new Error("no wallet");
+  if (MOCK) return s;
+  const lockHash = (await s.getRecommendedAddressObj()).script.hash();
+  if (lockHash === judged) return s;
+  // Another account in the same object: judged now, and used only if it passes.
+  if (s === offered) await checkSigner(s);
+  if (signer === s && judged === lockHash) return s;
+  throw new Error(
+    refusal === "anyone-can-pay"
+      ? "no wallet: it switched to an account whose lock lets anyone spend its cells (anyone-can-pay), and nothing is signed with it. Connect a wallet with a plain address."
+      : "no wallet: its account changed and could not be checked yet, so nothing was signed. Try again.",
+  );
+}
 /** Why the wallet last offered was refused, if it was. */
 export const signerRefusal = () => refusal;
 export const onSignerChange = (f: () => void) => {
@@ -204,14 +226,44 @@ export async function readAccount(): Promise<Account | null> {
 export type Step = "build" | "sign" | "send" | "commit";
 export type Progress = (step: Step, info?: { hash?: string }) => void;
 
+/** The node refused a transaction this page sent (after it was signed): the message is the node's. */
+export class SendRefused extends Error {
+  override name = "SendRefused";
+}
+
+const messageOf = (e: unknown) => String((e as Error)?.message ?? e);
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Sends a transaction that is already signed (or needs no signature). The same transaction is sent again
+ * (its signature reused: no new prompt) when the answer was lost on the way; one the node already holds counts
+ * as sent. Any refusal by the node is thrown as SendRefused, with the node's message.
+ */
+export async function sendSigned(tx: ccc.Transaction): Promise<ccc.Hex> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await client.sendTransaction(tx);
+    } catch (e) {
+      const m = messageOf(e);
+      if (/PoolRejectedDuplicatedTransaction/.test(m)) return tx.hash();
+      // No answer at all (a dropped connection): the very same transaction again.
+      if (attempt < 2 && (e instanceof TypeError || /Failed to fetch|NetworkError|ECONNRESET|socket hang up|timed? ?out/i.test(m))) {
+        await pause(2000);
+        continue;
+      }
+      throw new SendRefused(m);
+    }
+  }
+}
+
 /** Signs, sends and waits for the commit, reporting each step. */
 async function submit(tx: ccc.Transaction, progress: Progress) {
-  if (!signer) throw new Error("no wallet");
+  const signer = await checkedSigner();
   await tx.completeFeeBy(signer, 1000);
   progress("sign");
   const signed = await signer.signTransaction(tx);
   progress("send");
-  const hash = await client.sendTransaction(signed);
+  const hash = await sendSigned(signed);
   progress("commit", { hash });
   await client.waitTransaction(hash, 0, 900_000, 3000);
   const res = await client.getTransaction(hash);
@@ -221,7 +273,7 @@ async function submit(tx: ccc.Transaction, progress: Progress) {
 
 /** Adds the wallet's CKB for capacity, then signs, sends and waits (for transactions built elsewhere). */
 export async function submitTx(tx: ccc.Transaction, progress: Progress) {
-  if (!signer) throw new Error("no wallet");
+  const signer = await checkedSigner();
   progress("build");
   await tx.completeInputsByCapacity(signer);
   return submit(tx, progress);
@@ -235,7 +287,7 @@ export async function submitTx(tx: ccc.Transaction, progress: Progress) {
  * cell, never inside a token cell.
  */
 export async function submitTxChangeTo(tx: ccc.Transaction, progress: Progress, changeTo: number | "new", ownInput = false) {
-  if (!signer) throw new Error("no wallet");
+  const signer = await checkedSigner();
   progress("build");
   if (ownInput) await tx.completeInputsAddOne(signer);
   await tx.completeInputsByCapacity(signer);
@@ -244,7 +296,7 @@ export async function submitTxChangeTo(tx: ccc.Transaction, progress: Progress, 
   progress("sign");
   const signed = await signer.signTransaction(tx);
   progress("send");
-  const hash = await client.sendTransaction(signed);
+  const hash = await sendSigned(signed);
   progress("commit", { hash });
   await client.waitTransaction(hash, 0, 900_000, 3000);
   const res = await client.getTransaction(hash);
@@ -302,7 +354,7 @@ export function runCellData(lockHash: string, loadout: number[]) {
 /** Opens a run on chain; the Ledger cards it brings pass through from the player's token cells. */
 export async function openRun(loadout: number[], progress: Progress) {
   if (MOCK) return mock.openRun(runCellData((await mock.readAccount())!.lockHash, loadout), progress);
-  if (!signer) throw new Error("no wallet");
+  const signer = await checkedSigner();
   progress("build");
   const { script: lock } = await signer.getRecommendedAddressObj();
   const data = runCellData(lock.hash(), loadout);
@@ -330,7 +382,7 @@ export const BOUNTY_TAG = ccc.bytesFrom("embers-bounty/v1", "utf8");
  */
 export async function closeRun(openTx: string, blockHash: string, tape: Uint8Array, resultData: string, progress: Progress, bountyHash?: string) {
   if (MOCK) return mock.closeRun(openTx, resultData, progress);
-  if (!signer) throw new Error("no wallet");
+  const signer = await checkedSigner();
   progress("build");
   const now = (await client.getTransaction(openTx))?.blockHash;
   if (now && now !== blockHash) throw new BlockChanged(now);
@@ -352,6 +404,62 @@ export async function closeRun(openTx: string, blockHash: string, tape: Uint8Arr
   return { closeTx: hash, result: { txHash: hash, index: 0, data: resultData } as CellRef };
 }
 
+/** The bounty commitment a close carries in witness 0, if any. */
+function commitmentOf(tx: ccc.Transaction) {
+  try {
+    const w = tx.witnesses[0];
+    const out = w ? ccc.WitnessArgs.fromBytes(w).outputType : undefined;
+    if (!out) return undefined;
+    const b = ccc.bytesFrom(out);
+    if (b.length !== BOUNTY_TAG.length + 32 || ccc.hexFrom(b.slice(0, BOUNTY_TAG.length)) !== ccc.hexFrom(BOUNTY_TAG)) return undefined;
+    return ccc.hexFrom(b.slice(BOUNTY_TAG.length));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Before a close is signed: is the run cell (`openTx`:0) still there to close? "live" if it is. If it is
+ * spent, the committed close that spent it, when one is found: a transaction spending the run cell whose
+ * result cell is this player's (under the result lock that names this wallet, or the wallet's own lock) and
+ * holds `resultData` (this tape's result). `matches` says whether it commits to `bountyHash`. A close sent
+ * from a tab that was then closed (or whose wait timed out) is found this way, and nothing is signed again.
+ * null: spent, and no close of it found (yet: it may still be waiting for a block).
+ */
+export async function closeOf(openTx: string, resultData: string, bountyHash?: string): Promise<"live" | { closeTx: string; result: CellRef; matches: boolean } | null> {
+  if (MOCK) return "live";
+  const signer = await checkedSigner();
+  const run = { txHash: openTx, index: 0 };
+  if (await client.getCellLive(run, false)) return "live";
+  const { script: lock } = await signer.getRecommendedAddressObj();
+  const mine = [lock, ...(resultInfo ? [resultLock(lock.hash())] : [])];
+  const candidates = new Set<string>();
+  // Result cells still unclaimed: the transactions that made them.
+  for (const l of mine) for (const c of await collect(l, runType)) if (c.outputData.startsWith("0x01")) candidates.add(c.outPoint.txHash);
+  // Claimed already: the indexer's transactions under those locks (where the client has it).
+  const indexed = client as unknown as { findTransactionsByLock?: (l: ccc.Script, t: ccc.Script, g: false, o: "desc", n: number) => AsyncIterable<{ txHash: string; isInput: boolean }> };
+  if (typeof indexed.findTransactionsByLock === "function") {
+    for (const l of mine) {
+      try {
+        for await (const t of indexed.findTransactionsByLock(l, runType, false, "desc", 50)) if (!t.isInput) candidates.add(t.txHash);
+      } catch (e) {
+        console.warn("close lookup:", messageOf(e));
+      }
+    }
+  }
+  const ours = (s: ccc.Script) => mine.some((l) => l.eq(s));
+  for (const txHash of candidates) {
+    const got = await client.getTransaction(txHash).catch(() => undefined);
+    const tx = got?.transaction;
+    if (got?.status !== "committed" || !tx) continue;
+    if (!tx.inputs.some((i) => i.previousOutput.eq(ccc.OutPoint.from(run)))) continue;
+    const index = tx.outputs.findIndex((o, i) => !!o.type?.eq(runType) && ours(o.lock) && tx.outputsData[i] === resultData);
+    if (index < 0) continue;
+    return { closeTx: txHash, result: { txHash, index, data: resultData }, matches: !!bountyHash && commitmentOf(tx) === bountyHash };
+  }
+  return null;
+}
+
 /** What a keyless claim may keep as fee (the result lock allows at most 0.01 CKB). */
 const KEYLESS_FEE = 100_000n;
 
@@ -362,8 +470,13 @@ const KEYLESS_FEE = 100_000n;
  */
 export const MINT_RETRIES = 5;
 export const MINT_RETRY_MS = 4000;
-const inputGone = (e: unknown) => /Dead|Unknown|Resolve|conflict|Duplicated|rejected/i.test(String((e as Error)?.message ?? e));
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Whether the node refused a claim because an input it named is gone (the mint cell moved meanwhile): only
+ * the node's own refusal after sending, matched by its error names. Never a signing error (the player
+ * declining included): those are not retried.
+ */
+export const inputGone = (e: unknown) =>
+  e instanceof SendRefused && /TransactionFailedToResolve|Resolve failed|Dead\(OutPoint|Unknown\(OutPoint|RBFRejected|PoolRejectedRBF/.test(e.message);
 
 /** A live plain mint cell of `token`'s, preferring one not seen fail since (the indexer may lag behind a spend). */
 async function liveMint(token: number, failed: Set<string>) {
@@ -409,7 +522,7 @@ export async function claimKeyless(result: CellRef, payout: { token: number; amo
     tx.addOutput({ lock: owner, capacity: left }, "0x");
     progress("send");
     try {
-      const hash = await client.sendTransaction(tx);
+      const hash = await sendSigned(tx);
       progress("commit", { hash });
       await client.waitTransaction(hash, 0, 900_000, 3000);
       return { claimTx: hash };
@@ -433,7 +546,7 @@ export const isKeyless = async (result: CellRef) => {
 /** Claims a result: burns it, spends the token's mint cell (given back) and mints the payout. */
 export async function claim(result: CellRef, token: number, amount: bigint, progress: Progress) {
   if (MOCK) return mock.claim(result, token, amount, progress);
-  if (!signer) throw new Error("no wallet");
+  const signer = await checkedSigner();
   progress("build");
   const { script: lock } = await signer.getRecommendedAddressObj();
   const failed = new Set<string>();

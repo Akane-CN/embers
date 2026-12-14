@@ -2,9 +2,15 @@
  * Runs the operator's API against an operator Fiber node and an LSP.
  *
  *   OPERATOR_FIBER_RPC  the operator node's RPC, e.g. http://127.0.0.1:8227
- *   LSP_URL             the LSP's API as this service reaches it
+ *   LSP_URL             the LSP's API as this service reaches it. Must be a trusted, authenticated
+ *                       channel: localhost, or TLS to a host you control. The operator pays the
+ *                       invoices it gets there after checking amount, coin, node and payment hash,
+ *                       but nothing in an invoice says which receiver it is for: whoever can change
+ *                       the LSP's answers can have bounties paid to receivers of its own.
  *   LSP_PUBLIC_URL      the LSP's API as players' browsers reach it (default LSP_URL)
- *   CKB_RPC_URL         a CKB testnet RPC (default https://testnet.ckb.dev/)
+ *   CKB_RPC_URL         a CKB testnet RPC (default https://testnet.ckb.dev/); used alone, with no
+ *                       fallback to other public nodes, so that one node's answers are not mixed
+ *                       with another's (a lagging fallback "does not know" what CKB_RPC_URL has)
  *   OPERATOR_PORT       default 18400
  *   OPERATOR_STATE      where paid bounties are recorded (default ./operator-state.json)
  *   EMBERS_COIN         the coin's JSON (scripts/fiber/coin.mts writes it): required
@@ -148,7 +154,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     if (!v) throw new Error(`set ${name}`);
     return v;
   };
-  const client = new ccc.ClientPublicTestnet({ url: process.env.CKB_RPC_URL ?? "https://testnet.ckb.dev/" });
+  const client = new ccc.ClientPublicTestnet({ url: process.env.CKB_RPC_URL ?? "https://testnet.ckb.dev/", fallbacks: [] });
   const deps = operatorDeps({
     fiber: new FiberRpc(need("OPERATOR_FIBER_RPC")),
     lspUrl: need("LSP_URL"),

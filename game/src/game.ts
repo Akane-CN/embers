@@ -11,7 +11,7 @@ import * as duel from "./chain/duel";
 import * as fiber from "./chain/fiber";
 import * as swap from "./chain/swap";
 import { argsTooLong, MAX_LOCK_ARGS } from "./chain/locks";
-import { DEFAULT_PROFILE, useStore, type MarketOffer, type ChainOp, type ChainRun, type Commission, type DuelRun, type Payout, type Profile, type TapeRecord } from "./store";
+import { DEFAULT_PROFILE, useStore, type MarketOffer, type ChainOp, type ChainRecord, type ChainRun, type Commission, type DuelRun, type Payout, type Profile, type TapeRecord } from "./store";
 
 export interface Board {
   /** Plays the events of one action; resolves when the animation is done. */
@@ -34,10 +34,11 @@ const st = () => useStore.getState();
 export async function boot() {
   engine = await Engine.load("embers.wasm");
   const profile = { ...DEFAULT_PROFILE, ...((await db.get<Profile>("profile")) ?? {}) };
-  const history = (await db.get<TapeRecord[]>("history")) ?? [];
+  const history = mergeLists((await db.get<TapeRecord[]>("history")) ?? [], []);
   const saved = await db.get<SavedRun>("current");
   setVolume(profile.volume);
   st().set({ profile, history, hasSaved: !!saved, screen: "title" });
+  listenHistory();
   chain.onSignerChange(() => void refreshWallet());
   if (chain.MOCK) void refreshWallet();
   void chain.reachable().then((ok) => st().set({ chainStatus: ok ? "ready" : "unavailable", chainMode: ok }));
@@ -242,11 +243,12 @@ async function finish() {
       await saveProfile({ shards: p.shards + payout.n });
     }
   }
-  const history = [record, ...st().history].slice(0, 40);
-  await db.set("history", history);
+  // Added to the stored history (read again, never written over from memory); old records beyond the cap
+  // go, but never one that still has something to collect.
+  await editHistory((list) => [record, ...list]);
   await db.del("current");
   sfx(result.status === "cleared" ? "clear" : "extinguish");
-  st().set({ history, hasSaved: false, result: record });
+  st().set({ hasSaved: false, result: latestOf(record) });
   setTimeout(() => st().go("result"), 900);
 }
 
@@ -385,35 +387,233 @@ export async function playOpenRun(cell: chain.CellRef) {
   }
 }
 
-async function saveRecord(record: TapeRecord) {
-  const history = st().history.map((h) => (h.id === record.id && h.date === record.date ? record : h));
-  await db.set("history", history);
-  st().set({ history, result: st().result?.id === record.id ? record : st().result });
+// ------------------------------------------------------------------ run history
+
+/**
+ * The run history is changed one record at a time, by key, on what is stored (another tab, or this one
+ * earlier, may have written since this tab read it): read, merged with this tab's copy, changed, written
+ * back. A field once set on a run (its close, its claim, its result cell, its bounty token and bounty) is
+ * never taken off by a merge, whichever copy is older.
+ */
+export const recKey = (r: TapeRecord) => (r.chain ? `run:${String(r.chain.openTx).toLowerCase()}:${String(r.chain.blockHash).toLowerCase()}` : `tape:${r.id}:${r.date}`);
+
+/** Where a run's bounty token is also kept, on its own, until its bounty is collected. */
+const tokenKey = (openTx: string) => `embers.bountyToken.${openTx.toLowerCase()}`;
+
+/** Two copies of one record: `b`'s fields, except that nothing set in `a` is unset (the first token and bounty are kept). */
+function mergeRecord(a: TapeRecord, b: TapeRecord): TapeRecord {
+  if (!a.chain || !b.chain) return { ...a, ...b, chain: b.chain ?? a.chain };
+  const ca = a.chain;
+  const cb = b.chain;
+  const chain: ChainRecord = {
+    ...ca,
+    ...cb,
+    closeTx: cb.closeTx ?? ca.closeTx,
+    claimTx: cb.claimTx ?? ca.claimTx,
+    bountyDone: cb.bountyDone ?? ca.bountyDone,
+    // The token the close may already commit to, and the bounty the operator already sent, are the first ones.
+    bountyToken: ca.bountyToken ?? cb.bountyToken,
+    bounty: ca.bounty ?? cb.bounty,
+    // A recorded result cell (with its transaction) over the one computed before recording.
+    result: cb.result?.txHash ? cb.result : ca.result?.txHash ? ca.result : (cb.result ?? ca.result),
+  };
+  return { ...a, ...b, chain };
 }
 
-/** Records a finished run on chain (close), then claims its payout. */
+/** The lists' records, one per key (merged), newest first. */
+function mergeLists(...lists: TapeRecord[][]): TapeRecord[] {
+  const by = new Map<string, TapeRecord>();
+  for (const list of lists) {
+    for (const r of Array.isArray(list) ? list : []) {
+      if (!r || typeof r !== "object" || (r.chain && typeof r.chain.openTx !== "string")) continue;
+      const k = recKey(r);
+      const had = by.get(k);
+      by.set(k, had ? mergeRecord(had, r) : r);
+    }
+  }
+  return [...by.values()].sort((x, y) => (y.date ?? 0) - (x.date ?? 0));
+}
+
+const earnsBounty = (r: TapeRecord) => r.status !== "conceded" && r.status !== "abandoned" && r.fights_passed > 0;
+
+/**
+ * Whether a run still has something to collect: a result to record or claim, or a bounty token whose bounty
+ * was not collected. Such a record is never dropped (by the cap, or a delete).
+ */
+export function pendingRecord(r: TapeRecord) {
+  const c = r.chain;
+  if (!c) return false;
+  if (!c.closeTx || (c.payout && !c.claimTx)) return true;
+  if (c.bounty) return !c.bountyDone;
+  return !!c.bountyToken && earnsBounty(r);
+}
+
+/** How many records the history keeps, besides those with something still to collect. */
+export const HISTORY_CAP = 40;
+const capped = (list: TapeRecord[]) => list.filter((r, i) => i < HISTORY_CAP || pendingRecord(r));
+
+/** Set when the browser keeps nothing (persist.ts fell back to memory: a private window, say). */
+let memoryOnly = false;
+let channel: BroadcastChannel | null = null;
+let historyQueue: Promise<unknown> = Promise.resolve();
+
+/** One history change at a time: in this tab (a queue) and across tabs (a Web Lock, where the browser has them). */
+function exclusive<T>(f: () => Promise<T>): Promise<T> {
+  const locks = (globalThis as { navigator?: { locks?: { request?: (name: string, cb: () => Promise<T>) => Promise<T> } } }).navigator?.locks;
+  const run = () => (typeof locks?.request === "function" ? locks.request("embers.history", f) : f());
+  const p = historyQueue.then(run, run);
+  historyQueue = p.catch(() => undefined);
+  return p;
+}
+
+function showHistory(list: TapeRecord[]) {
+  const r = st().result;
+  st().set({ history: list, result: r ? (list.find((h) => recKey(h) === recKey(r)) ?? r) : r });
+}
+
+/** Changes the stored history: read again, merged with this tab's copy, edited, capped, written, shown. */
+async function editHistory(edit: (list: TapeRecord[]) => TapeRecord[]): Promise<TapeRecord[]> {
+  return exclusive(async () => {
+    const stored = await db.get<TapeRecord[]>("history").catch(() => undefined);
+    const next = capped(mergeLists(edit(mergeLists(Array.isArray(stored) ? stored : [], st().history))));
+    memoryOnly = (await db.set("history", next)) === "memory";
+    showHistory(next);
+    try {
+      channel?.postMessage("history");
+    } catch {
+      // closed: other tabs read it on their next change
+    }
+    return next;
+  });
+}
+
+/** Reads the stored history again (another tab changed it): the stored records, with what this tab knows of each. */
+async function reloadHistory() {
+  const stored = await db.get<TapeRecord[]>("history").catch(() => undefined);
+  if (!Array.isArray(stored)) return;
+  const mine = new Map(st().history.map((h) => [recKey(h), h]));
+  showHistory(mergeLists(stored).map((h) => (mine.has(recKey(h)) ? mergeRecord(mine.get(recKey(h))!, h) : h)));
+}
+
+/** Follows history changes made in other tabs (IndexedDB has no change event: they say so on a channel). */
+function listenHistory() {
+  const reload = () => void reloadHistory().catch((e) => console.warn("history:", (e as Error).message));
+  try {
+    channel = new BroadcastChannel("embers.history");
+    channel.onmessage = reload;
+  } catch {
+    // no BroadcastChannel: the storage event below still covers the localStorage fallback
+  }
+  try {
+    window.addEventListener("storage", (e) => {
+      if (e.key === null || e.key === "embers:history") reload();
+    });
+  } catch {
+    // not in a window
+  }
+}
+
+/** This tab's copy of a record (merged with `rec`). */
+const latestOf = (rec: TapeRecord) => mergeLists(st().history, [rec]).find((h) => recKey(h) === recKey(rec)) ?? rec;
+
+/** A record as stored now (merged with this tab's copy and `rec`), its bounty token filled in from its own key. */
+async function latest(rec: TapeRecord): Promise<TapeRecord> {
+  const stored = await db.get<TapeRecord[]>("history").catch(() => undefined);
+  let r = mergeLists(Array.isArray(stored) ? stored : [], st().history, [rec]).find((h) => recKey(h) === recKey(rec)) ?? rec;
+  if (r.chain && !r.chain.bountyToken) {
+    const kept = await db.get<string>(tokenKey(r.chain.openTx)).catch(() => undefined);
+    if (typeof kept === "string" && /^[0-9a-f]{64}$/.test(kept)) r = { ...r, chain: { ...r.chain, bountyToken: kept } };
+  }
+  return r;
+}
+
+/** Adds `patch` to a run's record (by key, on the stored history); returns the record as saved. */
+async function patchRecord(rec: TapeRecord, patch: Partial<ChainRecord>): Promise<TapeRecord> {
+  const k = recKey(rec);
+  const list = await editHistory((list) => {
+    const base = list.some((h) => recKey(h) === k) ? list : [rec, ...list];
+    return base.map((h) => {
+      if (recKey(h) !== k) return h;
+      const m = mergeRecord(h, rec);
+      return mergeRecord(m, { ...m, chain: { ...m.chain!, ...patch } });
+    });
+  });
+  return list.find((h) => recKey(h) === k) ?? { ...rec, chain: { ...rec.chain!, ...patch } };
+}
+
+/** Runs whose Record is under way, by key: one at a time each (a second click does nothing). */
+const recording = new Set<string>();
+/** Runs whose "nothing is kept" warning the player has seen (memory-only storage). */
+const warnedMemory = new Set<string>();
+
+/** Records a finished run on chain (close), then claims its payout. One at a time per run. */
 export async function submitRecord(record: TapeRecord) {
   if (!record.chain) return;
-  let rec = record;
+  const key = recKey(record);
+  if (recording.has(key)) return;
+  recording.add(key);
+  st().set({ recording: [...st().recording, key] });
+  try {
+    await recordRun(record);
+  } finally {
+    recording.delete(key);
+    st().set({ recording: st().recording.filter((k) => k !== key) });
+  }
+}
+
+async function recordRun(record: TapeRecord) {
+  // What is stored now, not the copy the button was drawn with: another tab may have recorded it meanwhile.
+  let rec = await latest(record);
   const c = rec.chain!;
   const zh = L() === "zh";
   if (!c.closeTx) {
     // With the operator's rewards on, the close commits to this run's bounty token, so that only this
-    // player can ask for its bounty. The token is random, kept with the run's record (saved before the
-    // close is sent, and reused if the close is tried again); no wallet signature makes it.
+    // player can ask for its bounty. The token is random, made once per run and saved (under its own key and
+    // in the record) before the close is signed; every later try uses it again. No wallet signature makes it.
     let token = c.bountyToken;
     if (!token && fiber.enabled() && !chain.MOCK && chain.getSigner()) {
       token = fiber.newBountyToken().token;
-      rec = { ...rec, chain: { ...c, bountyToken: token } };
-      await saveRecord(rec);
+      memoryOnly = (await db.set(tokenKey(c.openTx), token)) === "memory";
+    }
+    if (memoryOnly && (token || c.payout) && !warnedMemory.has(recKey(rec))) {
+      warnedMemory.add(recKey(rec));
+      st().set({
+        op: {
+          title: zh ? "这个浏览器不保存数据" : "This browser keeps nothing",
+          steps: [],
+          error: zh
+            ? "这个窗口（隐私模式？）不让页面存任何东西：关掉标签页，这一局的赏金凭证和记录就没了，奖励可能领不到。换个普通窗口再记上链；一定要在这里记，就再点一次。"
+            : "This window (private mode?) lets the page store nothing: once the tab closes, this run's bounty token and record are gone, and its rewards may not be collected. Record it from a normal window; to record it here anyway, press Record again.",
+        },
+      });
+      if (token && !c.bountyToken) await patchRecord(rec, { bountyToken: token });
+      return;
+    }
+    if (token && !c.bountyToken) rec = await patchRecord(rec, { bountyToken: token });
+    // Another tab made one first: the record keeps the first (see mergeRecord), and so does its own key.
+    if (rec.chain!.bountyToken && rec.chain!.bountyToken !== token) {
+      token = rec.chain!.bountyToken;
+      await db.set(tokenKey(c.openTx), token);
     }
     const bountyHash = token ? fiber.bountyHashOf(token) : undefined;
-    const closed = await withOp(zh ? "把结果记上链" : "Record the result on chain", (p) =>
-      chain.closeRun(c.openTx, c.blockHash, fromHex(rec.hex), c.result!.data, p, bountyHash),
-    );
+    const closed = await withOp(zh ? "把结果记上链" : "Record the result on chain", async (p) => {
+      p("build");
+      // A close sent before (from a tab that was closed, or whose wait timed out) may have committed: the run
+      // cell is then spent. Found on chain, it is taken as this run's close and nothing is signed again.
+      const seen = await chain.closeOf(c.openTx, c.result!.data, bountyHash);
+      if (seen === "live") return chain.closeRun(c.openTx, c.blockHash, fromHex(rec.hex), c.result!.data, p, bountyHash);
+      if (seen) {
+        if (bountyHash && !seen.matches) console.warn("the close found on chain does not commit to this run's bounty token");
+        return seen;
+      }
+      throw new Error(
+        zh
+          ? "这一局的 run cell 已经被花掉，但链上还找不到记录它的交易（可能还在等出块）。没有签名任何东西：过一分钟再试。"
+          : "This run's cell is already spent, but no close of it is found on chain yet (it may still be waiting for a block). Nothing was signed: try again in a minute.",
+      );
+    });
     if (!closed) return;
-    rec = { ...rec, chain: { ...rec.chain!, closeTx: closed.closeTx, result: closed.result } };
-    await saveRecord(rec);
+    rec = await patchRecord(rec, { closeTx: closed.closeTx, result: closed.result });
   }
   const pay = rec.chain!.payout;
   // Under the keyless result lock, the claim needs no signature: the page sends it at once,
@@ -422,14 +622,12 @@ export async function submitRecord(record: TapeRecord) {
     const p = pay ? { token: pay.token, amount: BigInt(pay.amount) } : null;
     const claimed = await withOp(zh ? (pay ? "领取委托奖励（无需签名）" : "取回结果 Cell 的 CKB（无需签名）") : pay ? "Claim the commission (no signature)" : "Get the result cell's CKB back (no signature)", (pr) => chain.claimKeyless(rec.chain!.result!, p, pr), [], true);
     if (!claimed) return;
-    rec = { ...rec, chain: { ...rec.chain!, claimTx: claimed.claimTx } };
-    await saveRecord(rec);
+    rec = await patchRecord(rec, { claimTx: claimed.claimTx });
     if (pay) sfx("coin");
   } else if (pay && !rec.chain!.claimTx) {
     const claimed = await withOp(zh ? "领取委托奖励" : "Claim the commission", (p) => chain.claim(rec.chain!.result!, pay.token, BigInt(pay.amount), p));
     if (!claimed) return;
-    rec = { ...rec, chain: { ...rec.chain!, claimTx: claimed.claimTx } };
-    await saveRecord(rec);
+    rec = await patchRecord(rec, { claimTx: claimed.claimTx });
     sfx("coin");
   }
   void refreshWallet();
@@ -501,9 +699,12 @@ export async function eraseSave() {
 }
 
 export async function deleteTape(id: string) {
-  const history = st().history.filter((h) => h.id !== id);
-  await db.set("history", history);
-  st().set({ history });
+  const zh = L() === "zh";
+  // A run that still has something to collect (a close to record, a reward to claim, a bounty) is kept.
+  if (mergeLists(st().history, []).some((h) => h.id === id && pendingRecord(h))) {
+    return st().notify(zh ? "这一局还有没领完的奖励，不能删除" : "This run still has a reward to collect: it is kept", "error");
+  }
+  await editHistory((list) => list.filter((h) => h.id !== id || pendingRecord(h)));
 }
 
 // ---------------------------------------------------------------------- replay
@@ -617,7 +818,8 @@ async function duelOp(title: string, f: (p: chain.Progress) => Promise<unknown>,
       try {
         return await f(p);
       } catch (e) {
-        if (attempt >= 4 || !/Unknown\(OutPoint|Dead|conflict|Duplicated/i.test(String((e as Error).message ?? e))) throw e;
+        // Only the node's refusal after sending, naming a gone input: never a signing error (a declined prompt).
+        if (attempt >= 4 || !chain.inputGone(e)) throw e;
         await new Promise((r) => setTimeout(r, 5000));
       }
     }
@@ -761,7 +963,8 @@ export async function connectFiber(prompt: fiber.SeedPrompt = "user"): Promise<f
           console.warn("bounty:", (e as Error).message);
         }
       }
-      st().set({ fiber: { state: "ready", receiverId: r.receiverId, node: r.node?.pubkey, bounties: [] } });
+      // A saved node that did not answer: the L1-only receiver (path B) is used meanwhile, and the player told.
+      st().set({ fiber: { state: "ready", receiverId: r.receiverId, node: r.node?.pubkey, bounties: [], warning: r.nodeDown } });
       void pollFiber();
       if (fiberTimer === undefined) fiberTimer = window.setInterval(() => void pollFiber(), 4000);
       return r;
@@ -792,6 +995,14 @@ export async function pollFiber() {
     const before = new Map(st().fiber.bounties.map((b) => [b.paymentHash, b.status]));
     st().set({ fiber: { ...st().fiber, bounties, error: undefined } });
     for (const b of bounties) if (b.status === "arrived" && before.get(b.paymentHash) && before.get(b.paymentHash) !== "arrived") sfx("coin");
+    // A run's bounty that arrived: its record says so, and its token (kept on its own until now) is let go.
+    const arrived = new Set(bounties.filter((b) => b.status === "arrived").map((b) => b.paymentHash));
+    for (const h of st().history) {
+      const c = h.chain;
+      if (!c?.bounty || c.bountyDone || !arrived.has(c.bounty.paymentHash)) continue;
+      await patchRecord(h, { bountyDone: true });
+      await db.del(tokenKey(c.openTx));
+    }
   } catch (e) {
     st().set({ fiber: { ...st().fiber, error: String((e as Error).message ?? e) } });
   } finally {
@@ -800,10 +1011,13 @@ export async function pollFiber() {
 }
 
 /** Asks the operator for a recorded run's Fiber bounty. Waits for the confirmations the operator needs. */
-export async function requestBounty(record: TapeRecord) {
+export async function requestBounty(clicked: TapeRecord) {
   const zh = L() === "zh";
+  if (!clicked.chain) return;
+  // The record as stored now: another tab may have asked already, and the token may be only under its own key.
+  const record = await latest(clicked);
   const result = record.chain?.result;
-  if (!result || record.chain?.bounty) return;
+  if (!result?.txHash || record.chain?.bounty) return;
   const r = await connectFiber("user");
   if (!r) return st().notify(st().fiber.error ?? (zh ? "连不上 Fiber 奖励服务" : "Fiber rewards are unavailable"), "error");
   for (let i = 0; ; i++) {
@@ -811,8 +1025,8 @@ export async function requestBounty(record: TapeRecord) {
       // The run's own token (records from before random tokens have none: the receiver derives theirs).
       const sent = await r.requestBounty(result, record.chain!.openTx, record.chain!.bountyToken);
       r.expect(sent.paymentHash, BigInt(sent.amount));
-      const rec = { ...record, chain: { ...record.chain!, bounty: { paymentHash: sent.paymentHash, amount: sent.amount } } };
-      await saveRecord(rec);
+      // Only the bounty is added, to the record as stored by then (a claim that completed meanwhile stays).
+      await patchRecord(record, { bounty: { paymentHash: sent.paymentHash, amount: sent.amount } });
       st().notify(zh ? "赏金已经通过 Fiber 发出" : "Bounty sent over Fiber", "good");
       void pollFiber();
       return;
@@ -837,6 +1051,19 @@ export async function claimBounty(paymentHash: string) {
   } catch (e) {
     st().notify(String((e as Error).message ?? e), "error");
   }
+}
+
+/**
+ * What is still on its way to this wallet: bounties and sales not yet arrived (or returned), and runs whose
+ * bounty was sent and not collected. Changing the Fiber node registers another receiver; these are still
+ * followed on the old one, but the player is told first.
+ */
+export function pendingReceipts() {
+  const open = st().fiber.bounties.filter((b) => b.status !== "arrived" && b.status !== "returned").length;
+  const runs = st().history.filter((h) => h.chain?.bounty && !h.chain.bountyDone && !st().fiber.bounties.some((b) => b.paymentHash === h.chain!.bounty!.paymentHash)).length;
+  const me = st().wallet?.lockHash;
+  const sales = me ? st().market.offers.filter((o) => o.seller.lockHash === me && o.state === "locked").length : 0;
+  return open + runs + sales;
 }
 
 export function resetFiber() {
@@ -870,7 +1097,18 @@ chain.onSignerChange(() => {
  * acts only on these and checks the board against them: the board alone never moves a card or money.
  * A sell record also keeps the lock it made for a Fiber buyer, so the card is refunded after expiry.
  */
-export type SellRecord = { id: string; l1: { txHash: string; index: number }; token: number; amount: string; price: string; lock?: { txHash: string; index: number } };
+export type SellRecord = {
+  id: string;
+  l1: { txHash: string; index: number };
+  token: number;
+  amount: string;
+  price: string;
+  lock?: { txHash: string; index: number };
+  /** When the lock was first read as not live: the record goes only once it is known spent (see lockLooked). */
+  lockMissingSinceMs?: number;
+  /** The refund this page sent for the lock: once it is committed, the lock is known spent. */
+  refundTx?: string;
+};
 type BuyRecord = {
   id: string;
   l1: { txHash: string; index: number };
@@ -886,6 +1124,8 @@ type BuyRecord = {
   invoice?: string;
   paymentHash?: string;
   paid?: boolean;
+  /** Set (and saved) right before the node is asked to pay: from then on it is never asked again unless it reports the payment Failed. */
+  sending?: boolean;
   claimTx?: string;
   done?: boolean;
 };
@@ -1245,8 +1485,25 @@ async function payAndClaim(start: BuyRecord, o?: MarketOffer) {
   const paymentHash = rec.paymentHash!;
   const seller = chain.ccc.Script.from(rec.seller.lock as chain.ccc.ScriptLike);
   if (seller.hash() !== rec.seller.lockHash) throw new Error(zh ? "卖家的锁对不上" : "the seller's lock does not match");
-  // Another tab or device may already have paid from this node: never pay the same hash twice.
-  let paid = !!rec.paid || (await fiber.nodePayment(node, paymentHash).then((x) => x.status !== "Failed", () => false));
+  // Another tab or device may already have paid from this node: never pay the same hash twice. Only the
+  // node's own "not found" means unpaid; any other error (the node restarting, a dropped connection) stalls
+  // the trade until the node answers.
+  let known: Awaited<ReturnType<typeof fiber.nodePayment>> | null = null;
+  if (!rec.paid) {
+    known = await fiber.nodePayment(node, paymentHash).catch((e) => {
+      if (paymentUnknown(e)) return null;
+      throw e;
+    });
+  }
+  let paid = !!rec.paid || (!!known && known.status !== "Failed");
+  if (!paid && rec.sending && !known) {
+    // Handed to the node before, and the node does not know it: it is not paid again (only a Failed one is).
+    throw new Error(
+      zh
+        ? "这笔付款已经交给你的 Fiber 节点，但节点查不到它。页面不会再付一次（除非节点报告付款失败）：请检查你的节点。"
+        : "This payment was handed to your Fiber node, which does not report it. The page does not pay again unless your node reports it Failed: check your node.",
+    );
+  }
   if (!paid) {
     marketStatus(rec.id, zh ? "在链上核对锁住的卡" : "Checking the locked card on chain");
     const v = await swap.verifyLockedCard({ lock, token: rec.token, amount: BigInt(rec.amount), buyerLock: me.lock as chain.ccc.ScriptLike, sellerLock: seller, paymentHash, from: rec.l1, type: await offerType(rec) });
@@ -1262,7 +1519,9 @@ async function payAndClaim(start: BuyRecord, o?: MarketOffer) {
       throw new Error(zh ? "发票和挂单对不上" : "the invoice does not match the offer");
     }
     const limitMs = (v.expirySeconds - swap.CLAIM_MARGIN_SECONDS) * 1000n - BigInt(Date.now());
-    // Recorded before paying: from here on the card is claimed from this record, whatever the board says.
+    // Recorded before paying, with `sending`: from here on the card is claimed from this record, whatever the
+    // board says, and the node is never asked to pay it again unless it reports this payment Failed.
+    rec = { ...rec, sending: true };
     book.put(rec);
     marketStatus(rec.id, zh ? "卡已在链上锁给你。正在用你的 Fiber 节点付款" : "The card is locked for you on chain. Paying from your Fiber node");
     await fiber.payFromNode(node, rec.invoice!, limitMs);
@@ -1298,6 +1557,13 @@ async function payAndClaim(start: BuyRecord, o?: MarketOffer) {
   void refreshWallet();
 }
 
+/**
+ * Whether a get_payment error is the node saying it knows no payment for the hash (fiber.ts puts the node's
+ * own JSON-RPC errors as "get_payment: …", and an HTTP error only as its status): only that means unpaid.
+ * Anything else (the node unreachable, restarting, a proxy's error on the way) says nothing about it.
+ */
+const paymentUnknown = (e: unknown) => e instanceof Error && !(e instanceof TypeError) && /not found/i.test(e.message) && !/HTTP \d/.test(e.message);
+
 /** Refunds attempted, by lock: at most one a minute each. */
 const refundTried = new Map<string, number>();
 
@@ -1318,13 +1584,40 @@ async function refundExpired(me: { lock: chain.ccc.ScriptLike; lockHash: string 
       try {
         const out = await swap.refundIfExpired({ lock, sellerLock: me.lock });
         if (out.refundTx) marketStatus(rec.id, L() === "zh" ? "买家没有付款：卡已退回你的钱包" : "The buyer never paid: the card is back in your wallet");
-        // This wallet's own lock, spent (claimed, or refunded): the listing is over.
-        if (out.gone && lock === rec.lock) book.drop(cellKey(rec.l1));
+        if (lock === rec.lock) {
+          const now = book.get(cellKey(rec.l1));
+          if (out.refundTx && now) book.put({ ...now, refundTx: out.refundTx });
+          await lockLooked(book, rec, !!out.gone);
+        }
       } catch (e) {
         console.warn("refund:", (e as Error).message);
       }
     }
   }
+}
+
+/** Two reads of a lock as not live this far apart (and its transaction committed) mean it is spent. */
+const LOCK_GONE_MS = 60_000;
+
+/**
+ * This wallet's own lock was read as live or not. Spent (claimed, or refunded), the listing is over; but one
+ * read is not enough (a lagging RPC, a reorg). The record goes only when the lock is known spent: by this
+ * page's own refund, committed; or read as not live twice, at least a minute apart, with the transaction
+ * that made it committed. Until then it stays, to be refunded.
+ */
+async function lockLooked(book: ReturnType<typeof sellBook>, rec: SellRecord, gone: boolean) {
+  const k = cellKey(rec.l1);
+  const now = book.get(k) ?? rec;
+  if (!gone) {
+    if (now.lockMissingSinceMs !== undefined) book.put({ ...now, lockMissingSinceMs: undefined });
+    return;
+  }
+  const committed = (tx: string) => chain.client.getTransaction(tx).then((t) => t?.status === "committed", () => false);
+  if (now.refundTx && (await committed(now.refundTx))) return book.drop(k);
+  const since = now.lockMissingSinceMs;
+  if (since === undefined) return book.put({ ...now, lockMissingSinceMs: Date.now() });
+  if (Date.now() - since < LOCK_GONE_MS) return;
+  if (await committed(rec.lock!.txHash)) book.drop(k);
 }
 
 let ticking: Promise<void> | null = null;

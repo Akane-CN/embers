@@ -18,8 +18,20 @@
  * node (path A), or locks it on L1 for the player to claim with no signature
  * and no CKB (path B). Unclaimed, it returns to the operator's node.
  *
+ * A bounty is SENT once the operator's node has started its payment, which may still fail (no
+ * route; the LSP returns it when its claim window closes or its limits are full). A request for
+ * a SENT or SENDING bounty asks the node: "Success" records it PAID (final); "Failed" makes it
+ * FAILED, and it is paid again on a new invoice, as a FAILED bounty is (at most
+ * `maxBountyAttempts` payments per result, default 5); still in flight is a 409. A SENDING record
+ * whose payment the node has never heard of, older than `SENDING_GRACE_MS` (10 minutes: the
+ * process stopped between recording it and paying), is taken as never sent. A failed payment
+ * does not count against the player's day. The server also does this for every unsettled
+ * bounty once a minute.
+ *
  * The LSP's invoice is read on the operator's own node before it is paid: it must be the LSP
- * node's, for the bounty, in the coin, under ckb_hash, on the payment hash the LSP named.
+ * node's, for the bounty, in the coin, under ckb_hash, on the payment hash the LSP named. It
+ * cannot tell whose receiver the invoice is for: LSP_URL must be a channel the operator trusts
+ * (see checkBountyInvoice).
  */
 import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type Server } from "node:http";
@@ -27,7 +39,7 @@ import { ccc } from "fiber-claim-cell";
 import { bountyFor, DEFAULT_POLICY, receiverIdFor, type Coin, type Policy } from "./bounty.js";
 import { type InvoiceCheck, Market, MarketError } from "./market.js";
 import type { Shop } from "./shop.js";
-import { BountyStore } from "./store.js";
+import { BountyStore, paymentsTried } from "./store.js";
 import { NotARecordedRun, verifyResult, type RunScript } from "./verify.js";
 
 export type OperatorDeps = {
@@ -54,6 +66,8 @@ export type OperatorDeps = {
    */
   paymentStatus: (paymentHash: string) => Promise<string>;
   operatorNode: () => Promise<string>;
+  /** Payments tried per result before its bounty is given up on (default 5). */
+  maxBountyAttempts?: number;
   /** The card market's notice board (optional). */
   market?: Market;
   /** The operator's card shop on that board (optional): buys cards back, sells them again. */
@@ -74,11 +88,30 @@ export class PaymentUnknown extends Error {}
 
 const HEX32 = /^0x[0-9a-f]{64}$/;
 
+/** A SENDING record whose payment the node does not know is taken as never sent after this long. */
+export const SENDING_GRACE_MS = 10 * 60_000;
+const DEFAULT_MAX_BOUNTY_ATTEMPTS = 5;
+
+/** Results whose bounty this process is paying right now (per store): never reconciled meanwhile. */
+const payingNow = new WeakMap<BountyStore, Set<string>>();
+const paying = (deps: OperatorDeps) => {
+  let set = payingNow.get(deps.store);
+  if (!set) payingNow.set(deps.store, (set = new Set()));
+  return set;
+};
+
 /**
- * Reads the LSP's invoice on the operator's own node before it is paid: whatever the LSP (or
- * anyone between it and this service) hands back, the node pays what the invoice says. It must
- * be for the bounty's amount, in the coin, payable to the LSP's node, under ckb_hash, on the
- * payment hash the LSP named. Returns the invoice's payment hash.
+ * Reads the LSP's invoice on the operator's own node before it is paid: the node pays what the
+ * invoice says, not what the LSP's answer around it claims. It must be for the bounty's amount, in
+ * the coin, payable to the LSP's node, under ckb_hash, on the payment hash the LSP named. Returns
+ * the invoice's payment hash.
+ *
+ * This guards against an LSP answer that is malformed or for the wrong amount, coin, node or hash.
+ * It does not tie the invoice to the player's receiver: nothing in an invoice says which receiver
+ * the LSP issued it for. Whoever can change the LSP's answers (a party on the path to LSP_URL)
+ * can ask the LSP for an invoice for a receiver of its own, at the same amount, and have it paid.
+ * LSP_URL must therefore be a channel the operator trusts and that authenticates the LSP
+ * (localhost, or TLS to a host the operator controls), as must the LSP itself.
  */
 async function checkBountyInvoice(deps: OperatorDeps, got: { invoice: string; paymentHash: string }, amount: bigint): Promise<string> {
   if (typeof got?.invoice !== "string" || got.invoice === "") throw new Error("the LSP returned no invoice");
@@ -122,6 +155,40 @@ async function previousPayment(deps: OperatorDeps, paymentHash: string): Promise
   throw new OperatorError(409, `the previous payment for this run is ${status}; try again later`);
 }
 
+/**
+ * Brings a SENT or SENDING record up to date with the operator's node: "Success" → PAID;
+ * "Failed" → FAILED; a SENDING record the node has no payment for (or no payment hash yet),
+ * older than SENDING_GRACE_MS → FAILED (the process stopped before paying). Anything else is left
+ * as it is. Returns the record as it then stands. Throws a 503 if the node cannot be asked.
+ */
+export async function reconcileBounty(deps: OperatorDeps, key: string) {
+  const r = deps.store.get(key);
+  if (!r || (r.state !== "SENT" && r.state !== "SENDING") || paying(deps).has(key)) return r;
+  const expect = { state: r.state, paymentHash: r.paymentHash, atMs: r.atMs };
+  const stale = r.state === "SENDING" && Date.now() - r.atMs >= SENDING_GRACE_MS;
+  let status: string | undefined;
+  if (r.paymentHash) {
+    try {
+      status = await deps.paymentStatus(r.paymentHash);
+    } catch (err) {
+      if (!(err instanceof PaymentUnknown)) throw new OperatorError(503, `cannot tell what became of this run's payment: ${(err as Error).message}`);
+    }
+  }
+  if (status === "Success") {
+    if (deps.store.transition(key, expect, { state: "PAID", error: undefined })) deps.log?.(`bounty for ${key}: ${r.paymentHash} paid`);
+  } else if (status === "Failed") {
+    if (deps.store.transition(key, expect, { state: "FAILED", error: "the payment failed" })) deps.log?.(`bounty for ${key}: ${r.paymentHash} failed; it may be asked for again`);
+  } else if (status === undefined && stale) {
+    if (deps.store.transition(key, expect, { state: "FAILED", error: "the payment never reached the operator's node" })) deps.log?.(`bounty for ${key}: never paid; it may be asked for again`);
+  }
+  return deps.store.get(key);
+}
+
+/** Reconciles every SENT and SENDING bounty (the server's background check). */
+export async function reconcileBounties(deps: OperatorDeps) {
+  for (const r of deps.store.unsettled()) await reconcileBounty(deps, r.result).catch(() => undefined);
+}
+
 export async function payBounty(deps: OperatorDeps, body: Record<string, unknown>) {
   const receiverId = String(body.receiver_id ?? "");
   const authHash = String(body.auth_hash ?? "") as ccc.Hex;
@@ -155,19 +222,45 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
   const policy = deps.policy ?? DEFAULT_POLICY;
   const amount = bountyFor(facts, policy);
   if (amount === 0n) throw new OperatorError(422, "this run earns no bounty");
+  // Today's payments known to have failed do not count: bring this player's unsettled ones up to
+  // date, and this run's (a SENT or SENDING bounty whose payment failed, or never left, is paid
+  // again, as a FAILED one is). The node is asked first; from the daily count to the reservation
+  // nothing is awaited, so that concurrent requests cannot all pass the count.
+  for (const r of deps.store.today(facts.playerLockHash)) {
+    if ((r.state === "SENT" || r.state === "SENDING") && r.result !== key) await reconcileBounty(deps, r.result).catch(() => undefined);
+  }
+  await reconcileBounty(deps, key);
   if (deps.store.countToday(facts.playerLockHash) >= policy.perPlayerPerDay) {
     throw new OperatorError(429, "this player has had today's bounties");
   }
   const previous = deps.store.get(key);
+  if (previous?.state === "PAID") throw new OperatorError(409, "this run's bounty has been paid");
+  if (previous && previous.state !== "FAILED") throw new OperatorError(409, "this run's bounty has been sent and is not settled yet; try again later");
   if (!deps.store.reserve({ result: key, receiverId, playerLockHash: facts.playerLockHash, amount: amount.toString() })) {
     throw new OperatorError(409, "this run's bounty has already been sent");
   }
+  paying(deps).add(key);
+  try {
+    return await payReserved(deps, key, receiverId, amount, previous, facts);
+  } finally {
+    paying(deps).delete(key);
+  }
+}
+
+async function payReserved(
+  deps: OperatorDeps,
+  key: string,
+  receiverId: string,
+  amount: bigint,
+  previous: ReturnType<BountyStore["get"]>,
+  facts: Awaited<ReturnType<typeof verifyResult>>,
+) {
   const done = (paymentHash: string) => ({ paymentHash, amount: amount.toString(), unit: deps.coin.name, status: facts.status, fightsPassed: facts.fightsPassed });
   // A retry of a FAILED bounty whose payment had started: pay again only if that payment is known to have failed.
   if (previous?.state === "FAILED" && previous.paymentHash) {
     try {
       if ((await previousPayment(deps, previous.paymentHash)) === "paid") {
-        deps.store.update(key, { state: "SENT", paymentHash: previous.paymentHash, error: undefined });
+        deps.store.update(key, { state: "PAID", paymentHash: previous.paymentHash, error: undefined, attempts: previous.attempts ?? 1 });
         deps.log?.(`bounty for ${key}: the earlier payment ${previous.paymentHash} went out after all`);
         return done(previous.paymentHash);
       }
@@ -176,6 +269,13 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
       throw err;
     }
   }
+  // Each payment that failed is retried on a new invoice, up to a cap per result.
+  const tried = previous ? paymentsTried(previous) : 0;
+  const maxAttempts = deps.maxBountyAttempts ?? DEFAULT_MAX_BOUNTY_ATTEMPTS;
+  if (tried >= maxAttempts) {
+    deps.store.update(key, { ...previous! }); // as it was: FAILED, on its own day
+    throw new OperatorError(409, `this run's bounty failed ${tried} times; it is not tried again`);
+  }
   let paymentHash: string | undefined;
   try {
     const invoice = await deps.requestInvoice(receiverId, amount, `Embers bounty ${key}`, deps.coin.script);
@@ -183,7 +283,7 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
     const invoiceHash = await checkBountyInvoice(deps, invoice, amount);
     // Recorded before paying: if pay() throws after the payment left, a retry finds it by this hash.
     paymentHash = invoiceHash;
-    deps.store.update(key, { paymentHash });
+    deps.store.update(key, { paymentHash, attempts: tried + 1 });
     const sent = await deps.pay(invoice.invoice);
     if (sent !== invoiceHash) deps.log?.(`bounty for ${key}: the node reports payment ${sent} for invoice hash ${invoiceHash}`);
     deps.store.update(key, { state: "SENT", paymentHash });
@@ -265,7 +365,8 @@ export function createOperatorServer(deps: OperatorDeps): Server {
       }
       if (request.method === "GET" && url.pathname === "/api/bounty") {
         const key = `${url.searchParams.get("tx_hash")}:${url.searchParams.get("index")}`;
-        const record = deps.store.get(key);
+        // Brought up to date first (PAID, or FAILED so that the player's page asks again).
+        const record = await reconcileBounty(deps, key).catch(() => deps.store.get(key));
         if (!record) return send(404, { error: "no bounty for that result" });
         const payment = record.paymentHash ? await deps.paymentStatus(record.paymentHash).catch(() => "unknown") : undefined;
         // Public: anyone can read result tx hashes off chain. The receiver id would let a stranger
@@ -283,6 +384,10 @@ export function createOperatorServer(deps: OperatorDeps): Server {
       send(500, { error: "internal error" });
     }
   });
+  // Bounties whose payment is still unsettled: recorded PAID or FAILED once the node knows.
+  const reconciler = setInterval(() => void reconcileBounties(deps), 60_000);
+  reconciler.unref();
+  server.on("close", () => clearInterval(reconciler));
   if (deps.shop) {
     const shop = deps.shop;
     const timer = setInterval(() => void shop.tick().catch((e) => deps.log?.(`shop: ${(e as Error).message}`)), 10_000);

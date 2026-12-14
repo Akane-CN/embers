@@ -302,6 +302,8 @@ describe("secrets derived from the wallet seed", () => {
   /** Runs submitRecord up to the close transaction, and returns the close as built (it is not sent). */
   const recordUpToClose = async (record: TapeRecord) => {
     put({ lock: me, capacity: 1000n * CKB });
+    // The run cell itself, live (a close is built only for a run cell still there to close: round 4, B).
+    if (!(h.cells as ccc.Cell[]).some((c) => c.outPoint.eq(ccc.OutPoint.from({ txHash: openTx, index: 0 })))) put({ lock: me, type: chain.runType, capacity: 300n * CKB, data: "0x00", at: { txHash: openTx, index: 0 } });
     useStore.getState().set({ history: [record] });
     let built: ccc.Transaction | undefined;
     const spy = vi.spyOn(ccc.Transaction.prototype, "completeInputsByCapacity").mockImplementation(async function (this: ccc.Transaction) {

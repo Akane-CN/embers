@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@ckb-ccc/connector-react": "^2.3.1",
-    "fiber-claim-cell": "github:Akane-CN/fiber-claim-cell#ad8d7133456c1573f2205d462f68084ec6a1868e",
+    "fiber-claim-cell": "github:Akane-CN/fiber-claim-cell#c0c02a916ecaf8d28e5a9e062f3b26baad095fc0",
     "gsap": "^3.15.1",
     "howler": "^2.2.4",
     "pixi.js": "^8.23.0",

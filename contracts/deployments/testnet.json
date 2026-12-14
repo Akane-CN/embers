@@ -164,6 +164,20 @@
       "deployedAt": "2026-12-12T04:28:55.849Z",
       "supersededAt": "2026-12-13T14:52:34.509Z",
       "reclaimedIn": "0x1c44a6e32dca918da1668d6ceabe3c31d2fd880b24de561a324fa8ade008a1b2"
+    },
+    {
+      "codeHash": "0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596",
+      "hashType": "data2",
+      "cellDep": {
+        "txHash": "0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8",
+        "index": 0,
+        "depType": "code"
+      },
+      "size": 62104,
+      "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+      "deployedAt": "2026-12-13T14:52:34.509Z",
+      "supersededAt": "2026-12-14T02:06:22.513Z",
+      "reclaimedIn": "0x7808428ddd24bcb19ea22be7db0424df04c5702bf1e22166951baa49db4cd762"
     }
   ],
   "sponsor": {
@@ -183,16 +197,16 @@
     "deployedAt": "2026-12-12T21:00:11.811Z"
   },
   "duel": {
-    "codeHash": "0xbf0109b731a8928a968b165b653e70125f66cd824ec11a6e32e007c787788596",
+    "codeHash": "0x18f19297c7468d6b7db826139a87f3bf76a158801ff11a63e1ccbe5bd52586bc",
     "hashType": "data2",
     "cellDep": {
-      "txHash": "0x42a62111fd58b1aa032315998ff3a18932d00acf6b939ae0fc5c294d2c9aa7b8",
+      "txHash": "0xcfe6956baa0daedfd3fc6504fcf371a6c88efc629b3be1cad552797262d01cbd",
       "index": 0,
       "depType": "code"
     },
-    "size": 62104,
+    "size": 62552,
     "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
-    "deployedAt": "2026-12-13T14:52:34.509Z"
+    "deployedAt": "2026-12-14T02:06:22.513Z"
   },
   "result": {
     "codeHash": "0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e",
