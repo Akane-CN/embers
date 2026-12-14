@@ -1,0 +1,24 @@
+{
+  "extends": "default",
+  "name": { "en": "Embers: Derelict (example)", "zh": "余烬：废船（示例）" },
+  "suits": {
+    "star": { "name": { "en": "Nova", "zh": "新星" } },
+    "cog": { "name": { "en": "Servo", "zh": "伺服" }, "color": "#8FA3B8" },
+    "candle": { "name": { "en": "Plasma", "zh": "等离子" } },
+    "stone": { "name": { "en": "Alloy", "zh": "合金" } }
+  },
+  "pages": {
+    "L2": {
+      "name": { "en": "Servo Coupling", "zh": "伺服联轴器" },
+      "flavour": { "en": "It still turns, long after the ship stopped.", "zh": "飞船停转多年，它仍在转。" }
+    },
+    "L5": {
+      "name": { "en": "Echo Relay", "zh": "回声中继" },
+      "rules": { "en": "The first scoring card fires 1 extra time", "zh": "第一张计分牌额外启动 1 次" }
+    },
+    "B5": { "name": { "en": "Plasma Drip", "zh": "等离子滴液" } }
+  },
+  "collectors": {
+    "warden0": { "name": { "en": "The Beacon Mind", "zh": "灯塔主脑" } }
+  }
+}

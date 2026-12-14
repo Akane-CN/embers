@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ARCANA, COLLECTORS, HAND_ORDER, HAND_TYPES, PAGES, SEALS, SUIT_COLOR, SUIT_NAMES } from "../content";
+import { ARCANA, COLLECTORS, HAND_ORDER, HAND_TYPES, PAGES, SEAL_ICONS, SEALS, SUIT_COLOR, SUIT_NAMES } from "../content";
 import { t } from "../i18n";
 import { useStore } from "../store";
 import { Sprite } from "./Sprite";
@@ -137,6 +137,7 @@ export function Codex() {
                     {p.name[lang]} · {t(p.rarity, lang)}
                   </span>
                   <span>{p.text[lang]}</span>
+                  {p.flavour && <span className="muted">{p.flavour[lang]}</span>}
                 </div>
               </div>
             ))}
@@ -184,7 +185,7 @@ export function Codex() {
             <h2>{lang === "zh" ? "印封" : "Seals"}</h2>
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="row">
-                <Sprite k={`icons/${["", "seal-ember", "seal-copper", "seal-glass", "seal-wax"][i]}-16.png`} />
+                <Sprite k={SEAL_ICONS[i]} />
                 <span>{SEALS[i][lang]}</span>
               </div>
             ))}

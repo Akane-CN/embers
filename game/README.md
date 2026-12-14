@@ -22,7 +22,7 @@ The page reloads as you edit. Practice mode plays fully offline.
 | `npm run dev` | The game; practice offline, and on chain when the testnet is reachable |
 | `npm run dev:mock` | The same with a **simulated chain**: a mock wallet, mock transactions and blocks with short delays, so the wallet, progress and reward screens work with no network and no wallet. A "MOCK CHAIN" tag shows it; ↺ resets it |
 | `?mockchain` on the dev server | The simulated chain without restarting, e.g. `localhost:5173/?mockchain`. `?mockchain=rich` starts with every card and 5,000 CKB. Builds ignore it, so a link to the live site can never show a fake wallet |
-| `npm test` | Whole runs through the WebAssembly interface; every tape must verify. Also the page's market and Fiber code against a lying board, LSP and operator (`tests/vuln*.test.ts`, five rounds; 179 tests in all) |
+| `npm test` | Whole runs through the WebAssembly interface; every tape must verify. Also the page's market and Fiber code against a lying board, LSP and operator (`tests/vuln*.test.ts`, five rounds; 203 tests in all) |
 | `npm run build` | The static site in `dist/` |
 | `npm run budget` | After `npm run build`: the gzip size of the first load (what `index.html` loads, plus the atlas, the title background and the engine) against budgets; fails when a part is over. The Pages build and the CI workflow run it |
 
@@ -32,7 +32,8 @@ Where things are:
 | --- | --- |
 | The fight board, cards, animations | `src/pixi/board.ts` |
 | Menus, auction, results, modals | `src/ui/*.tsx`, `src/styles.css` |
-| Texts in both languages | `src/i18n.ts`, `src/content.ts` |
+| Interface texts in both languages | `src/i18n.ts` |
+| Names, flavour text, art and sounds of cards, suits, collectors (the skin; rule text is generated) | `src/skin/*.json` ([docs/RESKIN.md](../docs/RESKIN.md)) |
 | What happens on an action, saves, replays | `src/game.ts` |
 | Chain transactions, and the simulated chain | `src/chain/chain.ts`, `src/chain/mock.ts` |
 | Duels: screen, flow, transactions, cell data | `src/ui/DuelScreen.tsx`, `src/chain/duel.ts` (with a mock rival on the simulated chain), `src/chain/duelTx.ts`, `src/chain/duelCodec.ts` |
@@ -124,7 +125,7 @@ Practice runs offline: the seed is random, the collection lives on this device, 
 | `src/game.ts` | Run controller: apply, animate, save, replay, commission payout |
 | `src/pixi/board.ts` | The fight board and its event animations |
 | `src/ui/` | React screens and overlays; `Auction.tsx` is the Midnight Auction |
-| `src/content.ts`, `src/i18n.ts` | Names and texts in both languages |
+| `src/skin/`, `src/content.ts`, `src/ruletext.ts`, `src/i18n.ts` | Names and art (the skin), rule text generated from the engine's defs (`src/generated/defs.json`, written by `npm run sync`), interface texts |
 | `src/chain/fiber.ts`, `src/ui/FiberScreen.tsx` | Fiber bounties: register with the LSP, ask the operator, forward over the player's node (path A) or claim on L1 (path B) ([docs/FIBER.md](../docs/FIBER.md)) |
 | `src/chain/offerTx.ts`, `src/chain/swap.ts`, `src/ui/MarketScreen.tsx` | The market: offer cells on L1 (pure transaction builders, shared with the operator's shop), purchases on L1 or over Fiber |
 | `src/cosmetics.ts` | The cosmetics catalog and what is equipped |

@@ -13,4 +13,6 @@ interface ImportMetaEnv {
   readonly VITE_COIN_NAME?: string;
   /** The cosmetics' xUDT args by id, comma-separated (default: chain/pinned.ts). */
   readonly VITE_COSMETIC_ARGS?: string;
+  /** The skin to build with: a file name in src/skin/ without .json (default "default"; docs/RESKIN.md). */
+  readonly VITE_SKIN?: string;
 }

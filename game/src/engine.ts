@@ -2,6 +2,7 @@
 // Plain C ABI: inputs are written into memory from emb_alloc, outputs are read
 // from the returned pointer, emb_out_len() bytes long.
 
+
 export type Offer = { kind: "page" | "arcana"; id: number; price: number } | null;
 export type CardView = { id: number; suit: number; rank: number; seal: number };
 

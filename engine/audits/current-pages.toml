@@ -1,0 +1,23 @@
+# Every five-card set of today's Page cards (rules v0.3), at most three Ledger cards as the game allows.
+#   cargo run --release -p embers-sim --bin embers-audit -- audits/current-pages.toml
+pool = ["L1", "L2", "L3", "L4", "L5", "L6", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]
+sizes = [4, 5]
+max_ledger = 3
+bots = ["competent", "builder"]
+runs = 200
+screen_runs = 60
+seed_batch = 1
+arrival = "auction"
+due_percent = 100
+
+[flags]
+broken_clear_pct = 95.0
+broken_late_play_pct_of_due = 1000
+dead_marginal_pct = 1.0
+top_pairs = 15
+top_triples = 10
+
+[output]
+json = "../../reports/audit-current-pages.json"
+markdown = "../../reports/audit-current-pages.md"
+fail_on = []

@@ -5,7 +5,7 @@
 import gsap from "gsap";
 import { Application, Assets, ColorMatrixFilter, Container, Graphics, Sprite, Text, TextureStyle, type Spritesheet, type Texture } from "pixi.js";
 import { sfx } from "../audio";
-import { ARCANA, COLLECTORS, HAND_TYPES, PAGES, SEAL_KEYS, SEALS, cardKey, collectorId, rankLabel, SUIT_NAMES, type Lang } from "../content";
+import { ARCANA, COLLECTORS, HAND_TYPES, PAGES, SEAL_SPRITES, SEALS, cardKey, collectorId, rankLabel, SUIT_NAMES, type Lang } from "../content";
 import type { CardView as CardData, GameEvent, State } from "../engine";
 import { act, discard, play, toggleSelect, type Board } from "../game";
 import { t } from "../i18n";
@@ -147,7 +147,7 @@ class CardSprite extends Container {
     this.data = data;
     this.face.texture = this.sheet.textures[cardKey(data.suit, data.rank)];
     this.seal.visible = data.seal > 0;
-    if (data.seal > 0) this.seal.texture = this.sheet.textures[`cards/${SEAL_KEYS[data.seal]}.png`];
+    if (data.seal > 0) this.seal.texture = this.sheet.textures[SEAL_SPRITES[data.seal]];
   }
   setPolluted(on: boolean) {
     this.shade.clear();
@@ -476,7 +476,7 @@ export class BattleBoard implements Board {
         plus.position.set(23, 22);
         node.addChild(plus);
       }
-      this.tip(node, () => (info ? { title: info.name[this.lang], body: info.text[this.lang] + (info.ledger ? (this.lang === "zh" ? "\n账本卡（链上）" : "\nLedger card (on chain)") : "") } : null));
+      this.tip(node, () => (info ? { title: info.name[this.lang], body: info.text[this.lang] + (info.flavour ? `\n${info.flavour[this.lang]}` : "") + (info.ledger ? (this.lang === "zh" ? "\n账本卡（链上）" : "\nLedger card (on chain)") : "") } : null));
       this.slots.addChild(node);
       this.slotNodes.push(node);
     }

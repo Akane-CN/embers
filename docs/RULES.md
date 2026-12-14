@@ -303,6 +303,66 @@ Tape = header + action sequence, binary-encoded.
 
 One Ledger card alone adds +1 to +9 points for the competent bot. Limits of these numbers: the bots never use Arcana, never build around a suit or a hand type, and so undervalue cards such as Brass Gear and Mirrored Contract; in the last two fights more than half of the runs that get there scrape through by paying Embers. Human play testing has to confirm the curve.
 
+**Not changed: the rules.** What follows measures v0.3 as it is. No rule was changed, so this document still describes the game as deployed.
+
+**A build-aware bot.** `builder` ([engine README](../engine/README.md#the-builder-bot)) builds around its pages: it discards with care, levels hand types with Star Charts, uses every Arcana and plays the auction. It sees only what a player sees. At the rules' Dues it clears 99.1% of runs without Ledger cards; with three, 96.8% (L1 L2 L3) and 100.0% (L4 L5 L6), against the competent bot's 77.6% and 79.8%.
+
+**Due sweep** (`DUE_PERCENT`: every Due at that percentage, a simulation-only knob):
+
+| Due level | competent | builder |
+| --- | --- | --- |
+| 100% (the rules) | 52.9% | 99.1% |
+| 150% | 2.2% | 79.0% |
+| 175% | — | 46.3% |
+| 200% | 0% | 19.6% |
+| 250% | 0% | 0.9% |
+| 300% | 0% | 0% |
+
+**One Ledger card, builder, Dues at 175%:**
+
+| Card | Clear rate | vs none (46.3%) |
+| --- | --- | --- |
+| L1 | 79.7% | +33.4 |
+| L2 | 47.7% | +1.4 |
+| L3 | 35.2% | −11.1 |
+| L4 | 49.1% | +2.8 |
+| L5 | 71.4% | +25.1 |
+| L6 | 90.4% | +44.1 |
+
+L4 L5 L6 together: 96.9%.
+
+**Combination audits** (`embers-audit`, [engine/audits/README.md](../engine/audits/README.md)). Each set of Page cards is played with its pages fixed in the slots: the bot buys and sells no pages but may buy and use Arcana. A set is **broken** if the lower bound of its clear rate's 95% interval is above 95%, or if in Night 3 the median best play is over 10 Dues; a card is **dead** if it adds under 1 point of clear rate.
+
+- **At the rules' Dues** (2,862 sets of 4 and 5 cards, both bots; [report](../reports/audit-current-pages.md)):
+  - competent: no broken set; dead: B5. Value against an empty slot from L6 +58, B4 +34 and L1 +33 down to B3 +11 and B5 +0.1.
+  - builder: 328 broken sets (most sets clear over 95%); dead: L3, B2, B8, B5.
+- **At 175%** ([report](../reports/audit-current-pages-175.md)), builder, each card's value against an empty slot (a set with it versus the same set without it):
+
+  | Card | Value |
+  | --- | --- |
+  | L6 | +49.4 |
+  | L1 | +47.9 |
+  | B4 | +19.7 |
+  | B6 | +17.0 |
+  | B3 | +15.0 |
+  | B1 | +11.9 |
+  | L5 | +11.0 |
+  | B7 | +10.0 |
+  | L2 | +8.6 |
+  | L4 | +6.7 |
+  | L3 | −0.6 |
+  | B2 | −2.6 |
+  | B8 | −4.5 |
+  | B5 | −9.6 |
+
+  - Dead: L3, B2, B8, B5. They do harm in a set: they take a slot and cost Embers for too little.
+  - Best pairs: L5+B6 +13.9 and L5+B4 +12.6 (the retrigger multiplies the scoring-card pages, as designed), L1+B8 +11.0, L3+L6 +10.1, L1+L2 +9.9.
+  - Worst pairs: L1+L6 −25.5, a ceiling effect rather than a conflict (either alone is already strong, and together they clear 94%); L2+L4 −11.3 (both add Chips).
+  - Strongest sets: L1 L4 L6 B2 B7, L4 L5 L6 B6 B7 and L4 L6 B1 B6 B7 clear 100%. Weakest: B2 B5 B6 B7 B8 and similar clear 0%.
+  - competent: everything is low; dead: B5.
+
+**Conclusion.** At the rules' Dues a skilled player almost always clears. The targets above were set with the weak competent bot, and the gap between it and a skilled player is very large. A redesign of the mechanics (v4) is under review ([docs/design/v4.md](design/v4.md)); no rule has changed yet.
+
 ## 16. Not in the competition edition
 
 From the GDD: the Clarity system, promotion and rituals, random events, chapters from Chapter 2 onward, and the dedicated mechanics of the remaining four covenants. Debt keeps only the basic version in Section 7.4.

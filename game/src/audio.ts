@@ -1,7 +1,9 @@
 import type { Howl as HowlT } from "howler";
+import { SKIN, SOUND_EVENTS, type SoundEvent } from "./skin";
 
-export const SFX = ["select", "deselect", "deal", "chip", "mult", "settle", "stoke", "coin", "error", "clear", "scrape", "extinguish", "shatter", "page"] as const;
-export type Sfx = (typeof SFX)[number];
+// The sound events, and the file each plays, come from the skin (src/skin/).
+export const SFX = SOUND_EVENTS;
+export type Sfx = SoundEvent;
 
 const sounds = new Map<Sfx, HowlT>();
 let volume = 1;
@@ -14,7 +16,7 @@ let howler: Promise<typeof import("howler")> | undefined;
 function load() {
   howler ??= import("howler").then((h) => {
     h.Howler.volume(volume);
-    for (const name of SFX) sounds.set(name, new h.Howl({ src: [`sfx/${name}.wav`], preload: true }));
+    for (const name of SFX) sounds.set(name, new h.Howl({ src: [SKIN.sounds[name]], preload: true }));
     return h;
   });
   return howler;

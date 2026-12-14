@@ -14,6 +14,7 @@ pub mod blake2b;
 pub mod cards;
 pub mod cells;
 pub mod content;
+pub mod defs;
 pub mod duel;
 pub mod rng;
 pub mod run;

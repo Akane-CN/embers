@@ -6,10 +6,11 @@
 
 | Crate | 内容 |
 | --- | --- |
-| `crates/embers-core` | 引擎本体：牌与牌型判定、对局状态机、随机流、磁带编码与重放 |
-| `crates/embers-sim` | 无界面批量模拟，用简单机器人调平衡 |
+| `crates/embers-core` | 引擎本体：牌与牌型判定、对局状态机、随机流、磁带编码与重放；每张页卡、每种印封、每位首领做什么，写成数据（[`defs.rs`](#内容即数据)） |
+| `crates/embers-sim` | 机器人与批量模拟的库，用来调平衡：命令行工具 `embers-sim` 和组合审计 `embers-audit`（[见下文](#模拟器与机器人)） |
+| `crates/embers-wasm` | 给游戏用的绑定（WebAssembly），以及原生工具 `embers-defs`，它为页面写出一份 defs |
 
-计划中：`embers-wasm`（给游戏用的绑定）和链上验证脚本。
+由引擎构建的链上脚本在 [contracts/](../contracts/README.zh-CN.md)。
 
 ```bash
 cargo test -p embers-core
@@ -27,13 +28,41 @@ cargo build -p embers-core --release --target wasm32-unknown-unknown
 cargo run -p embers-sim --release -- 1000
 ```
 
+```bash
+cargo run -p embers-sim --release --bin embers-audit -- audits/current-pages.toml
+```
+
+## 内容即数据
+
+`crates/embers-core/src/defs.rs` 用一套很小的词汇写出每张页卡、每种印封、每位首领做什么，由 `run.rs` 解释执行。全部 14 张页卡、4 种印封和 3 位首领现在都是数据。秘术仍然是代码：它们是带参数的操作。
+
+词汇：
+- `Timing`：`ScoringCard`（每张计分牌一次，每次重触发再一次）或 `Play`（每次出牌一次，在计分牌之后）。
+- `Cond`：`Always`、`Suit`、`RankIn`（点数的位掩码）、`HandIn`（牌型的位掩码）、`CardsPlayed`。
+- `Effect`：`Chips(Amount)`、`Mult(Amount)`、`Times(百分之几)`，所以 ×1.3 倍率写作 `Times(130)`。
+- `Amount`：基数 + `Var` × num ÷ den，`Var` 是 `StokesTotal`、`DiscardedThisFight`、`DiscardsLeft` 或 `EmbersHeld`。
+- 每张页卡还有 `retrigger_first`（第一张计分牌额外计分几次）和 `upkeep`（每场开始时支付的余烬）。
+- `SealDef`：`on_score`、`shatter_one_in`、`held_at_fight_end`。
+- `WardenDef`：`blank_suit`、`discard_rightmost_after_play`、`exact_play`、`stoke_surcharge`。
+
+**新增一张卡。** 词汇能表达的卡，只是 `PAGES` 里的一个新条目（再加上它在 `content.rs` 里的编号），不用写新代码。新机制要写代码：在词汇里加一个新词，并在 `run.rs` 里加上读它的地方。新的秘术也要写代码。新卡就是规则改动，要做什么见[黄金快照](#测试)。它在页面上的名称和规则文字来自皮肤和 defs（[docs/RESKIN.zh-CN.md](../docs/RESKIN.zh-CN.md)）。
+
+**结果没有变。** 把内容挪成数据是单纯的重构：
+- 黄金快照和 200 局语料的摘要都没有变；
+- 新测试 `golden_event_digest` 钉住整个语料的事件流（1.7 MB 的事件）。它的摘要是用旧代码算出的，新代码得出的完全相同；
+- 模拟器的输出完全相同，合约测试通过（134 项，另有 5 项忽略）。
+
+**代价。** 一个通用解释器约占 2.5 KB 的 RISC-V。从源码构建、尚未部署：`embers-run` 42,304 → 44,872 B，`embers-duel` 58,784 → 61,232 B，cycles 基本不变。页面的 WebAssembly 引擎从 109,887 B 变成 113,393 B。测试网上部署的脚本仍是由提交 8898c93 构建的那一版；重新部署要等 v4 规则。
+
+**页面那份 defs。** `game/src/generated/defs.json` 由原生工具 `cargo run -p embers-wasm --bin embers-defs` 从引擎写出，`game/` 里的 `npm run sync` 会调用它。文件过期时，`cargo test -p embers-wasm` 会失败。页面实际加载的 WebAssembly 不导出 defs，省了约 12 KB。
+
 ## BLAKE2b
 
 `crates/embers-core/src/blake2b.rs` 是带 CKB 个性化参数的 BLAKE2b-256，为体积而写：在链上，脚本代码的每个字节都要占 1 CKB。它的压缩函数是对同一个 G 函数的循环，而 `blake2b-ref` crate 把它完全展开，所以编译成 RISC-V 只有 590 字节，而不是 5,124 字节。`rng::blake2b256` 用的就是它。`blake2b-ref` 现在只是开发依赖，留着做对照：一项单元测试在 0 到 300 的每种输入长度和分块边界上比较两者，每个输入都在许多切分点上分段喂入，并检查 CKB 对空输入的哈希。黄金快照没有变，所以每个哈希都和原来一样。代价是 cycles：脚本多花约 30–40%，仍远低于每笔交易的上限（[开发日志第十八篇](../docs/devlog/2026-12-14-f.zh-CN.md)）。
 
 ## 测试
 
-`cargo test -p embers-core` 跑 36 项测试，约 1 秒。其中 `crates/embers-core/tests/properties.rs` 里的 16 项是重构的安全网。它们只走公开 API，对局由一个小的确定性机器人来打，机器人有自己的随机数生成器，所以引擎改了，机器人不会跟着变。它们检查：
+`cargo test -p embers-core` 跑 37 项测试，约 1 秒。其中 `crates/embers-core/tests/properties.rs` 里的 17 项是重构的安全网。它们只走公开 API，对局由一个小的确定性机器人来打，机器人有自己的随机数生成器，所以引擎改了，机器人不会跟着变。它们检查：
 
 - 200 局固定种子的机器人对局都是确定的；
 - 磁带重放，以及编码后再解码得到原样；
@@ -44,7 +73,38 @@ cargo run -p embers-sim --release -- 1000
 
 故意对引擎做的 4 处改动，每一处都被这些测试抓到了。
 
-**黄金快照（golden snapshot）。** `golden_snapshots` 把五局钉死（操作数、结局、过了几场、磁带的哈希和完整的结果 Cell），`golden_corpus_digest` 钉住全部 200 局结果 Cell 的摘要。单纯的重构不能改变它们：只要有一个失败，就说明这次改动改变了游戏行为。只有有意的规则改动才可以更新它们，而且必须在同一次改动里提升 `RULES_VERSION`（`crates/embers-core/src/content.rs`）和 [contracts/deployments/testnet.json](../contracts/deployments/testnet.json) 里的 `rulesVersion`，并重新部署脚本：按旧规则打出的磁带将无法再通过验证。
+**黄金快照（golden snapshot）。** `golden_snapshots` 把五局钉死（操作数、结局、过了几场、磁带的哈希和完整的结果 Cell），`golden_corpus_digest` 钉住全部 200 局结果 Cell 的摘要，`golden_event_digest` 按顺序钉住这些对局里每个事件的摘要（页面就是照着事件播动画的）。单纯的重构不能改变它们：只要有一个失败，就说明这次改动改变了游戏行为。只有有意的规则改动才可以更新它们，而且必须在同一次改动里提升 `RULES_VERSION`（`crates/embers-core/src/content.rs`）和 [contracts/deployments/testnet.json](../contracts/deployments/testnet.json) 里的 `rulesVersion`，并重新部署脚本：按旧规则打出的磁带将无法再通过验证。
+
+## 模拟器与机器人
+
+`crates/embers-sim` 是一个库：
+- `bot.rs`：`Bot` trait、`BotRng`、机器人 `greedy`、`greedy+stoke` 和 `competent`，以及 `bot_by_name`；
+- `sim.rs`：`Setup`、`play_one` 和批量统计；
+- `builder.rs`：会构筑的机器人 `builder`；
+- `audit.rs`：组合审计。
+
+命令行工具 `embers-sim` 保留了下来，拆成库前后它的输出逐字节相同。它读这些环境变量：
+
+| 变量 | 作用 |
+| --- | --- |
+| `BOTS=competent,builder` | 按名字指定要跑的机器人 |
+| `SINGLE=1` | 用最后一个机器人，逐张单带每张账本卡 |
+| `PAIRS=1` | 用最后一个机器人，跑每两张账本卡的组合及其协同项 |
+| `DUE_PERCENT=n` | 所有账额按 n% 计。只是模拟用的旋钮，不是规则 |
+
+### 构筑机器人
+
+`builder` 会围绕自己的页卡和秘术构筑，而且只看玩家看得到的东西：它的蒙特卡洛抽样从「牌组减去手牌」里抽，从不看抽牌顺序；`preview` 只用来读回玩家本来就知道的弃牌数。
+- **出牌。** 一个快速的精确计分器，在 300 局随机对局里对每一种选牌掩码都和引擎核对过；列出能赢的候选出牌；用蒙特卡洛决定弃牌；燃烧、拨火和续手按余烬计价，与欠款清偿的代价相比较。
+- **方案。** 通过 `defs.rs` 从自己的页卡推断：花色、牌型、要求打 5 张的页卡、弃牌、燃烧和余烬。
+- **秘术。** 每一种都会用：A1 给最好的牌型升级，A2 改花色，A3 烧掉不在方案里的小牌，A4 复制带印封或在方案里的牌，A5 加印封，A6 在有债务时用。
+- **拍卖行。** 会卖、会调整顺序、会刷新，并留一笔储备。
+
+它是确定性的，有 5 项测试（`cargo test -p embers-sim`）。在 200 个随机种子上，它从未崩溃，也从未做出不合法的操作。每个核每秒约打 180–260 局。
+
+### 组合审计
+
+`embers-audit` 按 TOML 配置把页卡的每一种组合，用一个或几个机器人逐一打一遍，报告通关率、每张卡的价值、两两协同项和三张的超出量。它标出打穿的组合和没用的卡；报告里出现配置中 `fail_on` 列出的问题时，以退出码 1 结束，所以可以在 CI 里拦住改动。配置和数字的读法：[audits/README.zh-CN.md](audits/README.zh-CN.md)。现有页卡在规则账额下和 175% 账额下的报告：[reports/audit-current-pages.md](../reports/audit-current-pages.md)、[reports/audit-current-pages-175.md](../reports/audit-current-pages-175.md)。
 
 ## 平衡（规则 v0.3，每行 2,000 局）
 
@@ -58,5 +118,7 @@ cargo run -p embers-sim --release -- 1000
 | 贪心（不燃烧、不逛拍卖行） | 无 | 0.0% |
 
 目标（规则第 15 节）：不带账本卡 40–60%，带 3 张提升 15–25 个百分点。单卡效果、每场的死亡率和勉强过关率，以及这些机器人的局限，见规则第 15 节；`SINGLE=1 cargo run -p embers-sim --release -- 2000` 会输出单卡表。
+
+**熟练的玩家几乎局局通关。** 在规则规定的账额下，`builder` 机器人不带账本卡通关 99.1%，带 L1 L2 L3 通关 96.8%，带 L4 L5 L6 通关 100.0%。平衡目标是用较弱的合格机器人定下的。账额扫描、组合审计和结论见[规则第 15 节](../docs/RULES.zh-CN.md#15-平衡与测试)；重新设计（v4）正在审阅中，规则没有改。
 
 过程：规则 v0.2 下贪心机器人通关率只有 1.3%，但只要机器人会逛拍卖行或带账本卡，就接近 99%。之后改了七轮，改动清单见规则第 17 节。

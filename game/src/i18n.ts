@@ -1,4 +1,5 @@
 import type { Lang } from "./content";
+import { SKIN } from "./skin";
 
 const S = {
   title_sub: { en: "Spend your own Embers to get through", zh: "燃烧自己的余烬，熬过九场讨债" },
@@ -99,9 +100,10 @@ const S = {
   begin: { en: "Begin", zh: "出发" },
   received: { en: "Received", zh: "获得" },
   nothing: { en: "Nothing this time", zh: "本次没有收入" },
-  common: { en: "Common", zh: "普通" },
-  rare: { en: "Rare", zh: "稀有" },
-  legendary: { en: "Legendary", zh: "传说" },
+  // rarity labels come from the skin (src/skin/)
+  common: SKIN.rarities.common,
+  rare: SKIN.rarities.rare,
+  legendary: SKIN.rarities.legendary,
   // settings
   language: { en: "Language", zh: "语言" },
   volume: { en: "Sound", zh: "音效" },

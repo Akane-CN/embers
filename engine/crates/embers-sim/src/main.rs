@@ -1,168 +1,53 @@
 //! Batch simulation: plays many runs with simple bots and prints balance numbers.
 //!
 //! Usage: embers-sim [runs per row, default 2000]
+//! (BOTS=competent,builder: the bots to play, by name, default greedy, greedy+stoke, competent; SINGLE and PAIRS use
+//! the last one. SINGLE=1: each Ledger card alone; PAIRS=1: every pair and its interaction. For combinations of any cards,
+//! with thresholds and a report, use `embers-audit`.)
 
 use embers_core::content::*;
-use embers_core::{Action, Event, Phase, Run, Status};
-use rayon::prelude::*;
+use embers_sim::bot::{bot_by_name, Bot};
+use embers_sim::sim::{simulate as sim_batch, Setup, Stats};
 
-#[derive(Clone, Copy)]
-struct Policy {
-    name: &'static str,
-    stoke: bool,
-    shop: bool,
-}
-
-/// Settlement the play `mask` would score now, by trying it on a clone.
-fn preview(run: &Run, mask: u8) -> Option<u64> {
-    let mut trial = run.clone();
-    let before = trial.total_settlement;
-    trial.apply(Action::Play(mask)).ok()?;
-    Some(trial.total_settlement - before)
-}
-
-fn best_play(run: &Run) -> (u8, u64) {
-    let n = run.hand.len();
-    let mut best = (0u8, 0u64);
-    for m in 1u16..(1 << n) {
-        if m.count_ones() > 5 {
-            continue;
-        }
-        if let Some(s) = preview(run, m as u8) {
-            if s > best.1 || best.0 == 0 {
-                best = (m as u8, s);
-            }
-        }
-    }
-    best
-}
-
-fn decide(run: &Run, p: Policy) -> Action {
-    match run.phase {
-        Phase::Fight => {
-            let (mask, score) = best_play(run);
-            let need = run.due.saturating_sub(run.settled);
-            let per_hand = need / run.hands_left.max(1) as u64;
-            if score < per_hand && run.discards_left > 0 && run.hand.len() > 5 {
-                // Discard up to five cards not in the best play.
-                let mut d = 0u8;
-                for i in 0..run.hand.len() {
-                    if mask & (1 << i) == 0 && d.count_ones() < 5 {
-                        d |= 1 << i;
-                    }
-                }
-                if d != 0 {
-                    return Action::Discard(d);
-                }
-            }
-            if p.stoke && score < per_hand && run.pending_stokes < 3 && run.embers >= 8 {
-                return Action::Stoke;
-            }
-            Action::Play(mask)
-        }
-        Phase::Auction => {
-            if p.shop {
-                for i in 0..4u8 {
-                    if let Some(offer) = run.offers[i as usize] {
-                        let fits = match offer {
-                            Offer::Page(_) => run.pages.len() < MAX_PAGES,
-                            Offer::Arcana(_) => false,
-                        };
-                        if fits && run.embers >= offer.price() + 8 {
-                            return Action::Buy(i);
-                        }
-                    }
-                }
-            }
-            Action::LeaveAuction
-        }
-        Phase::Ended => Action::Concede,
-    }
-}
-
-#[derive(Default, Clone)]
-struct Stats {
-    runs: u32,
-    cleared: u32,
-    fights: u64,
-    actions: u64,
-    embers_end: u64,
-    debt_runs: u32,
-    /// Per fight: reached, passed cleanly, scraped through.
-    reached: [u32; 9],
-    clean: [u32; 9],
-    scraped: [u32; 9],
-}
-
-impl Stats {
-    fn add(mut self, o: Stats) -> Stats {
-        self.runs += o.runs;
-        self.cleared += o.cleared;
-        self.fights += o.fights;
-        self.actions += o.actions;
-        self.embers_end += o.embers_end;
-        self.debt_runs += o.debt_runs;
-        for i in 0..9 {
-            self.reached[i] += o.reached[i];
-            self.clean[i] += o.clean[i];
-            self.scraped[i] += o.scraped[i];
-        }
-        self
-    }
-}
-
-fn one_run(i: u32, loadout: &[u8], p: Policy) -> Stats {
-    let mut st = Stats { runs: 1, ..Default::default() };
-    let mut seed = [0u8; 32];
-    seed[..4].copy_from_slice(&i.to_le_bytes());
-    seed[4] = 0xe5;
-    let mut run = Run::new(seed, loadout, true).unwrap();
-    let mut n = 0u64;
-    st.reached[0] = 1;
-    while run.status.is_none() && n < 5_000 {
-        let a = decide(&run, p);
-        if run.apply(a).is_ok() {
-            n += 1;
-        } else if run.apply(Action::LeaveAuction).is_err() && run.apply(Action::Play(1)).is_err() {
-            run.apply(Action::Concede).unwrap();
-        }
-        for e in run.take_events() {
-            if let Event::FightEnded { fight, cleared, .. } = e {
-                let f = fight as usize;
-                if cleared { st.clean[f] += 1 } else { st.scraped[f] += 1 }
-                if f + 1 < 9 { st.reached[f + 1] += 1 }
-            }
-        }
-    }
-    let r = run.result().expect("run ended");
-    st.cleared = (r.status == Status::Cleared) as u32;
-    st.debt_runs = (r.debt > 0) as u32;
-    st.fights = r.fights_passed as u64;
-    st.actions = n;
-    st.embers_end = r.embers as u64;
-    st
-}
-
-fn simulate(runs: u32, loadout: &[u8], p: Policy) -> Stats {
-    (0..runs).into_par_iter().map(|i| one_run(i, loadout, p)).reduce(Stats::default, Stats::add)
+/// DUE_PERCENT=150: every Due at 150% (a simulation-only knob: how hard would the game have to be?).
+fn simulate(runs: u32, loadout: &[u8], p: &dyn Bot) -> Stats {
+    let due_percent = std::env::var("DUE_PERCENT").ok().and_then(|v| v.parse().ok()).unwrap_or(100);
+    sim_batch(runs, &Setup { due_percent, ..Setup::ledger(loadout) }, p)
 }
 
 fn main() {
     let runs: u32 = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(2000);
-    let policies = [
-        Policy { name: "greedy", stoke: false, shop: false },
-        Policy { name: "greedy+stoke", stoke: true, shop: false },
-        Policy { name: "greedy+stoke+shop", stoke: true, shop: true },
-    ];
+    let names = std::env::var("BOTS").unwrap_or_else(|_| "greedy,greedy+stoke,competent".into());
+    let policies: Vec<Box<dyn Bot>> =
+        names.split(',').map(|n| bot_by_name(n.trim()).unwrap_or_else(|| panic!("unknown bot {n:?}"))).collect();
     let loadouts: [(&str, &[u8]); 3] = [
         ("no ledger cards", &[]),
         ("L1 L2 L3 (commons)", &[L_STAR_CHART, L_BRASS_COG, L_VIGIL_CANDLE]),
         ("L4 L5 L6 (rare+legendary)", &[L_BOOK_OF_DEAD, L_MIRROR_WRIT, L_NAMELESS]),
     ];
+    // PAIRS=1: every pair of Ledger cards, and its interaction: clear(a+b) − clear(a) − clear(b) + clear(none).
+    // Positive means the two cards are worth more together than apart (a combination), negative that they compete.
+    if std::env::var("PAIRS").is_ok() {
+        let p = policies.last().unwrap().as_ref();
+        let pct = |l: &[u8]| 100.0 * simulate(runs, l, p).cleared as f64 / runs as f64;
+        let base = pct(&[]);
+        let single: Vec<f64> = (0..6u8).map(|l| pct(&[l])).collect();
+        println!("{runs} runs per row, policy {}; none {base:.1}%", p.name());
+        println!("| pair | clear | a alone | b alone | interaction |");
+        println!("| --- | --- | --- | --- | --- |");
+        for a in 0..6u8 {
+            for b in a + 1..6u8 {
+                let c = pct(&[a, b]);
+                let i = c - single[a as usize] - single[b as usize] + base;
+                println!("| L{} + L{} | {c:.1}% | {:.1}% | {:.1}% | {i:+.1} |", a + 1, b + 1, single[a as usize], single[b as usize]);
+            }
+        }
+        return;
+    }
     if std::env::var("SINGLE").is_ok() {
-        let p = Policy { name: "greedy+stoke+shop", stoke: true, shop: true };
+        let p = policies.last().unwrap().as_ref();
         let base = simulate(runs, &[], p);
-        println!("{runs} runs per row, policy {}", p.name);
+        println!("{runs} runs per row, policy {}", p.name());
         println!("| ledger card | clear | vs none |");
         println!("| --- | --- | --- |");
         let b = 100.0 * base.cleared as f64 / runs as f64;
@@ -177,9 +62,12 @@ fn main() {
     println!("{runs} runs per row");
     println!("| policy | loadout | clear | avg fights | avg actions | embers at end | in debt | died at fight 1..9 (% of runs) | scraped at fight 1..9 (% of those reaching) |");
     println!("| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
-    for p in policies {
+    for p in &policies {
+        let p = p.as_ref();
         for (name, l) in loadouts {
+            let t = std::time::Instant::now();
             let s = simulate(runs, l, p);
+            eprintln!("{} / {name}: {:.1} s", p.name(), t.elapsed().as_secs_f64());
             let f = runs as f64;
             let died: Vec<String> = (0..9)
                 .map(|i| format!("{:.0}", 100.0 * (s.reached[i] - s.clean[i] - s.scraped[i]) as f64 / f))
@@ -189,7 +77,7 @@ fn main() {
                 .collect();
             println!(
                 "| {} | {} | {:.1}% | {:.2} | {:.0} | {:.1} | {:.0}% | {} | {} |",
-                p.name,
+                p.name(),
                 name,
                 100.0 * s.cleared as f64 / f,
                 s.fights as f64 / f,

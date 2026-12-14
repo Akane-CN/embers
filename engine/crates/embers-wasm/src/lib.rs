@@ -11,7 +11,8 @@
 use std::cell::RefCell;
 use std::fmt::Write;
 
-use embers_core::content::{collector, hand_base, Collector, Offer};
+use embers_core::content::{arcana_price, collector, hand_base, is_ledger, page_price, Collector, Offer, PageId, ARCANA_KINDS, COMMON_PAGES, LEDGER_CARDS};
+use embers_core::defs::{Amount, Cond, Effect, Timing, Var, PAGES, SEALS, WARDENS};
 use embers_core::{decode_action, ruleset_hash, Action, Error, Event, Phase, Run, Status, Tape, TapeError};
 
 struct Game {
@@ -448,7 +449,8 @@ pub unsafe extern "C" fn emb_verify_tape(p: *const u8, len: usize) -> *const u8 
     out(json.into_bytes())
 }
 
-/// Static content for the UI: dues of every fight before modifiers.
+/// Static content for the UI: dues of every fight before modifiers, who collects each fight, the rules version.
+/// What pages, seals and wardens do is in `defs_json` (game/src/generated/defs.json).
 #[no_mangle]
 pub extern "C" fn emb_content() -> *const u8 {
     let mut s = String::from("{\"dues\":");
@@ -467,6 +469,279 @@ pub extern "C" fn emb_content() -> *const u8 {
     }
     write!(s, "],\"rules_version\":{}}}", embers_core::content::RULES_VERSION).unwrap();
     out(s.into_bytes())
+}
+
+const SUIT_IDS: [&str; 4] = ["star", "cog", "candle", "stone"];
+
+fn num(s: &mut String, n: u64) {
+    write!(s, "{n}").unwrap();
+}
+
+/// `"key":` then a string value in quotes.
+fn str_field(s: &mut String, key: &str, v: &str) {
+    s.push('"');
+    s.push_str(key);
+    s.push_str("\":\"");
+    s.push_str(v);
+    s.push('"');
+}
+
+fn num_field(s: &mut String, key: &str, n: u64) {
+    s.push('"');
+    s.push_str(key);
+    s.push_str("\":");
+    num(s, n);
+}
+
+fn amount_json(s: &mut String, a: &Amount) {
+    s.push('{');
+    num_field(s, "base", a.base);
+    s.push_str(",\"per\":");
+    match a.per {
+        None => s.push_str("null"),
+        Some((v, n, d)) => {
+            s.push('{');
+            let var = match v {
+                Var::StokesTotal => "stokes_total",
+                Var::DiscardedThisFight => "discarded_this_fight",
+                Var::DiscardsLeft => "discards_left",
+                Var::EmbersHeld => "embers_held",
+            };
+            str_field(s, "var", var);
+            s.push(',');
+            num_field(s, "num", n);
+            s.push(',');
+            num_field(s, "den", d);
+            s.push('}');
+        }
+    }
+    s.push('}');
+}
+
+fn effects_json(s: &mut String, effects: &[Effect]) {
+    s.push('[');
+    for (i, e) in effects.iter().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        s.push('{');
+        match e {
+            Effect::Chips(a) | Effect::Mult(a) => {
+                str_field(s, "kind", if matches!(e, Effect::Chips(_)) { "chips" } else { "mult" });
+                s.push_str(",\"amount\":");
+                amount_json(s, a);
+            }
+            Effect::Times(h) => {
+                str_field(s, "kind", "times");
+                s.push(',');
+                num_field(s, "hundredths", *h);
+            }
+        }
+        s.push('}');
+    }
+    s.push(']');
+}
+
+/// The set bits of a mask, as a JSON list of `name(bit)`.
+fn bits(s: &mut String, mask: u16, name: impl Fn(&mut String, u8)) {
+    s.push('[');
+    let mut first = true;
+    for b in 0..16u8 {
+        if mask & (1 << b) != 0 {
+            if !first {
+                s.push(',');
+            }
+            first = false;
+            name(s, b);
+        }
+    }
+    s.push(']');
+}
+
+fn cond_json(s: &mut String, c: &Cond) {
+    s.push('{');
+    match *c {
+        Cond::Always => str_field(s, "kind", "always"),
+        Cond::Suit(x) => {
+            str_field(s, "kind", "suit");
+            s.push(',');
+            str_field(s, "suit", SUIT_IDS[x as usize % 4]);
+        }
+        Cond::RankIn(m) => {
+            str_field(s, "kind", "rank_in");
+            s.push_str(",\"ranks\":");
+            bits(s, m, |s, b| num(s, b as u64));
+        }
+        Cond::HandIn(m) => {
+            str_field(s, "kind", "hand_in");
+            s.push_str(",\"hands\":");
+            bits(s, m, |s, b| {
+                s.push('"');
+                s.push_str(hand_name(b));
+                s.push('"');
+            });
+        }
+        Cond::CardsPlayed(n) => {
+            str_field(s, "kind", "cards_played");
+            s.push(',');
+            num_field(s, "n", n as u64);
+        }
+    }
+    s.push('}');
+}
+
+/// A page's rarity. Ledger cards: as the commission draws them and the payout steps them down
+/// (`cells::commission`, `cells::payout`: L1–L3 common, L4–L5 rare, L6 legendary); borrowed pages: as the auction
+/// stocks them (`content::COMMON_PAGES`, `RARE_PAGES`).
+fn page_rarity(p: PageId) -> &'static str {
+    match p {
+        0..=2 => "common",
+        3 | 4 => "rare",
+        5 => "legendary",
+        _ if COMMON_PAGES.contains(&p) => "common",
+        _ => "rare",
+    }
+}
+
+/// A JSON list of names in quotes.
+fn names(s: &mut String, n: &[&str]) {
+    s.push('[');
+    for (i, x) in n.iter().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        s.push('"');
+        s.push_str(x);
+        s.push('"');
+    }
+    s.push(']');
+}
+
+/// What every Page card, Seal and Warden does, as data (`embers_core::defs`), plus the numbers the UI shows next
+/// to them (prices, rarities). The page generates its rule text from this; names and art come from its skin
+/// (game/src/skin). `npm run sync` in game/ writes it to game/src/generated/defs.json.
+///
+/// Shape (stable: a new vocabulary word adds a new `kind` or field, never changes an old one):
+///
+/// ```text
+/// { "rules_version": 3,
+///   "suits": ["star","cog","candle","stone"],          // suit number → id
+///   "hands": ["high_card", …, "straight_flush"],        // hand type number → id
+///   "pages": [{ "id": 0, "code": "L1", "ledger": true, "rarity": "common"|"rare"|"legendary", "price": 0,
+///               "timing": "scoring_card"|"play", "cond": Cond, "then": [Effect], "otherwise": [Effect],
+///               "retrigger_first": 0, "upkeep": 0 }, …],                        // by page id, 14
+///   "seals": [{ "id": 1, "code": "ember", "on_score": [Effect], "shatter_one_in": 0, "held_at_fight_end": 0 }, …],
+///   "wardens": [{ "id": 0, "blank_suit": "stone"|null, "discard_rightmost_after_play": false,
+///                 "exact_play": 5|null, "stoke_surcharge": 0 }, …],
+///   "arcana": [{ "id": 0, "code": "A1", "price": 3 }, …] }       // what arcana do is code, not data (yet)
+/// Cond:   {"kind":"always"} | {"kind":"suit","suit":"cog"} | {"kind":"rank_in","ranks":[12,13]}
+///       | {"kind":"hand_in","hands":["two_pair","full_house"]} | {"kind":"cards_played","n":5}
+/// Effect: {"kind":"chips"|"mult","amount":Amount} | {"kind":"times","hundredths":115}
+/// Amount: {"base":2,"per":null}
+///       | {"base":0,"per":{"var":"stokes_total"|"discarded_this_fight"|"discards_left"|"embers_held","num":1,"den":3}}
+///         (base + var × num ÷ den, rounded down)
+/// ```
+///
+/// Not exported to the page: the page needs it only when it is built, so `npm run sync` writes it to
+/// game/src/generated/defs.json with the native tool `embers-defs` (src/bin), and the shipped engine stays small.
+pub fn defs_json() -> String {
+    let mut s = String::from("{");
+    num_field(&mut s, "rules_version", embers_core::content::RULES_VERSION as u64);
+    s.push_str(",\"suits\":");
+    names(&mut s, &SUIT_IDS);
+    s.push_str(",\"hands\":");
+    names(&mut s, &(0..9).map(hand_name).collect::<Vec<_>>());
+    s.push_str(",\"pages\":[");
+    for (i, d) in PAGES.iter().enumerate() {
+        let p = i as PageId;
+        if i > 0 {
+            s.push(',');
+        }
+        s.push('{');
+        num_field(&mut s, "id", p as u64);
+        let ledger = is_ledger(p);
+        s.push_str(",\"code\":\"");
+        s.push(if ledger { 'L' } else { 'B' });
+        num(&mut s, if ledger { p + 1 } else { p + 1 - LEDGER_CARDS } as u64);
+        s.push_str("\",\"ledger\":");
+        s.push_str(if ledger { "true" } else { "false" });
+        s.push(',');
+        str_field(&mut s, "rarity", page_rarity(p));
+        s.push(',');
+        num_field(&mut s, "price", page_price(p) as u64);
+        s.push(',');
+        str_field(&mut s, "timing", if d.timing == Timing::Play { "play" } else { "scoring_card" });
+        s.push_str(",\"cond\":");
+        cond_json(&mut s, &d.cond);
+        s.push_str(",\"then\":");
+        effects_json(&mut s, d.then);
+        s.push_str(",\"otherwise\":");
+        effects_json(&mut s, d.otherwise);
+        s.push(',');
+        num_field(&mut s, "retrigger_first", d.retrigger_first as u64);
+        s.push(',');
+        num_field(&mut s, "upkeep", d.upkeep as u64);
+        s.push('}');
+    }
+    s.push_str("],\"seals\":[");
+    for (i, d) in SEALS.iter().enumerate().skip(1) {
+        if i > 1 {
+            s.push(',');
+        }
+        s.push('{');
+        num_field(&mut s, "id", i as u64);
+        s.push(',');
+        str_field(&mut s, "code", ["none", "ember", "brass", "glass", "wax"][i]);
+        s.push_str(",\"on_score\":");
+        effects_json(&mut s, d.on_score);
+        s.push(',');
+        num_field(&mut s, "shatter_one_in", d.shatter_one_in);
+        s.push(',');
+        num_field(&mut s, "held_at_fight_end", d.held_at_fight_end as u64);
+        s.push('}');
+    }
+    s.push_str("],\"wardens\":[");
+    for (i, d) in WARDENS.iter().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        s.push('{');
+        num_field(&mut s, "id", i as u64);
+        s.push_str(",\"blank_suit\":");
+        match d.blank_suit {
+            Some(x) => {
+                s.push('"');
+                s.push_str(SUIT_IDS[x as usize % 4]);
+                s.push('"');
+            }
+            None => s.push_str("null"),
+        }
+        s.push_str(",\"discard_rightmost_after_play\":");
+        s.push_str(if d.discard_rightmost_after_play { "true" } else { "false" });
+        s.push_str(",\"exact_play\":");
+        match d.exact_play {
+            Some(n) => num(&mut s, n as u64),
+            None => s.push_str("null"),
+        }
+        s.push(',');
+        num_field(&mut s, "stoke_surcharge", d.stoke_surcharge as u64);
+        s.push('}');
+    }
+    s.push_str("],\"arcana\":[");
+    for a in 0..ARCANA_KINDS {
+        if a > 0 {
+            s.push(',');
+        }
+        s.push('{');
+        num_field(&mut s, "id", a as u64);
+        s.push_str(",\"code\":\"A");
+        num(&mut s, a as u64 + 1);
+        s.push_str("\",");
+        num_field(&mut s, "price", arcana_price(a) as u64);
+        s.push('}');
+    }
+    s.push_str("]}");
+    s
 }
 
 /// The result cell data a run cell and its tape must produce (RULES §14), as
@@ -511,4 +786,15 @@ pub unsafe extern "C" fn emb_payout(p: *const u8, len: usize) -> *const u8 {
         },
     };
     out(json.into_bytes())
+}
+
+#[cfg(test)]
+mod defs_tests {
+    /// The page's copy of the defs is what the engine says (whitespace aside: the file is pretty-printed).
+    #[test]
+    fn generated_defs_json_is_current() {
+        let file = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../game/src/generated/defs.json")).expect("game/src/generated/defs.json");
+        let squash = |t: &str| t.chars().filter(|c| !c.is_whitespace()).collect::<String>();
+        assert_eq!(squash(&file), squash(&super::defs_json()), "run `npm run sync` in game/ (or `cargo run -p embers-wasm --bin embers-defs`)");
+    }
 }

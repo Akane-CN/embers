@@ -22,7 +22,7 @@ npm run dev
 | `npm run dev` | 游戏本体；离线练习，测试网连得上时也能上链 |
 | `npm run dev:mock` | 同上，但使用**模拟链**：模拟钱包、模拟交易和出块（带短暂延迟），钱包、进度、领奖这些界面不联网、不连钱包也能调。界面上有「模拟链」标记，↺ 可重置 |
 | 开发服务器地址后加 `?mockchain` | 不用重启就切到模拟链，例如 `localhost:5173/?mockchain`。`?mockchain=rich` 一开始就有全部卡牌和 5,000 CKB。构建产物会忽略它，所以线上网站的链接永远不会显示假钱包 |
-| `npm test` | 通过 WebAssembly 接口完整打几局，每盘磁带都必须验证通过。还有页面的交易和 Fiber 代码对着撒谎的公告板、LSP 和运营方的测试（`tests/vuln*.test.ts`，五轮；共 179 项测试） |
+| `npm test` | 通过 WebAssembly 接口完整打几局，每盘磁带都必须验证通过。还有页面的交易和 Fiber 代码对着撒谎的公告板、LSP 和运营方的测试（`tests/vuln*.test.ts`，五轮；共 203 项测试） |
 | `npm run build` | 生成静态网站到 `dist/` |
 | `npm run budget` | 在 `npm run build` 之后运行：把首次加载的 gzip 体积（`index.html` 加载的内容，加上图集、标题背景和引擎）和预算比较，哪一部分超了就失败。Pages 构建和 CI 工作流都会跑它 |
 
@@ -32,7 +32,8 @@ npm run dev
 | --- | --- |
 | 牌桌、卡牌、动画 | `src/pixi/board.ts` |
 | 菜单、拍卖、结算、弹窗 | `src/ui/*.tsx`、`src/styles.css` |
-| 双语文字 | `src/i18n.ts`、`src/content.ts` |
+| 双语界面文字 | `src/i18n.ts` |
+| 卡牌、花色、讨债人的名称、风味文字、美术和音效（皮肤；规则文字自动生成） | `src/skin/*.json`（[docs/RESKIN.zh-CN.md](../docs/RESKIN.zh-CN.md)） |
 | 操作的处理、存档、回放 | `src/game.ts` |
 | 链上交易，以及模拟链 | `src/chain/chain.ts`、`src/chain/mock.ts` |
 | 押卡对决：页面、流程、交易、Cell 数据 | `src/ui/DuelScreen.tsx`、`src/chain/duel.ts`（模拟链上有一个模拟对手）、`src/chain/duelTx.ts`、`src/chain/duelCodec.ts` |
@@ -124,7 +125,7 @@ JoyID 弹窗无法自动走完：它会按 AAGUID 拒绝虚拟认证器生成的
 | `src/game.ts` | 对局控制：执行、动画、存档、回放、委托发放 |
 | `src/pixi/board.ts` | 讨债牌桌及其事件动画 |
 | `src/ui/` | React 界面与浮层；`Auction.tsx` 是午夜拍卖 |
-| `src/content.ts`、`src/i18n.ts` | 双语名称与文字 |
+| `src/skin/`、`src/content.ts`、`src/ruletext.ts`、`src/i18n.ts` | 名称与美术（皮肤）、由引擎数据生成的规则文字（`src/generated/defs.json`，由 `npm run sync` 写出）、界面文字 |
 | `src/chain/fiber.ts`、`src/ui/FiberScreen.tsx` | Fiber 赏金：向 LSP 登记、向运营方请求、经玩家节点到账（A 路）或在 L1 领取（B 路）（[docs/FIBER.zh-CN.md](../docs/FIBER.zh-CN.md)） |
 | `src/chain/offerTx.ts`、`src/chain/swap.ts`、`src/ui/MarketScreen.tsx` | 市场：L1 上的挂单 Cell（纯交易构建函数，和运营方商店共用），在 L1 或经 Fiber 购买 |
 | `src/cosmetics.ts` | 外观目录，以及装备了什么 |

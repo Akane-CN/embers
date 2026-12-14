@@ -6,7 +6,11 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false
+default-run = "embers-sim"
 
 [dependencies]
 embers-core = { path = "../embers-core" }
 rayon = "1.12"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+toml = "1.2.3"

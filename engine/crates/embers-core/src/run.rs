@@ -6,11 +6,9 @@
 
 use alloc::vec::Vec;
 
-use crate::cards::{
-    evaluate, standard_deck, Card, HandType, BISHOP, CANDLE, COG, KING, SEAL_BRASS, SEAL_EMBER, SEAL_GLASS,
-    SEAL_NONE, SEAL_WAX, STAR, STONE,
-};
+use crate::cards::{evaluate, standard_deck, Card, HandType, SEAL_NONE, STONE};
 use crate::content::*;
+use crate::defs::{page_def, seal_def, warden_def, Amount, Cond, Effect, Timing, Var, WardenDef};
 use crate::rng::{blake2b256, Rng};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -173,7 +171,7 @@ impl Run {
 
     /// What the next Stoke would cost.
     pub fn stoke_cost(&self) -> u32 {
-        let surcharge = if self.warden() == Some(2) { 1 } else { 0 };
+        let surcharge = self.warden_rule().map(|w| w.stoke_surcharge).unwrap_or(0);
         2 + self.pending_stokes as u32 + surcharge
     }
 
@@ -258,6 +256,38 @@ impl Run {
         }
     }
 
+    /// This fight's Warden rule, if a Warden collects (defs.rs).
+    fn warden_rule(&self) -> Option<&'static WardenDef> {
+        self.warden().map(warden_def)
+    }
+
+    /// An amount (defs.rs) in the run's current state.
+    fn amount(&self, a: Amount) -> u64 {
+        match a.per {
+            None => a.base,
+            Some((var, num, den)) => {
+                let v = match var {
+                    Var::StokesTotal => self.stokes_total as u64,
+                    Var::DiscardedThisFight => self.discarded_cards as u64,
+                    Var::DiscardsLeft => self.discards_left as u64,
+                    Var::EmbersHeld => self.embers as u64,
+                };
+                a.base + v * num / den
+            }
+        }
+    }
+
+    /// Applies effects (defs.rs) to a play's Chips and Mult.
+    fn apply_effects(&self, effects: &[Effect], chips: &mut u64, mlt: &mut u64) {
+        for e in effects {
+            match *e {
+                Effect::Chips(a) => *chips = chips.saturating_add(self.amount(a)),
+                Effect::Mult(a) => *mlt = mlt.saturating_add(mult(self.amount(a))),
+                Effect::Times(k) => *mlt = mlt.saturating_mul(k) / 100,
+            }
+        }
+    }
+
     fn start_fight(&mut self) {
         if self.debt > 0 {
             self.debt += self.debt.div_ceil(5);
@@ -287,7 +317,8 @@ impl Run {
         }
         let (fight, due, debt, polluted) = (self.fight, self.due, self.debt, self.polluted);
         self.emit(Event::FightStarted { fight, due, debt, polluted });
-        if self.pages.contains(&L_NAMELESS) && self.pay(NAMELESS_TOLL).is_err() {
+        let upkeep: u32 = self.pages.iter().map(|p| page_def(*p).upkeep).sum();
+        if upkeep > 0 && self.pay(upkeep).is_err() {
             self.end_run(Status::Extinguished);
         }
     }
@@ -425,8 +456,8 @@ impl Run {
             return Err(Error::LimitReached);
         }
         let positions = self.selection(mask, 1, MAX_PICK)?;
-        if self.warden() == Some(2) {
-            let need = core::cmp::min(5, self.hand.len());
+        if let Some(n) = self.warden_rule().and_then(|w| w.exact_play) {
+            let need = core::cmp::min(n as usize, self.hand.len());
             if positions.len() != need {
                 return Err(Error::BadSelection);
             }
@@ -438,35 +469,33 @@ impl Run {
         let mut chips = base_chips;
         let mut mlt = mult(base_mult) + mult(3) * self.pending_stokes as u64;
 
-        let mirror = self.pages.contains(&L_MIRROR_WRIT);
+        let retrigger: u8 = self.pages.iter().map(|p| page_def(*p).retrigger_first).sum();
+        let blank_suit = self.warden_rule().and_then(|w| w.blank_suit);
         for (k, &i) in scoring.iter().enumerate() {
             let card = played[i];
-            let triggers = if mirror && k == 0 { 2 } else { 1 };
+            let triggers = if k == 0 { 1 + retrigger } else { 1 };
             for _ in 0..triggers {
                 let polluted = self.polluted == Some(card.id);
-                let blanked = self.warden() == Some(0) && card.suit == STONE;
+                let blanked = blank_suit == Some(card.suit);
                 if !polluted && !blanked {
                     chips = chips.saturating_add(card.chip_value());
                 }
-                match card.seal {
-                    SEAL_EMBER => mlt = mlt.saturating_add(mult(4)),
-                    SEAL_BRASS => chips = chips.saturating_add(30),
-                    SEAL_GLASS => mlt = mlt.saturating_mul(150) / 100,
-                    _ => {}
-                }
+                self.apply_effects(seal_def(card.seal).on_score, &mut chips, &mut mlt);
                 for slot in 0..self.pages.len() {
                     let page = self.pages[slot];
-                    let (c0, m0) = (chips, mlt);
-                    match page {
-                        L_BRASS_COG if card.suit == COG => chips = chips.saturating_add(16),
-                        B_FOG_MAP if card.suit == STAR => mlt = mlt.saturating_add(mult(3)),
-                        B_CANDLE_WAX if card.suit == CANDLE => mlt = mlt.saturating_mul(115) / 100,
-                        B_CLOCK_EYE if card.rank == BISHOP || card.rank == KING => {
-                            chips = chips.saturating_add(15);
-                            mlt = mlt.saturating_add(mult(2));
-                        }
-                        _ => {}
+                    let def = page_def(page);
+                    if def.timing != Timing::ScoringCard {
+                        continue;
                     }
+                    let holds = match def.cond {
+                        Cond::Always => true,
+                        Cond::Suit(s) => card.suit == s,
+                        Cond::RankIn(r) => r & (1 << card.rank) != 0,
+                        Cond::HandIn(h) => h & (1 << hand_type as u16) != 0,
+                        Cond::CardsPlayed(n) => played.len() == n as usize,
+                    };
+                    let (c0, m0) = (chips, mlt);
+                    self.apply_effects(if holds { def.then } else { def.otherwise }, &mut chips, &mut mlt);
                     if (chips, mlt) != (c0, m0) {
                         self.emit(Event::PageFired { slot: slot as u8, page, chips, mult: mlt });
                     }
@@ -477,24 +506,19 @@ impl Run {
 
         for slot in 0..self.pages.len() {
             let page = self.pages[slot];
-            let (c0, m0) = (chips, mlt);
-            match page {
-                L_STAR_CHART => {
-                    let bonus = if hand_type.is_straight() || hand_type == HandType::Flush { 12 } else { 1 };
-                    mlt = mlt.saturating_add(mult(bonus))
-                }
-                L_VIGIL_CANDLE => mlt = mlt.saturating_add(mult(1 + self.stokes_total as u64 / 3)),
-                L_BOOK_OF_DEAD => chips = chips.saturating_add(2 * self.discarded_cards as u64),
-                L_NAMELESS => mlt = mlt.saturating_mul(200) / 100,
-                B_SOOT => mlt = mlt.saturating_add(mult(3)),
-                B_TIMETABLE if matches!(hand_type, HandType::TwoPair | HandType::FullHouse) => {
-                    chips = chips.saturating_add(30)
-                }
-                B_PAWN => mlt = mlt.saturating_add(mult(2 * self.discards_left as u64)),
-                B_BELL if played.len() == 5 => mlt = mlt.saturating_mul(130) / 100,
-                B_DEED => mlt = mlt.saturating_add(mult((self.embers / 8) as u64)),
-                _ => {}
+            let def = page_def(page);
+            if def.timing != Timing::Play {
+                continue;
             }
+            let holds = match def.cond {
+                Cond::Always => true,
+                // A card condition on a play-timed page has no card to look at: it does not hold.
+                Cond::Suit(_) | Cond::RankIn(_) => false,
+                Cond::HandIn(h) => h & (1 << hand_type as u16) != 0,
+                Cond::CardsPlayed(n) => played.len() == n as usize,
+            };
+            let (c0, m0) = (chips, mlt);
+            self.apply_effects(if holds { def.then } else { def.otherwise }, &mut chips, &mut mlt);
             if (chips, mlt) != (c0, m0) {
                 self.emit(Event::PageFired { slot: slot as u8, page, chips, mult: mlt });
             }
@@ -512,8 +536,9 @@ impl Run {
         self.remove_from_hand(&positions);
         for &i in &scoring {
             let card = played[i];
-            if card.seal == SEAL_GLASS {
-                let roll = Rng::stream(&self.seed, b"glass", self.glass_rolls).below(4);
+            let one_in = seal_def(card.seal).shatter_one_in;
+            if one_in > 0 {
+                let roll = Rng::stream(&self.seed, b"glass", self.glass_rolls).below(one_in);
                 self.glass_rolls += 1;
                 if roll == 0 {
                     self.deck.retain(|c| c.id != card.id);
@@ -522,7 +547,7 @@ impl Run {
             }
         }
 
-        if self.warden() == Some(1) && !self.hand.is_empty() {
+        if self.warden_rule().map(|w| w.discard_rightmost_after_play).unwrap_or(false) && !self.hand.is_empty() {
             let last = self.hand.len() - 1;
             let cards = self.remove_from_hand(&[last]);
             self.emit(Event::Discarded { cards });
@@ -552,11 +577,7 @@ impl Run {
     }
 
     fn end_fight(&mut self, cleared: bool) {
-        let wax = self
-            .hand
-            .iter()
-            .filter(|id| self.card(**id).map(|c| c.seal == SEAL_WAX).unwrap_or(false))
-            .count() as u32;
+        let wax: u32 = self.hand.iter().filter_map(|id| self.card(*id)).map(|c| seal_def(c.seal).held_at_fight_end).sum();
         self.gain(wax);
         let mut reward = wax;
         if cleared {

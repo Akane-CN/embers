@@ -939,3 +939,26 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
+
+/// Everything the page animates from: every event of the 200 corpus runs, in order. Pins the event stream as the
+/// golden snapshots pin the results (a refactor such as the data-driven content of defs.rs must not change either).
+#[test]
+fn golden_event_digest() {
+    const DIGEST: &str = "52acc70d893b8d71ffe5a27b391e38949418153a5759e2562f57dfbacf4bec18";
+    let mut text = String::new();
+    for p in corpus() {
+        let mut run = Run::new(p.tape.seed(), &p.sc.loadout, true).unwrap();
+        for e in run.take_events() {
+            text.push_str(&format!("{e:?}\n"));
+        }
+        for a in &p.tape.actions {
+            run.apply(*a).unwrap();
+            for e in run.take_events() {
+                text.push_str(&format!("{e:?}\n"));
+            }
+        }
+    }
+    let got = hex(&blake2b256(&[text.as_bytes()]));
+    println!("event digest {got} over {} bytes", text.len());
+    assert_eq!(got, DIGEST, "the event stream changed");
+}

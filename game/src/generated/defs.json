@@ -1,0 +1,481 @@
+{
+  "rules_version": 3,
+  "suits": [
+    "star",
+    "cog",
+    "candle",
+    "stone"
+  ],
+  "hands": [
+    "high_card",
+    "pair",
+    "two_pair",
+    "three",
+    "straight",
+    "flush",
+    "full_house",
+    "four",
+    "straight_flush"
+  ],
+  "pages": [
+    {
+      "id": 0,
+      "code": "L1",
+      "ledger": true,
+      "rarity": "common",
+      "price": 0,
+      "timing": "play",
+      "cond": {
+        "kind": "hand_in",
+        "hands": [
+          "straight",
+          "flush",
+          "straight_flush"
+        ]
+      },
+      "then": [
+        {
+          "kind": "mult",
+          "amount": {
+            "base": 12,
+            "per": null
+          }
+        }
+      ],
+      "otherwise": [
+        {
+          "kind": "mult",
+          "amount": {
+            "base": 1,
+            "per": null
+          }
+        }
+      ],
+      "retrigger_first": 0,
+      "upkeep": 0
+    },
+    {
+      "id": 1,
+      "code": "L2",
+      "ledger": true,
+      "rarity": "common",
+      "price": 0,
+      "timing": "scoring_card",
+      "cond": {
+        "kind": "suit",
+        "suit": "cog"
+      },
+      "then": [
+        {
+          "kind": "chips",
+          "amount": {
+            "base": 16,
+            "per": null
+          }
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 0
+    },
+    {
+      "id": 2,
+      "code": "L3",
+      "ledger": true,
+      "rarity": "common",
+      "price": 0,
+      "timing": "play",
+      "cond": {
+        "kind": "always"
+      },
+      "then": [
+        {
+          "kind": "mult",
+          "amount": {
+            "base": 1,
+            "per": {
+              "var": "stokes_total",
+              "num": 1,
+              "den": 3
+            }
+          }
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 0
+    },
+    {
+      "id": 3,
+      "code": "L4",
+      "ledger": true,
+      "rarity": "rare",
+      "price": 0,
+      "timing": "play",
+      "cond": {
+        "kind": "always"
+      },
+      "then": [
+        {
+          "kind": "chips",
+          "amount": {
+            "base": 0,
+            "per": {
+              "var": "discarded_this_fight",
+              "num": 2,
+              "den": 1
+            }
+          }
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 0
+    },
+    {
+      "id": 4,
+      "code": "L5",
+      "ledger": true,
+      "rarity": "rare",
+      "price": 0,
+      "timing": "scoring_card",
+      "cond": {
+        "kind": "always"
+      },
+      "then": [],
+      "otherwise": [],
+      "retrigger_first": 1,
+      "upkeep": 0
+    },
+    {
+      "id": 5,
+      "code": "L6",
+      "ledger": true,
+      "rarity": "legendary",
+      "price": 0,
+      "timing": "play",
+      "cond": {
+        "kind": "always"
+      },
+      "then": [
+        {
+          "kind": "times",
+          "hundredths": 200
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 2
+    },
+    {
+      "id": 6,
+      "code": "B1",
+      "ledger": false,
+      "rarity": "common",
+      "price": 5,
+      "timing": "play",
+      "cond": {
+        "kind": "always"
+      },
+      "then": [
+        {
+          "kind": "mult",
+          "amount": {
+            "base": 3,
+            "per": null
+          }
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 0
+    },
+    {
+      "id": 7,
+      "code": "B2",
+      "ledger": false,
+      "rarity": "common",
+      "price": 5,
+      "timing": "play",
+      "cond": {
+        "kind": "hand_in",
+        "hands": [
+          "two_pair",
+          "full_house"
+        ]
+      },
+      "then": [
+        {
+          "kind": "chips",
+          "amount": {
+            "base": 30,
+            "per": null
+          }
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 0
+    },
+    {
+      "id": 8,
+      "code": "B3",
+      "ledger": false,
+      "rarity": "common",
+      "price": 5,
+      "timing": "play",
+      "cond": {
+        "kind": "always"
+      },
+      "then": [
+        {
+          "kind": "mult",
+          "amount": {
+            "base": 0,
+            "per": {
+              "var": "discards_left",
+              "num": 2,
+              "den": 1
+            }
+          }
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 0
+    },
+    {
+      "id": 9,
+      "code": "B4",
+      "ledger": false,
+      "rarity": "common",
+      "price": 6,
+      "timing": "scoring_card",
+      "cond": {
+        "kind": "suit",
+        "suit": "star"
+      },
+      "then": [
+        {
+          "kind": "mult",
+          "amount": {
+            "base": 3,
+            "per": null
+          }
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 0
+    },
+    {
+      "id": 10,
+      "code": "B5",
+      "ledger": false,
+      "rarity": "rare",
+      "price": 7,
+      "timing": "scoring_card",
+      "cond": {
+        "kind": "suit",
+        "suit": "candle"
+      },
+      "then": [
+        {
+          "kind": "times",
+          "hundredths": 115
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 0
+    },
+    {
+      "id": 11,
+      "code": "B6",
+      "ledger": false,
+      "rarity": "rare",
+      "price": 7,
+      "timing": "scoring_card",
+      "cond": {
+        "kind": "rank_in",
+        "ranks": [
+          12,
+          13
+        ]
+      },
+      "then": [
+        {
+          "kind": "chips",
+          "amount": {
+            "base": 15,
+            "per": null
+          }
+        },
+        {
+          "kind": "mult",
+          "amount": {
+            "base": 2,
+            "per": null
+          }
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 0
+    },
+    {
+      "id": 12,
+      "code": "B7",
+      "ledger": false,
+      "rarity": "rare",
+      "price": 7,
+      "timing": "play",
+      "cond": {
+        "kind": "cards_played",
+        "n": 5
+      },
+      "then": [
+        {
+          "kind": "times",
+          "hundredths": 130
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 0
+    },
+    {
+      "id": 13,
+      "code": "B8",
+      "ledger": false,
+      "rarity": "rare",
+      "price": 8,
+      "timing": "play",
+      "cond": {
+        "kind": "always"
+      },
+      "then": [
+        {
+          "kind": "mult",
+          "amount": {
+            "base": 0,
+            "per": {
+              "var": "embers_held",
+              "num": 1,
+              "den": 8
+            }
+          }
+        }
+      ],
+      "otherwise": [],
+      "retrigger_first": 0,
+      "upkeep": 0
+    }
+  ],
+  "seals": [
+    {
+      "id": 1,
+      "code": "ember",
+      "on_score": [
+        {
+          "kind": "mult",
+          "amount": {
+            "base": 4,
+            "per": null
+          }
+        }
+      ],
+      "shatter_one_in": 0,
+      "held_at_fight_end": 0
+    },
+    {
+      "id": 2,
+      "code": "brass",
+      "on_score": [
+        {
+          "kind": "chips",
+          "amount": {
+            "base": 30,
+            "per": null
+          }
+        }
+      ],
+      "shatter_one_in": 0,
+      "held_at_fight_end": 0
+    },
+    {
+      "id": 3,
+      "code": "glass",
+      "on_score": [
+        {
+          "kind": "times",
+          "hundredths": 150
+        }
+      ],
+      "shatter_one_in": 4,
+      "held_at_fight_end": 0
+    },
+    {
+      "id": 4,
+      "code": "wax",
+      "on_score": [],
+      "shatter_one_in": 0,
+      "held_at_fight_end": 1
+    }
+  ],
+  "wardens": [
+    {
+      "id": 0,
+      "blank_suit": "stone",
+      "discard_rightmost_after_play": false,
+      "exact_play": null,
+      "stoke_surcharge": 0
+    },
+    {
+      "id": 1,
+      "blank_suit": null,
+      "discard_rightmost_after_play": true,
+      "exact_play": null,
+      "stoke_surcharge": 0
+    },
+    {
+      "id": 2,
+      "blank_suit": null,
+      "discard_rightmost_after_play": false,
+      "exact_play": 5,
+      "stoke_surcharge": 1
+    }
+  ],
+  "arcana": [
+    {
+      "id": 0,
+      "code": "A1",
+      "price": 3
+    },
+    {
+      "id": 1,
+      "code": "A2",
+      "price": 3
+    },
+    {
+      "id": 2,
+      "code": "A3",
+      "price": 3
+    },
+    {
+      "id": 3,
+      "code": "A4",
+      "price": 4
+    },
+    {
+      "id": 4,
+      "code": "A5",
+      "price": 4
+    },
+    {
+      "id": 5,
+      "code": "A6",
+      "price": 3
+    }
+  ]
+}
