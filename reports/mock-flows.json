@@ -2,51 +2,51 @@
   "network": "none (simulated chain)",
   "page": "http://localhost:4175/",
   "seed": 7,
-  "wallMs": 38749,
+  "wallMs": 46904,
   "steps": [
     {
       "name": "1 boot",
-      "ms": 277,
+      "ms": 604,
       "ok": true
     },
     {
       "name": "2 wallet",
-      "ms": 814,
+      "ms": 852,
       "ok": true
     },
     {
       "name": "3 starter grant",
-      "ms": 2087,
+      "ms": 2128,
       "ok": true
     },
     {
       "name": "4 run on chain",
-      "ms": 8741,
+      "ms": 9218,
       "ok": true
     },
     {
       "name": "5 practice run",
-      "ms": 2152,
+      "ms": 7262,
       "ok": true
     },
     {
       "name": "6 secondary screens",
-      "ms": 1232,
+      "ms": 1375,
       "ok": true
     },
     {
       "name": "7 market",
-      "ms": 1,
+      "ms": 2,
       "ok": true
     },
     {
       "name": "8 duels",
-      "ms": 22966,
+      "ms": 24262,
       "ok": true
     },
     {
       "name": "9 reload",
-      "ms": 398,
+      "ms": 679,
       "ok": true
     }
   ],
@@ -188,7 +188,7 @@
     {
       "name": "run: the tapes screen shows it as recorded",
       "ok": true,
-      "detail": "14 Dec, 18:13 Abandoned 3/9 1,897 — 1 ash shard · claimed Replay Verify tape hex ✕"
+      "detail": "14 Dec, 21:38 Abandoned 3/9 1,897 — 1 ash shard · claimed Replay Verify tape hex ✕"
     },
     {
       "name": "practice: played without a wallet and off chain",
@@ -323,5 +323,5 @@
   ],
   "passed": 52,
   "failed": 0,
-  "finishedAt": "2026-12-14T18:14:17.584Z"
+  "finishedAt": "2026-12-14T21:38:49.931Z"
 }

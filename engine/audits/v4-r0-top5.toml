@@ -1,0 +1,27 @@
+# Rules v4 at Rate 0, the builder bot: every five-card set of the 16 strongest pages of the Rate 3 audit, all in the
+# slots from the first fight (each set's ceiling). Design gate G2: no broken set. At Rate 0 the builder clears almost
+# every run with no page at all, so a set is broken there only if, in Night 3, the median run's best play pays more
+# than three Dues; at Rate 4 also if it clears surely more than 95% of runs.
+#   cargo run --release -p embers-sim --bin embers-audit -- audits/v4-r0-top5.toml
+rules = 4
+rate = 0
+pool = ["L1", "L3", "L4", "L5", "L6", "B3", "B4", "B6", "B8", "B9", "B10", "B11", "B12", "B14", "B16", "B17"]
+sizes = [5]
+max_ledger = 3
+bots = ["builder"]
+runs = 200
+screen_runs = 40
+seed_batch = 1
+arrival = "start"
+
+[flags]
+broken_clear_pct = 100.0
+broken_late_play_pct_of_due = 300
+dead_marginal_pct = 0.0
+top_pairs = 10
+top_triples = 10
+
+[output]
+json = "../../reports/audit-v4-r0-top5.json"
+markdown = "../../reports/audit-v4-r0-top5.md"
+fail_on = []

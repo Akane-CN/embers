@@ -14,6 +14,8 @@
 use std::collections::BTreeMap;
 
 use embers_core::content::*;
+use embers_core::defs::{Effect, Special};
+use embers_core::ruleset::{ruleset, Ruleset, RULES_V3};
 use serde::{Deserialize, Serialize};
 
 use crate::bot::{bot_by_name, Bot};
@@ -27,7 +29,7 @@ use crate::sim::{simulate_seq, Arrival, Setup, Stats};
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
-    /// Card names: L1–L6 (Ledger cards), B1–B8 (Borrowed pages).
+    /// Card names: L1–L6 (Ledger cards), B1–B8 (Borrowed pages; rules v4: B1–B17).
     pub pool: Vec<String>,
     /// Combination sizes to play, e.g. [5] or [1, 2, 3, 4, 5].
     pub sizes: Vec<usize>,
@@ -58,6 +60,11 @@ pub struct Config {
     /// game, where cards decide more runs, or ask how hard the game would have to be.
     #[serde(default = "default_due_percent")]
     pub due_percent: u64,
+    /// The rules version (3: the deployed v0.3, the default; 4: v4) and its Rate (v4: 0–4).
+    #[serde(default = "default_rules")]
+    pub rules: u8,
+    #[serde(default)]
+    pub rate: u8,
     #[serde(default)]
     pub flags: Flags,
     #[serde(default)]
@@ -66,6 +73,21 @@ pub struct Config {
 
 fn default_due_percent() -> u64 {
     100
+}
+
+fn default_rules() -> u8 {
+    3
+}
+
+impl Config {
+    /// The rules the audit plays.
+    pub fn ruleset(&self) -> Result<&'static Ruleset, String> {
+        let r = ruleset(self.rules).ok_or_else(|| format!("unknown rules version {} (3 or 4)", self.rules))?;
+        if r.rate(self.rate).is_none() {
+            return Err(format!("rules v{} have no Rate {}", self.rules, self.rate));
+        }
+        Ok(r)
+    }
 }
 
 fn default_max_ledger() -> usize {
@@ -110,15 +132,25 @@ impl Default for Output {
     }
 }
 
-/// "L1"–"L6" → 0–5, "B1"–"B8" → 6–13.
+/// "L1"–"L6" → 0–5, "B1"–"B8" → 6–13 (rules v4: up to "B17" → 22).
 pub fn card_id(name: &str) -> Result<PageId, String> {
+    card_id_in(name, &RULES_V3)
+}
+
+/// The same, among the pages of `rules`.
+pub fn card_id_in(name: &str, rules: &Ruleset) -> Result<PageId, String> {
     let n = name.trim();
+    let borrowed = rules.page_kinds() - LEDGER_CARDS;
+    let err = || format!("unknown card {n:?} (use L1–L6 or B1–B{borrowed})");
+    if n.len() < 2 || !n.is_char_boundary(1) {
+        return Err(err());
+    }
     let (kind, num) = n.split_at(1);
-    let i: u8 = num.parse().map_err(|_| format!("unknown card {n:?} (use L1–L6 or B1–B8)"))?;
+    let i: u8 = num.parse().map_err(|_| err())?;
     match kind {
-        "L" | "l" if (1..=6).contains(&i) => Ok(i - 1),
-        "B" | "b" if (1..=8).contains(&i) => Ok(5 + i),
-        _ => Err(format!("unknown card {n:?} (use L1–L6 or B1–B8)")),
+        "L" | "l" if (1..=LEDGER_CARDS).contains(&i) => Ok(i - 1),
+        "B" | "b" if (1..=borrowed).contains(&i) => Ok(LEDGER_CARDS - 1 + i),
+        _ => Err(err()),
     }
 }
 
@@ -131,15 +163,32 @@ pub fn card_name(id: PageId) -> String {
 }
 
 /// Pages that multiply the Mult: they go after the ones that add, so that they multiply more.
-fn multiplies(p: PageId) -> bool {
-    matches!(p, L_NAMELESS | B_CANDLE_WAX | B_BELL)
+fn multiplies(rules: &Ruleset, p: PageId) -> bool {
+    rules.page(p).clauses.iter().any(|cl| cl.then.iter().chain(cl.otherwise).any(|e| matches!(e, Effect::Times(_))))
 }
 
-/// The Setup for a combination: its Ledger cards brought in, its pages placed, all arranged adders first.
+/// The Setup for a combination under the deployed rules.
 pub fn setup_for(cards: &[PageId], arrival: Arrival, due_percent: u64) -> Setup {
+    setup_in(cards, arrival, due_percent, &RULES_V3, 0)
+}
+
+/// The Setup for a combination: its Ledger cards brought in, its pages placed, all arranged adders first; a page
+/// that copies its right neighbour (Echo Glass) goes just before the last page.
+pub fn setup_in(cards: &[PageId], arrival: Arrival, due_percent: u64, rules: &'static Ruleset, rate: u8) -> Setup {
     let mut order: Vec<PageId> = cards.to_vec();
-    order.sort_by_key(|p| (multiplies(*p), *p));
+    order.sort_by_key(|p| (multiplies(rules, *p), *p));
+    let copies = |p: &PageId| rules.page(*p).special == Special::CopyRight;
+    let echoes: Vec<PageId> = order.iter().copied().filter(copies).collect();
+    if !echoes.is_empty() {
+        order.retain(|p| !copies(p));
+        let at = order.len().saturating_sub(1);
+        for (k, e) in echoes.into_iter().enumerate() {
+            order.insert(at + k, e);
+        }
+    }
     Setup {
+        rules: rules.version,
+        rate,
         loadout: cards.iter().copied().filter(|p| is_ledger(*p)).collect(),
         borrowed: cards.iter().copied().filter(|p| !is_ledger(*p)).collect(),
         order,
@@ -151,6 +200,8 @@ pub fn setup_for(cards: &[PageId], arrival: Arrival, due_percent: u64) -> Setup 
 
 /// Every combination the config asks for, each sorted by card id.
 pub fn combinations(c: &Config) -> Result<Vec<Vec<PageId>>, String> {
+    let rules = c.ruleset()?;
+    let card_id = |n: &str| card_id_in(n, rules);
     let mut pool: Vec<PageId> = c.pool.iter().map(|n| card_id(n)).collect::<Result<_, _>>()?;
     pool.sort_unstable();
     pool.dedup();
@@ -158,8 +209,8 @@ pub fn combinations(c: &Config) -> Result<Vec<Vec<PageId>>, String> {
     let exclude: Vec<Vec<PageId>> = c.exclude.iter().map(|g| g.iter().map(|n| card_id(n)).collect()).collect::<Result<_, _>>()?;
     let mut out = Vec::new();
     for &k in &c.sizes {
-        if k == 0 || k > MAX_PAGES {
-            return Err(format!("size {k}: a combination has 1–{MAX_PAGES} cards (the Page slots)"));
+        if k > MAX_PAGES {
+            return Err(format!("size {k}: a combination has 0–{MAX_PAGES} cards (the Page slots; 0: no page)"));
         }
         let mut idx: Vec<usize> = (0..k).collect();
         if k > pool.len() {
@@ -285,7 +336,7 @@ pub fn audit_bot(c: &Config, combos: &[Vec<PageId>], bot: &dyn Bot, progress: &(
     let mut stats: Vec<Stats> = combos
         .par_iter()
         .map(|combo| {
-            let s = simulate_seq(0, screen, c.seed_batch, &setup_for(combo, c.arrival, c.due_percent), bot);
+            let s = simulate_seq(0, screen, c.seed_batch, &setup_in(combo, c.arrival, c.due_percent, c.ruleset().expect("checked"), c.rate), bot);
             let n = done.fetch_add(1, Ordering::Relaxed) + 1;
             if n % report_every == 0 {
                 progress(&format!("{}: {}/{} combinations", bot.name(), n, combos.len()));
@@ -316,7 +367,7 @@ pub fn audit_bot(c: &Config, combos: &[Vec<PageId>], bot: &dyn Bot, progress: &(
             .par_iter()
             .enumerate()
             .filter(|(_, m)| **m)
-            .map(|(i, _)| (i, simulate_seq(screen, c.runs, c.seed_batch, &setup_for(&combos[i], c.arrival, c.due_percent), bot)))
+            .map(|(i, _)| (i, simulate_seq(screen, c.runs, c.seed_batch, &setup_in(&combos[i], c.arrival, c.due_percent, c.ruleset().expect("checked"), c.rate), bot)))
             .collect();
         for (i, e) in extra {
             stats[i] = std::mem::take(&mut stats[i]).merge(e);
@@ -462,6 +513,9 @@ pub fn markdown(r: &Report) -> String {
     use std::fmt::Write;
     let mut s = String::new();
     let _ = writeln!(s, "# Combination audit\n");
+    if r.config.rules != 3 || r.config.rate != 0 {
+        let _ = writeln!(s, "Rules v{}, Rate {}.\n", r.config.rules, r.config.rate);
+    }
     let _ = writeln!(
         s,
         "Dues at {}%. {} combinations of {:?} cards from {}; {} runs each where it matters ({} in the first pass); thresholds: broken if the clear rate is surely above {}% or, in Night 3, the median run's best play pays over {}% of a Due; dead if a card adds under {} points. {:.0} s.\n",

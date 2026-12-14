@@ -125,6 +125,7 @@ pub(crate) fn play(block_hash: [u8; 32], out_point: [u8; 36], loadout: &[u8]) ->
         block_hash,
         out_point,
         loadout: loadout.to_vec(),
+        rate: 0,
         actions: vec![],
     };
     let mut run = Run::new(tape.seed(), loadout, false).unwrap();

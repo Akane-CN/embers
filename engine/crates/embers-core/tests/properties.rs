@@ -313,6 +313,7 @@ fn new_tape(sc: &Scenario) -> Tape {
         block_hash: sc.block_hash,
         out_point: sc.out_point,
         loadout: sc.loadout.clone(),
+        rate: 0,
         actions: Vec::new(),
     }
 }

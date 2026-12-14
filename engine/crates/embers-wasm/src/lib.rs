@@ -12,8 +12,8 @@ use std::cell::RefCell;
 use std::fmt::Write;
 
 use embers_core::content::{arcana_price, collector, hand_base, is_ledger, page_price, Collector, Offer, PageId, ARCANA_KINDS, COMMON_PAGES, LEDGER_CARDS};
-use embers_core::defs::{Amount, Cond, Effect, Timing, Var, PAGES, SEALS, WARDENS};
-use embers_core::{decode_action, ruleset_hash, Action, Error, Event, Phase, Run, Status, Tape, TapeError};
+use embers_core::defs::{Amount, Clause, Cond, Effect, Timing, Var, PAGES_V3 as PAGES, SEALS, WARDENS};
+use embers_core::{decode_action, ruleset_hash, Error, Event, Phase, Run, Status, Tape, TapeError};
 
 struct Game {
     run: Run,
@@ -82,6 +82,7 @@ pub unsafe extern "C" fn emb_new(block_hash: *const u8, out_point: *const u8, lo
         block_hash: bh,
         out_point: op,
         loadout: loadout.clone(),
+        rate: 0,
         actions: Vec::new(),
     };
     match Run::new(tape.seed(), &loadout, true) {
@@ -295,6 +296,14 @@ fn event_json(s: &mut String, e: &Event) {
             Ok(())
         }
         Event::RunEnded { status } => write!(s, "{{\"type\":\"run_ended\",\"status\":\"{}\"}}", status_name(*status)),
+        Event::CardSealed { card, seal } => write!(s, "{{\"type\":\"card_sealed\",\"card\":{card},\"seal\":{seal}}}"),
+        Event::HandLeveled { hand, level } => write!(
+            s,
+            "{{\"type\":\"hand_leveled\",\"hand\":\"{}\",\"level\":{level}}}",
+            hand_name(*hand as u8)
+        ),
+        Event::MultBanked { mult } => write!(s, "{{\"type\":\"mult_banked\",\"mult\":{mult}}}"),
+        Event::DiscardGained { discards_left } => write!(s, "{{\"type\":\"discard_gained\",\"discards_left\":{discards_left}}}"),
     }
     .unwrap();
 }
@@ -328,34 +337,20 @@ pub extern "C" fn emb_events(h: u32) -> *const u8 {
 /// the hand type and the scoring cards, or null if the play is not legal.
 #[no_mangle]
 pub extern "C" fn emb_preview(h: u32, mask: u8) -> *const u8 {
-    let json = with_game(h, |g| {
-        let mut trial = g.run.clone();
-        trial.take_events();
-        if trial.apply(Action::Play(mask)).is_err() {
-            return "null".to_string();
+    let json = with_game(h, |g| match g.run.preview_play(mask) {
+        Ok((played, o)) => {
+            let mut s = format!(
+                "{{\"hand\":\"{}\",\"chips\":{},\"mult\":{},\"settlement\":{},\"scoring\":",
+                hand_name(o.hand as u8),
+                o.chips,
+                o.mult,
+                o.settlement
+            );
+            list(&mut s, o.scoring.iter().map(|&i| played[i].id));
+            s.push('}');
+            s
         }
-        let events = trial.take_events();
-        let scored: Vec<u16> = events
-            .iter()
-            .filter_map(|e| if let Event::CardScored { card, .. } = e { Some(*card) } else { None })
-            .collect();
-        events
-            .iter()
-            .find_map(|e| match e {
-                Event::HandScored { hand, chips, mult, settlement, .. } => {
-                    let mut s = format!(
-                        "{{\"hand\":\"{}\",\"chips\":{chips},\"mult\":{mult},\"settlement\":{settlement},\"scoring\":",
-                        hand_name(*hand as u8)
-                    );
-                    let mut uniq = scored.clone();
-                    uniq.dedup();
-                    list(&mut s, uniq.iter());
-                    s.push('}');
-                    Some(s)
-                }
-                _ => None,
-            })
-            .unwrap_or_else(|| "null".into())
+        Err(_) => "null".into(),
     })
     .unwrap_or_else(|| "null".into());
     out(json.into_bytes())
@@ -472,6 +467,7 @@ pub extern "C" fn emb_content() -> *const u8 {
 }
 
 const SUIT_IDS: [&str; 4] = ["star", "cog", "candle", "stone"];
+const SEAL_IDS: [&str; 5] = ["none", "ember", "brass", "glass", "wax"];
 
 fn num(s: &mut String, n: u64) {
     write!(s, "{n}").unwrap();
@@ -506,6 +502,11 @@ fn amount_json(s: &mut String, a: &Amount) {
                 Var::DiscardedThisFight => "discarded_this_fight",
                 Var::DiscardsLeft => "discards_left",
                 Var::EmbersHeld => "embers_held",
+                Var::Debt => "debt",
+                Var::SealedInDeck => "sealed_in_deck",
+                Var::PlayedHandLevel => "played_hand_level",
+                Var::DistinctCovenants => "distinct_covenants",
+                Var::OtherCovenantPages => "other_covenant_pages",
             };
             str_field(s, "var", var);
             s.push(',');
@@ -536,6 +537,18 @@ fn effects_json(s: &mut String, effects: &[Effect]) {
                 s.push(',');
                 num_field(s, "hundredths", *h);
             }
+            Effect::GainEmbers(a) | Effect::BankMult(a) => {
+                str_field(s, "kind", if matches!(e, Effect::GainEmbers(_)) { "gain_embers" } else { "bank_mult" });
+                s.push_str(",\"amount\":");
+                amount_json(s, a);
+            }
+            Effect::SealCard(seal) => {
+                str_field(s, "kind", "seal_card");
+                s.push(',');
+                str_field(s, "seal", SEAL_IDS[*seal as usize % 5]);
+            }
+            Effect::LevelPlayedHand => str_field(s, "kind", "level_played_hand"),
+            Effect::GainDiscard => str_field(s, "kind", "gain_discard"),
         }
         s.push('}');
     }
@@ -585,6 +598,14 @@ fn cond_json(s: &mut String, c: &Cond) {
             str_field(s, "kind", "cards_played");
             s.push(',');
             num_field(s, "n", n as u64);
+        }
+        Cond::Unsealed => str_field(s, "kind", "unsealed"),
+        Cond::Sealed => str_field(s, "kind", "sealed"),
+        Cond::InDebt => str_field(s, "kind", "in_debt"),
+        Cond::SuitSealed(x) | Cond::SuitUnsealed(x) => {
+            str_field(s, "kind", if matches!(*c, Cond::SuitSealed(_)) { "suit_sealed" } else { "suit_unsealed" });
+            s.push(',');
+            str_field(s, "suit", SUIT_IDS[x as usize % 4]);
         }
     }
     s.push('}');
@@ -670,15 +691,18 @@ pub fn defs_json() -> String {
         s.push(',');
         num_field(&mut s, "price", page_price(p) as u64);
         s.push(',');
-        str_field(&mut s, "timing", if d.timing == Timing::Play { "play" } else { "scoring_card" });
+        // Rules v3 in the shape the page reads: one clause or none, and "the first n cards score once more".
+        assert!(d.clauses.len() <= 1 && d.retrigger_cards.per.is_none() && d.retrigger_times <= 1);
+        let c = d.clauses.first().copied().unwrap_or(Clause { timing: Timing::ScoringCard, cond: Cond::Always, then: &[], otherwise: &[], limit: 0 });
+        str_field(&mut s, "timing", if c.timing == Timing::Play { "play" } else { "scoring_card" });
         s.push_str(",\"cond\":");
-        cond_json(&mut s, &d.cond);
+        cond_json(&mut s, &c.cond);
         s.push_str(",\"then\":");
-        effects_json(&mut s, d.then);
+        effects_json(&mut s, c.then);
         s.push_str(",\"otherwise\":");
-        effects_json(&mut s, d.otherwise);
+        effects_json(&mut s, c.otherwise);
         s.push(',');
-        num_field(&mut s, "retrigger_first", d.retrigger_first as u64);
+        num_field(&mut s, "retrigger_first", if d.retrigger_times > 0 { d.retrigger_cards.base } else { 0 });
         s.push(',');
         num_field(&mut s, "upkeep", d.upkeep as u64);
         s.push('}');
@@ -691,7 +715,7 @@ pub fn defs_json() -> String {
         s.push('{');
         num_field(&mut s, "id", i as u64);
         s.push(',');
-        str_field(&mut s, "code", ["none", "ember", "brass", "glass", "wax"][i]);
+        str_field(&mut s, "code", SEAL_IDS[i]);
         s.push_str(",\"on_score\":");
         effects_json(&mut s, d.on_score);
         s.push(',');

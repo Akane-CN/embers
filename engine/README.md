@@ -37,15 +37,16 @@ cargo run -p embers-sim --release --bin embers-audit -- audits/current-pages.tom
 `crates/embers-core/src/defs.rs` says what each Page card, Seal and Warden does, in a small vocabulary that `run.rs` interprets. All 14 pages, the 4 Seals and the 3 Wardens are data. Arcana are still code: they are actions with parameters.
 
 The vocabulary:
-- `Timing`: `ScoringCard` (once for each scoring card, and again for each retrigger) or `Play` (once per play, after the scoring cards).
-- `Cond`: `Always`, `Suit`, `RankIn` (a bitmask of ranks), `HandIn` (a bitmask of hand types), `CardsPlayed`.
-- `Effect`: `Chips(Amount)`, `Mult(Amount)`, `Times(hundredths)`, so ×1.3 Mult is `Times(130)`.
-- `Amount`: base + `Var` × num ÷ den, where `Var` is `StokesTotal`, `DiscardedThisFight`, `DiscardsLeft` or `EmbersHeld`.
-- Per page, also `retrigger_first` (extra times the first scoring card scores) and `upkeep` (Embers paid at the start of every fight).
+- A page is a list of `Clause`s: when (`Timing`), whether (`Cond`), what (`then`, else `otherwise`), and at most `limit` times a play.
+- `Timing`: `ScoringCard` (once for each scoring card, and again for each retrigger), `Play` (once per play, after the scoring cards); v4 adds `Discard` (each discarded card) and `FightCleared` (the play that meets the Due).
+- `Cond`: `Always`, `Suit`, `RankIn` (a bitmask of ranks), `HandIn` (a bitmask of hand types), `CardsPlayed`; v4 adds `Sealed`, `Unsealed`, `SuitSealed`, `SuitUnsealed`, `InDebt`.
+- `Effect`: `Chips(Amount)`, `Mult(Amount)`, `Times(hundredths)`, so ×1.3 Mult is `Times(130)`; v4 adds `GainEmbers`, `SealCard`, `LevelPlayedHand`, `BankMult` (Mult for the next play) and `GainDiscard`.
+- `Amount`: base + `Var` × num ÷ den, where `Var` is `StokesTotal`, `DiscardedThisFight`, `DiscardsLeft` or `EmbersHeld`; v4 adds `Debt`, `SealedInDeck`, `PlayedHandLevel`, `DistinctCovenants`, `OtherCovenantPages`.
+- Per page, also retriggers (`retrigger_cards` first scoring cards score `retrigger_times` more) and `upkeep` (Embers paid at the start of every fight); v4 adds `stoke_bonus`, rule changes (`mods`: Rake cost and limit, debt limit, Stoke cost), a `covenant` with its `resonance`, and two `special`s (`CopyRight`, `OverkillEmbers`).
 - `SealDef`: `on_score`, `shatter_one_in`, `held_at_fight_end`.
 - `WardenDef`: `blank_suit`, `discard_rightmost_after_play`, `exact_play`, `stoke_surcharge`.
 
-**Adding a card.** A card the vocabulary can say is a new entry in `PAGES` (and its id in `content.rs`), not new code. A new mechanic needs code: a new word in the vocabulary, and the place in `run.rs` that reads it. So does a new Arcana. A new card is a rules change: see [the golden snapshots](#tests) for what that requires. Its names and rule text on the page come from the skin and the defs ([docs/RESKIN.md](../docs/RESKIN.md)).
+**Adding a card.** A card the vocabulary can say is a new entry in a ruleset's page table (`PAGES_V4`, and its prices and auction rarity in `ruleset.rs`), not new code. A new mechanic needs code: a new word in the vocabulary, and the place in `run.rs` that reads it. So does a new Arcana. A new card is a rules change: see [the golden snapshots](#tests) for what that requires. Its names and rule text on the page come from the skin and the defs ([docs/RESKIN.md](../docs/RESKIN.md)).
 
 **The results did not change.** Moving the content into data is a pure refactor:
 - the golden snapshots and the 200-run corpus digest are unchanged;
@@ -56,13 +57,27 @@ The vocabulary:
 
 **The page's copy.** `game/src/generated/defs.json` is written from the engine by a native tool, `cargo run -p embers-wasm --bin embers-defs`, which `npm run sync` in `game/` calls. `cargo test -p embers-wasm` fails while the file is out of date. The shipped WebAssembly has no defs export, which saves about 12 KB.
 
+## Rulesets and v4
+
+`crates/embers-core/src/ruleset.rs` gathers what a version of the rules is: its page table, which pages the auction stocks as common and rare, their prices, and its Rates. `RULES_V3` is the deployed v0.3 (14 pages, one Rate). `RULES_V4` is the design in [docs/design/v4.md](../docs/design/v4.md): 23 pages and five Rates (R0–R4: Due ×1.1, ×1.3, ×1.5 with one discard fewer, ×1.8 with interest of a third, ×2.1 with Stoke costing 1 Ember more), and no Due raise for Ledger cards (`ledger_due_percent`: 5 in v0.3, 0 in v4). Its numbers, and how the audits settled them: [docs/design/v4-tuning.md](../docs/design/v4-tuning.md). `Run::with_rules(seed, loadout, events, rules, rate)` starts a run under either; `Run::new` is v0.3.
+
+A v4 tape carries its Rate (one byte after the loadout); a v0.3 tape has none, so its bytes do not change. `replay_any` replays a tape under the rules its version names, after checking its ruleset hash. `replay`, which the scripts call, still accepts only the deployed version.
+
+Scoring has one path: `Run::score_cards(cards)` returns the hand, the Settlement and what else the play does (Embers, Seals, banked Mult, discards), and `play` uses it. The builder bot keeps its own fast scorer for its searches, and two tests compare it with the engine on every play of 300 random runs, under v0.3 and under v4 at every Rate.
+
+**v0.3 did not change:** the golden snapshots, the corpus digest, `golden_event_digest`, the simulator's output, the page's `defs.json`, the builder's audit, and the contract tests (134, 5 ignored).
+
+**Cost, not deployed.** The scripts link only the deployed rules (`replay` names them), so the growth is the interpreter of the new words (about 4.6 KB of RISC-V) and a wider page entry (112 bytes instead of 48): `embers-run` 44,872 → 52,352 B, `embers-duel` 61,232 → 68,712 B. Phase 5 moves a ruleset into a cell the scripts read, in a compact encoding, so a version becomes data on chain, not code. The page's WebAssembly, which carries both rulesets for practice: 113,393 → 129,766 B (the page within its budget).
+
+**Faster bots.** `Run::preview_play(mask)` scores a play without playing it, on the same legality checks and the same scoring as `Action::Play`. The bots used to clone the run and play; they now ask this, and the page's preview does too. The simulator's output is the same and it takes about half the CPU time (300-run table: about 20 s → 10.7 s).
+
 ## BLAKE2b
 
 `crates/embers-core/src/blake2b.rs` is BLAKE2b-256 with CKB's personalization, written for size: on chain, every byte of a script's code holds one CKB. Its compression is a loop over one G function, where the `blake2b-ref` crate unrolls it fully, so it compiles to 590 bytes of RISC-V instead of 5,124. `rng::blake2b256` uses it. `blake2b-ref` is now only a dev-dependency, kept to test against: a unit test compares the two on every input length from 0 to 300 and on block boundaries, each split at many cut points, and checks CKB's hash of the empty input. The golden snapshots did not change, so every hash is the same. The cost is cycles: the scripts take about 30–40% more, far below the per-transaction limit ([devlog, part 18](../docs/devlog/2026-12-14-f.md)).
 
 ## Tests
 
-`cargo test -p embers-core` runs 37 tests in about a second. The 17 in `crates/embers-core/tests/properties.rs` are the safety net for refactors. They use the public API only, and their runs are played by a small deterministic bot with its own random generator, so the bot does not change when the engine does. They check:
+`cargo test -p embers-core` runs 55 tests in about a second. 18 of them (`src/tests_v4.rs`) cover rules v4: every new word, the Rates, the tape's Rate byte, and `score_cards` against the play. The 17 in `crates/embers-core/tests/properties.rs` are the safety net for refactors. They use the public API only, and their runs are played by a small deterministic bot with its own random generator, so the bot does not change when the engine does. They check:
 
 - determinism over 200 seeded bot runs;
 - tape replay and the encode round trip;

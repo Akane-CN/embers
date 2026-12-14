@@ -156,6 +156,7 @@ fn bot_tape(seed_byte: u8, loadout: &[u8]) -> Tape {
         block_hash,
         out_point,
         loadout: loadout.to_vec(),
+        rate: 0,
         actions: Vec::new(),
     };
     let mut run = Run::new(tape.seed(), loadout, false).unwrap();

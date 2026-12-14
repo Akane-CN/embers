@@ -1,7 +1,7 @@
 //! Batch simulation: plays many runs with simple bots and prints balance numbers.
 //!
 //! Usage: embers-sim [runs per row, default 2000]
-//! (BOTS=competent,builder: the bots to play, by name, default greedy, greedy+stoke, competent; SINGLE and PAIRS use
+//! (RULES=4 RATE=0..4: rules v4 at a Rate. BOTS=competent,builder: the bots to play, by name, default greedy, greedy+stoke, competent; SINGLE and PAIRS use
 //! the last one. SINGLE=1: each Ledger card alone; PAIRS=1: every pair and its interaction. For combinations of any cards,
 //! with thresholds and a report, use `embers-audit`.)
 
@@ -9,10 +9,17 @@ use embers_core::content::*;
 use embers_sim::bot::{bot_by_name, Bot};
 use embers_sim::sim::{simulate as sim_batch, Setup, Stats};
 
+fn env_num<T: std::str::FromStr>(name: &str, default: T) -> T {
+    std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+}
+
 /// DUE_PERCENT=150: every Due at 150% (a simulation-only knob: how hard would the game have to be?).
+/// RULES=4 RATE=3: rules v4 at Rate 3 (default: the deployed rules).
 fn simulate(runs: u32, loadout: &[u8], p: &dyn Bot) -> Stats {
-    let due_percent = std::env::var("DUE_PERCENT").ok().and_then(|v| v.parse().ok()).unwrap_or(100);
-    sim_batch(runs, &Setup { due_percent, ..Setup::ledger(loadout) }, p)
+    let due_percent = env_num("DUE_PERCENT", 100);
+    let rules = env_num("RULES", 0u8);
+    let rate = env_num("RATE", 0u8);
+    sim_batch(runs, &Setup { due_percent, rules, rate, ..Setup::ledger(loadout) }, p)
 }
 
 fn main() {

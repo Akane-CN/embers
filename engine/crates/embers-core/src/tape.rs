@@ -4,12 +4,18 @@ use alloc::vec::Vec;
 
 use crate::content::RULES_VERSION;
 use crate::rng::{blake2b256, run_seed};
+use crate::ruleset::{ruleset, Ruleset, RULES_V3 as DEPLOYED};
 use crate::run::{Action, Error, Run, RunResult};
 
-/// Identifies the rule set a tape was played under; the verifier refuses others.
+/// Identifies the rule set a tape was played under (the deployed one); the verifier refuses others.
 /// For now the hash of the rules version tag; later the hash of the content tables.
 pub fn ruleset_hash() -> [u8; 32] {
-    blake2b256(&[b"embers-rules", &[RULES_VERSION]])
+    ruleset_hash_of(RULES_VERSION)
+}
+
+/// The same for any rules version (v4 runs in the simulator and practice until it is deployed).
+pub fn ruleset_hash_of(version: u8) -> [u8; 32] {
+    blake2b256(&[b"embers-rules", &[version]])
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -19,6 +25,8 @@ pub struct Tape {
     pub block_hash: [u8; 32],
     pub out_point: [u8; 36],
     pub loadout: Vec<u8>,
+    /// The Rate (v4); written to the tape only from version 4, so v0.3 tapes are unchanged.
+    pub rate: u8,
     pub actions: Vec<Action>,
 }
 
@@ -106,6 +114,9 @@ impl Tape {
         out.extend_from_slice(&self.out_point);
         out.push(self.loadout.len() as u8);
         out.extend_from_slice(&self.loadout);
+        if self.version >= 4 {
+            out.push(self.rate);
+        }
         for a in &self.actions {
             a.encode(&mut out);
         }
@@ -123,13 +134,14 @@ impl Tape {
         out_point.copy_from_slice(r.take(36)?);
         let n = r.u8()? as usize;
         let loadout = r.take(n)?.to_vec();
+        let rate = if version >= 4 { r.u8()? } else { 0 };
         let mut actions = Vec::new();
         while r.pos < bytes.len() {
             let (a, used) = decode_action(&bytes[r.pos..])?;
             r.pos += used;
             actions.push(a);
         }
-        Ok(Tape { version, ruleset, block_hash, out_point, loadout, actions })
+        Ok(Tape { version, ruleset, block_hash, out_point, loadout, rate, actions })
     }
 
     pub fn seed(&self) -> [u8; 32] {
@@ -143,10 +155,21 @@ pub fn replay(tape: &Tape) -> Result<RunResult, TapeError> {
     if tape.version != RULES_VERSION {
         return Err(TapeError::WrongVersion);
     }
-    if tape.ruleset != ruleset_hash() {
+    // The deployed rules by name, so that a script links only their tables.
+    replay_under(tape, &DEPLOYED)
+}
+
+/// Replays a tape of any rules version this engine knows (the deployed one, or v4 in the simulator and practice).
+/// What is on chain uses `replay`, which accepts the deployed version only.
+pub fn replay_any(tape: &Tape) -> Result<RunResult, TapeError> {
+    replay_under(tape, ruleset(tape.version).ok_or(TapeError::WrongVersion)?)
+}
+
+fn replay_under(tape: &Tape, rules: &'static Ruleset) -> Result<RunResult, TapeError> {
+    if tape.ruleset != ruleset_hash_of(tape.version) {
         return Err(TapeError::WrongRuleset);
     }
-    let mut run = Run::new(tape.seed(), &tape.loadout, false).map_err(TapeError::BadLoadout)?;
+    let mut run = Run::with_rules(tape.seed(), &tape.loadout, false, rules, tape.rate).map_err(TapeError::BadLoadout)?;
     for (i, a) in tape.actions.iter().enumerate() {
         if run.status.is_some() {
             return Err(TapeError::TrailingActions);

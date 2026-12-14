@@ -37,15 +37,16 @@ cargo run -p embers-sim --release --bin embers-audit -- audits/current-pages.tom
 `crates/embers-core/src/defs.rs` 用一套很小的词汇写出每张页卡、每种印封、每位首领做什么，由 `run.rs` 解释执行。全部 14 张页卡、4 种印封和 3 位首领现在都是数据。秘术仍然是代码：它们是带参数的操作。
 
 词汇：
-- `Timing`：`ScoringCard`（每张计分牌一次，每次重触发再一次）或 `Play`（每次出牌一次，在计分牌之后）。
-- `Cond`：`Always`、`Suit`、`RankIn`（点数的位掩码）、`HandIn`（牌型的位掩码）、`CardsPlayed`。
-- `Effect`：`Chips(Amount)`、`Mult(Amount)`、`Times(百分之几)`，所以 ×1.3 倍率写作 `Times(130)`。
-- `Amount`：基数 + `Var` × num ÷ den，`Var` 是 `StokesTotal`、`DiscardedThisFight`、`DiscardsLeft` 或 `EmbersHeld`。
-- 每张页卡还有 `retrigger_first`（第一张计分牌额外计分几次）和 `upkeep`（每场开始时支付的余烬）。
+- 一张页卡是一组 `Clause`（条款）：何时（`Timing`）、是否（`Cond`）、做什么（`then`，否则 `otherwise`），每次出牌最多 `limit` 次。
+- `Timing`：`ScoringCard`（每张计分牌一次，每次重触发再一次）、`Play`（每次出牌一次，在计分牌之后）；v4 新增 `Discard`（每张被弃的牌）和 `FightCleared`（达到账额的那次出牌）。
+- `Cond`：`Always`、`Suit`、`RankIn`（点数的位掩码）、`HandIn`（牌型的位掩码）、`CardsPlayed`；v4 新增 `Sealed`、`Unsealed`、`SuitSealed`、`SuitUnsealed`、`InDebt`。
+- `Effect`：`Chips(Amount)`、`Mult(Amount)`、`Times(百分之几)`，所以 ×1.3 倍率写作 `Times(130)`；v4 新增 `GainEmbers`、`SealCard`、`LevelPlayedHand`、`BankMult`（留给下一次出牌的倍率）和 `GainDiscard`。
+- `Amount`：基数 + `Var` × num ÷ den，`Var` 是 `StokesTotal`、`DiscardedThisFight`、`DiscardsLeft` 或 `EmbersHeld`；v4 新增 `Debt`、`SealedInDeck`、`PlayedHandLevel`、`DistinctCovenants`、`OtherCovenantPages`。
+- 每张页卡还有重触发（前 `retrigger_cards` 张计分牌多计 `retrigger_times` 次）和 `upkeep`（每场开始时支付的余烬）；v4 新增 `stoke_bonus`、规则改动（`mods`：拨火的费用和次数、债务上限、燃烧费用）、`covenant`（秘契）及其 `resonance`（共鸣），以及两种 `special`（`CopyRight`、`OverkillEmbers`）。
 - `SealDef`：`on_score`、`shatter_one_in`、`held_at_fight_end`。
 - `WardenDef`：`blank_suit`、`discard_rightmost_after_play`、`exact_play`、`stoke_surcharge`。
 
-**新增一张卡。** 词汇能表达的卡，只是 `PAGES` 里的一个新条目（再加上它在 `content.rs` 里的编号），不用写新代码。新机制要写代码：在词汇里加一个新词，并在 `run.rs` 里加上读它的地方。新的秘术也要写代码。新卡就是规则改动，要做什么见[黄金快照](#测试)。它在页面上的名称和规则文字来自皮肤和 defs（[docs/RESKIN.zh-CN.md](../docs/RESKIN.zh-CN.md)）。
+**新增一张卡。** 词汇能表达的卡，只是某套规则页卡表里的一个新条目（`PAGES_V4`，再加上它在 `ruleset.rs` 里的价格和拍卖行稀有度），不用写新代码。新机制要写代码：在词汇里加一个新词，并在 `run.rs` 里加上读它的地方。新的秘术也要写代码。新卡就是规则改动，要做什么见[黄金快照](#测试)。它在页面上的名称和规则文字来自皮肤和 defs（[docs/RESKIN.zh-CN.md](../docs/RESKIN.zh-CN.md)）。
 
 **结果没有变。** 把内容挪成数据是单纯的重构：
 - 黄金快照和 200 局语料的摘要都没有变；
@@ -56,13 +57,27 @@ cargo run -p embers-sim --release --bin embers-audit -- audits/current-pages.tom
 
 **页面那份 defs。** `game/src/generated/defs.json` 由原生工具 `cargo run -p embers-wasm --bin embers-defs` 从引擎写出，`game/` 里的 `npm run sync` 会调用它。文件过期时，`cargo test -p embers-wasm` 会失败。页面实际加载的 WebAssembly 不导出 defs，省了约 12 KB。
 
+## 规则集与 v4
+
+`crates/embers-core/src/ruleset.rs` 汇总一个规则版本由什么组成：页卡表、拍卖行把哪些页卡当普通和稀有来上架、它们的价格，以及这套规则的利率档位（Rate）。`RULES_V3` 是已部署的 v0.3（14 张页卡，一个利率档位）。`RULES_V4` 是 [docs/design/v4.zh-CN.md](../docs/design/v4.zh-CN.md) 里的设计：23 张页卡、五个利率档位（利率 0–4：账额 ×1.1、×1.3、×1.5 且少一次弃牌、×1.8 且利息为三分之一、×2.1 且每次燃烧多花 1 余烬），而且账本卡不再提高账额（`ledger_due_percent`：v0.3 为 5，v4 为 0）。它的数值以及组合审计怎样定下这些数值：[docs/design/v4-tuning.zh-CN.md](../docs/design/v4-tuning.zh-CN.md)。`Run::with_rules(seed, loadout, events, rules, rate)` 按任一套规则开局；`Run::new` 是 v0.3。
+
+v4 的录像带记着它的利率档位（装载之后的一个字节）；v0.3 的录像带没有这个字节，所以字节不变。`replay_any` 先核对规则集哈希，再按录像带版本所指的规则重放。脚本调用的 `replay` 仍只接受已部署的版本。
+
+计分只有一条路径：`Run::score_cards(cards)` 返回牌型、清算值，以及这次出牌的其他效果（余烬、印封、留存的倍率、弃牌次数），`play` 也用它。构筑机器人为了搜索保留自己的快速计分器，两项测试在 300 局随机对局的每一种出牌上把它和引擎对照，v0.3 一次，v4 每个利率档位都有。
+
+**v0.3 没有变：** 黄金快照、语料摘要、`golden_event_digest`、模拟器输出、页面的 `defs.json`、构筑机器人的组合审计、合约测试（134 项，另有 5 项忽略）都相同。
+
+**代价（尚未部署）。** 脚本只链接已部署的规则（`replay` 直接指名它），所以增长来自新词的解释代码（约 4.6 KB RISC-V）和更宽的页卡条目（112 字节，原 48）：`embers-run` 44,872 → 52,352 B，`embers-duel` 61,232 → 68,712 B。第五阶段把规则集用紧凑编码放进一个脚本读取的 cell，于是一个版本是链上的数据，而不是代码。页面的 WebAssembly 带着两套规则供练习：113,393 → 129,766 B（页面仍在预算内）。
+
+**机器人更快了。** `Run::preview_play(mask)` 不出牌就算出一次出牌的结果，合法性检查和计分都与 `Action::Play` 相同。机器人以前要复制整局再出牌，现在直接问它，页面的预览也改用它。模拟器的输出不变，CPU 时间约减半（300 局的表：约 20 s → 10.7 s）。
+
 ## BLAKE2b
 
 `crates/embers-core/src/blake2b.rs` 是带 CKB 个性化参数的 BLAKE2b-256，为体积而写：在链上，脚本代码的每个字节都要占 1 CKB。它的压缩函数是对同一个 G 函数的循环，而 `blake2b-ref` crate 把它完全展开，所以编译成 RISC-V 只有 590 字节，而不是 5,124 字节。`rng::blake2b256` 用的就是它。`blake2b-ref` 现在只是开发依赖，留着做对照：一项单元测试在 0 到 300 的每种输入长度和分块边界上比较两者，每个输入都在许多切分点上分段喂入，并检查 CKB 对空输入的哈希。黄金快照没有变，所以每个哈希都和原来一样。代价是 cycles：脚本多花约 30–40%，仍远低于每笔交易的上限（[开发日志第十八篇](../docs/devlog/2026-12-14-f.zh-CN.md)）。
 
 ## 测试
 
-`cargo test -p embers-core` 跑 37 项测试，约 1 秒。其中 `crates/embers-core/tests/properties.rs` 里的 17 项是重构的安全网。它们只走公开 API，对局由一个小的确定性机器人来打，机器人有自己的随机数生成器，所以引擎改了，机器人不会跟着变。它们检查：
+`cargo test -p embers-core` 跑 55 项测试，约 1 秒。其中 18 项（`src/tests_v4.rs`）覆盖 v4 规则：每个新词、利率档位、录像带里的档位字节，以及 `score_cards` 与实际出牌的对照。其中 `crates/embers-core/tests/properties.rs` 里的 17 项是重构的安全网。它们只走公开 API，对局由一个小的确定性机器人来打，机器人有自己的随机数生成器，所以引擎改了，机器人不会跟着变。它们检查：
 
 - 200 局固定种子的机器人对局都是确定的；
 - 磁带重放，以及编码后再解码得到原样；

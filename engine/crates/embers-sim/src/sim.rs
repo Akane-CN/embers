@@ -21,6 +21,9 @@ pub struct Setup {
     /// Every Due at this percentage (0 or 100: as the rules say). A simulation-only knob for asking how hard the
     /// game would have to be; the engine and the chain know nothing of it.
     pub due_percent: u64,
+    /// The rules version (0: the deployed one) and the Rate (rules v4).
+    pub rules: u8,
+    pub rate: u8,
 }
 
 /// When the audit's Borrowed pages reach the slots.
@@ -78,7 +81,8 @@ pub fn play_one(i: u32, base: u64, setup: &Setup, bot: &dyn Bot) -> RunStats {
     seed[..4].copy_from_slice(&i.to_le_bytes());
     seed[4] = 0xe5;
     seed[5..13].copy_from_slice(&base.to_le_bytes());
-    let mut run = Run::new(seed, &setup.loadout, true).expect("a valid loadout");
+    let rules = embers_core::ruleset::ruleset(if setup.rules == 0 { RULES_VERSION } else { setup.rules }).expect("a known rules version");
+    let mut run = Run::with_rules(seed, &setup.loadout, true, rules, setup.rate).expect("a valid loadout and Rate");
     assert!(setup.loadout.len() + setup.borrowed.len() <= MAX_PAGES, "more pages than Page slots");
     let mut waiting: Vec<PageId> = setup.borrowed.clone();
     if setup.arrival == Arrival::Start {
@@ -100,9 +104,9 @@ pub fn play_one(i: u32, base: u64, setup: &Setup, bot: &dyn Bot) -> RunStats {
         // debt limit; a page the run cannot pay for waits for the next auction).
         let at_auction = run.phase == embers_core::Phase::Auction;
         if at_auction && !was_auction && !waiting.is_empty() {
-            let price = page_price(waiting[0]);
+            let price = run.rules().price(waiting[0]);
             let short = price.saturating_sub(run.embers);
-            if run.debt + short <= DEBT_LIMIT {
+            if run.debt + short <= run.debt_limit() {
                 run.embers = run.embers.saturating_sub(price);
                 run.debt += short;
                 run.pages.push(waiting.remove(0));

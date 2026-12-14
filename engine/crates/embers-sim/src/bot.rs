@@ -38,10 +38,7 @@ pub trait Bot: Sync {
 
 /// Settlement the play `mask` would score now, by trying it on a clone.
 pub fn preview(run: &Run, mask: u8) -> Option<u64> {
-    let mut trial = run.clone();
-    let before = trial.total_settlement;
-    trial.apply(Action::Play(mask)).ok()?;
-    Some(trial.total_settlement - before)
+    run.preview_play(mask).ok().map(|(_, out)| out.settlement)
 }
 
 /// The play (a mask of hand positions, at most five cards) that scores the most now, and its score.
@@ -110,7 +107,7 @@ impl Bot for Basic {
                                 Offer::Page(_) => run.pages.len() < MAX_PAGES,
                                 Offer::Arcana(_) => false,
                             };
-                            if fits && run.embers >= offer.price() + 8 {
+                            if fits && run.embers >= run.rules().offer_price(offer) + 8 {
                                 return Action::Buy(i);
                             }
                         }

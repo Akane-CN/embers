@@ -119,6 +119,7 @@ fn concede_tape(block: [u8; 32], op: [u8; 36], loadout: &[u8]) -> Tape {
         block_hash: block,
         out_point: op,
         loadout: loadout.to_vec(),
+        rate: 0,
         actions: vec![Action::Concede],
     }
 }
@@ -362,6 +363,7 @@ fn engine_refuses_odd_sequences() {
         block_hash: block,
         out_point: op,
         loadout: loadout.to_vec(),
+        rate: 0,
         actions,
     };
     // Anything after the end, even a Writ to clear Debt or a Star Chart.

@@ -46,6 +46,13 @@ fail_on = ["broken"]              # "broken", "dead"; [] never fails
 
 Card names: `L1`–`L6` are the Ledger cards, `B1`–`B8` the Borrowed pages (RULES §9, §10.1).
 
+**Rules v4.** `rules = 4` and `rate = 0`–`4` play the v4 rules ([docs/design/v4.md](../../docs/design/v4.md)) at a Rate; the default is the deployed rules (`rules = 3`). Under v4 the Borrowed pages run to `B17`: `B9` Orrery, `B10` Star Annotations, `B11` Bellows, `B12` Rivet Ledger, `B13` Ember Pump, `B14` Epitaph, `B15` Gravedigger, `B16` Echo Glass, `B17` Blank Deed (placeholder names). A size of 0 is the set with no page, so `sizes = [0, 1]` measures each card alone against nothing. The v4 configs:
+
+- `v4-r3.toml`: every page against an empty slot in sets of 3 and 4 pages, and every pair and triple, at Rate 3 (gates G2–G5);
+- `v4-r0-top5.toml`, `v4-r4-top5.toml`: every five-page set of the 16 strongest pages, all in the slots from the first fight, at Rates 0 and 4 (gate G2). At Rate 0 the builder clears almost every run with no page at all, so a set counts as broken there only by its Night 3 plays.
+
+The clear rates with shopping (gates G1 and G6) come from the simulator: `RULES=4 RATE=3 BOTS=competent,builder cargo run --release -p embers-sim -- 2000`.
+
 ## How a set is played
 
 - **The cards.** Ledger cards are brought in at the start, as in the game, at most three. Borrowed pages arrive as `arrival` says. With `auction`, one arrives at each auction, in id order, paid for at its price; a page the run cannot pay for (even by borrowing) waits for the next auction. With `start`, all are there before the first fight: the set's ceiling.

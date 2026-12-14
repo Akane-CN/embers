@@ -21,7 +21,8 @@
 
 use embers_core::cards::{HandType, SEAL_EMBER, SEAL_GLASS, SEAL_NONE, SEAL_WAX};
 use embers_core::content::*;
-use embers_core::defs::{page_def, seal_def, warden_def, Amount, Cond, Effect, Timing, Var};
+use embers_core::defs::{page, seal_def, warden_def, Amount, Cond, Covenant, Effect, PageDef, Special, Timing, Var};
+use embers_core::ruleset::Ruleset;
 use embers_core::{Action, Phase, Run};
 
 use crate::bot::{preview, Bot, BotRng};
@@ -58,18 +59,35 @@ struct C {
     chips: u8,
 }
 
+/// A page that does nothing: what an Echo Glass with nothing to copy acts as.
+static NO_PAGE: PageDef = page(&[]);
+
 /// What a play's Settlement depends on, besides the cards.
 #[derive(Clone, Copy, Debug)]
 struct Ctx {
+    rules: &'static Ruleset,
     pages: [PageId; MAX_PAGES],
     np: usize,
+    /// What each slot acts as (an Echo Glass: the page to its right).
+    defs: [&'static PageDef; MAX_PAGES],
+    /// Other pages of each slot's covenant.
+    others: [u64; MAX_PAGES],
+    /// Different covenants in the slots.
+    distinct: u64,
     levels: [u8; 9],
     stokes: u8,
     stokes_total: u32,
     discards_left: u8,
     discarded: u32,
     embers: u32,
-    retrigger: u8,
+    debt: u32,
+    /// Sealed cards in the deck.
+    sealed: u32,
+    banked: u64,
+    /// Mult each Stoke adds (3 and the pages' bonuses).
+    stoke_mult: u64,
+    /// For each slot: (number of first scoring cards, extra times).
+    retrigger: [(u64, u8); MAX_PAGES],
     exact_play: Option<u8>,
     blank_suit: Option<u8>,
     polluted: Option<u16>,
@@ -95,15 +113,23 @@ impl Ctx {
             None
         };
         let mut c = Ctx {
+            rules: run.rules(),
             pages,
             np,
+            defs: [&NO_PAGE; MAX_PAGES],
+            others: [0; MAX_PAGES],
+            distinct: 0,
             levels: run.hand_levels,
             stokes: run.pending_stokes,
             stokes_total: run.stokes_total,
             discards_left: run.discards_left,
             discarded: 0,
             embers: run.embers,
-            retrigger: 0,
+            debt: run.debt,
+            sealed: run.deck.iter().filter(|c| c.seal != SEAL_NONE).count() as u32,
+            banked: run.banked_mult,
+            stoke_mult: 3,
+            retrigger: [(0, 0); MAX_PAGES],
             exact_play: w.and_then(|w| w.exact_play),
             blank_suit: w.and_then(|w| w.blank_suit),
             polluted: if run.phase == Phase::Fight {
@@ -117,17 +143,46 @@ impl Ctx {
         c
     }
 
-    /// Recomputes what follows from the pages.
+    /// Recomputes what follows from the pages (as run.rs's `slot_def`, `others_of`, stoke and retrigger).
     fn refresh(&mut self) {
-        self.retrigger = self
-            .pages()
-            .iter()
-            .map(|p| page_def(*p).retrigger_first)
-            .sum();
-        self.five = self
-            .pages()
-            .iter()
-            .any(|p| matches!(page_def(*p).cond, Cond::CardsPlayed(5)));
+        let n = self.np;
+        for s in 0..n {
+            let d = self.rules.page(self.pages[s]);
+            self.defs[s] = if d.special != Special::CopyRight {
+                d
+            } else {
+                match self.pages[..n].get(s + 1).map(|p| self.rules.page(*p)) {
+                    Some(r) if r.special != Special::CopyRight => r,
+                    _ => &NO_PAGE,
+                }
+            };
+        }
+        let mut seen = [false; 7];
+        for s in 0..n {
+            let cov = self.defs[s].covenant;
+            self.others[s] = if cov == Covenant::None {
+                0
+            } else {
+                (0..n).filter(|j| *j != s && self.defs[*j].covenant == cov).count() as u64
+            };
+            if cov != Covenant::None {
+                seen[cov as usize] = true;
+            }
+        }
+        self.distinct = seen.iter().filter(|x| **x).count() as u64;
+        self.stoke_mult = 3;
+        for s in 0..n {
+            let d = self.defs[s];
+            if d.stoke_bonus.base != 0 || d.stoke_bonus.per.is_some() {
+                self.stoke_mult += self.amount(d.stoke_bonus, Some(s), None, 0);
+            }
+            self.retrigger[s] = if d.retrigger_times > 0 {
+                (self.amount(d.retrigger_cards, Some(s), None, 0), d.retrigger_times)
+            } else {
+                (0, 0)
+            };
+        }
+        self.five = self.pages().iter().enumerate().any(|(s, _)| self.defs[s].clauses.iter().any(|c| c.cond == Cond::CardsPlayed(5)));
     }
 
     fn pages(&self) -> &[PageId] {
@@ -153,28 +208,82 @@ impl Ctx {
         }
     }
 
-    fn amount(&self, a: Amount) -> u64 {
-        match a.per {
+    /// Resonance of the page in `slot` (percent).
+    fn resonance(&self, slot: Option<usize>) -> u64 {
+        slot.map(|s| self.defs[s].resonance * self.others[s]).unwrap_or(0)
+    }
+
+    /// An amount for the page in `slot` (None: a Seal), as run.rs's `amount`.
+    fn amount(&self, a: Amount, slot: Option<usize>, hand: Option<HandType>, gained: u32) -> u64 {
+        let v = match a.per {
             None => a.base,
             Some((var, num, den)) => {
                 let v = match var {
                     Var::StokesTotal => self.stokes_total as u64,
                     Var::DiscardedThisFight => self.discarded as u64,
                     Var::DiscardsLeft => self.discards_left as u64,
-                    Var::EmbersHeld => self.embers as u64,
+                    Var::EmbersHeld => self.embers as u64 + gained as u64,
+                    Var::Debt => self.debt as u64,
+                    Var::SealedInDeck => self.sealed as u64,
+                    Var::PlayedHandLevel => hand.map(|h| self.levels[h as usize] as u64).unwrap_or(0),
+                    Var::DistinctCovenants => self.distinct,
+                    Var::OtherCovenantPages => slot.map(|s| self.others[s]).unwrap_or(0),
                 };
                 a.base + v * num / den
+            }
+        };
+        let r = self.resonance(slot);
+        if r == 0 {
+            v
+        } else {
+            v.saturating_mul(100 + r) / 100
+        }
+    }
+
+    /// Effects on Chips and Mult (and Embers gained, which later amounts can count).
+    fn effects(&self, effects: &[Effect], slot: Option<usize>, hand: HandType, chips: &mut u64, mlt: &mut u64, gained: &mut u32) {
+        for e in effects {
+            match *e {
+                Effect::Chips(a) => *chips = chips.saturating_add(self.amount(a, slot, Some(hand), *gained)),
+                Effect::Mult(a) => *mlt = mlt.saturating_add(self.amount(a, slot, Some(hand), *gained) * 100),
+                Effect::Times(k) => {
+                    let r = self.resonance(slot);
+                    let k = if r == 0 || k <= 100 { k } else { 100 + (k - 100) * (100 + r) / 100 };
+                    *mlt = mlt.saturating_mul(k) / 100
+                }
+                Effect::GainEmbers(a) => *gained += self.amount(a, slot, Some(hand), *gained) as u32,
+                Effect::SealCard(_) | Effect::BankMult(_) | Effect::GainDiscard | Effect::LevelPlayedHand => {}
             }
         }
     }
 
-    fn effects(&self, effects: &[Effect], chips: &mut u64, mlt: &mut u64) {
-        for e in effects {
-            match *e {
-                Effect::Chips(a) => *chips = chips.saturating_add(self.amount(a)),
-                Effect::Mult(a) => *mlt = mlt.saturating_add(self.amount(a) * 100),
-                Effect::Times(k) => *mlt = mlt.saturating_mul(k) / 100,
+    fn holds(&self, cond: Cond, card: Option<&C>, hand: HandType, played: usize) -> bool {
+        match cond {
+            Cond::Always => true,
+            Cond::Suit(s) => card.map(|c| c.suit == s).unwrap_or(false),
+            Cond::RankIn(r) => card.map(|c| r & (1 << c.rank) != 0).unwrap_or(false),
+            Cond::Unsealed => card.map(|c| c.seal == SEAL_NONE).unwrap_or(false),
+            Cond::Sealed => card.map(|c| c.seal != SEAL_NONE).unwrap_or(false),
+            Cond::SuitSealed(s) => card.map(|c| c.suit == s && c.seal != SEAL_NONE).unwrap_or(false),
+            Cond::SuitUnsealed(s) => card.map(|c| c.suit == s && c.seal == SEAL_NONE).unwrap_or(false),
+            Cond::HandIn(h) => h & (1 << hand as u16) != 0,
+            Cond::CardsPlayed(n) => played == n as usize,
+            Cond::InDebt => self.debt > 0,
+        }
+    }
+
+    /// One slot's clauses of one timing.
+    #[allow(clippy::too_many_arguments)]
+    fn clauses(&self, slot: usize, timing: Timing, card: Option<&C>, hand: HandType, played: usize, uses: &mut [u8; 4], chips: &mut u64, mlt: &mut u64, gained: &mut u32) {
+        for (ci, cl) in self.defs[slot].clauses.iter().enumerate() {
+            if cl.timing != timing || (cl.limit > 0 && uses[ci] >= cl.limit) {
+                continue;
             }
+            let effects = if self.holds(cl.cond, card, hand, played) { cl.then } else { cl.otherwise };
+            if !effects.is_empty() {
+                uses[ci] = uses[ci].saturating_add(1);
+            }
+            self.effects(effects, Some(slot), hand, chips, mlt, gained);
         }
     }
 
@@ -182,56 +291,56 @@ impl Ctx {
     fn score(&self, cards: &[C]) -> u64 {
         let (t, sm) = eval(cards);
         let (bc, bm) = hand_base(t, self.levels[t as usize]);
+        let n = self.np;
         let mut chips = bc;
-        let mut mlt = bm * 100 + 300 * self.stokes as u64;
-        let mut first = true;
+        let mut mlt = bm * 100 + self.stoke_mult * 100 * self.stokes as u64;
+        if self.banked > 0 {
+            mlt = mlt.saturating_add(self.banked * 100);
+        }
+        let mut uses = [[0u8; 4]; MAX_PAGES];
+        let mut gained = 0u32;
+        let mut k = 0u64;
         for (i, c) in cards.iter().enumerate() {
             if sm & (1 << i) == 0 {
                 continue;
             }
-            let triggers = if first { 1 + self.retrigger } else { 1 };
-            first = false;
-            for _ in 0..triggers {
+            let extra: u8 = self.retrigger[..n].iter().filter(|(cards, _)| k < *cards).map(|(_, t)| *t).sum();
+            k += 1;
+            for _ in 0..1 + extra {
                 chips = chips.saturating_add(c.chips as u64);
-                self.effects(seal_def(c.seal).on_score, &mut chips, &mut mlt);
-                for &p in self.pages() {
-                    let def = page_def(p);
-                    if def.timing != Timing::ScoringCard {
-                        continue;
-                    }
-                    let holds = match def.cond {
-                        Cond::Always => true,
-                        Cond::Suit(s) => c.suit == s,
-                        Cond::RankIn(r) => r & (1 << c.rank) != 0,
-                        Cond::HandIn(h) => h & (1 << t as u16) != 0,
-                        Cond::CardsPlayed(n) => cards.len() == n as usize,
-                    };
-                    self.effects(
-                        if holds { def.then } else { def.otherwise },
-                        &mut chips,
-                        &mut mlt,
-                    );
+                self.effects(seal_def(c.seal).on_score, None, t, &mut chips, &mut mlt, &mut gained);
+                for slot in 0..n {
+                    self.clauses(slot, Timing::ScoringCard, Some(c), t, cards.len(), &mut uses[slot], &mut chips, &mut mlt, &mut gained);
                 }
             }
         }
-        for &p in self.pages() {
-            let def = page_def(p);
-            if def.timing != Timing::Play {
-                continue;
-            }
-            let holds = match def.cond {
-                Cond::Always => true,
-                Cond::Suit(_) | Cond::RankIn(_) => false,
-                Cond::HandIn(h) => h & (1 << t as u16) != 0,
-                Cond::CardsPlayed(n) => cards.len() == n as usize,
-            };
-            self.effects(
-                if holds { def.then } else { def.otherwise },
-                &mut chips,
-                &mut mlt,
-            );
+        for slot in 0..n {
+            self.clauses(slot, Timing::Play, None, t, cards.len(), &mut uses[slot], &mut chips, &mut mlt, &mut gained);
         }
         chips.saturating_mul(mlt) / 100
+    }
+
+    /// What discarding `cards` does through the pages (v4: Mult banked for the next play, Embers), as run.rs's
+    /// discard.
+    fn on_discard(&mut self, cards: impl Iterator<Item = C>) {
+        for card in cards {
+            for slot in 0..self.np {
+                for cl in self.defs[slot].clauses.iter().filter(|c| c.timing == Timing::Discard) {
+                    let holds = match cl.cond {
+                        Cond::HandIn(_) => false,
+                        Cond::CardsPlayed(n) => n == 0,
+                        c => self.holds(c, Some(&card), HandType::HighCard, 0),
+                    };
+                    for e in if holds { cl.then } else { cl.otherwise } {
+                        match *e {
+                            Effect::BankMult(a) => self.banked += self.amount(a, Some(slot), None, 0),
+                            Effect::GainEmbers(a) => self.embers += self.amount(a, Some(slot), None, 0) as u32,
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fn score_mask(&self, hand: &[C], mask: u8) -> u64 {
@@ -528,6 +637,10 @@ struct Plan {
     stoke_more: bool,
     hold_embers: bool,
     retrigger: bool,
+    /// v4: a suit whose discards bank Mult (Epitaph).
+    bank_suit: Option<u8>,
+    /// v4: pages that pay while in debt (Nameless).
+    likes_debt: bool,
 }
 
 fn effect_weight(effects: &[Effect]) -> f64 {
@@ -537,6 +650,7 @@ fn effect_weight(effects: &[Effect]) -> f64 {
             Effect::Chips(a) => a.base as f64 / 16.0,
             Effect::Mult(a) => a.base as f64 / 2.0,
             Effect::Times(k) => (k as f64 - 100.0) / 7.5,
+            _ => 0.0,
         })
         .sum()
 }
@@ -549,31 +663,41 @@ impl Plan {
         for c in &run.deck {
             deck_suits[(c.suit & 3) as usize] += 1;
         }
-        for &pg in &run.pages {
-            let d = page_def(pg);
-            match d.cond {
-                Cond::Suit(s) if d.timing == Timing::ScoringCard => {
-                    sw[(s & 3) as usize] += effect_weight(d.then)
+        for slot in 0..run.pages.len() {
+            let d = run.slot_def(slot);
+            for cl in d.clauses {
+                match cl.cond {
+                    Cond::Suit(s) | Cond::SuitSealed(s) if cl.timing == Timing::ScoringCard => {
+                        sw[(s & 3) as usize] += effect_weight(cl.then)
+                    }
+                    Cond::RankIn(r) => p.ranks |= r,
+                    Cond::HandIn(h) if effect_weight(cl.then) > effect_weight(cl.otherwise) => {
+                        p.hands |= h
+                    }
+                    Cond::CardsPlayed(5) => p.five = true,
+                    _ => {}
                 }
-                Cond::RankIn(r) => p.ranks |= r,
-                Cond::HandIn(h) if effect_weight(d.then) > effect_weight(d.otherwise) => {
-                    p.hands |= h
+                if cl.timing == Timing::Discard && cl.then.iter().any(|e| matches!(e, Effect::BankMult(_))) {
+                    if let Cond::Suit(s) = cl.cond {
+                        p.bank_suit = Some(s);
+                    }
                 }
-                Cond::CardsPlayed(5) => p.five = true,
-                _ => {}
-            }
-            for e in d.then.iter().chain(d.otherwise) {
-                if let Effect::Chips(a) | Effect::Mult(a) = e {
-                    match a.per.map(|x| x.0) {
-                        Some(Var::DiscardedThisFight) => p.discard_more = true,
-                        Some(Var::DiscardsLeft) => p.keep_discards = true,
-                        Some(Var::StokesTotal) => p.stoke_more = true,
-                        Some(Var::EmbersHeld) => p.hold_embers = true,
-                        None => {}
+                p.likes_debt |= cl.cond == Cond::InDebt;
+                for e in cl.then.iter().chain(cl.otherwise) {
+                    if let Effect::Chips(a) | Effect::Mult(a) = e {
+                        p.likes_debt |= matches!(a.per, Some((Var::Debt, _, _)));
+                        match a.per.map(|x| x.0) {
+                            Some(Var::DiscardedThisFight) => p.discard_more = true,
+                            Some(Var::DiscardsLeft) => p.keep_discards = true,
+                            Some(Var::StokesTotal) => p.stoke_more = true,
+                            Some(Var::EmbersHeld) => p.hold_embers = true,
+                            _ => {}
+                        }
                     }
                 }
             }
-            p.retrigger |= d.retrigger_first > 0;
+            p.stoke_more |= d.stoke_bonus.base > 0 || d.stoke_bonus.per.is_some();
+            p.retrigger |= d.retrigger_times > 0;
         }
         let mut best = (0.0, 0u8);
         for s in 0..4 {
@@ -726,7 +850,7 @@ fn shortfall_cost(short: u64, due: u64) -> u64 {
 
 /// Embers a payment of `cost` can take now (borrowing up to the limit).
 fn can_pay(run: &Run, cost: u32) -> bool {
-    cost <= run.embers || run.debt + (cost - run.embers) <= DEBT_LIMIT
+    cost <= run.embers || run.debt + (cost - run.embers) <= run.debt_limit()
 }
 
 fn fight(run: &Run, rng: &mut BotRng) -> Action {
@@ -736,9 +860,13 @@ fn fight(run: &Run, rng: &mut BotRng) -> Action {
     if hand.is_empty() {
         return Action::Play(1);
     }
-    let needs_discarded = run.pages.iter().any(|p| {
-        let d = page_def(*p);
-        d.then.iter().chain(d.otherwise).any(|e| matches!(e, Effect::Chips(a) | Effect::Mult(a) if matches!(a.per, Some((Var::DiscardedThisFight, _, _)))))
+    let needs_discarded = (0..run.pages.len()).any(|slot| {
+        run.slot_def(slot).clauses.iter().any(|cl| {
+            cl.then
+                .iter()
+                .chain(cl.otherwise)
+                .any(|e| matches!(e, Effect::Chips(a) | Effect::Mult(a) if matches!(a.per, Some((Var::DiscardedThisFight, _, _)))))
+        })
     });
     if needs_discarded {
         ctx.discarded = infer_discarded(run, &ctx, &hand);
@@ -777,6 +905,7 @@ fn fight(run: &Run, rng: &mut BotRng) -> Action {
         let samples = 8;
         let mut c = *ctx_after;
         c.discarded += d.count_ones();
+        c.on_discard(hand.iter().enumerate().filter(|(i, _)| d & (1 << i) != 0).map(|(_, c)| *c));
         let mut sum = 0.0;
         let mut nh = [C::default(); 8];
         for _ in 0..samples {
@@ -823,7 +952,7 @@ fn fight(run: &Run, rng: &mut BotRng) -> Action {
     let behind = rem > 0.85 * later;
 
     // Rake: one more discard, when behind and a discard would help enough.
-    if behind && run.discards_left == 0 && run.rakes_used() < 2 && draws > 0 && run.embers >= 3 + 2
+    if behind && run.discards_left == 0 && run.rakes_used() < run.rake_limit() && draws > 0 && run.embers >= run.rake_cost() + 2
     {
         let mut ca = ctx;
         ca.discards_left = 0;
@@ -986,6 +1115,12 @@ fn discard_candidates(hand: &[C], plan: &Plan, bm: u8, order: &[u8; 8]) -> Vec<u
         .fold(0u8, |m, (i, _)| m | 1 << i);
     // The best play.
     push(bm);
+    // v4: everything but the suit whose discards bank Mult.
+    if let Some(s) = plan.bank_suit {
+        if sm[(s & 3) as usize] != 0 {
+            push(all & !sm[(s & 3) as usize]);
+        }
+    }
     // Pairs and better, and the sealed cards.
     let groups = rm
         .iter()
@@ -1220,17 +1355,57 @@ fn choose_level(run: &Run, plan: &Plan, rng: &mut BotRng) -> u8 {
 // ------------------------------------------------------------------------------------------------ auction
 
 /// Pages that multiply the Mult go after those that add to it.
-fn multiplies(p: PageId) -> bool {
-    let d = page_def(p);
-    d.then
-        .iter()
-        .chain(d.otherwise)
-        .any(|e| matches!(e, Effect::Times(_)))
+fn multiplies(rules: &Ruleset, p: PageId) -> bool {
+    rules.page(p).clauses.iter().any(|cl| cl.then.iter().chain(cl.otherwise).any(|e| matches!(e, Effect::Times(_))))
+}
+
+/// The slots as the builder wants them: adders, then multipliers (stable), and a page that copies its right
+/// neighbour (Echo Glass) just before the last page.
+fn ideal_order(rules: &Ruleset, pages: &[PageId]) -> Vec<PageId> {
+    let mut want: Vec<PageId> = pages.to_vec();
+    want.sort_by_key(|p| multiplies(rules, *p));
+    let copies = |p: &PageId| rules.page(*p).special == Special::CopyRight;
+    let echoes: Vec<PageId> = want.iter().copied().filter(copies).collect();
+    if !echoes.is_empty() {
+        want.retain(|p| !copies(p));
+        let at = want.len().saturating_sub(1);
+        for (k, e) in echoes.into_iter().enumerate() {
+            want.insert(at + k, e);
+        }
+    }
+    want
+}
+
+/// What pages are worth besides the Settlement the sampler sees (v4: Embers, levels, Seals, discards, rules), as a
+/// fraction of the hand's value. Rough, and a lower bound: the audits measure the rest.
+fn side_value(rules: &Ruleset, pages: &[PageId]) -> f64 {
+    let mut v = 0.0;
+    for &p in pages {
+        let d = rules.page(p);
+        for cl in d.clauses {
+            for e in cl.then.iter().chain(cl.otherwise) {
+                v += match e {
+                    Effect::GainEmbers(_) => 0.05,
+                    Effect::LevelPlayedHand => 0.05,
+                    Effect::SealCard(_) => 0.03,
+                    Effect::GainDiscard => 0.03,
+                    _ => 0.0,
+                };
+            }
+        }
+        if let Special::OverkillEmbers { .. } = d.special {
+            v += 0.05;
+        }
+        if d.mods.rake_cost != 0 || d.mods.rake_limit != 0 {
+            v += 0.02;
+        }
+    }
+    v
 }
 
 /// Embers kept back at the auction for the fights ahead.
 fn reserve(run: &Run, plan: &Plan) -> u32 {
-    let upkeep: u32 = run.pages.iter().map(|p| page_def(*p).upkeep).sum();
+    let upkeep: u32 = (0..run.pages.len()).map(|s| run.slot_def(s).upkeep).sum();
     let mut r = 4 + run.fight as u32 / 2 + 2 * upkeep;
     if plan.hold_embers {
         r += 6;
@@ -1317,14 +1492,14 @@ fn auction(run: &Run, rng: &mut BotRng) -> Action {
             };
         }
     }
-    // Debt compounds and raises the Due: pay it first.
-    if run.debt > 0 && run.embers > 0 {
-        let n = run.debt.min(run.embers).min(255);
+    // Debt compounds and raises the Due: pay it first (with pages that pay in debt, down to a little).
+    let keep_debt = if plan.likes_debt { 2 } else { 0 };
+    if run.debt > keep_debt && run.embers > 0 {
+        let n = (run.debt - keep_debt).min(run.embers).min(255);
         return Action::Repay(n as u8);
     }
     // Multipliers last.
-    let mut want: Vec<PageId> = run.pages.clone();
-    want.sort_by_key(|p| multiplies(*p));
+    let want = ideal_order(run.rules(), &run.pages);
     if let Some(i) = (0..want.len()).find(|i| want[*i] != run.pages[*i]) {
         let j = (i + 1..run.pages.len())
             .find(|j| run.pages[*j] == want[i])
@@ -1348,9 +1523,8 @@ fn auction(run: &Run, rng: &mut BotRng) -> Action {
     let sampler = Sampler::new(run, &ctx, 14, seed);
     let base = sampler.mean(&ctx, &plan).max(1.0);
     let value_with = |pages: &[PageId]| -> f64 {
-        let mut ps = pages.to_vec();
-        ps.sort_by_key(|p| multiplies(*p));
-        sampler.mean(&ctx.with_pages(&ps), &plan) / base - 1.0
+        let ps = ideal_order(run.rules(), pages);
+        sampler.mean(&ctx.with_pages(&ps), &plan) / base - 1.0 + side_value(run.rules(), pages)
     };
     let threshold = |price: f64| 0.012 * price;
 
@@ -1361,7 +1535,7 @@ fn auction(run: &Run, rng: &mut BotRng) -> Action {
         let Some(offer) = run.offers[i as usize] else {
             continue;
         };
-        let price = offer.price();
+        let price = run.rules().offer_price(offer);
         let eff = price as f64 + interest_loss(run, price);
         match offer {
             Offer::Page(p) => {
@@ -1381,7 +1555,7 @@ fn auction(run: &Run, rng: &mut BotRng) -> Action {
                         let mut ps = run.pages.clone();
                         ps[slot] = p;
                         let v = value_with(&ps);
-                        let refund = page_price(w) / 2;
+                        let refund = run.rules().price(w) / 2;
                         let net = price.saturating_sub(refund) as f64 + 1.0;
                         if v >= threshold(net) + 0.06
                             && run.embers + refund >= price + reserve
@@ -1530,6 +1704,49 @@ mod tests {
                 );
             } else {
                 assert_eq!(fast, slow, "run {i} pages {:?}", run.pages);
+            }
+        }
+    }
+
+    /// The same with rules v4: every page, Rate, seals, debt and banked Mult.
+    #[test]
+    fn scorer_matches_engine_v4() {
+        let mut rng = BotRng::new(4);
+        for i in 0..300u32 {
+            let rate = rng.below(5) as u8;
+            let mut run = Run::with_rules(seed(i), &[], false, &embers_core::ruleset::RULES_V4, rate).unwrap();
+            for _ in 0..rng.below(6) {
+                run.pages.push(rng.below(23) as u8);
+            }
+            for c in run.deck.iter_mut() {
+                if rng.below(5) == 0 {
+                    c.seal = 1 + rng.below(4) as u8;
+                }
+            }
+            for l in run.hand_levels.iter_mut() {
+                *l = 1 + rng.below(3) as u8;
+            }
+            run.embers = rng.below(40) as u32;
+            run.debt = rng.below(12) as u32;
+            run.banked_mult = rng.below(3) * 4;
+            if rng.below(2) == 0 {
+                let _ = run.apply(Action::Discard(0b111));
+            }
+            if rng.below(2) == 0 {
+                let _ = run.apply(Action::Stoke);
+            }
+            if run.phase != Phase::Fight {
+                continue;
+            }
+            let mut ctx = Ctx::of(&run);
+            let hand = hand_cards(&run, &ctx);
+            ctx.discarded = infer_discarded(&run, &ctx, &hand);
+            for m in 1u16..256 {
+                let m = m as u8;
+                if m.count_ones() > 5 {
+                    continue;
+                }
+                assert_eq!(Some(ctx.score_mask(&hand, m)), preview(&run, m), "run {i} mask {m:#b} pages {:?}", run.pages);
             }
         }
     }
