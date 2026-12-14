@@ -969,16 +969,18 @@ export async function nodePubkey(nodeUrl: string) {
 
 /** Which cosmetics a lock holds on L1. */
 export async function ownedCosmetics(client: ccc.Client, lock: ccc.ScriptLike, cosmetics: CosmeticTokens) {
-  const owned: number[] = [];
-  for (const item of cosmetics.items) {
-    for await (const c of client.findCellsOnChain({ script: lock, scriptType: "lock", scriptSearchMode: "exact", filter: { script: item.script } }, "asc", 10)) {
-      if (ccc.numLeFromBytes(ccc.bytesFrom(c.outputData).slice(0, 16)) > 0n) {
-        owned.push(item.id);
-        break;
-      }
+  // One query per token code (the indexer matches the type script by prefix: code hash and hash type find every
+  // item of that code), then matched here by type, instead of one query per item.
+  const items = cosmetics.items.map((x) => ({ id: x.id, script: ccc.Script.from(x.script) }));
+  const held = new Set<string>();
+  const codes = new Map<string, ccc.Script>();
+  for (const x of items) codes.set(`${x.script.codeHash}:${x.script.hashType}`, ccc.Script.from({ codeHash: x.script.codeHash, hashType: x.script.hashType, args: "0x" }));
+  for (const code of codes.values()) {
+    for await (const c of client.findCellsOnChain({ script: lock, scriptType: "lock", scriptSearchMode: "exact", filter: { script: code } }, "asc", 100)) {
+      if (c.cellOutput.type && ccc.numLeFromBytes(ccc.bytesFrom(c.outputData).slice(0, 16)) > 0n) held.add(c.cellOutput.type.hash());
     }
   }
-  return owned;
+  return items.filter((x) => held.has(x.script.hash())).map((x) => x.id);
 }
 
 /** How much of the coin a lock holds on L1. */

@@ -2,21 +2,21 @@
   "scenario": "B",
   "network": "ckb-testnet",
   "unit": "EMB",
-  "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqwanqmzsa33jt6kk9v83tm9m52fx6qxjrcz5s77r",
+  "wallet": "ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsq2yf66x347ynnvs80xars28v32ke78pncqec5d6p",
   "run": {
-    "status": "cleared",
-    "fights": 9,
+    "status": "extinguished",
+    "fights": 8,
     "payout": {
       "token": 6,
-      "amount": "3"
+      "amount": "2"
     }
   },
-  "closeTx": "https://testnet.explorer.nervos.org/transaction/0xc151125aee1c3ab5cc6e4bfad3ea110a00e5ec614a0ca1265ea5f01d09a1273d",
-  "payment": "0xcddae0bb3000ef00a1691b23fcd4af0bb42013d429c8dac00aeb05c91060f4d8",
-  "amount": "100000000000",
-  "claimCell": "https://testnet.explorer.nervos.org/transaction/0x93db7b7de98ea82f98987629d54c729130d438b11e9788ed1938df8ba911f491",
-  "claimOutput": "856.0000 EMB in a 142.0000 CKB cell",
-  "claim": "https://testnet.explorer.nervos.org/transaction/0x88fe0851aa21680af8d6cf6b0cf5591070aaf454c6bf1574c405b082b0672310",
+  "closeTx": "https://testnet.explorer.nervos.org/transaction/0x67cd4cfb208f8a179f4e79e853d47ef99bae4d2a142cad3c5376e0d0179a9782",
+  "payment": "0x08077b2c6c100e424b0ea0706690a0071a34eec52c1195bed259d9553a28617d",
+  "amount": "60000000000",
+  "claimCell": "https://testnet.explorer.nervos.org/transaction/0x3aa1f921093552782c805f660b17007fdfa4cf074adef64ee65e80821745d7e4",
+  "claimOutput": "456.4000 EMB in a 142.0000 CKB cell",
+  "claim": "https://testnet.explorer.nervos.org/transaction/0x311daef0e217d804b770d2f509a4247da905e512a9ff63150d5356c768b00afc",
   "operatorPayment": "Success",
   "timeline": [
     "sending",
@@ -29,17 +29,17 @@
     {
       "name": "the page registered this wallet with the LSP",
       "ok": true,
-      "detail": "receiver da186abe1be6a34d48c28a42c4fbc85d, no node"
+      "detail": "receiver 477829a51ab94480db039263c80b9d49, no node"
     },
     {
       "name": "the run is recorded on chain (embers-run replayed its tape)",
       "ok": true,
-      "detail": "https://testnet.explorer.nervos.org/transaction/0xc151125aee1c3ab5cc6e4bfad3ea110a00e5ec614a0ca1265ea5f01d09a1273d"
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x67cd4cfb208f8a179f4e79e853d47ef99bae4d2a142cad3c5376e0d0179a9782"
     },
     {
       "name": "the operator paid the bounty over Fiber",
       "ok": true,
-      "detail": "1000.0000 EMB, payment 0xcddae0bb3000ef00a1691b23fcd4af0bb42013d429c8dac00aeb05c91060f4d8"
+      "detail": "600.0000 EMB, payment 0x08077b2c6c100e424b0ea0706690a0071a34eec52c1195bed259d9553a28617d"
     },
     {
       "name": "the bounty is paid on a payment hash the close committed to (not one the LSP chose)",
@@ -49,22 +49,22 @@
     {
       "name": "the bounty waits on L1 in a claim cell (path B)",
       "ok": true,
-      "detail": "ready; cell 0x93db7b7de98ea82f98987629d54c729130d438b11e9788ed1938df8ba911f491; 874729 s to claim"
+      "detail": "ready; cell 0x3aa1f921093552782c805f660b17007fdfa4cf074adef64ee65e80821745d7e4; 442681 s to claim"
     },
     {
       "name": "claiming lands the bounty in the player's L1 address",
       "ok": true,
-      "detail": "arrived, claim 0x88fe0851aa21680af8d6cf6b0cf5591070aaf454c6bf1574c405b082b0672310"
+      "detail": "arrived, claim 0x311daef0e217d804b770d2f509a4247da905e512a9ff63150d5356c768b00afc"
     },
     {
       "name": "the claim spends only the claim cell: no signature, no CKB of the player's own",
       "ok": true,
-      "detail": "1 input; output 0: 142.0000 CKB holding 856.0000 EMB; 69.0000 CKB back to the LSP"
+      "detail": "1 input; output 0: 142.0000 CKB holding 456.4000 EMB; 69.0000 CKB back to the LSP"
     },
     {
       "name": "the operator's payment completed (the preimage reached it)",
       "ok": true,
-      "detail": "Success; operator channel 189200.0000 → 188200.0000 EMB"
+      "detail": "Success; operator channel 187200.0000 → 186600.0000 EMB"
     },
     {
       "name": "no script errors on the page",
@@ -74,5 +74,5 @@
   ],
   "passed": 9,
   "failed": 0,
-  "finishedAt": "2026-12-14T07:02:23.380Z"
+  "finishedAt": "2026-12-14T14:28:35.643Z"
 }

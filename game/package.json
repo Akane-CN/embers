@@ -12,11 +12,12 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run sync && vitest run",
     "build:test": "npm run sync && VITE_TEST_HOOKS=1 vite build --outDir dist-test",
-    "dev:mock": "npm run sync && VITE_MOCK_CHAIN=1 vite"
+    "dev:mock": "npm run sync && VITE_MOCK_CHAIN=1 vite",
+    "budget": "node scripts/check-budget.mjs"
   },
   "dependencies": {
     "@ckb-ccc/connector-react": "^2.3.1",
-    "fiber-claim-cell": "github:Akane-CN/fiber-claim-cell#aaa4b1389af2383a6c957cd55824c08847b23e33",
+    "fiber-claim-cell": "github:Akane-CN/fiber-claim-cell#879ac34ad2a71b197fa9b08137f9f134199e235a",
     "gsap": "^3.15.1",
     "howler": "^2.2.4",
     "pixi.js": "^8.23.0",

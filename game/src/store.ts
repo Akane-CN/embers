@@ -1,3 +1,4 @@
+import { hadWallet } from "./wallet";
 import { create } from "zustand";
 import type { Lang } from "./content";
 import type { Preview, State } from "./engine";
@@ -149,6 +150,8 @@ type Store = {
   chainMode: boolean;
   wallet: Account | null;
   walletLoading: boolean;
+  /** Whether the wallet connector is loaded (see wallet.ts): at boot after a saved connection, else on "Connect". */
+  walletConnector: boolean;
   op: ChainOp | null;
   /** Runs whose Record (close and claim) is under way, by game.recKey: their buttons are disabled. */
   recording: string[];
@@ -188,6 +191,7 @@ export const useStore = create<Store>((set, get) => ({
   chainMode: true,
   wallet: null,
   walletLoading: false,
+  walletConnector: hadWallet(),
   op: null,
   recording: [],
   duels: null,

@@ -1,0 +1,204 @@
+{
+  "page": "http://localhost:4174/",
+  "idleSeconds": 60,
+  "budgets": {
+    "firstLoadGzipKB": 640,
+    "firstLoadJsGzipKB": 460,
+    "idleNoWalletPerMin": 1,
+    "idleWalletPerMin": 4,
+    "idleFiberPerMin": 10
+  },
+  "firstLoad": {
+    "titleMs": 172,
+    "chainReadyMs": 1000,
+    "domContentLoaded": 118,
+    "load": 118,
+    "fcp": 152,
+    "requests": 13,
+    "gzipKB": 567,
+    "byKind": {
+      "other": {
+        "requests": 2,
+        "wireKB": 4,
+        "gzipKB": 3
+      },
+      "css": {
+        "requests": 3,
+        "wireKB": 21,
+        "gzipKB": 21
+      },
+      "font": {
+        "requests": 1,
+        "wireKB": 23,
+        "gzipKB": 22
+      },
+      "js": {
+        "requests": 3,
+        "wireKB": 427,
+        "gzipKB": 424
+      },
+      "wasm": {
+        "requests": 1,
+        "wireKB": 40,
+        "gzipKB": 39
+      },
+      "image": {
+        "requests": 2,
+        "wireKB": 59,
+        "gzipKB": 58
+      },
+      "rpc": {
+        "requests": 1,
+        "wireKB": 0,
+        "gzipKB": 0
+      }
+    },
+    "biggest": [
+      {
+        "url": "assets/index-Ce0Eb2Ae.js",
+        "kind": "js",
+        "gzipKB": 289.4
+      },
+      {
+        "url": "assets/GameScreen-s4M4JmxS.js",
+        "kind": "js",
+        "gzipKB": 133.9
+      },
+      {
+        "url": "atlas.png",
+        "kind": "image",
+        "gzipKB": 54.2
+      },
+      {
+        "url": "embers.wasm",
+        "kind": "wasm",
+        "gzipKB": 39.2
+      },
+      {
+        "url": "fonts/embers-pixel/embers-pixel.woff2",
+        "kind": "font",
+        "gzipKB": 22.2
+      },
+      {
+        "url": "fonts/fusion-pixel-12/Fusion-Pixel-12px-Proportional-Simplified-Chinese.css",
+        "kind": "css",
+        "gzipKB": 17
+      },
+      {
+        "url": "bg/title.png",
+        "kind": "image",
+        "gzipKB": 4
+      },
+      {
+        "url": "atlas.json",
+        "kind": "other",
+        "gzipKB": 2.2
+      },
+      {
+        "url": "fonts/embers-pixel/embers-pixel.css",
+        "kind": "css",
+        "gzipKB": 2
+      },
+      {
+        "url": "assets/index-CkBS3yp4.css",
+        "kind": "css",
+        "gzipKB": 1.6
+      },
+      {
+        "url": "assets/eventemitter3-DTOG3Cka.js",
+        "kind": "js",
+        "gzipKB": 1
+      },
+      {
+        "url": "",
+        "kind": "other",
+        "gzipKB": 0.9
+      }
+    ]
+  },
+  "idleNoWallet": {
+    "requests": 0,
+    "perMinute": 0,
+    "byHost": {}
+  },
+  "walletConnect": {
+    "ms": 875,
+    "requests": 12,
+    "byHost": {
+      "localhost:4174": 4,
+      "testnet.ckb.dev": 7,
+      "127.0.0.1:18400": 1
+    }
+  },
+  "idleWallet": {
+    "requests": 2,
+    "perMinute": 2,
+    "byHost": {
+      "127.0.0.1:18400": 2
+    }
+  },
+  "idleFiber": {
+    "requests": 6,
+    "perMinute": 6,
+    "byHost": {
+      "127.0.0.1:18400": 2,
+      "127.0.0.1:18300": 4
+    }
+  },
+  "idleHidden": {
+    "requests": 3,
+    "perMinute": 3,
+    "byHost": {
+      "127.0.0.1:18400": 1,
+      "127.0.0.1:18300": 2
+    }
+  },
+  "checks": [
+    {
+      "name": "first load: title screen",
+      "ok": true,
+      "detail": "172 ms to title, 1000 ms to chain status; FCP 152 ms"
+    },
+    {
+      "name": "first load: bytes (gzip)",
+      "ok": true,
+      "detail": "13 requests, 567 KB (JS 424 KB) — budget 640 KB"
+    },
+    {
+      "name": "first load: JS (gzip)",
+      "ok": true,
+      "detail": "424 KB — budget 460 KB"
+    },
+    {
+      "name": "idle, no wallet: requests per minute",
+      "ok": true,
+      "detail": "0/min {}"
+    },
+    {
+      "name": "connecting a wallet: requests until the wallet is shown",
+      "ok": true,
+      "detail": "875 ms, 12 requests {\"localhost:4174\":4,\"testnet.ckb.dev\":7,\"127.0.0.1:18400\":1}"
+    },
+    {
+      "name": "idle with a wallet (title): requests per minute",
+      "ok": true,
+      "detail": "2/min {\"127.0.0.1:18400\":2}"
+    },
+    {
+      "name": "idle with Fiber registered: requests per minute",
+      "ok": true,
+      "detail": "6/min {\"127.0.0.1:18400\":2,\"127.0.0.1:18300\":4}"
+    },
+    {
+      "name": "hidden tab with Fiber registered: requests per minute",
+      "ok": true,
+      "detail": "3/min {\"127.0.0.1:18400\":1,\"127.0.0.1:18300\":2}"
+    },
+    {
+      "name": "no script errors on the page",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "at": "2026-12-14T14:34:59.674Z"
+}

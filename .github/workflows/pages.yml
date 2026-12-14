@@ -49,7 +49,7 @@ jobs:
           VITE_PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
           # Optional: the operator's Fiber bounty API (repository variable OPERATOR_URL). Empty: no Fiber entry.
           VITE_OPERATOR_URL: ${{ vars.OPERATOR_URL }}
-        run: npm test && npm run build
+        run: npm test && npm run build && npm run budget
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: game/dist

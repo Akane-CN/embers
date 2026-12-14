@@ -1,0 +1,190 @@
+{
+  "page": "http://localhost:4174/",
+  "idleSeconds": 60,
+  "budgets": {
+    "firstLoadGzipKB": 99999,
+    "firstLoadJsGzipKB": 99999,
+    "idleNoWalletPerMin": 99999,
+    "idleWalletPerMin": 99999,
+    "idleFiberPerMin": 99999
+  },
+  "firstLoad": {
+    "titleMs": 768,
+    "chainReadyMs": 1390,
+    "domContentLoaded": 602,
+    "load": 612,
+    "fcp": 716,
+    "requests": 53,
+    "gzipKB": 2556,
+    "byKind": {
+      "other": {
+        "requests": 2,
+        "wireKB": 4,
+        "gzipKB": 3
+      },
+      "css": {
+        "requests": 2,
+        "wireKB": 19,
+        "gzipKB": 19
+      },
+      "js": {
+        "requests": 1,
+        "wireKB": 636,
+        "gzipKB": 634
+      },
+      "font": {
+        "requests": 25,
+        "wireKB": 564,
+        "gzipKB": 556
+      },
+      "audio": {
+        "requests": 14,
+        "wireKB": 198,
+        "gzipKB": 159
+      },
+      "image": {
+        "requests": 8,
+        "wireKB": 1147,
+        "gzipKB": 1146
+      },
+      "wasm": {
+        "requests": 1,
+        "wireKB": 40,
+        "gzipKB": 39
+      }
+    },
+    "biggest": [
+      {
+        "url": "atlas.png",
+        "kind": "image",
+        "gzipKB": 1038.2
+      },
+      {
+        "url": "assets/index-DdagK6D9.js",
+        "kind": "js",
+        "gzipKB": 633.9
+      },
+      {
+        "url": "bg/title.png",
+        "kind": "image",
+        "gzipKB": 107.9
+      },
+      {
+        "url": "sfx/extinguish.wav",
+        "kind": "audio",
+        "gzipKB": 43.1
+      },
+      {
+        "url": "embers.wasm",
+        "kind": "wasm",
+        "gzipKB": 39.2
+      },
+      {
+        "url": "fonts/fusion-pixel-12/Fusion-Pixel-12px-Proportional-Simplified-Chinese.CJK-Unified-Ideographs-018.woff2",
+        "kind": "font",
+        "gzipKB": 31
+      },
+      {
+        "url": "fonts/fusion-pixel-12/Fusion-Pixel-12px-Proportional-Simplified-Chinese.CJK-Unified-Ideographs-015.woff2",
+        "kind": "font",
+        "gzipKB": 30.1
+      },
+      {
+        "url": "fonts/fusion-pixel-12/Fusion-Pixel-12px-Proportional-Simplified-Chinese.CJK-Unified-Ideographs-012.woff2",
+        "kind": "font",
+        "gzipKB": 29.8
+      },
+      {
+        "url": "fonts/fusion-pixel-12/Fusion-Pixel-12px-Proportional-Simplified-Chinese.CJK-Unified-Ideographs-014.woff2",
+        "kind": "font",
+        "gzipKB": 29.8
+      },
+      {
+        "url": "fonts/fusion-pixel-12/Fusion-Pixel-12px-Proportional-Simplified-Chinese.CJK-Unified-Ideographs-010.woff2",
+        "kind": "font",
+        "gzipKB": 29.5
+      },
+      {
+        "url": "fonts/fusion-pixel-12/Fusion-Pixel-12px-Proportional-Simplified-Chinese.CJK-Unified-Ideographs-008.woff2",
+        "kind": "font",
+        "gzipKB": 29.4
+      },
+      {
+        "url": "fonts/fusion-pixel-12/Fusion-Pixel-12px-Proportional-Simplified-Chinese.CJK-Unified-Ideographs-011.woff2",
+        "kind": "font",
+        "gzipKB": 29.3
+      }
+    ]
+  },
+  "idleNoWallet": {
+    "requests": 0,
+    "perMinute": 0,
+    "byHost": {}
+  },
+  "idleWallet": {
+    "requests": 15,
+    "perMinute": 15,
+    "byHost": {
+      "127.0.0.1:18400": 15
+    }
+  },
+  "idleFiber": {
+    "requests": 45,
+    "perMinute": 45,
+    "byHost": {
+      "127.0.0.1:18400": 15,
+      "127.0.0.1:18300": 30
+    }
+  },
+  "idleHidden": {
+    "requests": 45,
+    "perMinute": 45,
+    "byHost": {
+      "127.0.0.1:18400": 15,
+      "127.0.0.1:18300": 30
+    }
+  },
+  "checks": [
+    {
+      "name": "first load: title screen",
+      "ok": true,
+      "detail": "768 ms to title, 1390 ms to chain status; FCP 716 ms"
+    },
+    {
+      "name": "first load: bytes (gzip)",
+      "ok": true,
+      "detail": "53 requests, 2556 KB (JS 634 KB) — budget 99999 KB"
+    },
+    {
+      "name": "first load: JS (gzip)",
+      "ok": true,
+      "detail": "634 KB — budget 99999 KB"
+    },
+    {
+      "name": "idle, no wallet: requests per minute",
+      "ok": true,
+      "detail": "0/min {}"
+    },
+    {
+      "name": "idle with a wallet (title): requests per minute",
+      "ok": true,
+      "detail": "15/min {\"127.0.0.1:18400\":15}"
+    },
+    {
+      "name": "idle with Fiber registered: requests per minute",
+      "ok": true,
+      "detail": "45/min {\"127.0.0.1:18400\":15,\"127.0.0.1:18300\":30}"
+    },
+    {
+      "name": "hidden tab with Fiber registered: requests per minute",
+      "ok": true,
+      "detail": "45/min {\"127.0.0.1:18400\":15,\"127.0.0.1:18300\":30}"
+    },
+    {
+      "name": "no script errors on the page",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "at": "2026-12-14T13:38:05.537Z"
+}

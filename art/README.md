@@ -11,15 +11,18 @@ npx tsx art/tools/build-assets.ts   # every asset as a 1x PNG under out/assets/<
 npx tsx art/tools/pack.ts           # out/atlas.png + out/atlas.json (PixiJS spritesheet), backgrounds excluded
 npx tsx art/tools/contact-sheet.ts  # out/contact-sheet@2x.png, every group with labels, for review
 npx tsx art/tools/style-sample.ts   # the approved style sample (out/scene-mock@3x.png, out/asset-sheet@2x.png)
+npx tsx art/tools/reindex.ts        # rewrite out/atlas.png and the backgrounds as indexed-colour PNGs (files written before)
 ```
 
 Run `build-assets.ts` before `pack.ts` and `contact-sheet.ts`; both read the PNGs back and fail on any colour outside the palette.
+
+Every PNG is written as an indexed-colour PNG (`savePng`, through `indexedPng` in `tools/raster.ts`). The art has 13 colours, the 12 of the palette and transparent, so a pixel takes 4 bits instead of 32: the same image in a fraction of the bytes (the atlas went from about 1 MB to about 55 KB). `reindex.ts` converts PNGs written before that, and checks each one pixel for pixel.
 
 ## Source files
 
 | File | What |
 | --- | --- |
-| `tools/raster.ts` | Indexed-colour canvas, primitives, `glow`, `spriteMap`, 5×7 font, PNG export and import |
+| `tools/raster.ts` | Indexed-colour canvas, primitives, `glow`, `spriteMap`, 5×7 font, PNG export (indexed colour: `indexedPng`, `reindexPng`) and import |
 | `tools/assets.ts` | Suits, playing cards, card back, Ledger card frame and L1 art, the Lighthouse Deacon, the City of Soot, panel, button, slot |
 | `tools/courts.ts` | Page, Bishop and King portraits (drawn once, coloured per suit) |
 | `tools/ledger-art.ts` | 64×64 art for L2–L6, Mirror and Nameless covenant marks |
@@ -28,6 +31,7 @@ Run `build-assets.ts` before `pack.ts` and `contact-sheet.ts`; both read the PNG
 | `tools/scenes.ts` | Night 1–3, Midnight Auction and title backgrounds |
 | `tools/ui.ts`, `tools/fx.ts`, `tools/logo.ts` | UI pieces, effect frames, logo |
 | `tools/build-assets.ts`, `tools/pack.ts`, `tools/contact-sheet.ts` | Export, atlas, review sheet |
+| `tools/reindex.ts` | Rewrites `out/atlas.png` and the backgrounds as indexed-colour PNGs, checked pixel for pixel; only needed for files written before `savePng` wrote indexed PNGs |
 
 ## Assets (`out/assets/`, 162 PNGs at 1x)
 

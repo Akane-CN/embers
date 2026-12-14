@@ -4,6 +4,8 @@ English | [中文](README.zh-CN.md)
 
 The playable game: React for the menus, PixiJS for the board, GSAP for the animation, Howler for the sounds. The rules are not here: every action goes to the Rust engine (`engine/crates/embers-wasm`) compiled to WebAssembly, and the board only plays back the events the engine returns. The same engine compiles to RISC-V for on-chain verification.
 
+The first load is kept small. The wallet connector (CCC's modal and wallets; `src/wallet.ts`, `src/ui/WalletProvider.tsx`) is a separate chunk: it loads at boot only if a connection was saved, otherwise at the first "Connect wallet" click. The battle board (Pixi and GSAP) is another chunk, prefetched while the title screen is idle, and the sounds load on the first click or key. Background polls (the Fiber receiver, the market) are paced by `src/pace.ts`: every 4 s while something is moving, otherwise every 30 s, and every 60 s in a hidden tab.
+
 ## Working on the UI
 
 Node alone is enough: the engine (`public/embers.wasm`) is committed, and no service has to run.
@@ -20,8 +22,9 @@ The page reloads as you edit. Practice mode plays fully offline.
 | `npm run dev` | The game; practice offline, and on chain when the testnet is reachable |
 | `npm run dev:mock` | The same with a **simulated chain**: a mock wallet, mock transactions and blocks with short delays, so the wallet, progress and reward screens work with no network and no wallet. A "MOCK CHAIN" tag shows it; ↺ resets it |
 | `?mockchain` on the dev server | The simulated chain without restarting, e.g. `localhost:5173/?mockchain`. `?mockchain=rich` starts with every card and 5,000 CKB. Builds ignore it, so a link to the live site can never show a fake wallet |
-| `npm test` | Whole runs through the WebAssembly interface; every tape must verify. Also the page's market and Fiber code against a lying board, LSP and operator (`tests/vuln*.test.ts`, five rounds; 171 tests in all) |
+| `npm test` | Whole runs through the WebAssembly interface; every tape must verify. Also the page's market and Fiber code against a lying board, LSP and operator (`tests/vuln*.test.ts`, five rounds; 179 tests in all) |
 | `npm run build` | The static site in `dist/` |
+| `npm run budget` | After `npm run build`: the gzip size of the first load (what `index.html` loads, plus the atlas, the title background and the engine) against budgets; fails when a part is over. The Pages build and the CI workflow run it |
 
 Where things are:
 
@@ -44,6 +47,13 @@ After changing the Rust engine, rebuild it, then `npm run sync` copies the fresh
 ```
 
 `npm run sfx` regenerates the sound effects (synthesized from code).
+
+The game's font, "Embers Pixel" (`public/fonts/embers-pixel/`), is Fusion Pixel 12px cut down to the characters the game shows. Fusion Pixel's block subsets stay behind it in the CSS, fetched only for a character it lacks. After changing any text, rebuild it and commit the outputs; `tests/font.test.ts` fails while a character in `src/` is missing from the font:
+
+```bash
+pip install fonttools brotli
+python3 scripts/subset-font.py
+```
 
 ## What is in it
 
@@ -71,6 +81,31 @@ With an operator configured, the title screen offers **Market** (`src/ui/MarketS
 
 Cosmetics (`src/cosmetics.ts`) change looks, never rules: ember colours, table tints and card frames, bought for EMB like a card. The player equips one per kind under "My cosmetics"; the page applies only what the wallet holds, and drops one the wallet no longer holds.
 
+## Browser tests
+
+Two Playwright scripts in `tests/e2e/` run against a preview of a build. Playwright is not a dependency of the game; install it as the CI workflow does: `npm install --no-save playwright@1 && npx playwright install chromium`.
+
+**On the simulated chain** (`mock-flows.cjs`): the whole game offline, with no network and no key, in about 45 s. The page's random numbers are seeded, so the bot plays the same runs each time. Every request to a host other than localhost is aborted and counted: the mock build must make none. Run it after every refactor; the CI workflow runs it on every push.
+
+```bash
+npm run sync && VITE_MOCK_CHAIN=1 VITE_TEST_HOOKS=1 npx vite build --outDir dist-mock
+npx vite preview --outDir dist-mock --port 4175 --strictPort --bypass-lock   # --bypass-lock: another preview may run
+node tests/e2e/mock-flows.cjs
+```
+
+It covers boot; mock wallet connect, disconnect and reset; the starter grant; a run opened on chain, played, recorded and claimed with one signature, and shown in the tapes; an offline practice run; every secondary screen; duels (offer, withdraw, matched by the mock rival, play, commit, reveal, settle); and a reload that keeps the history, the profile and the run record. The card market needs the operator's board and has no mock, so it is skipped. The report goes to `reports/mock-flows.json`.
+
+**Performance and cost** (`perf.cjs`): what the page downloads before it can be played, how long that takes, and how many requests it keeps making to the CKB RPC, the operator and the LSP while it sits idle.
+
+```bash
+npm run build:test && npx vite preview --outDir dist-test --port 4174
+node tests/e2e/perf.cjs   # load, and idle without Fiber
+# also idle with a wallet and with Fiber (../scripts/fiber/env.mts running):
+OPERATOR=http://127.0.0.1:18400 RELAY=http://127.0.0.1:18114/ TESTNET_KEY_FILE=… node tests/e2e/perf.cjs
+```
+
+`IDLE_S` (default 60) sets each idle window. `BUDGET=1` fails the run when a number is over its budget. The report goes to `reports/perf.json`; `reports/perf-before.json` is the baseline from before the optimization rounds ([devlog, part 17](../docs/devlog/2026-12-14-e.md)).
+
 ## Testing with JoyID
 
 JoyID's popup cannot be driven to the end automatically: it rejects the WebAuthn credential of a virtual authenticator by its AAGUID. `tests/e2e/joyid-canary.cjs` checks everything up to that point on the live page (connector, popup, `window.opener`, WebAuthn) and expects JoyID's gate. `../scripts/chain/joyid-lock.mts` signs as a JoyID native key would and checks that the real JoyID lock accepts the game's open, close and claim transactions. See the [devlog](../docs/devlog/2026-12-12.md).
@@ -84,6 +119,8 @@ Practice runs offline: the seed is random, the collection lives on this device, 
 | Path | What |
 | --- | --- |
 | `src/engine.ts` | WebAssembly wrapper (plain C ABI, JSON out, actions in tape encoding) |
+| `src/wallet.ts`, `src/ui/WalletProvider.tsx` | The wallet connector, loaded on demand |
+| `src/pace.ts` | How often the background polls run |
 | `src/game.ts` | Run controller: apply, animate, save, replay, commission payout |
 | `src/pixi/board.ts` | The fight board and its event animations |
 | `src/ui/` | React screens and overlays; `Auction.tsx` is the Midnight Auction |
@@ -93,3 +130,6 @@ Practice runs offline: the seed is random, the collection lives on this device, 
 | `src/cosmetics.ts` | The cosmetics catalog and what is equipped |
 | `public/ckbfs/` | The loader for the copy on chain: it reads the site from a CKBFS file and serves it with a service worker ([docs/CKBFS.md](../docs/CKBFS.md)) |
 | `public/fonts/fusion-pixel-12/` | [Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font) 12px, SIL Open Font License 1.1 (`OFL.txt`) |
+| `public/fonts/embers-pixel/` | "Embers Pixel": Fusion Pixel cut to the game's characters by `scripts/subset-font.py`, under the same license (`OFL.txt`) |
+| `scripts/check-budget.mjs` | The first-load budget (`npm run budget`) |
+| `tests/e2e/` | Browser tests: the simulated chain, performance, and the testnet runs |

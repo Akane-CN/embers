@@ -58,16 +58,23 @@ vi.mock("../src/persist", () => ({
   del: async (k: string) => void h.db.delete(k),
 }));
 vi.mock("../src/engine", () => ({ A: {}, Engine: {}, ERRORS: {}, fromHex: () => new Uint8Array(), toHex: () => "" }));
-vi.mock("@ckb-ccc/connector-react", async () => {
-  const { ccc } = await import("@ckb-ccc/core");
+// The chain modules import ccc from @ckb-ccc/core: the same ccc, with the client swapped for this test's.
+vi.mock("@ckb-ccc/core", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@ckb-ccc/core")>();
+  const { ccc } = original;
   const known = new ccc.ClientPublicTestnet();
   type C = ccc.Cell;
   const all = () => h.cells as C[];
+  // As the CKB indexer filters: a filter script matches by prefix (code hash, hash type, then args from the start).
+  const prefixOf = (cell: ccc.Script | undefined, f: ccc.ScriptLike) => {
+    const want = ccc.Script.from(f);
+    return !!cell && cell.codeHash === want.codeHash && cell.hashType === want.hashType && cell.args.startsWith(want.args);
+  };
   h.client = {
     async *findCellsByLock(lock: ccc.ScriptLike, type?: ccc.ScriptLike | null) {
       for (const c of [...all()]) {
         if (!c.cellOutput.lock.eq(ccc.Script.from(lock))) continue;
-        if (type && !c.cellOutput.type?.eq(ccc.Script.from(type))) continue;
+        if (type && !prefixOf(c.cellOutput.type, type)) continue;
         yield c;
       }
     },
@@ -76,7 +83,7 @@ vi.mock("@ckb-ccc/connector-react", async () => {
       for (const c of [...all()]) {
         const t = key.scriptType === "lock" ? c.cellOutput.lock : c.cellOutput.type;
         if (!t || !t.eq(s)) continue;
-        if (key.filter?.script && !c.cellOutput.type?.eq(ccc.Script.from(key.filter.script))) continue;
+        if (key.filter?.script && !prefixOf(c.cellOutput.type, key.filter.script)) continue;
         yield c;
       }
     },
@@ -97,6 +104,7 @@ vi.mock("@ckb-ccc/connector-react", async () => {
     },
   };
   return {
+    ...original,
     ccc: {
       ...ccc,
       ClientPublicTestnet: function (config?: unknown) {
@@ -526,9 +534,11 @@ describe("the keyless claim of a recorded run", () => {
   it("refuses: the page's RPC clients have no fallback nodes (as the LSP and operator, R4-P2): a lagging fallback cannot answer for the primary; and a claim the primary took (its answer lost) reads as claimed at the next Record, with no second claim", async () => {
     // What chain.ts builds: ccc's public testnet client with { fallbacks: [] }, one transport (ccc's default has several).
     expect(h.clientConfigs).toContainEqual({ fallbacks: [] });
-    const one = new ccc.ClientPublicTestnet({ fallbacks: [] }) as unknown as { requestor: { transport: { transports?: unknown[] } } };
+    // ccc itself, not this file's mock of it (which swaps the client for the test's).
+    const real = (await vi.importActual<typeof import("@ckb-ccc/core")>("@ckb-ccc/core")).ccc;
+    const one = new real.ClientPublicTestnet({ fallbacks: [] }) as unknown as { requestor: { transport: { transports?: unknown[] } } };
     expect(one.requestor.transport.transports?.length ?? 1).toBe(1);
-    const dflt = new ccc.ClientPublicTestnet() as unknown as { requestor: { transport: { transports?: unknown[] } } };
+    const dflt = new real.ClientPublicTestnet() as unknown as { requestor: { transport: { transports?: unknown[] } } };
     expect(dflt.requestor.transport.transports!.length).toBeGreaterThan(1);
     // The receiver's own client (fiber.ts) too.
     const r = (await game.connectFiber("user"))!;
@@ -972,5 +982,29 @@ describe("market: a trade's record written from an older copy", () => {
     await game.marketTick();
     await vi.waitFor(() => expect(JSON.parse(h.mem.get(buyKey)!)[`${X.txHash}:0`].paid).toBe(false));
     expect(JSON.parse(h.mem.get(buyKey)!)[`${X.txHash}:0`]).toMatchObject({ sending: true, paymentHash: P, lock: op("1c") });
+  });
+});
+
+describe("reading the wallet: one query for every card and shard", () => {
+  it("control: each token is counted by its own type from one xUDT query; another xUDT (the coin) counts for none of them", async () => {
+    const amount16 = (n: bigint) => ccc.hexFrom(ccc.numLeToBytes(n, 16));
+    put({ lock: me, type: chain.tokenType(0), capacity: 142n * CKB, data: amount16(2n) });
+    put({ lock: me, type: chain.tokenType(0), capacity: 142n * CKB, data: amount16(1n) });
+    put({ lock: me, type: chain.tokenType(6), capacity: 142n * CKB, data: amount16(5n) });
+    put({ lock: me, type: { ...chain.tokenType(0), args: "0x" + "ee".repeat(32) }, capacity: 142n * CKB, data: amount16(999n) });
+    const client = h.client as { findCellsByLock: (...a: unknown[]) => AsyncGenerator<unknown> };
+    const orig = client.findCellsByLock;
+    const queries: unknown[] = [];
+    client.findCellsByLock = (...a: unknown[]) => (queries.push(a[1]), orig(...a));
+    try {
+      const acct = (await chain.readAccount())!;
+      expect(acct.tokens[0]).toBe(3n);
+      expect(acct.tokens[6]).toBe(5n);
+      expect(acct.tokens.slice(1, 6)).toEqual([0n, 0n, 0n, 0n, 0n]);
+      // The xUDT query, the run cells, the results under the keyless result lock: not one query per token.
+      expect(queries.length).toBeLessThanOrEqual(3);
+    } finally {
+      client.findCellsByLock = orig;
+    }
   });
 });

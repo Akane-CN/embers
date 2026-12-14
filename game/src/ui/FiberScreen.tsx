@@ -149,7 +149,8 @@ export function FiberScreen() {
       setCoin({ name: i.coin.name, l1, channel });
     };
     void load().catch(() => undefined);
-    const t = setInterval(() => void load().catch(() => undefined), 8000);
+    // Balances change only when a payment lands: every 20 s is plenty, and nothing while the tab is hidden.
+    const t = setInterval(() => document.visibilityState !== "hidden" && void load().catch(() => undefined), 20_000);
     return () => clearInterval(t);
   }, [wallet?.lockHash, profile.fiberNode]);
   useEffect(() => {

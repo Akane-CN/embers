@@ -91,13 +91,29 @@ The node refused, as it should: a forged result (script error 14), an over-mint 
 
 | Suite | Count | What |
 | --- | --- | --- |
-| Rules engine (`engine/`) | 19 | Hands, scoring, Embers, tapes, cell layouts, payouts, commission odds, duel layouts and ranking |
+| Rules engine (`engine/`) | 35 | Hands, scoring, Embers, tapes, cell layouts, payouts, commission odds, duel layouts and ranking; property tests over 200 seeded bot runs (determinism, tape mutations, decoder fuzzing, invariants after every action) and golden snapshots ([engine](engine/README.md#tests)) |
 | Scripts in CKB-VM (`contracts/tests`) | 134, and 5 ignored (known cases) | Every accepted and refused shape of open, close, claim (signed and keyless), grant (once per address), duel and offer, with the real xUDT binary; five rounds of attacks on each script and on several in one transaction ([SECURITY](SECURITY.md#adversarial-testing-2026-12-13)) |
-| Operator (`operator/`) | 106 | Bounties (5): the table, a real result cell decoded, one payment per result to the player who played it, confirmations, daily cap, retry. The board (10): a listing is the offer cell on chain, found by the scan, one listing per cell, an L1 purchase recorded only if paid in full, a spent offer cell leaves the board, no cancel route. Attacks (85, five rounds) on the API, the board, the shop and bounties |
-| Game (`game/`) | 171 | Whole runs through the WebAssembly interface (every tape verifies); duel cell data and ranking; the page against a lying board, LSP and operator, and a malicious seller (five rounds) |
+| Operator (`operator/`) | 108 | Bounties (5): the table, a real result cell decoded, one payment per result to the player who played it, confirmations, daily cap, retry. The board (10): a listing is the offer cell on chain, found by the scan, one listing per cell, an L1 purchase recorded only if paid in full, a spent offer cell leaves the board, no cancel route. Attacks (85, five rounds) on the API, the board, the shop and bounties. Caching (2): the CORS max-age, and ETag/304 with the node-key cache |
+| Game (`game/`) | 179 | Whole runs through the WebAssembly interface (every tape verifies); duel cell data and ranking; the page against a lying board, LSP and operator, and a malicious seller (five rounds); every character in the source is in the game's font; poll pacing |
+| Browser, simulated chain | 1 script, 52 checks | `game/tests/e2e/mock-flows.cjs`, offline and deterministic, about 45 s: mock wallet connect, disconnect and reset; the starter grant; an on-chain run played by a bot, recorded and claimed with one signature; a practice run; every secondary screen; duels from offer to settlement; a reload that keeps the history. Every non-local request is blocked and counted. The market is skipped: it needs the operator's board |
+| Browser, performance | 1 script | `game/tests/e2e/perf.cjs`: first-load bytes (gzip), requests and time to the title screen; CKB RPC requests while connecting a wallet; requests per minute while idle (no wallet, a wallet, Fiber registered, a hidden tab). `BUDGET=1` fails the run over budget ([below](#performance-and-cost)) |
 | Browser, on testnet | 10 scripts | Two players' runs; one signature per run; a 0-CKB newcomer; a duel between two wallets; the JoyID popup up to its gate; the site loaded from CKBFS; a Fiber bounty's three endings (in CKB and EMB); a card trade between two pages (the earlier swap); the market through offer cells, bought on L1 or over Fiber; the shop's buy-back and a cosmetic bought and equipped |
 
+On every push to `main`, the [Tests workflow](.github/workflows/tests.yml) runs the engine tests, the operator tests, the game's unit tests, build and first-load budget (`npm run budget`), and the browser run on the simulated chain. The contract tests (CKB-VM) and the testnet runs stay local: they need the RISC-V toolchain and testnet keys. How to run the browser tests: [game/README](game/README.md#browser-tests).
+
 Balance was tuned by simulating thousands of runs (`engine/crates/embers-sim`). A competent bot clears about 52% of runs with no Ledger cards and about 78% with three; see [RULES §15](docs/RULES.md).
+
+## Performance and cost
+
+Measured in a real browser with `perf.cjs`, on the same machine and the same testnet setup, before and after three rounds of optimization:
+
+| Measure | Before | After |
+| --- | --- | --- |
+| First load (gzip) | 2556 KB in 53 requests | 567 KB in 13 requests |
+| Requests per minute, idle with Fiber registered | 45 | 6 |
+| CKB RPC requests to show a connected wallet | 20 | 7 |
+
+The art is stored as indexed-colour PNGs, the font is cut to the characters the game shows, the wallet connector and the battle board load on demand, and background polls slow down while nothing is moving. All numbers: [after](reports/perf.json), [before](reports/perf-before.json). How it was done: [devlog, part 17](docs/devlog/2026-12-14-e.md).
 
 ## Repository
 

@@ -2,6 +2,7 @@
 // pixel-exact primitives (no anti-aliasing), Bayer dithering, outlines and a
 // hand-authored 5x7 font. Every sprite is reproducible from source.
 import { readFileSync, writeFileSync } from "node:fs";
+import { crc32, deflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
@@ -177,21 +178,17 @@ export class Img {
     return n;
   }
 
+  /** Writes the image as an indexed-colour PNG (see indexedPng): pixel for pixel what an RGBA PNG would show. */
   savePng(path: string, scale = 1) {
-    const png = new PNG({ width: this.w * scale, height: this.h * scale });
-    for (let y = 0; y < this.h * scale; y++)
-      for (let x = 0; x < this.w * scale; x++) {
+    const w = this.w * scale;
+    const h = this.h * scale;
+    const index = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
         const c = this.get(Math.floor(x / scale), Math.floor(y / scale));
-        const o = (y * this.w * scale + x) * 4;
-        if (c) {
-          const [r, g, b] = RGB[c];
-          png.data[o] = r;
-          png.data[o + 1] = g;
-          png.data[o + 2] = b;
-          png.data[o + 3] = 255;
-        } else png.data[o + 3] = 0;
+        index[y * w + x] = c ? KEYS.indexOf(c) + 1 : 0;
       }
-    writeFileSync(path, PNG.sync.write(png));
+    writeFileSync(path, indexedPng(w, h, index, [[0, 0, 0, 0], ...KEYS.map((k) => [...RGB[k], 255] as [number, number, number, number])]));
   }
 }
 
@@ -335,4 +332,88 @@ export function text(img: Img, s: string, x: number, y: number, c: C, scale = 1,
       }),
     );
   });
+}
+
+/**
+ * An indexed-colour PNG (colour type 3) at the smallest bit depth that holds the palette: index 0..n-1 per pixel,
+ * the palette's alpha in tRNS. The art has 13 colours (12 and transparent), so 4 bits a pixel instead of 32: the
+ * same image, a fraction of the bytes for the page to download.
+ */
+export function indexedPng(w: number, h: number, index: Uint8Array, palette: [number, number, number, number][]): Buffer {
+  if (palette.length > 256) throw new Error("an indexed PNG holds at most 256 colours");
+  const depth = palette.length <= 2 ? 1 : palette.length <= 4 ? 2 : palette.length <= 16 ? 4 : 8;
+  const perByte = 8 / depth;
+  const stride = Math.ceil(w / perByte);
+  const raw = Buffer.alloc((stride + 1) * h); // filter type 0 (none) on each row: best for packed low-depth pixels
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const v = index[y * w + x];
+      if (v >= palette.length) throw new Error(`pixel ${x},${y}: index ${v} outside the palette`);
+      raw[y * (stride + 1) + 1 + Math.floor(x / perByte)] |= v << (8 - depth * (1 + (x % perByte)));
+    }
+  const chunk = (type: string, data: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(data.length, 0);
+    head.write(type, 4, "ascii");
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])) >>> 0, 0);
+    return Buffer.concat([head, data, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = depth;
+  ihdr[9] = 3; // indexed colour
+  const plte = Buffer.from(palette.flatMap(([r, g, b]) => [r, g, b]));
+  // tRNS lists alpha only up to the last entry that is not opaque.
+  let last = palette.length - 1;
+  while (last >= 0 && palette[last][3] === 255) last--;
+  const trns = Buffer.from(palette.slice(0, last + 1).map((c) => c[3]));
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("PLTE", plte),
+    ...(trns.length ? [chunk("tRNS", trns)] : []),
+    chunk("IDAT", deflateSync(raw, { level: 9 })),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+/**
+ * Rewrites a PNG as an indexed-colour PNG with exactly its colours, and checks it decodes to the same RGBA, pixel
+ * for pixel. Returns the sizes before and after; leaves a file with more than 256 colours as it is.
+ */
+export function reindexPng(path: string): { before: number; after: number } {
+  const bytes = readFileSync(path);
+  const png = PNG.sync.read(bytes);
+  const colours = new Map<number, number>();
+  const palette: [number, number, number, number][] = [];
+  const index = new Uint8Array(png.width * png.height);
+  for (let i = 0; i < index.length; i++) {
+    const o = i * 4;
+    // Fully transparent pixels are one colour whatever their RGB.
+    const rgba = png.data[o + 3] === 0 ? [0, 0, 0, 0] : [png.data[o], png.data[o + 1], png.data[o + 2], png.data[o + 3]];
+    const key = ((rgba[0] << 24) | (rgba[1] << 16) | (rgba[2] << 8) | rgba[3]) >>> 0;
+    let k = colours.get(key);
+    if (k === undefined) {
+      if (palette.length === 256) return { before: bytes.length, after: bytes.length };
+      k = palette.length;
+      colours.set(key, k);
+      palette.push(rgba as [number, number, number, number]);
+    }
+    index[i] = k;
+  }
+  // Transparent first, so tRNS stays one byte long.
+  const order = palette.map((_, i) => i).sort((a, b) => palette[a][3] - palette[b][3]);
+  const remap = new Uint8Array(palette.length);
+  order.forEach((old, i) => (remap[old] = i));
+  const out = indexedPng(png.width, png.height, index.map((v) => remap[v]), order.map((i) => palette[i]));
+  const back = PNG.sync.read(out);
+  for (let i = 0; i < index.length; i++) {
+    const o = i * 4;
+    const same = png.data[o + 3] === 0 ? back.data[o + 3] === 0 : png.data.subarray(o, o + 4).equals(back.data.subarray(o, o + 4));
+    if (!same) throw new Error(`${path}: the indexed PNG differs at pixel ${i % png.width},${Math.floor(i / png.width)}`);
+  }
+  if (out.length < bytes.length) writeFileSync(path, out);
+  return { before: bytes.length, after: Math.min(out.length, bytes.length) };
 }

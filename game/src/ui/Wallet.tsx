@@ -1,12 +1,14 @@
 import { useEffect } from "react";
-import { MOCK, ccc, ckbText, mock, setSigner, shortAddress, txLink } from "../chain/chain";
+import type { ccc } from "@ckb-ccc/core";
+import { MOCK, ckbText, mock, setSigner, shortAddress, txLink } from "../chain/chain";
 import { refreshWallet } from "../game";
 import { useStore } from "../store";
+import { openWallet } from "../wallet";
 import { Modal } from "./Overlays";
 
-/** Keeps the chain module's signer in step with the wallet the connector holds. */
-export function SignerSync() {
-  const signer = ccc.useSigner();
+/** Keeps the chain module's signer in step with the wallet the connector holds (rendered inside it, see WalletProvider). */
+export function SignerSync({ useSigner }: { useSigner: () => ccc.Signer | undefined }) {
+  const signer = useSigner();
   useEffect(() => {
     if (signer || !(window as unknown as { embersTestSigner?: boolean }).embersTestSigner) setSigner(signer ?? null);
   }, [signer]);
@@ -18,7 +20,7 @@ export const HOSTED_URL = import.meta.env.VITE_PUBLIC_URL || "https://akane-cn.g
 
 /** Connect button or the connected wallet: address, CKB and a way to switch or disconnect. */
 export function WalletButton() {
-  const { open } = ccc.useCcc();
+  const open = openWallet;
   const { wallet, walletLoading, chainStatus, profile } = useStore();
   const zh = profile.lang === "zh";
   if (chainStatus === "unknown") return null;

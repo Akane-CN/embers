@@ -110,6 +110,8 @@ export const SENDING_GRACE_MS = 10 * 60_000;
 export const DEFAULT_BOUNTY_FREE_ATTEMPTS = 3;
 export const DEFAULT_BOUNTY_RETRY_INTERVAL_MS = 3_600_000;
 export const DEFAULT_MAX_IN_FLIGHT_BOUNTIES_PER_PLAYER = 2;
+/** How long /api/info reuses the operator node's key before asking the node again. */
+export const INFO_NODE_TTL_MS = 60_000;
 
 /** Results whose bounty this process is paying right now (per store): never reconciled meanwhile. */
 const payingNow = new WeakMap<BountyStore, Set<string>>();
@@ -369,12 +371,37 @@ export function createOperatorServer(deps: OperatorDeps): Server {
     "access-control-allow-origin": "*",
     "access-control-allow-headers": "content-type",
     "access-control-allow-methods": "GET, POST, OPTIONS",
+    // A JSON POST is preflighted: let browsers reuse the answer (they cap it; Chromium at 2 hours).
+    "access-control-max-age": "86400",
   };
   const policy = deps.policy ?? DEFAULT_POLICY;
+  // The operator's node key, for /api/info: asked of the node at most once a minute, not at every page's request.
+  let nodeKey: { value: Promise<string>; atMs: number } | undefined;
+  const operatorNode = () => {
+    if (!nodeKey || Date.now() - nodeKey.atMs > INFO_NODE_TTL_MS) {
+      const value = deps.operatorNode();
+      nodeKey = { value, atMs: Date.now() };
+      value.catch(() => (nodeKey = undefined)); // an error is not kept
+    }
+    return nodeKey.value;
+  };
   const server = createServer(async (request, response) => {
     const send = (status: number, body: unknown) => {
+      const text = JSON.stringify(body);
+      // GET answers carry an ETag: a page that polls gets 304 and no body while nothing changed. "no-cache" makes
+      // the browser ask every time (it never shows a stale board), only sparing the bytes.
+      if (request.method === "GET" && status === 200) {
+        const etag = `"${createHash("sha256").update(text).digest("base64url").slice(0, 27)}"`;
+        const headers = { "content-type": "application/json", "cache-control": "no-cache", etag, ...cors };
+        if (request.headers["if-none-match"] === etag) {
+          response.writeHead(304, headers);
+          return response.end();
+        }
+        response.writeHead(200, headers);
+        return response.end(text);
+      }
       response.writeHead(status, { "content-type": "application/json", ...cors });
-      response.end(JSON.stringify(body));
+      response.end(text);
     };
     try {
       const url = new URL(request.url ?? "/", "http://operator");
@@ -386,7 +413,7 @@ export function createOperatorServer(deps: OperatorDeps): Server {
         return send(200, {
           network: "testnet",
           lsp: deps.lspUrl,
-          operatorNode: await deps.operatorNode(),
+          operatorNode: await operatorNode(),
           coin: {
             name: deps.coin.name,
             decimals: deps.coin.decimals,

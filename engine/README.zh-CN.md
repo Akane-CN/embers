@@ -27,6 +27,21 @@ cargo build -p embers-core --release --target wasm32-unknown-unknown
 cargo run -p embers-sim --release -- 1000
 ```
 
+## 测试
+
+`cargo test -p embers-core` 跑 35 项测试，约 1 秒。其中 `crates/embers-core/tests/properties.rs` 里的 16 项是重构的安全网。它们只走公开 API，对局由一个小的确定性机器人来打，机器人有自己的随机数生成器，所以引擎改了，机器人不会跟着变。它们检查：
+
+- 200 局固定种子的机器人对局都是确定的；
+- 磁带重放，以及编码后再解码得到原样；
+- 磁带里的操作被截掉、多加、翻转、互换或删除之后，永远得不出声称的结果；
+- 用 20,000 个随机字节串测试磁带解码器；
+- 300 局乱打的对局里，每步操作之后不变量都成立；
+- 结果 Cell 的布局与 `operator/bounty.ts` 的 `decodeResult` 一致，奖励规则对所有输入都成立，以及对决的胜负排序。
+
+故意对引擎做的 4 处改动，每一处都被这些测试抓到了。
+
+**黄金快照（golden snapshot）。** `golden_snapshots` 把五局钉死（操作数、结局、过了几场、磁带的哈希和完整的结果 Cell），`golden_corpus_digest` 钉住全部 200 局结果 Cell 的摘要。单纯的重构不能改变它们：只要有一个失败，就说明这次改动改变了游戏行为。只有有意的规则改动才可以更新它们，而且必须在同一次改动里提升 `RULES_VERSION`（`crates/embers-core/src/content.rs`）和 [contracts/deployments/testnet.json](../contracts/deployments/testnet.json) 里的 `rulesVersion`，并重新部署脚本：按旧规则打出的磁带将无法再通过验证。
+
 ## 平衡（规则 v0.3，每行 2,000 局）
 
 合格机器人：出最好的牌、牌差时弃牌、缺口大时燃烧，并且会在拍卖行买借页。

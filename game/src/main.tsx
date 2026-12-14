@@ -28,9 +28,16 @@ if (import.meta.env.VITE_TEST_HOOKS === "1") {
   });
 }
 
-const FONT = '12px "Fusion Pixel 12px Proportional Simplified Chinese"';
+/**
+ * Only the game's own cut of the font: document.fonts.load fetches every face in the list that covers the text,
+ * so naming Fusion Pixel here would download its block subsets after all (the CSS keeps them as the fallback).
+ */
+const FONT = '12px "Embers Pixel"';
 
-/** Loads the font subsets for every character the game can show, so canvas text never falls back. */
+/**
+ * Loads the font for every character the game can show, so canvas text never falls back. They are all in
+ * "Embers Pixel" (scripts/subset-font.py; tests/font.test.ts checks it), so no block subset is fetched.
+ */
 async function loadFonts() {
   const texts: string[] = [allZh(), CODEX_ZH, "0123456789+-×/·→←…%ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"];
   const collect = (o: unknown) => {

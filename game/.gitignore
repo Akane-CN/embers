@@ -3,4 +3,5 @@ public/atlas.png
 public/atlas.json
 public/bg/
 dist-test/
+dist-mock/
 e2e-shots/

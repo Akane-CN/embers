@@ -1,0 +1,327 @@
+{
+  "network": "none (simulated chain)",
+  "page": "http://localhost:4175/",
+  "seed": 7,
+  "wallMs": 44437,
+  "steps": [
+    {
+      "name": "1 boot",
+      "ms": 295,
+      "ok": true
+    },
+    {
+      "name": "2 wallet",
+      "ms": 847,
+      "ok": true
+    },
+    {
+      "name": "3 starter grant",
+      "ms": 2127,
+      "ok": true
+    },
+    {
+      "name": "4 run on chain",
+      "ms": 8993,
+      "ok": true
+    },
+    {
+      "name": "5 practice run",
+      "ms": 6418,
+      "ok": true
+    },
+    {
+      "name": "6 secondary screens",
+      "ms": 1375,
+      "ok": true
+    },
+    {
+      "name": "7 market",
+      "ms": 2,
+      "ok": true
+    },
+    {
+      "name": "8 duels",
+      "ms": 23832,
+      "ok": true
+    },
+    {
+      "name": "9 reload",
+      "ms": 447,
+      "ok": true
+    }
+  ],
+  "skipped": [
+    {
+      "name": "market: list / own listing / withdraw",
+      "why": "not supported in mock mode: the market lives on the operator's board (fiber.ts, VITE_OPERATOR_URL) and builds real L1 offer cells; mock.ts has no market model and the Title hides the entry without an operator"
+    }
+  ],
+  "externalRequests": [],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "checks": [
+    {
+      "name": "boot: title screen reached",
+      "ok": true,
+      "detail": "title"
+    },
+    {
+      "name": "boot: chainStatus is ready (simulated chain)",
+      "ok": true,
+      "detail": "ready"
+    },
+    {
+      "name": "boot: the MOCK CHAIN tag is shown",
+      "ok": true,
+      "detail": "tag"
+    },
+    {
+      "name": "boot: Fiber bounties is hidden without an operator URL",
+      "ok": true,
+      "detail": "#fiber-menu absent"
+    },
+    {
+      "name": "boot: Market is hidden without an operator URL",
+      "ok": true,
+      "detail": "#market-menu absent"
+    },
+    {
+      "name": "boot: no page errors",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "boot: no non-local network requests",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "wallet: connect shows the mock address",
+      "ok": true,
+      "detail": "ckt1qmock0000000000000000000000000000000000000000000000000embers"
+    },
+    {
+      "name": "wallet: disconnect",
+      "ok": true,
+      "detail": "connect button back"
+    },
+    {
+      "name": "wallet: reset clears the mock chain (disconnected, 0 CKB, no tokens)",
+      "ok": true,
+      "detail": "{\"connected\":false,\"ckb\":\"0\",\"tokens\":[\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"],\"openRuns\":[],\"results\":[],\"blocks\":{}}"
+    },
+    {
+      "name": "wallet: reconnected after reset with 0 CKB",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "grant: Open on chain is disabled with low funds",
+      "ok": true,
+      "detail": "disabled"
+    },
+    {
+      "name": "grant: the op finishes",
+      "ok": true,
+      "detail": "Starter grant"
+    },
+    {
+      "name": "grant: wallet CKB increases (+1000 in the mock)",
+      "ok": true,
+      "detail": "0 → 1000 CKB"
+    },
+    {
+      "name": "run: opened on chain (−200 CKB, one open run cell)",
+      "ok": true,
+      "detail": "1000 → 800 CKB, openRuns 1"
+    },
+    {
+      "name": "run: the run carries its chain record",
+      "ok": true,
+      "detail": "0xfdb0e6991d93e6a4"
+    },
+    {
+      "name": "run: several hands played through the game API",
+      "ok": true,
+      "detail": "6 hands, 2 discards, 6 auction actions → {\"phase\":\"auction\",\"fights\":3,\"embers\":19}"
+    },
+    {
+      "name": "run: result screen reached",
+      "ok": true,
+      "detail": "conceded, 3/9 fights, payout {\"token\":6,\"amount\":\"1\"}"
+    },
+    {
+      "name": "run: at least one fight passed",
+      "ok": true,
+      "detail": "3 fights"
+    },
+    {
+      "name": "run: the Record button asks for one signature",
+      "ok": true,
+      "detail": "Record and claim (one signature)"
+    },
+    {
+      "name": "run: recorded and claimed keylessly (no signature)",
+      "ok": true,
+      "detail": "Claim the commission (no signature)"
+    },
+    {
+      "name": "run: the record has its close and claim transactions",
+      "ok": true,
+      "detail": "close 0xc08865d412633fdd claim 0x870f3ad71f6b777a"
+    },
+    {
+      "name": "run: the result screen shows the run recorded (no Record button left)",
+      "ok": true,
+      "detail": "no Record button"
+    },
+    {
+      "name": "run: wallet tokens change by the payout",
+      "ok": true,
+      "detail": "diff [0,0,0,0,0,0,1], payout {\"token\":6,\"amount\":\"1\"}"
+    },
+    {
+      "name": "run: wallet CKB and cells change as the mock models it",
+      "ok": true,
+      "detail": "800 → 858 CKB, openRuns 0, results 0"
+    },
+    {
+      "name": "run: the tapes screen shows it as recorded",
+      "ok": true,
+      "detail": "14 Dec, 14:05 Abandoned 3/9 1,897 — 1 ash shard · claimed Replay Verify tape hex ✕"
+    },
+    {
+      "name": "practice: played without a wallet and off chain",
+      "ok": true,
+      "detail": "3 hands"
+    },
+    {
+      "name": "practice: result screen reached",
+      "ok": true,
+      "detail": "conceded, 1/9"
+    },
+    {
+      "name": "practice: the tape is added to the history",
+      "ok": true,
+      "detail": "1 → 2"
+    },
+    {
+      "name": "screens: ledger opens and closes",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "screens: codex opens and closes",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "screens: logic opens and closes",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "screens: history opens and closes",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "screens: settings opens and closes",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "screens: duel opens and closes",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "screens: Fiber screen is hidden (no operator URL)",
+      "ok": true,
+      "detail": "no entry on the title"
+    },
+    {
+      "name": "screens: no page errors while visiting",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "market: the Market entry is hidden without an operator URL",
+      "ok": true,
+      "detail": "#market-menu absent"
+    },
+    {
+      "name": "duels: the mock rival's challenge is listed",
+      "ok": true,
+      "detail": "open challenge row"
+    },
+    {
+      "name": "duels: offer stakes one shard and shows in My duels",
+      "ok": true,
+      "detail": "shards 1 → 0"
+    },
+    {
+      "name": "duels: withdraw returns the stake and removes the offer",
+      "ok": true,
+      "detail": "shards back to 1"
+    },
+    {
+      "name": "duels: the mock rival accepts the offer",
+      "ok": true,
+      "detail": "Play shown"
+    },
+    {
+      "name": "duels: the duel run reaches the result screen",
+      "ok": true,
+      "detail": "2 hands, conceded"
+    },
+    {
+      "name": "duels: settled and the match leaves My duels",
+      "ok": true,
+      "detail": "Settle (they won); shards 0 → 0, 198 → 688 CKB"
+    },
+    {
+      "name": "reload: the history is kept (IndexedDB)",
+      "ok": true,
+      "detail": "3 tapes"
+    },
+    {
+      "name": "reload: the profile is kept",
+      "ok": true,
+      "detail": "{\"lang\":\"en\",\"speed\":4}"
+    },
+    {
+      "name": "reload: the on-chain run record survives with its close and claim",
+      "ok": true,
+      "detail": "close 0xc08865d412633fdd claim 0x870f3ad71f6b777a"
+    },
+    {
+      "name": "reload: the mock wallet is kept (localStorage)",
+      "ok": true,
+      "detail": "[\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"]"
+    },
+    {
+      "name": "reload: the tapes screen lists them",
+      "ok": true,
+      "detail": "3 rows"
+    },
+    {
+      "name": "no page errors in the whole run",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "no console errors in the whole run",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "no non-local network requests in the whole run",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "passed": 52,
+  "failed": 0,
+  "finishedAt": "2026-12-14T14:06:33.015Z"
+}

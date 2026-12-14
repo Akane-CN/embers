@@ -14,7 +14,7 @@ import { useStore } from "../store";
 
 export const W = 640;
 export const H = 360;
-export const FONT = '"Fusion Pixel 12px Proportional Simplified Chinese", monospace';
+export const FONT = '"Embers Pixel", "Fusion Pixel 12px Proportional Simplified Chinese", monospace';
 
 export const C = {
   k: 0x121117,

@@ -1,0 +1,49 @@
+# Every push: the rules engine, the page's unit tests, the operator's tests, the page's first-load budget, and the
+# whole game in a browser on the simulated chain (no network). Contract tests (CKB-VM) and the testnet browser
+# runs need a RISC-V toolchain and testnet keys: run them locally (see the README's Tests section).
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # actions/checkout cannot fetch a SHA-256 repository; a plain clone can.
+      - name: Checkout
+        run: |
+          git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
+          git log -1 --format='%H %s'
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Engine tests (with the property tests and golden runs)
+        working-directory: engine
+        run: cargo test --release -p embers-core
+      - name: Engine → WebAssembly
+        working-directory: engine
+        run: cargo build -p embers-wasm --release --target wasm32-unknown-unknown
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Operator tests
+        run: npm ci && npm run test:operator
+      - name: Page unit tests, build, first-load budget
+        working-directory: game
+        run: npm ci && npm test && npm run build && npm run budget
+      - name: The game in a browser on the simulated chain
+        working-directory: game
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+          VITE_MOCK_CHAIN=1 VITE_TEST_HOOKS=1 npx vite build --outDir dist-mock
+          (npx vite preview --outDir dist-mock --port 4175 --strictPort --bypass-lock &)
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:4175/ && break; sleep 1; done
+          node tests/e2e/mock-flows.cjs

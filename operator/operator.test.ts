@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { ccc } from "fiber-claim-cell";
 import { bountyFor, decodeResult, DEFAULT_POLICY, receiverIdFor } from "./bounty.js";
-import { OperatorError, payBounty, type OperatorDeps } from "./server.js";
+import { createOperatorServer, OperatorError, payBounty, type OperatorDeps } from "./server.js";
 import { BountyStore } from "./store.js";
 import { BOUNTY_TAG } from "./verify.js";
 
@@ -122,4 +122,44 @@ test("a failed payment can be retried", async () => {
   assert.equal(await status(payBounty(d, body())), 502);
   fail = false;
   assert.equal(await status(payBounty(d, body())), 200);
+});
+
+test("the CORS preflight answer may be cached: a page's JSON POSTs are not preflighted every time", async () => {
+  const { d } = deps();
+  const server = createOperatorServer(d);
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const { port } = server.address() as { port: number };
+    const res = await fetch(`http://127.0.0.1:${port}/api/bounty`, { method: "OPTIONS", headers: { origin: "https://game.example", "access-control-request-method": "POST", "access-control-request-headers": "content-type" } });
+    assert.equal(res.status, 204);
+    assert.ok(Number(res.headers.get("access-control-max-age")) >= 7200);
+  } finally {
+    server.close();
+  }
+});
+
+test("GET answers carry an ETag: an unchanged board or info is a 304 with no body; /api/info asks the node at most once a minute", async () => {
+  let asked = 0;
+  const { d } = deps({ operatorNode: async () => (asked++, "02" + "00".repeat(32)) });
+  const server = createOperatorServer(d);
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const { port } = server.address() as { port: number };
+    const url = `http://127.0.0.1:${port}/api/info`;
+    const first = await fetch(url);
+    assert.equal(first.status, 200);
+    const etag = first.headers.get("etag")!;
+    assert.match(etag, /^"[A-Za-z0-9_-]+"$/);
+    assert.equal(first.headers.get("cache-control"), "no-cache");
+    const again = await fetch(url, { headers: { "if-none-match": etag } });
+    assert.equal(again.status, 304);
+    assert.equal((await again.text()).length, 0);
+    for (let i = 0; i < 5; i++) await (await fetch(url)).text();
+    assert.equal(asked, 1, "the node key is reused for a minute");
+    // A changed answer has another ETag.
+    const other = await fetch(url, { headers: { "if-none-match": '"stale"' } });
+    assert.equal(other.status, 200);
+  } finally {
+    server.close();
+  }
 });

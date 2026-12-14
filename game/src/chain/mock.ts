@@ -4,7 +4,7 @@
 // only the wallet, the transactions and the blocks are pretend, with short delays
 // so the progress panels can be seen. State lives in localStorage.
 
-import { ccc } from "@ckb-ccc/connector-react";
+import { ccc } from "@ckb-ccc/core";
 import type { Account, CellRef, Progress } from "./chain";
 
 const KEY = "embers:mockchain";

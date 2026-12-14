@@ -2,6 +2,7 @@
 // board for animation, and keeps the local save (collection, tapes, run in progress).
 
 import { sfx, setVolume } from "./audio";
+import { loop, pace } from "./pace";
 import { PAGES, type Lang } from "./content";
 import { A, Engine, ERRORS, fromHex, toHex, type GameEvent, type State } from "./engine";
 import { ERROR_TEXT } from "./i18n";
@@ -42,8 +43,15 @@ export async function boot() {
   chain.onSignerChange(() => void refreshWallet());
   if (chain.MOCK) void refreshWallet();
   void chain.reachable().then((ok) => st().set({ chainStatus: ok ? "ready" : "unavailable", chainMode: ok }));
-  // The market moves on whatever screen is shown: a paid card is claimed, an expired lock refunded.
-  if (fiber.enabled()) window.setInterval(() => void marketTick().catch((e) => console.warn("market:", (e as Error).message)), 4000);
+  // The market moves on whatever screen is shown: a paid card is claimed, an expired lock refunded. Fast while a
+  // trade of this wallet's is under way or the market is open, slowly otherwise (pace.ts).
+  if (fiber.enabled()) {
+    marketLoop = loop(() => marketTick().catch((e) => console.warn("market:", (e as Error).message)), () => pace(marketBusy()));
+    useStore.subscribe((s, prev) => {
+      if (s.screen !== prev.screen && s.screen === "market") marketLoop?.wake();
+      if (s.screen !== prev.screen && (s.screen === "fiber" || s.screen === "result")) fiberTimer?.wake();
+    });
+  }
 }
 
 export async function saveProfile(p: Partial<Profile>) {
@@ -965,7 +973,35 @@ export async function resolveDuel(id: string) {
 
 let receiver: fiber.Receiver | null = null;
 let receiverFor = "";
-let fiberTimer: number | undefined;
+let fiberTimer: ReturnType<typeof loop> | undefined;
+let marketLoop: ReturnType<typeof loop> | undefined;
+
+/** Bounty states with something still moving (a payment held, a claim cell confirming, a claim landing, a refund). */
+const MOVING = new Set(["sending", "forwarding", "confirming", "claiming", "returning"]);
+
+/**
+ * Whether the receiver must be polled fast: a payment to this wallet is moving, a run's bounty was asked for and has
+ * not arrived, a card of this wallet's is locked for a buyer (its proceeds are collected at once), or the screen
+ * that shows bounties is open.
+ */
+function fiberBusy() {
+  const s = st();
+  if (s.screen === "fiber" || s.screen === "result") return true;
+  if (s.fiber.bounties.some((b) => MOVING.has(b.status))) return true;
+  if (s.history.some((h) => !h.chain?.bountyDone && bountiesOf(h.chain).length > 0 && !s.fiber.bounties.some((b) => b.paymentHash === bountiesOf(h.chain).at(-1)!.paymentHash && (b.status === "arrived" || b.status === "returned")))) return true;
+  const me = s.wallet?.lockHash;
+  return !!me && s.market.offers.some((o) => o.seller.lockHash === me && o.state === "locked");
+}
+
+/** Whether the market tick must run fast: the market is open, or a trade of this wallet's is under way. */
+function marketBusy() {
+  const s = st();
+  if (s.screen === "market") return true;
+  const me = s.wallet?.lockHash;
+  if (!me) return false;
+  if (s.market.offers.some((o) => (o.seller.lockHash === me || o.buyer?.lockHash === me) && o.state === "locked")) return true;
+  return Object.values(buyBook(me).all()).some((r) => !r.done);
+}
 /** The registration under way, if any: every call meanwhile gets the same one (one wallet prompt at a time). */
 let connecting: { key: string; prompt: fiber.SeedPrompt; done: Promise<fiber.Receiver | null> } | null = null;
 const PROMPT_LEVEL: Record<fiber.SeedPrompt, number> = { never: 0, auto: 1, user: 2 };
@@ -1047,7 +1083,7 @@ export async function connectFiber(prompt: fiber.SeedPrompt = "user"): Promise<f
       if (epoch !== fiberEpoch) return null;
       adoptReceiver(r, key);
       void pollFiber();
-      if (fiberTimer === undefined) fiberTimer = window.setInterval(() => void pollFiber(), 4000);
+      fiberTimer ??= loop(pollFiber, () => pace(fiberBusy()));
       return r;
     } catch (e) {
       if (epoch !== fiberEpoch) return null;

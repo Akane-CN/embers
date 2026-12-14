@@ -2,7 +2,7 @@
 // open / close / claim transactions for the scripts in contracts/ (see its README).
 // The wallet signs; nothing here holds a key.
 
-import { ccc } from "@ckb-ccc/connector-react";
+import { ccc } from "@ckb-ccc/core";
 import deployment from "../../../contracts/deployments/testnet.json";
 import { mock } from "./mock";
 import * as G from "./grant";
@@ -207,18 +207,22 @@ export async function readAccount(): Promise<Account | null> {
     return null;
   }
   const address = await s.getRecommendedAddress();
-  const [ckb, tokenCells, runCells] = await Promise.all([
-    s.getBalance(),
-    Promise.all(deployment.tokens.map((_, t) => collect(lock, tokenType(t)))),
-    collect(lock, runType),
-  ]);
+  // Every card and shard is an xUDT: one query for the wallet's xUDT cells (the indexer matches the type script by
+  // prefix, so code hash and hash type alone find them all), counted here by type, instead of one per token.
+  const xudt = ccc.Script.from({ codeHash: deployment.xudt.codeHash, hashType: "type", args: "0x" });
+  const [ckb, typed, runCells] = await Promise.all([s.getBalance(), collect(lock, xudt), collect(lock, runType)]);
+  const byType = new Map<string, bigint>();
+  for (const c of typed) {
+    const h = c.cellOutput.type?.hash();
+    if (h) byType.set(h, (byType.get(h) ?? 0n) + amountOf(c.outputData));
+  }
   // Results recorded under the keyless result lock (where recording now puts them).
   if (resultInfo) runCells.push(...(await collect(resultLock(lock.hash()), runType)));
   return {
     address,
     lockHash: lock.hash(),
     ckb,
-    tokens: tokenCells.map((cells) => cells.reduce((s, c) => s + amountOf(c.outputData), 0n)),
+    tokens: deployment.tokens.map((_, t) => byType.get(tokenType(t).hash()) ?? 0n),
     // Anyone can lock a run cell to this wallet that names another player (whose
     // reward it would earn): list only the ones that pay this wallet.
     openRuns: runCells.filter((c) => c.outputData.startsWith("0x00") && namesPlayer(c, lock.hash())).map(refOf),
@@ -579,6 +583,8 @@ export async function claimKeyless(result: CellRef, payout: { token: number; amo
 /** Whether a result cell is under the keyless result lock. */
 export const isKeyless = async (result: CellRef) => {
   if (!resultInfo) return false;
+  // The simulated chain's result cells are keyless (claimKeyless has its own mock branch): never ask the testnet.
+  if (MOCK) return true;
   const got = await client.getTransaction(result.txHash);
   return got?.transaction?.outputs[result.index]?.lock.codeHash === resultInfo.codeHash;
 };

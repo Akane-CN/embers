@@ -60,16 +60,23 @@ vi.mock("../src/persist", () => ({
   del: async (k: string) => void h.db.delete(k),
 }));
 vi.mock("../src/engine", () => ({ A: {}, Engine: {}, ERRORS: {}, fromHex: () => new Uint8Array(), toHex: () => "" }));
-vi.mock("@ckb-ccc/connector-react", async () => {
-  const { ccc } = await import("@ckb-ccc/core");
+// The chain modules import ccc from @ckb-ccc/core: the same ccc, with the client swapped for this test's.
+vi.mock("@ckb-ccc/core", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@ckb-ccc/core")>();
+  const { ccc } = original;
   const known = new ccc.ClientPublicTestnet();
   type C = ccc.Cell;
   const all = () => h.cells as C[];
+  // As the CKB indexer filters: a filter script matches by prefix (code hash, hash type, then args from the start).
+  const prefixOf = (cell: ccc.Script | undefined, f: ccc.ScriptLike) => {
+    const want = ccc.Script.from(f);
+    return !!cell && cell.codeHash === want.codeHash && cell.hashType === want.hashType && cell.args.startsWith(want.args);
+  };
   h.client = {
     async *findCellsByLock(lock: ccc.ScriptLike, type?: ccc.ScriptLike | null) {
       for (const c of [...all()]) {
         if (!c.cellOutput.lock.eq(ccc.Script.from(lock))) continue;
-        if (type && !c.cellOutput.type?.eq(ccc.Script.from(type))) continue;
+        if (type && !prefixOf(c.cellOutput.type, type)) continue;
         yield c;
       }
     },
@@ -80,7 +87,7 @@ vi.mock("@ckb-ccc/connector-react", async () => {
         if (!t) continue;
         const ok = key.scriptSearchMode === "prefix" ? t.codeHash === s.codeHash && t.hashType === s.hashType && t.args.startsWith(s.args) : t.eq(s);
         if (!ok) continue;
-        if (key.filter?.script && !c.cellOutput.type?.eq(ccc.Script.from(key.filter.script))) continue;
+        if (key.filter?.script && !prefixOf(c.cellOutput.type, key.filter.script)) continue;
         yield c;
       }
     },

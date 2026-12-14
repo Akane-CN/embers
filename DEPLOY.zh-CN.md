@@ -208,6 +208,8 @@ JOYID_TEST_KEY_FILE=~/.embers/joyid-test.pem NODE_USE_ENV_PROXY=1 npx tsx script
 
 工作流用普通的 `git` 克隆，因为 `actions/checkout` 拉不了 SHA-256 仓库。
 
+构建之后，工作流还会运行 `npm run budget`：首次加载（gzip 后）超出体积预算就失败（`game/scripts/check-budget.mjs`）。
+
 **检查：**
 - 网站能打开；
 - 标题页显示 “Connect wallet (testnet)”；

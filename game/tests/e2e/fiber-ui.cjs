@@ -57,6 +57,17 @@ const ckb = (n) => (Number(n) / 1e8).toFixed(4);
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
+  // What the page tells the player (toasts) and warns about: shown in the log, so a stalled step says why.
+  p.on('console', (m) => (m.type() === 'warning' || m.type() === 'error') && log('console', m.type(), m.text().slice(0, 300)));
+  await p.exposeFunction('__toast', (kind, text) => log('toast', kind, String(text).slice(0, 300)));
+  await p.addInitScript(() => {
+    const t = setInterval(() => {
+      if (!window.embers) return;
+      clearInterval(t);
+      const seen = new Set();
+      embers.store.subscribe((s) => { const x = s.toast; if (x && !seen.has(x.id)) { seen.add(x.id); window.__toast(x.kind, x.text); } });
+    }, 200);
+  });
   p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 300)); });
   const shot = (n) => p.screenshot({ path: dir + n + '.png' });
   const state = () => p.evaluate(() => { const s = embers.store.getState(); return { screen: s.screen, chainStatus: s.chainStatus, wallet: s.wallet && { address: s.wallet.address, lockHash: s.wallet.lockHash, openRuns: s.wallet.openRuns.length, tokens: s.wallet.tokens.map(String) }, op: s.op && { title: s.op.title, error: s.op.error, done: s.op.done }, fiber: { state: s.fiber.state, receiverId: s.fiber.receiverId, node: s.fiber.node, error: s.fiber.error, bounties: s.fiber.bounties.map((x) => ({ ...x, amount: String(x.amount), net: x.net === undefined ? undefined : String(x.net) })) } }; });

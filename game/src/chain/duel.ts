@@ -2,7 +2,7 @@
 // connected wallet, and keeps each player's salt and tape on this device until
 // they are revealed. With the simulated chain, a mock rival plays the other side.
 
-import { ccc } from "@ckb-ccc/connector-react";
+import { ccc } from "@ckb-ccc/core";
 import deployment from "../../../contracts/deployments/testnet.json";
 import { checkedSigner, client, MOCK, mock, settledBlockOf, submitTx, type Progress } from "./chain";
 import * as D from "./duelCodec";

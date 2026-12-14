@@ -4,6 +4,8 @@
 
 可以玩的游戏本体：菜单用 React，牌桌用 PixiJS，动画用 GSAP，音效用 Howler。这里没有规则：每个操作都交给编译成 WebAssembly 的 Rust 引擎（`engine/crates/embers-wasm`），牌桌只负责播放引擎返回的事件。同一个引擎编译成 RISC-V 用于链上验证。
 
+首次加载尽量小。钱包连接器（CCC 的弹窗和各家钱包；`src/wallet.ts`、`src/ui/WalletProvider.tsx`）是单独的分块：只有保存过连接时才在启动时加载，否则等第一次点「连接钱包」再加载。牌桌（Pixi 和 GSAP）是另一个分块，在标题页空闲时预取；音效等第一次点击或按键时才加载。后台轮询（Fiber 收款、市场）的节奏由 `src/pace.ts` 控制：有东西在进行时每 4 秒一次，否则每 30 秒一次，标签页在后台时每 60 秒一次。
+
 ## 调试界面
 
 只需要 Node：引擎（`public/embers.wasm`）已提交进仓库，也不需要运行任何服务。
@@ -20,8 +22,9 @@ npm run dev
 | `npm run dev` | 游戏本体；离线练习，测试网连得上时也能上链 |
 | `npm run dev:mock` | 同上，但使用**模拟链**：模拟钱包、模拟交易和出块（带短暂延迟），钱包、进度、领奖这些界面不联网、不连钱包也能调。界面上有「模拟链」标记，↺ 可重置 |
 | 开发服务器地址后加 `?mockchain` | 不用重启就切到模拟链，例如 `localhost:5173/?mockchain`。`?mockchain=rich` 一开始就有全部卡牌和 5,000 CKB。构建产物会忽略它，所以线上网站的链接永远不会显示假钱包 |
-| `npm test` | 通过 WebAssembly 接口完整打几局，每盘磁带都必须验证通过。还有页面的交易和 Fiber 代码对着撒谎的公告板、LSP 和运营方的测试（`tests/vuln*.test.ts`，五轮；共 171 项测试） |
+| `npm test` | 通过 WebAssembly 接口完整打几局，每盘磁带都必须验证通过。还有页面的交易和 Fiber 代码对着撒谎的公告板、LSP 和运营方的测试（`tests/vuln*.test.ts`，五轮；共 179 项测试） |
 | `npm run build` | 生成静态网站到 `dist/` |
+| `npm run budget` | 在 `npm run build` 之后运行：把首次加载的 gzip 体积（`index.html` 加载的内容，加上图集、标题背景和引擎）和预算比较，哪一部分超了就失败。Pages 构建和 CI 工作流都会跑它 |
 
 改哪里：
 
@@ -44,6 +47,13 @@ npm run dev
 ```
 
 `npm run sfx` 重新生成音效（用代码合成）。
+
+游戏字体「Embers Pixel」（`public/fonts/embers-pixel/`）是把缝合像素字体 12px 裁到游戏会显示的字符。缝合像素字体按区块切分的子集仍排在它后面作为 CSS 后备，只有遇到它没有的字符才会下载。改了任何文字之后，重新生成字体并提交输出文件；只要 `src/` 里用到的字符字体里没有，`tests/font.test.ts` 就会失败：
+
+```bash
+pip install fonttools brotli
+python3 scripts/subset-font.py
+```
 
 ## 内容
 
@@ -71,6 +81,31 @@ npm run dev
 
 外观（`src/cosmetics.ts`）只改变样子，绝不改变规则：余烬颜色、牌桌色调和牌框，和卡一样用 EMB 买。玩家在交易界面的「我的外观」里每类装备一件；页面只应用钱包里真有的，钱包里不再有的就自动卸下。
 
+## 浏览器测试
+
+`tests/e2e/` 里有两个 Playwright 脚本，对着构建产物的预览服务器跑。Playwright 不是游戏的依赖，按 CI 工作流的方式安装：`npm install --no-save playwright@1 && npx playwright install chromium`。
+
+**模拟链上**（`mock-flows.cjs`）：离线把整个游戏走一遍，不联网、不要密钥，约 45 秒。页面的随机数带固定种子，所以机器人每次打的都是同样的对局。发往 localhost 以外主机的请求一律中止并计数：模拟构建不应发出任何一个。每次重构之后都跑一遍；CI 工作流在每次推送时都会跑。
+
+```bash
+npm run sync && VITE_MOCK_CHAIN=1 VITE_TEST_HOOKS=1 npx vite build --outDir dist-mock
+npx vite preview --outDir dist-mock --port 4175 --strictPort --bypass-lock   # --bypass-lock：可能有另一个预览服务器在跑
+node tests/e2e/mock-flows.cjs
+```
+
+它覆盖：启动；模拟钱包的连接、断开和重置；新手赞助；一局链上开局、打完、记上链并只签一次领取，再出现在磁带记录里；一局离线练习；每个次级界面；对决（发起、撤回、由模拟对手接下、对打、承诺、揭示、结算）；以及重新加载后历史、个人资料和对局记录都还在。卡牌交易需要运营方的公告板，没有模拟版，所以跳过。报告写到 `reports/mock-flows.json`。
+
+**性能与成本**（`perf.cjs`）：页面能玩之前要下载多少、花多长时间，以及空闲时还在向 CKB RPC、运营方和 LSP 发多少请求。
+
+```bash
+npm run build:test && npx vite preview --outDir dist-test --port 4174
+node tests/e2e/perf.cjs   # 加载，以及没有 Fiber 时的空闲
+# 再加上连了钱包、登记了 Fiber 时的空闲（需要 ../scripts/fiber/env.mts 在运行）：
+OPERATOR=http://127.0.0.1:18400 RELAY=http://127.0.0.1:18114/ TESTNET_KEY_FILE=… node tests/e2e/perf.cjs
+```
+
+`IDLE_S`（默认 60）设定每段空闲时长。`BUDGET=1` 时，任何一项超出预算就判失败。报告写到 `reports/perf.json`；`reports/perf-before.json` 是优化之前的基线（[开发日志第十七篇](../docs/devlog/2026-12-14-e.zh-CN.md)）。
+
 ## 用 JoyID 测试
 
 JoyID 弹窗无法自动走完：它会按 AAGUID 拒绝虚拟认证器生成的 WebAuthn 凭据。`tests/e2e/joyid-canary.cjs` 在线上页面检查到这一步为止的所有环节（连接器、弹窗、`window.opener`、WebAuthn），并预期遇到 JoyID 的拦截。`../scripts/chain/joyid-lock.mts` 像 JoyID 原生密钥那样签名，检查真实的 JoyID lock 接受游戏的开局、结束和领奖交易。见[开发日志](../docs/devlog/2026-12-12.zh-CN.md)。
@@ -84,6 +119,8 @@ JoyID 弹窗无法自动走完：它会按 AAGUID 拒绝虚拟认证器生成的
 | 路径 | 内容 |
 | --- | --- |
 | `src/engine.ts` | WebAssembly 封装（C ABI，输出 JSON，操作用磁带编码） |
+| `src/wallet.ts`、`src/ui/WalletProvider.tsx` | 钱包连接器，按需加载 |
+| `src/pace.ts` | 后台轮询多久跑一次 |
 | `src/game.ts` | 对局控制：执行、动画、存档、回放、委托发放 |
 | `src/pixi/board.ts` | 讨债牌桌及其事件动画 |
 | `src/ui/` | React 界面与浮层；`Auction.tsx` 是午夜拍卖 |
@@ -93,3 +130,6 @@ JoyID 弹窗无法自动走完：它会按 AAGUID 拒绝虚拟认证器生成的
 | `src/cosmetics.ts` | 外观目录，以及装备了什么 |
 | `public/ckbfs/` | 链上副本的加载页：从 CKBFS 文件读出网站，用 service worker 提供（[docs/CKBFS.zh-CN.md](../docs/CKBFS.zh-CN.md)） |
 | `public/fonts/fusion-pixel-12/` | [缝合像素字体](https://github.com/TakWolf/fusion-pixel-font) 12px，SIL Open Font License 1.1（`OFL.txt`） |
+| `public/fonts/embers-pixel/` | 「Embers Pixel」：由 `scripts/subset-font.py` 把缝合像素字体裁到游戏用到的字符，许可证相同（`OFL.txt`） |
+| `scripts/check-budget.mjs` | 首次加载预算（`npm run budget`） |
+| `tests/e2e/` | 浏览器测试：模拟链、性能，以及测试网上的测试 |

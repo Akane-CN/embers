@@ -208,6 +208,8 @@ To publish with **GitHub Pages**, use the included workflow `.github/workflows/p
 
 The workflow clones with plain `git`, because `actions/checkout` cannot fetch a SHA-256 repository.
 
+After the build, the workflow runs `npm run budget`: it fails if the first load (gzip) is over its size budget (`game/scripts/check-budget.mjs`).
+
 **Check:**
 - The site loads.
 - The title page shows "Connect wallet (testnet)".

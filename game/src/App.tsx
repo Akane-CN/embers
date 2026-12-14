@@ -1,7 +1,6 @@
-import { Component, useEffect, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { useStore } from "./store";
 import { Codex } from "./ui/Codex";
-import { GameScreen } from "./ui/GameScreen";
 import { History } from "./ui/History";
 import { LedgerScreen } from "./ui/LedgerScreen";
 import { Logic } from "./ui/Logic";
@@ -12,8 +11,13 @@ import { FiberScreen } from "./ui/FiberScreen";
 import { MarketScreen } from "./ui/MarketScreen";
 import { Title } from "./ui/Title";
 import { Toast, TooltipView } from "./ui/Overlays";
-import { ccc, client } from "./chain/chain";
-import { ChainOpView, SignerSync } from "./ui/Wallet";
+import { ChainOpView } from "./ui/Wallet";
+
+/** The battle board (Pixi and GSAP) loads apart from the title screen, and is fetched while the title is up. */
+const loadGameScreen = () => import("./ui/GameScreen");
+const GameScreen = lazy(() => loadGameScreen().then((m) => ({ default: m.GameScreen })));
+/** The wallet connector loads only when it is needed (see wallet.ts). */
+const WalletProvider = lazy(() => import("./ui/WalletProvider"));
 
 function useScale() {
   const calc = () => {
@@ -65,17 +69,28 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
   }, [lang]);
+  const walletConnector = useStore((s) => s.walletConnector);
+  useEffect(() => {
+    if (screen !== "title") return;
+    const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => number }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1500));
+    idle(() => void loadGameScreen());
+  }, [screen]);
   return (
-    <ccc.Provider
-      name="Embers"
-      defaultClient={client}
-      clientOptions={[{ name: "CKB Testnet", client }]}
-      locale={lang === "zh" ? "zh-Hans" : "en"}
-    >
-      <SignerSync />
+    <>
+      {walletConnector && (
+        <Suspense fallback={null}>
+          <WalletProvider />
+        </Suspense>
+      )}
     <div className="viewport">
       <div className="stage" style={{ width: 640 * scale, height: 360 * scale }}>
-        <ScreenBoundary screen={screen}>{screen === "game" && <GameScreen scale={scale} />}</ScreenBoundary>
+        <ScreenBoundary screen={screen}>
+          {screen === "game" && (
+            <Suspense fallback={<div className="screen loading">Loading… 载入中…</div>}>
+              <GameScreen scale={scale} />
+            </Suspense>
+          )}
+        </ScreenBoundary>
         <div className="layer" style={{ transform: `scale(${scale})` }}>
           <ScreenBoundary screen={screen}>
             {screen === "loading" && <div className="screen loading">Loading… 载入中…</div>}
@@ -96,6 +111,6 @@ export function App() {
         </div>
       </div>
     </div>
-    </ccc.Provider>
+    </>
   );
 }
