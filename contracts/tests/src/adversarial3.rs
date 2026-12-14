@@ -541,9 +541,10 @@ fn note_run_tape_padded_with_free_reorders() {
 /// nothing to check). One fee per block spends every mint cell of every token and gives each
 /// back, so every claim built on the old out points is dead; with the tx pool's replace-by-fee,
 /// a pending claim can be replaced too. No reward can be claimed while it goes on.
+/// Found in round 3, fixed afterwards (R3-V2): a mint-cell spend with nothing owed was accepted, so
+/// anyone could cycle every mint cell for fees and make pending claims fail. Now refused (37).
 #[test]
-#[ignore = "KNOWN (R3-V2): anyone can spend every mint cell with nothing owed, at fee cost, blocking claims; the page re-reads the mint cell and retries; not fixed in the script: redeploying embers-run or embers-mint changes every card and Ash shard type on testnet (see SECURITY.md)"]
-fn mint_cells_cycled_by_anyone_with_nothing_owed() {
+fn mint_cells_cannot_be_cycled_with_nothing_owed() {
     let mut e = env();
     let griefer = e.player(9);
     let fee = e.create(1_000 * CKB, &griefer, None, vec![]);
@@ -554,7 +555,7 @@ fn mint_cells_cycled_by_anyone_with_nothing_owed() {
         t = t.i(&m).o(e.cell(MINT_CAP, &lock, None), vec![]);
     }
     t = t.o(e.cell(1_000 * CKB - 100_000, &griefer, None), vec![]);
-    verify(&mut e, &t).expect("all seven mint cells spent and returned, nothing claimed");
+    assert_any(verify(&mut e, &t), &[37]);
 }
 
 // ================================================================== offer with the mint

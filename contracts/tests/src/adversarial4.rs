@@ -103,6 +103,7 @@ fn verify(e: &mut Env, t: &T) -> Result<u64, ckb_testtool::ckb_error::Error> {
     e.ctx.verify_tx(&tx, MAX_CYCLES)
 }
 
+#[track_caller]
 fn assert_one_of(r: Result<u64, ckb_testtool::ckb_error::Error>, codes: &[i8]) {
     let err = r.expect_err("expected a script to fail").to_string();
     assert!(codes.iter().any(|c| err.contains(&format!("error code {c} "))), "wanted one of {codes:?}, got: {err}");
@@ -393,7 +394,7 @@ fn fiber_claim_cell_with_any_other_input_is_refused() {
     let ml = c.e.mint_lock(6);
     let mint = c.e.create(MINT_CAP, &ml, None, vec![]);
     let t = c.claim(&op, 1).i(&mint).o(cell_with(MINT_CAP, &ml, None), vec![]);
-    assert_one_of(verify(&mut c.e, &t), &[12]);
+    assert_one_of(verify(&mut c.e, &t), &[12, 37]);
     // A sponsor pool.
     let sp = c.e.ctx.deploy_cell(read(SPONSOR_BIN));
     let owner = c.e.other_lock(0x50);

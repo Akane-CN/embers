@@ -175,6 +175,14 @@ pub(crate) fn close_tx_to(e: &mut Env, result_lock: &Script, run_op: &OutPoint, 
     e.ctx.complete_tx(tx)
 }
 
+/// The transaction failed with one of `codes` (which script runs first decides).
+#[track_caller]
+pub(crate) fn assert_any(r: Result<u64, ckb_testtool::ckb_error::Error>, codes: &[i8]) {
+    let err = r.expect_err("expected the script to fail").to_string();
+    assert!(codes.iter().any(|c| err.contains(&format!("error code {c} "))), "wanted one of {codes:?}, got: {err}");
+}
+
+#[track_caller]
 pub(crate) fn assert_code(r: Result<u64, ckb_testtool::ckb_error::Error>, code: i8) {
     let err = r.expect_err("expected the script to fail").to_string();
     assert!(err.contains(&format!("error code {code} ")), "wanted code {code}, got: {err}");
@@ -421,14 +429,15 @@ fn claims_must_mint_exactly_what_is_owed_to_whom_it_is_owed() {
     let tx = claim_tx(&mut e, &[r], 4, &[(alice.clone(), 1)], false);
     assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 31);
 
-    // Nothing burned, nothing owed.
+    // Nothing burned, nothing owed: the mint cell does not move (37).
     let tx = claim_tx(&mut e, &[], 4, &[(alice.clone(), 1)], true);
-    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 34);
+    assert_any(e.ctx.verify_tx(&tx, MAX_CYCLES), &[34, 37]);
 
-    // The result pays L5 (id 4), not L6 (id 5).
+    // The result pays L5 (id 4), not L6 (id 5): the L6 mint cell is owed nothing (37), or the
+    // L6 minted goes to someone owed none (34).
     let (r, _) = result_cell(&mut e, &alice, embers_core::Status::Cleared, 9, 0, seed);
     let tx = claim_tx(&mut e, &[r], 5, &[(alice.clone(), 1)], true);
-    assert_code(e.ctx.verify_tx(&tx, MAX_CYCLES), 34);
+    assert_any(e.ctx.verify_tx(&tx, MAX_CYCLES), &[34, 37]);
 
     // Owed but not minted.
     let (r, _) = result_cell(&mut e, &alice, embers_core::Status::Cleared, 9, 0, seed);

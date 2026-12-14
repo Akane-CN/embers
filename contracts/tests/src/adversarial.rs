@@ -491,13 +491,13 @@ fn result_burned_with_a_mint_of_another_game_is_refused() {
     let mint_lock = e.mint_lock(token).as_builder().args(args.clone().pack()).build();
     let mint = e.create(MINT_CAP, &mint_lock, None, vec![]);
     let t = T::default().i(&mint).i(&r).o(e.cell(MINT_CAP, &mint_lock, None), vec![]).o(e.cell(RESULT_CAP - 100_000, &alice, None), vec![]);
-    assert_code(verify(&mut e, &t), 85);
+    assert_any(verify(&mut e, &t), &[37, 85]);
     // The right game but another xUDT in the mint's args.
     args = embers_core::cells::mint_lock_args(&e.run_code_hash, &[0x55; 32], DATA1, token);
     let mint_lock = mint_lock.as_builder().args(args.pack()).build();
     let mint = e.create(MINT_CAP, &mint_lock, None, vec![]);
     let t = T::default().i(&mint).i(&r).o(e.cell(MINT_CAP, &mint_lock, None), vec![]).o(e.cell(RESULT_CAP - 100_000, &alice, None), vec![]);
-    assert_code(verify(&mut e, &t), 85);
+    assert_any(verify(&mut e, &t), &[37, 85]);
 }
 
 #[test]
@@ -665,7 +665,7 @@ fn note_run_one_card_token_opens_many_runs() {
 /// (same owner, 4 bytes of zero flags: another type hash) mints freely in any transaction that
 /// passes the mint cell through. No Embers script accepts it as the game token.
 #[test]
-fn note_mint_cell_lets_anyone_mint_a_lookalike_token() {
+fn mint_cell_cannot_mint_a_lookalike_token() {
     let mut e = env();
     let thief = e.player(9);
     let mint_lock = e.mint_lock(5);
@@ -675,15 +675,18 @@ fn note_mint_cell_lets_anyone_mint_a_lookalike_token() {
     args.extend_from_slice(&[0, 0, 0, 0]);
     let lookalike = std.clone().as_builder().args(args.pack()).build();
     let t = T::default().i(&mint).o(e.cell(MINT_CAP, &mint_lock, None), vec![]).o(e.cell(TOKEN_CAP, &thief, Some(&lookalike)), amount(1_000_000));
-    verify(&mut e, &t).expect("a look-alike token minted with no result");
+    // Since the fix of R3-V2 a mint cell moves only to pay what is owed (37): no pass-through
+    // mint cell, so no look-alike token either.
+    assert_any(verify(&mut e, &t), &[37]);
     // The real token still cannot be minted this way.
     let t = T::default().i(&mint).o(e.cell(MINT_CAP, &mint_lock, None), vec![]).o(e.cell(TOKEN_CAP, &thief, Some(&std)), amount(1));
-    assert_code(verify(&mut e, &t), 34);
+    assert_any(verify(&mut e, &t), &[34, 37]);
 }
 
 // ================================================================== duel
 
 /// The script failed with one of `codes` (which script of the transaction runs first decides).
+#[track_caller]
 fn assert_one_of(r: Result<u64, ckb_testtool::ckb_error::Error>, codes: &[i8]) {
     let err = r.expect_err("expected a script to fail").to_string();
     assert!(codes.iter().any(|c| err.contains(&format!("error code {c} "))), "wanted one of {codes:?}, got: {err}");

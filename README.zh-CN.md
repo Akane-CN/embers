@@ -61,13 +61,15 @@ flowchart LR
 | 脚本 | Code hash（`data2`） | 大小 |
 | --- | --- | --- |
 | `embers-run`（type） | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | 46,120 B |
-| `embers-mint`（lock） | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | 26,320 B |
+| `embers-mint`（lock） | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9` | 26,336 B |
 | `embers-sponsor`（lock） | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | 4,048 B |
 | `embers-duel`（type 和 lock） | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | 62,728 B |
 | `embers-result`（lock） | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | 4,912 B |
 | `embers-offer`（lock） | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | 4,168 B |
 
-cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.json](contracts/deployments/testnet.json)。证据（都可在测试网浏览器查看）：
+2026-12-14 测试网上的卡重置了。为修复 R3-V2，`embers-mint` 重新部署了（[SECURITY](SECURITY.zh-CN.md#第五轮之后修复-r3-v2)）。对局 type 的 args 写着铸币代码的 hash，所以它变了，每种卡和灰烬碎片的 type 也都变了。之前铸出的卡和碎片不再属于这个游戏。EMB 和装饰品没有变。下面那天之前的证据用的是旧 type。
+
+cell dep、对局 type 的 args、代币 type hash、赞助池都在 [contracts/deployments/testnet.json](contracts/deployments/testnet.json)。证据（都可在测试网浏览器查看）：
 
 | 内容 | 交易 |
 | --- | --- |
@@ -83,14 +85,14 @@ cell dep、代币 type hash、赞助池都在 [contracts/deployments/testnet.jso
 | 每局只签一次：结果 Cell 放在免签名的结果 lock 下，领取无需签名 | [记录（唯一的一次签名）](https://testnet.explorer.nervos.org/transaction/0x4638c5f7aaaff0ed2a3c755d7f9ed8a187e8361b2b688dacfa04dddb00b4d620) → [领取，没有任何 witness](https://testnet.explorer.nervos.org/transaction/0xbd7fe31cf878ca75d21f78e8db37f995a6ef0630cdead5f9d8a8ec4365ae6a97) · [记录](reports/one-signature.json) |
 | JoyID lock 接受游戏的交易结构（签名在 witness 0，磁带在 witness 1） | [结束](https://testnet.explorer.nervos.org/transaction/0xe0fbf40bfb358a2b53165f3a4ff4eb49ca87648ae77fce04b74395925c571cff) |
 
-节点也按预期拒绝了：伪造的结果（脚本错误码 14）、超额铸币（35）、带着不持有的卡开局（16）、冒名替对方承诺（63）、抄袭的磁带（71）、把押注付给输家的结算（73）。记录见 [reports/](reports/)。
+节点也按预期拒绝了：伪造的结果（脚本错误码 14）、超额铸币（35）、带着不持有的卡开局（16）、冒名替对方承诺（63）、抄袭的磁带（71）、把押注付给输家的结算（73），以及铸币 lock 重新部署之后以 dry run 发出的、什么都不欠时把每个铸币 Cell 花回给自己的交易（37）。记录见 [reports/](reports/)。
 
 ## 测试
 
 | 测试 | 数量 | 内容 |
 | --- | --- | --- |
 | 规则引擎（`engine/`） | 19 | 牌型、计分、余烬、磁带、Cell 布局、奖励、委托概率、对决布局与胜负 |
-| CKB-VM 中的脚本（`contracts/tests`） | 133，另有 6 项忽略（已知情形） | 开局、结束、领奖（签名与免签名）、赞助（每个地址一次）、对决、挂单各种被接受和被拒绝的情形，使用真实的 xUDT 二进制；五轮攻击，单独攻击每个脚本，也把几个脚本放进同一笔交易攻击（[SECURITY](SECURITY.zh-CN.md#对抗测试2026-12-13)） |
+| CKB-VM 中的脚本（`contracts/tests`） | 134，另有 5 项忽略（已知情形） | 开局、结束、领奖（签名与免签名）、赞助（每个地址一次）、对决、挂单各种被接受和被拒绝的情形，使用真实的 xUDT 二进制；五轮攻击，单独攻击每个脚本，也把几个脚本放进同一笔交易攻击（[SECURITY](SECURITY.zh-CN.md#对抗测试2026-12-13)） |
 | 运营方（`operator/`） | 100 | 赏金（5 项）：赏金规则、解码真实结果 Cell、每个结果只付一次且只付给打这局的玩家、确认数、每日上限、失败重试。公告板（10 项）：挂单就是链上的挂单 Cell，由扫描找到，一个 Cell 一张挂单，L1 购买足额付款才记录，Cell 已被花掉的挂单离开公告板，没有撤单接口。攻击（85 项，五轮）：API、公告板、商店和赏金 |
 | 游戏（`game/`） | 164 | 通过 WebAssembly 接口完整打局（每盘磁带都验证通过）；对决 Cell 数据与胜负；页面对着撒谎的公告板、LSP 和运营方，以及恶意的卖家（五轮） |
 | 浏览器，测试网 | 10 个脚本 | 两位玩家的对局；每局只签一次；一位 0 CKB 的新玩家；两个钱包之间的对决；JoyID 弹窗测到被拦截为止；从 CKBFS 加载网站；Fiber 赏金的三种结局（CKB 与 EMB）；两个页面之间的一次卡牌交易（早先的交换）；经挂单 Cell 的市场，在 L1 或经 Fiber 购买；商店回收卡牌，以及买下并装备一件外观 |

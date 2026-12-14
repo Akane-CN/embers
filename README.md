@@ -61,13 +61,15 @@ flowchart LR
 | Script | Code hash (`data2`) | Size |
 | --- | --- | --- |
 | `embers-run` (type) | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | 46,120 B |
-| `embers-mint` (lock) | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | 26,320 B |
+| `embers-mint` (lock) | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9` | 26,336 B |
 | `embers-sponsor` (lock) | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | 4,048 B |
 | `embers-duel` (type and lock) | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | 62,728 B |
 | `embers-result` (lock) | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | 4,912 B |
 | `embers-offer` (lock) | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | 4,168 B |
 
-Cell deps, token type hashes and the sponsor pool are in [contracts/deployments/testnet.json](contracts/deployments/testnet.json). Evidence, each on the testnet explorer:
+Cards were reset on testnet on 2026-12-14. `embers-mint` was redeployed to fix R3-V2 ([SECURITY](SECURITY.md#after-round-5-r3-v2-fixed)). The run type's args name the mint code hash, so they changed, and so did the type of every card and of Ash shards. Cards and shards minted before are no longer the game's. EMB and the cosmetics did not change. The evidence below from before that date used the old types.
+
+Cell deps, the run type's args, token type hashes and the sponsor pool are in [contracts/deployments/testnet.json](contracts/deployments/testnet.json). Evidence, each on the testnet explorer:
 
 | What | Transactions |
 | --- | --- |
@@ -83,14 +85,14 @@ Cell deps, token type hashes and the sponsor pool are in [contracts/deployments/
 | One signature per run: the result cell under the keyless result lock, claimed with no signature | [record (the one signature)](https://testnet.explorer.nervos.org/transaction/0x4638c5f7aaaff0ed2a3c755d7f9ed8a187e8361b2b688dacfa04dddb00b4d620) → [claim, no witness at all](https://testnet.explorer.nervos.org/transaction/0xbd7fe31cf878ca75d21f78e8db37f995a6ef0630cdead5f9d8a8ec4365ae6a97) · [record](reports/one-signature.json) |
 | The JoyID lock accepting the game's layout (signature in witness 0, tape in witness 1) | [close](https://testnet.explorer.nervos.org/transaction/0xe0fbf40bfb358a2b53165f3a4ff4eb49ca87648ae77fce04b74395925c571cff) |
 
-The node refused, as it should: a forged result (script error 14), an over-mint (35), a run bringing a card not held (16), a commit in the other player's name (63), a copied tape (71), and a duel resolution paying the loser (73). Records: [reports/](reports/).
+The node refused, as it should: a forged result (script error 14), an over-mint (35), a run bringing a card not held (16), a commit in the other player's name (63), a copied tape (71), a duel resolution paying the loser (73), and, as a dry run after the mint redeploy, every mint cell spent back to itself with nothing owed (37). Records: [reports/](reports/).
 
 ## Tests
 
 | Suite | Count | What |
 | --- | --- | --- |
 | Rules engine (`engine/`) | 19 | Hands, scoring, Embers, tapes, cell layouts, payouts, commission odds, duel layouts and ranking |
-| Scripts in CKB-VM (`contracts/tests`) | 133, and 6 ignored (known cases) | Every accepted and refused shape of open, close, claim (signed and keyless), grant (once per address), duel and offer, with the real xUDT binary; five rounds of attacks on each script and on several in one transaction ([SECURITY](SECURITY.md#adversarial-testing-2026-12-13)) |
+| Scripts in CKB-VM (`contracts/tests`) | 134, and 5 ignored (known cases) | Every accepted and refused shape of open, close, claim (signed and keyless), grant (once per address), duel and offer, with the real xUDT binary; five rounds of attacks on each script and on several in one transaction ([SECURITY](SECURITY.md#adversarial-testing-2026-12-13)) |
 | Operator (`operator/`) | 100 | Bounties (5): the table, a real result cell decoded, one payment per result to the player who played it, confirmations, daily cap, retry. The board (10): a listing is the offer cell on chain, found by the scan, one listing per cell, an L1 purchase recorded only if paid in full, a spent offer cell leaves the board, no cancel route. Attacks (85, five rounds) on the API, the board, the shop and bounties |
 | Game (`game/`) | 164 | Whole runs through the WebAssembly interface (every tape verifies); duel cell data and ranking; the page against a lying board, LSP and operator, and a malicious seller (five rounds) |
 | Browser, on testnet | 10 scripts | Two players' runs; one signature per run; a 0-CKB newcomer; a duel between two wallets; the JoyID popup up to its gate; the site loaded from CKBFS; a Fiber bounty's three endings (in CKB and EMB); a card trade between two pages (the earlier swap); the market through offer cells, bought on L1 or over Fiber; the shop's buy-back and a cosmetic bought and equipped |

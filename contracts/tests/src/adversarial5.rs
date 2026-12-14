@@ -67,6 +67,7 @@ fn verify(e: &mut Env, t: &T) -> Result<u64, ckb_testtool::ckb_error::Error> {
     e.ctx.verify_tx(&tx, MAX_CYCLES)
 }
 
+#[track_caller]
 fn assert_one_of(r: Result<u64, ckb_testtool::ckb_error::Error>, codes: &[i8]) {
     let err = r.expect_err("expected a script to fail").to_string();
     assert!(codes.iter().any(|c| err.contains(&format!("error code {c} "))), "wanted one of {codes:?}, got: {err}");
@@ -319,7 +320,7 @@ fn duel_lock_limit_has_no_side_door() {
     let bt = w.e.token_cell(&thief, 3, 1);
     let (mut t, _) = w.accept_tx(&o, lh(&mint), vec![mc, bt], DUEL_CAP);
     t.outputs.push((cell_with(150 * CKB, &mint, None), vec![]));
-    assert_one_of(verify(&mut w.e, &t), &[77]);
+    assert_one_of(verify(&mut w.e, &t), &[37, 77]);
     // A stake lock of this duel as B.
     let ty = o.ty.clone();
     let other = w.e.other_lock(7);

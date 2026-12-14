@@ -5,7 +5,7 @@
 六个 CKB 脚本；`embers-run`、`embers-mint` 和 `embers-duel` 都用浏览器里跑的那份 Rust 规则引擎构建（浏览器里是 WebAssembly）：
 
 - **`embers-run`**（type script）：在链上重放一局的磁带，把结果认证进一个 Cell；开局时还检查玩家确实持有这局带的账本卡。
-- **`embers-mint`**（lock）：守住代币的铸造。每种账本卡和灰烬碎片都是 xUDT 代币，owner 都是这个 lock。任何人不用签名就能花费铸币 Cell，但只能铸出同一笔交易里销毁的结果 Cell 应得的数量。没有任何运营方持有能增发的私钥。
+- **`embers-mint`**（lock）：守住代币的铸造。每种账本卡和灰烬碎片都是 xUDT 代币，owner 都是这个 lock。任何人不用签名就能花费铸币 Cell，但只能铸出同一笔交易里销毁的结果 Cell 应得的数量：铸币 Cell 只为支付应得的数量而动。没有任何运营方持有能增发的私钥。
 - **`embers-duel`**（type 和 lock）：同种子押卡对决。承诺、揭示（链上重放），赢家拿走双方押注（见[下文](#押卡对决同一个种子押账本卡)）。
 - **`embers-sponsor`**（lock）：保管赞助方的测试网 CKB 池子，让没有 CKB 的玩家也能开始。任何人不用签名，都可以从池子 Cell 里把固定额度的赞助直接付到玩家地址，每个地址一次（见[下文](#没有-ckb-的新玩家赞助池)）。
 - **`embers-result`**（lock）：保管记上链的结果，任何人不用签名就能领取，但只能领给它的玩家，而且只能和铸出这份奖励的铸币 Cell 一起：一局只签一次名（见[下文](#一局在链上怎么走)）。
@@ -16,26 +16,26 @@
 | | Code hash（二进制的 data hash） | Cell dep | 大小 |
 | --- | --- | --- | --- |
 | `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` 第 0 个 | 46,120 B |
-| `embers-mint` | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | `0x43a00903…1d8d` 第 1 个 | 26,320 B |
+| `embers-mint` | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9` | `0xa56a7788…cb78` 第 0 个 | 26,336 B |
 | `embers-duel` | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | `0x7903e7ad…bda1` 第 0 个 | 62,728 B |
 | `embers-sponsor` | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | `0x0eb3e23a…fd3e` 第 0 个 | 4,048 B |
 | `embers-result` | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | `0xb0d74bdb…5460` 第 0 个 | 4,912 B |
 | `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | `0x4f7145f6…2b00` 第 0 个 | 4,168 B |
 | xUDT（标准脚本，按 type id 引用） | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` 第 0 个 | |
 
-六个脚本都用 `hash_type = data2`（CKB-VM v2），按 data hash 引用而不是 type id：code hash 唯一对应一个二进制和一套规则，谁也换不掉。规则改版就重新部署。完整记录见 [deployments/testnet.json](deployments/testnet.json)，包括每种代币的 type hash 和铸币 lock 的 args；`previous` 里保留了第一版部署（v1，不含代币）。`embers-duel` 和 `embers-offer` 在 2026-12-13 的对抗测试之后重新部署（[SECURITY.zh-CN.md](../SECURITY.zh-CN.md#对抗测试2026-12-13)），`embers-duel` 又在 2026-12-14 重新部署了两次，第四轮之后一次（[R4-V1](../SECURITY.zh-CN.md#第四轮)），第五轮之后一次（[R5-V1](../SECURITY.zh-CN.md#第五轮)）；被替换的代码 Cell 已经收回，每次收回记在 `reclaimedIn` 里。
+六个脚本都用 `hash_type = data2`（CKB-VM v2），按 data hash 引用而不是 type id：code hash 唯一对应一个二进制和一套规则，谁也换不掉。规则改版就重新部署。完整记录见 [deployments/testnet.json](deployments/testnet.json)，包括每种代币的 type hash 和铸币 lock 的 args；`previous` 里保留了第一版部署（v1，不含代币）。`embers-duel` 和 `embers-offer` 在 2026-12-13 的对抗测试之后重新部署（[SECURITY.zh-CN.md](../SECURITY.zh-CN.md#对抗测试2026-12-13)），`embers-duel` 又在 2026-12-14 重新部署了两次，第四轮之后一次（[R4-V1](../SECURITY.zh-CN.md#第四轮)），第五轮之后一次（[R5-V1](../SECURITY.zh-CN.md#第五轮)）；被替换的代码 Cell 已经收回，每次收回记在 `reclaimedIn` 里。`embers-mint` 在 2026-12-14 晚些时候为修复 R3-V2 重新部署（[SECURITY.zh-CN.md](../SECURITY.zh-CN.md#第五轮之后修复-r3-v2)），并建了新的铸币 Cell（[部署](https://testnet.explorer.nervos.org/transaction/0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78)，[铸币 Cell](https://testnet.explorer.nervos.org/transaction/0x2dab4f88d36e324c7de1319fe6c1c629b272e69bff375e3a15559b02b2929d58)）。它的旧代码 Cell 留着：旧的铸币 Cell 还在用它，所以收不回来。
 
-对局 type script 的 args：`embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type`（65 字节）。
+对局 type script 的 args：`embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type`（65 字节）。它写着铸币代码的 hash，每种代币的 type 又写着它的铸币 lock，所以铸币 lock 重新部署改变了对局 args 和下面每种代币的 type。旧 type 的卡和碎片不再属于这个游戏；完整列表（包括旧值）见 [deployments/testnet.json](deployments/testnet.json)。
 
 | 代币 | xUDT type hash |
 | --- | --- |
-| L1 星图残页 | `0xb307f6f9…a81d` |
-| L2 黄铜齿轮 | `0xfb3fa983…dc0c` |
-| L3 守夜血烛 | `0x40fef746…0fc6` |
-| L4 亡者账簿 | `0x548aae7b…70a9` |
-| L5 镜中契约 | `0x01f255b5…6a6b` |
-| L6 空名之页 | `0xb7395236…caaa` |
-| 灰烬碎片 | `0x4a634667…f3a2` |
+| L1 星图残页 | `0x01840626…dff0` |
+| L2 黄铜齿轮 | `0x5bccde4e…c270` |
+| L3 守夜血烛 | `0x6886e08b…b9fa` |
+| L4 亡者账簿 | `0x6cbec081…a365` |
+| L5 镜中契约 | `0xdee344e9…afdf` |
+| L6 空名之页 | `0x84a2b7c5…18a8` |
+| 灰烬碎片 | `0xe2438595…0621` |
 
 测试网端到端记录：[reports/chain-e2e.json](../reports/chain-e2e.json)。
 
@@ -45,7 +45,7 @@
 2. **种子与委托**：种子是「提交对局 Cell 的区块哈希 + 对局 Cell 的 out point」做 BLAKE2b（RULES §12）。委托由这个种子抽取：普通 70%、稀有 25%、传说 5%。区块出来之前，两者谁都不知道。
 3. **游玩**：在浏览器里、链下进行。每个操作是磁带上的 1–4 个字节。
 4. **结束**：一笔交易消耗对局 Cell，产出一个同类型的**结果 Cell**。磁带放在 witness（`WitnessArgs.input_type`），开局区块放在 `header_deps`。`embers-run` 先检查磁带属于这个对局 Cell（区块、out point、账本卡、规则版本），再完整重放，并要求结果 Cell 的数据与重放结果逐字节一致：委托、状态、通过场数、余烬、债务、清算值、终局状态哈希、磁带哈希。
-5. **领奖**：一笔交易销毁结果 Cell，同时花费它所奖励代币的铸币 Cell。`embers-mint` 要求铸币 Cell 原样还回来（同一个 lock、容量不少、没有 type、没有 data），并且输出里铸出的数量正好等于奖励，收款方必须是玩家的 lock：
+5. **领奖**：一笔交易销毁结果 Cell，同时花费它所奖励代币的铸币 Cell。`embers-mint` 要求铸币 Cell 原样还回来（同一个 lock、容量不少、没有 type、没有 data）；一笔花费如果没有销毁任何应付这种代币的结果，就被拒绝（37）：铸币 Cell 只为支付应得的数量而动。它还要求输出里铸出的数量正好等于奖励，收款方必须是玩家的 lock：
 
 | 结果 | 奖励 |
 | --- | --- |
@@ -187,6 +187,7 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 | 34 | mint | 代币铸给了不该得的人 |
 | 35 | mint | 铸造数量与应得数量不符 |
 | 36 | mint | 结果 Cell 无法解析 |
+| 37 | mint | 什么都不欠：交易里销毁的结果都不付这种代币 |
 | 60 | duel | args 错误（不是 32、64 或 133 字节），或新对决的 id 不是发起交易的第一个输入 |
 | 61 | duel | 交易形态不允许（多于一个对决 Cell，混入其他 args 的对决 Cell，或结算交易花了对决 Cell 和它的押注以外的东西） |
 | 62 | duel | 发起或对局数据无效 |
@@ -232,22 +233,22 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 (cd tests && cargo test --release -- --nocapture)
 ```
 
-测试通过 ckb-testtool 在 CKB-VM 里运行这些二进制，以及真实的 xUDT 二进制（`tests/deps/xudt_rce`，就是测试网上部署的那份，来自 [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts)，MIT）：133 项通过，6 项特意忽略（已知情形，见下）。覆盖：
+测试通过 ckb-testtool 在 CKB-VM 里运行这些二进制，以及真实的 xUDT 二进制（`tests/deps/xudt_rce`，就是测试网上部署的那份，来自 [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts)，MIT）：134 项通过，5 项特意忽略（已知情形，见下）。覆盖：
 
 - 整局的正常结束（含 cycles），以及结束交易可能出错的每一种情况；
 - 持有与不持有卡时开局，包括别人的卡和不对的卡；
 - 正常领一张卡，以及一次给多位玩家发碎片；
-- 领奖时多铸、铸给别人、扣下铸币 Cell、没有销毁结果就铸、铸错代币；
+- 领奖时多铸、铸给别人、扣下铸币 Cell、没有销毁结果就铸、铸错代币；什么都不欠时花铸币 Cell（37）；
 - 没有铸币 Cell 时 xUDT 拒绝增发；
 - 完整的「结束 → 领奖」流程，签名领取和免签名领取各一次；
 - 免签名的结果 lock：无需签名的领取；CKB 被转走或被当成过多的手续费；找零放进玩家可能花不掉的 Cell；混入外部输入；应得奖励的结果在没有铸币 Cell、或用别的代币的铸币 Cell 时被销毁；没有奖励的结果退回给玩家；
 - 完整的一场对决（发起、接受、承诺、揭示、结算），以及每一种作弊：少押、带未持有的卡、冒名发起或撤回、未被指定的人接受、篡改条款、替对方承诺或重复承诺、伪造种子来源、揭示抄来的或别的种子的磁带、记录与重放不符的结果、提前结束承诺期或提前结算、把押注付给输家、漏掉一份押注、没有对决 Cell 就移动押注；
 - L1 挂单：任何人付钱给卖家就能拿走卡；卖家必须在挂单自己的序号上以一个游戏币 Cell 足额收款（少付一个单位、用别的代币付、买家留下超出余量的 CKB、游戏币 data 不标准、足额但付在别的序号上，都被拒绝）；游戏币不能是卡自己；一笔付款只能拿走一张挂单；不付钱时只有卖家能把卡收回；格式错误的 args 被拒绝；
-- 攻击（[`tests/src/adversarial.rs`](tests/src/adversarial.rs)）：单独攻击每个脚本，也把几个脚本放进同一笔交易攻击。对决的押注绑定在这场对决上，对决 id 选不了；付给一方的钱套不进 type；结算不能和挂单共用输出；一笔付款跨 hash type 或跨部署也拿不走两张挂单；仿冒的币、带 data 的 Cell 里的容量、两个铸币 Cell、别的游戏的铸币、赞助名单在读取边界上的重复、伪造的池子、磁带花招。每一项都断言脚本的错误码。名为 `note_…` 的测试展示设计上接受的行为（谁都可以退回池子；一个卡代币能开很多局；直通的铸币 Cell 让任何人能铸出没有任何余烬脚本接受的仿冒代币）。有一项标为 KNOWN 并 `#[ignore]`：用真实的 anyone-can-pay lock（`tests/deps/anyone_can_pay`），这种 lock 下的卖家会被白白拿走卡；页面拒绝这样的钱包；
+- 攻击（[`tests/src/adversarial.rs`](tests/src/adversarial.rs)）：单独攻击每个脚本，也把几个脚本放进同一笔交易攻击。对决的押注绑定在这场对决上，对决 id 选不了；付给一方的钱套不进 type；结算不能和挂单共用输出；一笔付款跨 hash type 或跨部署也拿不走两张挂单；仿冒的币、带 data 的 Cell 里的容量、两个铸币 Cell、别的游戏的铸币、赞助名单在读取边界上的重复、伪造的池子、磁带花招。每一项都断言脚本的错误码。名为 `note_…` 的测试展示设计上接受的行为（谁都可以退回池子；一个卡代币能开很多局）。直通的铸币 Cell 不再能铸出仿冒代币：`mint_cell_cannot_mint_a_lookalike_token`（37，R3-V2 修复之后；原先是一个 note）。有一项标为 KNOWN 并 `#[ignore]`：用真实的 anyone-can-pay lock（`tests/deps/anyone_can_pay`），这种 lock 下的卖家会被白白拿走卡；页面拒绝这样的钱包；
 - 第二轮攻击（[`tests/src/adversarial2.rs`](tests/src/adversarial2.rs)）：hash type 与脚本角色（同一个脚本当 lock 和当 type 时哈希相同）、在脚本自己的交易之外造出的 Cell、谁都能解锁的 lock，以及把几个脚本放进同一笔交易。有两项标为 KNOWN 并 `#[ignore]`：anyone-can-pay lock 下的对决一方，发起会被任何人撤回、押注被拿走，或者承诺被伪造。脚本分辨不出这种 lock 和签了名的 lock，所以页面在连接时就拒绝 lock 谁都能解锁的钱包，所有流程都一样；
-- 第三轮（[`tests/src/adversarial3.rs`](tests/src/adversarial3.rs)）：引擎与磁带重放（对 240 个种子、6 套卡组做模糊测试）、「结果 → 铸币」路径、种子、对决重放（平局、卡组、迟到的揭示）、共享 Cell，以及更多脚本组合。有三项标为 VULN 并 `#[ignore]`，是脚本允许的经济问题。现在都不在脚本里修：重新部署 `embers-run` 或 `embers-mint` 会改变测试网上每种卡和灰烬碎片的 type hash，因为它们的 type 由铸币 lock 推出。
+- 第三轮（[`tests/src/adversarial3.rs`](tests/src/adversarial3.rs)）：引擎与磁带重放（对 240 个种子、6 套卡组做模糊测试）、「结果 → 铸币」路径、种子、对决重放（平局、卡组、迟到的揭示）、共享 Cell，以及更多脚本组合。原有三项标为 VULN 并 `#[ignore]`，是脚本当时允许的经济问题。铸币 Cell 那一项在第五轮之后修复了。另外两项仍被忽略：要修就得改 `embers-run`，而重新部署它会改变测试网上每种卡和灰烬碎片的 type hash，因为它们的 type 由铸币 lock 推出。
   - `run_open_many_runs_and_keep_the_legendary_commission`：玩家在一笔交易里开很多局，留下最好的委托，其余放弃，于是 70/25/5 的比例成了玩家的选择。要修需要每局交入场费，或押一笔会被没收的押金。
-  - `mint_cells_cycled_by_anyone_with_nothing_owed`：任何人都能在什么都不欠时把每个铸币 Cell 花掉再还回去，待领奖交易会失败，只花手续费。页面会重新读取铸币 Cell 再试；脚本里的修法是拒绝这样的花费。
+  - `mint_cells_cannot_be_cycled_with_nothing_owed`（原名 `mint_cells_cycled_by_anyone_with_nothing_owed`）：原先任何人都能在什么都不欠时把每个铸币 Cell 花掉再还回去，待领奖交易会失败，只花手续费。第五轮之后修复：这样的花费被拒绝（37），`embers-mint` 已重新部署。好几项攻击测试现在除了自己的错误码也接受 37：铸币 lock 可能先拒绝，节点先报哪个错误取决于脚本组的顺序。
   - `engine_payout_pick_is_chosen_by_the_player`：带着债务时，免费的重排会改变状态哈希，而状态哈希决定通关后发的低一档的那张卡。档位不变；要修就只从种子推出这张卡。
 - 第四轮（[`tests/src/adversarial4.rs`](tests/src/adversarial4.rs)）：第三方的 async-claim-lock（`tests/deps/async_claim_lock`，测试网上部署的那份二进制）装着余烬的卡（Fiber 交易）或 EMB（赏金 B 路）：谁能拿走卡、游戏币或 CKB，退款和 `since`，原像和标志位的花招，以及 claim lock 和余烬脚本放进同一笔交易；然后是赞助池的生命周期，以及对决和对局的组合。一项修复：`duel_fat_accepter_lock_is_refused`（77）。名为 `note_…` 的测试展示能通过验证、但拿不走任何东西的行为（到期之后领取和退款都能通过；保留标志位被置上的 claim Cell 永远动不了；容不下自己名单的池子不再发放，但仍能退还）。
 - 第五轮（[`tests/src/adversarial5.rs`](tests/src/adversarial5.rs)）：第四轮的 lock args 规则。这项检查读的是什么，能通过检查却永远付不了钱的 lock（对决 Cell 自己的零 lock，`data2` 和 `data1` 下），游戏的其他 lock 作为一方，以及页面定的容量对每一方意味着什么。两项修复：`duel_zero_lock_accepter_is_refused` 和 `duel_data1_zero_lock_accepter_is_refused`（78），`duel_accept_keeps_the_cells_capacity`（79）。另有 `duel_lock_limit_has_no_side_door`、`duel_64_byte_sides_cancel_commit_and_get_paid_back`、`duel_zero_lock_cannot_offer`，以及在接受交易里从挂单 Cell 买来的卡不算持有（64）。
@@ -256,6 +257,7 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 链上脚本在 [`scripts/chain/`](../scripts/chain/)：
 
 - `deploy.mts` 部署两个二进制，并为每种代币创建一个铸币 Cell。
+- `deploy-mint.mts` 只重新部署铸币 lock，并创建 7 个新的铸币 Cell。它保留对局的代码 Cell，在 `deployments/testnet.json` 里更新对局 args、每种代币的铸币 lock hash 和 type hash、对决的 type args，旧值放在 `previous` 里（[DEPLOY.zh-CN.md](../DEPLOY.zh-CN.md#重新部署一个脚本)）。
 - `deploy-result.mts` 部署免签名的结果 lock。`deploy-duel.mts` 部署对决脚本；`duel-cleanup.mts` 撤回一个钱包未被接受的发起，并结算它可以结算的对局；`duel-e2e.mts` 用游戏自己的交易构建代码在两个钱包之间打完整一场对决，并展示节点拒绝替对方承诺（63）、抄袭磁带（71）和把押注付给输家的结算（73）。
 - `deploy-sponsor.mts [分片数] [每个池子的 CKB]` 部署赞助池 lock，并给每个分片存一个池子 Cell（默认 1 和 10,000）；如果已有旧池子，先把它们退回赞助方。`grant-twice.mts` 拿一个已经领过的钱包再领一次，展示节点拒绝（52）。
 - `deploy-offer.mts` 部署挂单 lock。`withdraw-offers.mts` 撤回一个钱包的全部挂单；`tidy-tokens.mts` 取回卡在过大代币 Cell 里的 CKB。
@@ -275,4 +277,4 @@ args（88 字节）：卖家 lock hash（32）‖ 游戏币 type hash（32）‖
 - 截止时间要有人去执行：如果没人结束承诺期，玩家仍然可以晚交承诺。到期时结束承诺期即可阻止。
 - 押注 Cell 的 CKB 和代币一起归赢家（每份押注约 170 CKB）。只给代币的话，赢家得另出容量为输家的代币建 Cell。
 - 单人局的种子可以在结束前离线搜索。对决里双方同一个种子、同样的时间，搜索在这里是公平的。
-- 第三轮攻击里的三种经济问题（见上）：一次开很多局，委托就可以挑；任何人都能把铸币 Cell 转一圈；带着债务时低一档的那张卡可以挑。见 [SECURITY.zh-CN.md](../SECURITY.zh-CN.md#已知未修复)。
+- 第三轮攻击里的两种经济问题（见上）：一次开很多局，委托就可以挑；带着债务时低一档的那张卡可以挑。见 [SECURITY.zh-CN.md](../SECURITY.zh-CN.md#已知未修复)。

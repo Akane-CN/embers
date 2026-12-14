@@ -4,7 +4,7 @@
   "run": {
     "codeHash": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a",
     "hashType": "data2",
-    "args": "0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+    "args": "0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd925c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
     "cellDep": {
       "txHash": "0x43a009035bbf270a1b10157fc3941978f36c23081643eb28d5c933dcb3161d8d",
       "index": 0,
@@ -13,14 +13,14 @@
     "size": 46120
   },
   "mint": {
-    "codeHash": "0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3",
+    "codeHash": "0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9",
     "hashType": "data2",
     "cellDep": {
-      "txHash": "0x43a009035bbf270a1b10157fc3941978f36c23081643eb28d5c933dcb3161d8d",
-      "index": 1,
+      "txHash": "0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78",
+      "index": 0,
       "depType": "code"
     },
-    "size": 26320
+    "size": 26336
   },
   "xudt": {
     "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
@@ -36,50 +36,50 @@
       "token": 0,
       "name": "L1 Star Chart Fragment",
       "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0100",
-      "mintLockHash": "0x0f999f684fc7a5a6c8eb4b09544c5df550fa01c0b4e3660f1498e6d8eb93f978",
-      "typeHash": "0xb307f6f95779deb234e84be1c1e1842119b7816024dd75d22fe335a03e0aa81d"
+      "mintLockHash": "0x599e4c4eb42f932bc753d1acea1f1c6ff6e196f234b932ff7d03b7a50e5e0620",
+      "typeHash": "0x018406262f7354983faab886b05e6d1579d238a513c2df4d1fca266774e2dff0"
     },
     {
       "token": 1,
       "name": "L2 Brass Gear",
       "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0101",
-      "mintLockHash": "0x15074010a71f3866a90cb492c39190effe48837a9cd05a7bae75fd9d510eba9b",
-      "typeHash": "0xfb3fa9839ef6d795de04b81b91702e4b6d176179efc2e43d435053d5c522dc0c"
+      "mintLockHash": "0x8f1d53bc2365dd3fd1c5c15596e2c36b91a1b46b4809c820562c793586e75f80",
+      "typeHash": "0x5bccde4e8f217d3348cf6b182a8e317b949364c92dac1b23b96696a343fec270"
     },
     {
       "token": 2,
       "name": "L3 Vigil Candle",
       "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0102",
-      "mintLockHash": "0xa4eee833793e7c7493927a75c6fdf5d085a9c02929855e8efd378e2c48b2f195",
-      "typeHash": "0x40fef74672673d0c42d1a80c41aa72c02eb06e7cbd4d02bea153a6034ac80fc6"
+      "mintLockHash": "0xe7b23c2b93e74061296a91f58e73fae255c161dc445ad277abaa87c0a39a9b3d",
+      "typeHash": "0x6886e08bc74c96d34bae9ce22eaa169badb8ec8a83630a679b3644465c56b9fa"
     },
     {
       "token": 3,
       "name": "L4 Ledger of the Dead",
       "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0103",
-      "mintLockHash": "0x4e7afd310826df23a878561e799d444596daa8cdb86f152e9dc71104a364d6fc",
-      "typeHash": "0x548aae7bd6a3a1a17d1f5d69f48c69c77a155ae7309dd91c4b3c0bdd412b70a9"
+      "mintLockHash": "0xbd92401e026a3821397dd4bb805f83b474f5f9ff475b09d830bca09063c7f429",
+      "typeHash": "0x6cbec08162e918f5c546c290ee86c022ddb1c5cdadba10bd9e7449b16293a365"
     },
     {
       "token": 4,
       "name": "L5 Mirrored Contract",
       "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0104",
-      "mintLockHash": "0x952970a0f14249b1f6ae4479c5e3602c1e9b7d289b53fe0070b6c9c0193c1b71",
-      "typeHash": "0x01f255b582f94f2e5403e87d7c09e4d27d0562220e2ad7f708f4ba4ec6b76a6b"
+      "mintLockHash": "0xa6a91f242548677c8ae3cd0b7eca34ed9d0bbc60926e3b4d1b9baccbae4ea871",
+      "typeHash": "0xdee344e99fe5204e962d75de5eb448bb1ed870a67bf1be92ee9d308697c6afdf"
     },
     {
       "token": 5,
       "name": "L6 The Nameless Leaf",
       "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0105",
-      "mintLockHash": "0x7d115d70df8690ff51432e26e770f3082b8196b11b0ab8cfd956b226aceef9a6",
-      "typeHash": "0xb7395236e82ed99e3962803d41824f2d768f6db5059b1df30a7ddc7f1e08caaa"
+      "mintLockHash": "0x0a682864020477469bd410f955e8912cb50d6c321ac07d59274d87e8df0b6f9d",
+      "typeHash": "0x84a2b7c53728df38c9b7b7e681ce2b536b3ab594bd9587a35df38b6fc0c118a8"
     },
     {
       "token": 6,
       "name": "Ash shard",
       "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0106",
-      "mintLockHash": "0x1f5e5264fa3515b89ee7bd556d0c54afdd58473264db23d6b3586f1ae9f25fe4",
-      "typeHash": "0x4a634667ad33cd4db1f4d3b82e35c4426e4c5b369402e783f576cc942e74f3a2"
+      "mintLockHash": "0xc33e2c0de37d2e050ed67bae8b5074a13c455d754975b007011b228af920bbfc",
+      "typeHash": "0xe2438595afbf319da8e7d079cbd14efc0a3d7887fe78c5552ec161c4f8740621"
     }
   ],
   "deployedAt": "2026-12-11T06:10:29.039Z",
@@ -192,6 +192,72 @@
       "deployedAt": "2026-12-14T02:06:22.513Z",
       "supersededAt": "2026-12-14T03:26:03.704Z",
       "reclaimedIn": "0xb4aa0cdc720dde7a53135f96dd58d790bfee93591882c72a12e4941c7b1a40de"
+    },
+    {
+      "mint": {
+        "codeHash": "0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3",
+        "hashType": "data2",
+        "cellDep": {
+          "txHash": "0x43a009035bbf270a1b10157fc3941978f36c23081643eb28d5c933dcb3161d8d",
+          "index": 1,
+          "depType": "code"
+        },
+        "size": 26320
+      },
+      "runArgs": "0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+      "tokens": [
+        {
+          "token": 0,
+          "name": "L1 Star Chart Fragment",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0100",
+          "mintLockHash": "0x0f999f684fc7a5a6c8eb4b09544c5df550fa01c0b4e3660f1498e6d8eb93f978",
+          "typeHash": "0xb307f6f95779deb234e84be1c1e1842119b7816024dd75d22fe335a03e0aa81d"
+        },
+        {
+          "token": 1,
+          "name": "L2 Brass Gear",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0101",
+          "mintLockHash": "0x15074010a71f3866a90cb492c39190effe48837a9cd05a7bae75fd9d510eba9b",
+          "typeHash": "0xfb3fa9839ef6d795de04b81b91702e4b6d176179efc2e43d435053d5c522dc0c"
+        },
+        {
+          "token": 2,
+          "name": "L3 Vigil Candle",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0102",
+          "mintLockHash": "0xa4eee833793e7c7493927a75c6fdf5d085a9c02929855e8efd378e2c48b2f195",
+          "typeHash": "0x40fef74672673d0c42d1a80c41aa72c02eb06e7cbd4d02bea153a6034ac80fc6"
+        },
+        {
+          "token": 3,
+          "name": "L4 Ledger of the Dead",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0103",
+          "mintLockHash": "0x4e7afd310826df23a878561e799d444596daa8cdb86f152e9dc71104a364d6fc",
+          "typeHash": "0x548aae7bd6a3a1a17d1f5d69f48c69c77a155ae7309dd91c4b3c0bdd412b70a9"
+        },
+        {
+          "token": 4,
+          "name": "L5 Mirrored Contract",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0104",
+          "mintLockHash": "0x952970a0f14249b1f6ae4479c5e3602c1e9b7d289b53fe0070b6c9c0193c1b71",
+          "typeHash": "0x01f255b582f94f2e5403e87d7c09e4d27d0562220e2ad7f708f4ba4ec6b76a6b"
+        },
+        {
+          "token": 5,
+          "name": "L6 The Nameless Leaf",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0105",
+          "mintLockHash": "0x7d115d70df8690ff51432e26e770f3082b8196b11b0ab8cfd956b226aceef9a6",
+          "typeHash": "0xb7395236e82ed99e3962803d41824f2d768f6db5059b1df30a7ddc7f1e08caaa"
+        },
+        {
+          "token": 6,
+          "name": "Ash shard",
+          "mintLockArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb0106",
+          "mintLockHash": "0x1f5e5264fa3515b89ee7bd556d0c54afdd58473264db23d6b3586f1ae9f25fe4",
+          "typeHash": "0x4a634667ad33cd4db1f4d3b82e35c4426e4c5b369402e783f576cc942e74f3a2"
+        }
+      ],
+      "duelTypeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+      "supersededAt": "2026-12-14T05:57:59.653Z"
     }
   ],
   "sponsor": {
@@ -219,7 +285,7 @@
       "depType": "code"
     },
     "size": 62728,
-    "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4ac78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a325c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
+    "typeArgs": "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4adabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd925c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb01",
     "deployedAt": "2026-12-14T03:26:03.704Z"
   },
   "result": {

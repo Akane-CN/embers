@@ -5,7 +5,7 @@ English | [中文](README.zh-CN.md)
 Six CKB scripts; `embers-run`, `embers-mint` and `embers-duel` are built from the same Rust rules engine the browser runs as WebAssembly:
 
 - **`embers-run`** (type script) replays a run's tape on chain and certifies the result in a cell. It also checks, when a run opens, that the player holds the Ledger cards the run brings.
-- **`embers-mint`** (lock) guards the token mints. Each Ledger card and the Ash shards are xUDT tokens whose owner is this lock. Anyone can spend a mint cell without a signature, but only to mint exactly what the result cells burned in the same transaction earn. No operator holds a key that can mint.
+- **`embers-mint`** (lock) guards the token mints. Each Ledger card and the Ash shards are xUDT tokens whose owner is this lock. Anyone can spend a mint cell without a signature, but only to mint exactly what the result cells burned in the same transaction earn: a mint cell moves only to pay what is owed. No operator holds a key that can mint.
 - **`embers-duel`** (type and lock) runs same-seed duels with staked Ledger cards: commit, reveal (replayed on chain), and the winner takes both stakes (see [below](#duels-same-seed-staked-ledger-cards)).
 - **`embers-sponsor`** (lock) holds a sponsor's pool of testnet CKB, so that a player with none can start: anyone, with no signature, can pay a fixed grant from a pool cell straight to a player's address, once per address (see [below](#new-players-with-no-ckb-the-sponsor-pool)).
 - **`embers-result`** (lock) holds a recorded result so that anyone can claim it with no signature, but only for its player and only with the mint that pays it: a run costs one signature (see [below](#a-run-on-chain)).
@@ -16,26 +16,26 @@ Six CKB scripts; `embers-run`, `embers-mint` and `embers-duel` are built from th
 | | Code hash (data hash of the binary) | Cell dep | Size |
 | --- | --- | --- | --- |
 | `embers-run` | `0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a` | `0x43a00903…1d8d` index 0 | 46,120 B |
-| `embers-mint` | `0xc78c1ff741e4912cd1a3dc0e33ac788d5e42624700600b988916738564f171a3` | `0x43a00903…1d8d` index 1 | 26,320 B |
+| `embers-mint` | `0xdabe361029b1a8c0804906b04251a6dea3aaea24b77f2a12c1776e4ebcc75fd9` | `0xa56a7788…cb78` index 0 | 26,336 B |
 | `embers-duel` | `0xb24c368d1296bc61f509db66bfabdeb741582c3f825712d50fd9522dd7888f1c` | `0x7903e7ad…bda1` index 0 | 62,728 B |
 | `embers-sponsor` | `0xd2fd5f5a0a19361a72fc105d52344b1e8be520ab62de2f254fd6435bfd01a37f` | `0x0eb3e23a…fd3e` index 0 | 4,048 B |
 | `embers-result` | `0x744a46cf39411a1d445fe5b8779148e8c4b7f07833254989997ab9a06743653e` | `0xb0d74bdb…5460` index 0 | 4,912 B |
 | `embers-offer` | `0x42acf636568285aa6637d5f1e4494fc9901e63b66c2ca2a22bfab57ef567237d` | `0x4f7145f6…2b00` index 0 | 4,168 B |
 | xUDT (standard, by type id) | `0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb` | `0xbf6fb538…7f5f` index 0 | |
 
-All six scripts use `hash_type = data2` (CKB-VM v2) and are referenced by data hash, not type id: a code hash names exactly one binary and ruleset, and nobody can swap it. A new ruleset is a new deployment. The full record, including every token's type hash and its mint lock args, is in [deployments/testnet.json](deployments/testnet.json); it also keeps the first deployment (v1, without tokens) under `previous`. `embers-duel` and `embers-offer` were redeployed on 2026-12-13 after adversarial testing ([SECURITY.md](../SECURITY.md#adversarial-testing-2026-12-13)), and `embers-duel` twice more on 2026-12-14, after round 4 ([R4-V1](../SECURITY.md#round-4)) and after round 5 ([R5-V1](../SECURITY.md#round-5)); the code cells they replaced were reclaimed, and `reclaimedIn` records each reclaim.
+All six scripts use `hash_type = data2` (CKB-VM v2) and are referenced by data hash, not type id: a code hash names exactly one binary and ruleset, and nobody can swap it. A new ruleset is a new deployment. The full record, including every token's type hash and its mint lock args, is in [deployments/testnet.json](deployments/testnet.json); it also keeps the first deployment (v1, without tokens) under `previous`. `embers-duel` and `embers-offer` were redeployed on 2026-12-13 after adversarial testing ([SECURITY.md](../SECURITY.md#adversarial-testing-2026-12-13)), and `embers-duel` twice more on 2026-12-14, after round 4 ([R4-V1](../SECURITY.md#round-4)) and after round 5 ([R5-V1](../SECURITY.md#round-5)); the code cells they replaced were reclaimed, and `reclaimedIn` records each reclaim. `embers-mint` was redeployed later on 2026-12-14 to fix R3-V2 ([SECURITY.md](../SECURITY.md#after-round-5-r3-v2-fixed)), with new mint cells ([deploy](https://testnet.explorer.nervos.org/transaction/0xa56a7788a6ef804e5c8b8183b6bcf3cd1f9e690176cfc282cb31f45cee60cb78), [mint cells](https://testnet.explorer.nervos.org/transaction/0x2dab4f88d36e324c7de1319fe6c1c629b272e69bff375e3a15559b02b2929d58)). Its old code cell stays: the old mint cells still use it, so it cannot be reclaimed.
 
-Run type script args: `embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type` (65 bytes).
+Run type script args: `embers-mint code hash ‖ xUDT code hash ‖ xUDT hash type` (65 bytes). They name the mint code hash, and each token's type names its mint lock, so the mint redeploy changed the run args and every token type below. Cards and shards of the old types are no longer this game's; the full list, old values included, is in [deployments/testnet.json](deployments/testnet.json).
 
 | Token | xUDT type hash |
 | --- | --- |
-| L1 Star Chart Fragment | `0xb307f6f9…a81d` |
-| L2 Brass Gear | `0xfb3fa983…dc0c` |
-| L3 Vigil Candle | `0x40fef746…0fc6` |
-| L4 Ledger of the Dead | `0x548aae7b…70a9` |
-| L5 Mirrored Contract | `0x01f255b5…6a6b` |
-| L6 The Nameless Leaf | `0xb7395236…caaa` |
-| Ash shard | `0x4a634667…f3a2` |
+| L1 Star Chart Fragment | `0x01840626…dff0` |
+| L2 Brass Gear | `0x5bccde4e…c270` |
+| L3 Vigil Candle | `0x6886e08b…b9fa` |
+| L4 Ledger of the Dead | `0x6cbec081…a365` |
+| L5 Mirrored Contract | `0xdee344e9…afdf` |
+| L6 The Nameless Leaf | `0x84a2b7c5…18a8` |
+| Ash shard | `0xe2438595…0621` |
 
 End-to-end on testnet: [reports/chain-e2e.json](../reports/chain-e2e.json).
 
@@ -45,7 +45,7 @@ End-to-end on testnet: [reports/chain-e2e.json](../reports/chain-e2e.json).
 2. **Seed and commission.** The seed is BLAKE2b of the hash of the block that committed the run cell and the run cell's out point (RULES §12). The commission is drawn from that seed: Common 70%, Rare 25%, Legendary 5%. Nobody knows either before the block exists.
 3. **Play.** Off chain, in the browser. Every action is 1–4 bytes on the tape.
 4. **Close.** A transaction consumes the run cell and creates one *result cell* of the same type. The tape goes in the witness (`WitnessArgs.input_type`) and the opening block in `header_deps`. `embers-run` checks that the tape belongs to this run cell (block, out point, Ledger cards, rules version), replays all of it, and requires the result cell's data to be byte for byte what the replay gives: commission, status, fights passed, Embers, Debt, settlement, final state hash, tape hash.
-5. **Claim.** A transaction burns the result cell and spends the mint cell of the token it pays. `embers-mint` requires the mint cell to come back (same lock, no less capacity, no type, no data). It also requires the outputs to mint exactly the payout, to the player's lock:
+5. **Claim.** A transaction burns the result cell and spends the mint cell of the token it pays. `embers-mint` requires the mint cell to come back (same lock, no less capacity, no type, no data). It refuses a spend that burns no result paying its token (37): a mint cell moves only to pay what is owed. It also requires the outputs to mint exactly the payout, to the player's lock:
 
 | Result | Payout |
 | --- | --- |
@@ -187,6 +187,7 @@ End-to-end on testnet, through the real pages: a card bought on L1 in one transa
 | 34 | mint | tokens minted to someone nothing is owed to |
 | 35 | mint | minted amount differs from what is owed |
 | 36 | mint | unreadable result cell |
+| 37 | mint | nothing owed: no result burned in the transaction pays this token |
 | 60 | duel | bad args (not 32, 64 or 133 bytes), or a new duel whose id is not its offer transaction's first input |
 | 61 | duel | transaction shape not allowed (more than one duel cell, a duel cell of other args, or a resolve that spends anything but the duel cell and its stakes) |
 | 62 | duel | invalid offer or match data |
@@ -232,22 +233,22 @@ A whole run replays in about 0.6–1.2 M cycles in the tests, and a claim takes 
 (cd tests && cargo test --release -- --nocapture)
 ```
 
-The tests run the binaries and the real xUDT binary (`tests/deps/xudt_rce`, the one deployed on testnet, from [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts), MIT) in CKB-VM through ckb-testtool: 133 pass, and 6 are ignored on purpose (known cases, below). They cover:
+The tests run the binaries and the real xUDT binary (`tests/deps/xudt_rce`, the one deployed on testnet, from [ckb-production-scripts](https://github.com/nervosnetwork/ckb-production-scripts), MIT) in CKB-VM through ckb-testtool: 134 pass, and 5 are ignored on purpose (known cases, below). They cover:
 
 - honest closes of whole runs (with cycles), and every way a close can be wrong;
 - opening with and without the cards held, including someone else's card and the wrong card;
 - honest claims of a card and of shards for several players at once;
-- claims that mint too much, mint to the wrong lock, keep the mint cell, mint with nothing burned, or mint the wrong token;
+- claims that mint too much, mint to the wrong lock, keep the mint cell, mint with nothing burned, or mint the wrong token; a mint cell spent with nothing owed (37);
 - xUDT refusing to mint without the mint cell;
 - a whole close-then-claim flow, signed and keyless;
 - the keyless result lock: a claim with no signature; the CKB going elsewhere, or as too much fee; change in a cell the player might not spend; a foreign input; a paying result burned with no mint or another token's mint; a result that pays nothing released to its player;
 - a whole duel (offer, accept, commit, reveal, resolve), and each way to cheat it: staking less, bringing a card not held, offering or cancelling in someone else's name, accepting as someone not named, changing the terms, committing for the other side or twice, faking the seed source, revealing a copied tape or one on another seed, recording a result the replay does not give, closing or resolving early, paying the loser, dropping a stake, and moving a stake without its duel;
 - offers on L1: anyone takes the card by paying the seller; the seller is paid in full in a coin cell at the offer's own index (short by one unit, payment in another token, CKB kept beyond the allowance, odd coin data, or full payment at another index: all refused); the coin cannot be the card itself; one payment takes one offer; only the seller takes the card back unpaid; malformed args are refused;
-- attacks ([`tests/src/adversarial.rs`](tests/src/adversarial.rs)): on each script alone and on several scripts in one transaction. A duel's stakes are bound to that duel, and its id cannot be chosen; a payout cannot be wrapped in a type; a resolve cannot share outputs with an offer; one payment cannot take two offers across hash types or deployments; look-alike coins, capacity in cells with data, two mint cells, mints of another game, sponsor duplicates at the read boundary, forged pools, tape tricks. Each asserts the script's error code. Tests named `note_…` show behaviour the design accepts (anyone may return a pool; one card token opens many runs; a pass-through mint cell lets anyone mint a look-alike token that no Embers script accepts). One test is `#[ignore]` as KNOWN: with the real anyone-can-pay lock (`tests/deps/anyone_can_pay`), a seller under that lock loses the card unpaid; the page refuses such wallets;
+- attacks ([`tests/src/adversarial.rs`](tests/src/adversarial.rs)): on each script alone and on several scripts in one transaction. A duel's stakes are bound to that duel, and its id cannot be chosen; a payout cannot be wrapped in a type; a resolve cannot share outputs with an offer; one payment cannot take two offers across hash types or deployments; look-alike coins, capacity in cells with data, two mint cells, mints of another game, sponsor duplicates at the read boundary, forged pools, tape tricks. Each asserts the script's error code. Tests named `note_…` show behaviour the design accepts (anyone may return a pool; one card token opens many runs). A pass-through mint cell no longer mints a look-alike token: `mint_cell_cannot_mint_a_lookalike_token` (37, since the fix of R3-V2; a note before). One test is `#[ignore]` as KNOWN: with the real anyone-can-pay lock (`tests/deps/anyone_can_pay`), a seller under that lock loses the card unpaid; the page refuses such wallets;
 - the second round of attacks ([`tests/src/adversarial2.rs`](tests/src/adversarial2.rs)): hash types and script roles (a script's hash is the same as a lock and as a type), cells made outside the scripts' own transactions, locks anyone can unlock, and several scripts in one transaction. Two tests are `#[ignore]` as KNOWN: a duel side under the anyone-can-pay lock can have its offer cancelled by anyone, who takes the stake, or its commit forged. The scripts cannot tell such a lock from a signed one, so the page refuses wallets whose lock anyone can unlock, at connect, for every flow;
-- the third round ([`tests/src/adversarial3.rs`](tests/src/adversarial3.rs)): the engine and tape replay (a fuzz over 240 seeds and 6 loadouts), the result → mint path, seeds, duel replay (ties, loadouts, late reveals), shared cells, and more combinations. Three tests are `#[ignore]` as VULN, economic cases the scripts allow. None is fixed in the scripts now: a redeploy of `embers-run` or `embers-mint` changes the type hash of every card and of Ash shards on testnet, since their types derive from the mint lock.
+- the third round ([`tests/src/adversarial3.rs`](tests/src/adversarial3.rs)): the engine and tape replay (a fuzz over 240 seeds and 6 loadouts), the result → mint path, seeds, duel replay (ties, loadouts, late reveals), shared cells, and more combinations. Three tests were `#[ignore]` as VULN, economic cases the scripts allowed. The mint-cell case was fixed after round 5. The other two are still ignored: a fix needs a change to `embers-run`, and a redeploy of it changes the type hash of every card and of Ash shards on testnet, since their types derive from the mint lock.
   - `run_open_many_runs_and_keep_the_legendary_commission`: a player opens many runs in one transaction, keeps the best commission and abandons the rest, so the 70/25/5 split is the player's choice. A fix needs an entry fee or a forfeited deposit per run.
-  - `mint_cells_cycled_by_anyone_with_nothing_owed`: anyone can spend every mint cell and give it back, with nothing owed, and pending claims fail for the price of fees. The page re-reads the mint cell and retries; a script fix would refuse such a spend.
+  - `mint_cells_cannot_be_cycled_with_nothing_owed` (before: `mint_cells_cycled_by_anyone_with_nothing_owed`): anyone could spend every mint cell and give it back, with nothing owed, and pending claims failed for the price of fees. Fixed after round 5: such a spend is refused (37), and `embers-mint` was redeployed. Several attack tests now accept 37 as well as their own code: the mint lock may refuse first, and the order of script groups decides which error the node reports.
   - `engine_payout_pick_is_chosen_by_the_player`: with Debt, free Reorders change the state hash, which picks the lower-tier card a cleared run pays. Same tier; a fix would derive the pick from the seed only.
 - the fourth round ([`tests/src/adversarial4.rs`](tests/src/adversarial4.rs)): the third-party async-claim-lock (`tests/deps/async_claim_lock`, the binary deployed on testnet) holding an Embers card (a Fiber trade) or EMB (bounty path B): who can take the card, the coin or the CKB, refunds and `since`, preimage and flag tricks, and the claim lock next to Embers scripts in one transaction; then the sponsor pool's lifecycle and duel and run combinations. One fix: `duel_fat_accepter_lock_is_refused` (77). Tests named `note_…` show what verifies but takes nothing (after expiry both the claim and the refund verify; a claim cell with reserved flag bits can never move; a pool too small for its list stops granting but can still return).
 - the fifth round ([`tests/src/adversarial5.rs`](tests/src/adversarial5.rs)): the lock-args rule of round 4. What the check reads, locks that pass it but can never be paid (the duel cell's own zero lock, under `data2` and `data1`), the game's other locks as a side, and what the page's capacities do to each side. Two fixes: `duel_zero_lock_accepter_is_refused` and `duel_data1_zero_lock_accepter_is_refused` (78), and `duel_accept_keeps_the_cells_capacity` (79). Also `duel_lock_limit_has_no_side_door`, `duel_64_byte_sides_cancel_commit_and_get_paid_back`, `duel_zero_lock_cannot_offer`, and a card bought from an offer cell in the accept itself, which does not count as held (64).
@@ -256,6 +257,7 @@ The tests run the binaries and the real xUDT binary (`tests/deps/xudt_rce`, the 
 On-chain scripts in [`scripts/chain/`](../scripts/chain/):
 
 - `deploy.mts` deploys both binaries and creates one mint cell per token.
+- `deploy-mint.mts` redeploys only the mint lock and creates 7 new mint cells. It keeps the run code cell, and updates the run args, every token's mint lock hash and type hash, and the duel's type args in `deployments/testnet.json`, with the old values under `previous` ([DEPLOY.md](../DEPLOY.md#redeploying-a-script)).
 - `deploy-result.mts` deploys the keyless result lock. `deploy-duel.mts` deploys the duel script; `duel-cleanup.mts` withdraws a wallet's open offers and settles its matches that can be settled; `duel-e2e.mts` plays a whole duel between two wallets with the game's own builders and shows the node refusing a commit for the other side (63), a copied tape (71) and a resolution paying the loser (73).
 - `deploy-sponsor.mts [partitions] [CKB per pool]` deploys the sponsor lock and funds one pool cell per partition (defaults 1 and 10,000), after returning any old pool cells to the sponsor. `grant-twice.mts` takes a wallet that already had its grant and shows the node refusing a second one (52).
 - `deploy-offer.mts` deploys the offer lock. `withdraw-offers.mts` withdraws all of a wallet's offers; `tidy-tokens.mts` recovers CKB stuck in oversized token cells.
@@ -275,4 +277,4 @@ Build notes: CKB-VM has no atomic instructions, so the scripts read molecule dat
 - A deadline is enforced when someone acts on it: a player can still commit late if nobody has closed the commit window. Close it at the deadline to stop that.
 - The stake cells' CKB goes to the winner with the tokens (about 170 CKB per stake). Paying only the tokens would make the winner fund a new cell for the loser's tokens.
 - The seed of a solo run can be searched offline before closing. A duel gives both players the same seed and the same time, so the search is fair there.
-- The three economic cases of the third round of attacks (above): many runs opened at once make the commission a choice; mint cells can be cycled by anyone; the lower-tier pick under Debt can be chosen. See [SECURITY.md](../SECURITY.md#known-not-fixed).
+- Two economic cases of the third round of attacks (above): many runs opened at once make the commission a choice; the lower-tier pick under Debt can be chosen. See [SECURITY.md](../SECURITY.md#known-not-fixed).

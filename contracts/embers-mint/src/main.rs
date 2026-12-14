@@ -13,7 +13,11 @@
 //! 2. spends no existing token `t` cell (only fresh mints are counted);
 //! 3. mints, for each player, exactly what the result cells burned in the same
 //!    transaction pay that player in token `t` (`embers_core::cells::payout`),
-//!    to outputs locked by that player's lock.
+//!    to outputs locked by that player's lock;
+//! 4. burns at least one result that pays token `t`: a mint cell moves only to
+//!    pay what is owed. Otherwise anyone could spend every mint cell back to
+//!    itself, for the price of fees, and make every pending claim built on the
+//!    old out points fail.
 //!
 //! Result cells only exist through the `embers-run` type script, which accepts
 //! one only after replaying the run's whole tape; burning it (the run type
@@ -41,6 +45,7 @@ enum Error {
     WrongRecipient = 34,
     WrongAmount = 35,
     BadResult = 36,
+    NothingOwed = 37,
 }
 
 impl From<SysError> for Error {
@@ -131,6 +136,11 @@ fn verify() -> Result<(), Error> {
         }
         Ok(())
     })?;
+
+    // 4. Something is owed: a mint cell does not move for nothing.
+    if owed.is_empty() {
+        return Err(Error::NothingOwed);
+    }
 
     // 3. Exactly that is minted, to exactly those players.
     let mut minted: Vec<([u8; 32], u128)> = Vec::new();
