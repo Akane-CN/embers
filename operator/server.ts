@@ -37,10 +37,14 @@
  * Each player has at most `policy.perPlayerPerDay` bounties paid or in flight in any 24 hours
  * (rolling), and at most `maxInFlightBountiesPerPlayer` (default 2) unsettled at once.
  *
- * The LSP's invoice is read on the operator's own node before it is paid: it must be the LSP
- * node's, for the bounty, in the coin, under ckb_hash, on the payment hash the LSP named. It
- * cannot tell whose receiver the invoice is for: LSP_URL must be a channel the operator trusts
- * (see checkBountyInvoice).
+ * Payment hashes: the close transaction commits to BOUNTY_HASHES payment hashes of the player's
+ * (operator/verify.ts), whose preimages only the player's device holds. Each payment of a bounty is
+ * asked for on the next of them not yet tried (`payment_hash` with the operator's payer key), and
+ * paid only if the invoice, read on the operator's own node, is on that hash, for the bounty, in
+ * the coin, payable to the LSP's node, under ckb_hash. The LSP never picks the hash, so neither it
+ * nor anyone on the path to LSP_URL can know the preimage: they can make a bounty fail (it comes
+ * back, and is paid again on the next hash), never take it. Once every committed hash was tried the
+ * run's bounty can no longer be paid (410).
  */
 import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type Server } from "node:http";
@@ -61,8 +65,8 @@ export type OperatorDeps = {
   lspUrl: string;
   /** The operator's coin: bounties, prices and stakes are all in it. */
   coin: Coin;
-  /** The LSP's lsp_async_request_invoice, in the coin. */
-  requestInvoice: (receiverId: string, amount: bigint, description: string, udt: ccc.ScriptLike) => Promise<{ invoice: string; paymentHash: string }>;
+  /** The LSP's lsp_async_request_invoice, in the coin, on `paymentHash` (one of the receiver's own, named with the payer key). */
+  requestInvoice: (receiverId: string, amount: bigint, description: string, udt: ccc.ScriptLike, paymentHash: string) => Promise<{ invoice: string; paymentHash: string }>;
   /** Pays an invoice from the operator's Fiber node; returns the payment hash. */
   pay: (invoice: string) => Promise<string>;
   /** Reads an invoice on the operator's own node (parse_invoice): what pay() would send. */
@@ -117,18 +121,16 @@ const paying = (deps: OperatorDeps) => {
 
 /**
  * Reads the LSP's invoice on the operator's own node before it is paid: the node pays what the
- * invoice says, not what the LSP's answer around it claims. It must be for the bounty's amount, in
- * the coin, payable to the LSP's node, under ckb_hash, on the payment hash the LSP named. Returns
- * the invoice's payment hash.
+ * invoice says, not what the LSP's answer around it claims. It must be on `paymentHash` (the
+ * committed hash this payment asked for), for the bounty's amount, in the coin, payable to the LSP's
+ * node, under ckb_hash. Returns the invoice's payment hash.
  *
- * This guards against an LSP answer that is malformed or for the wrong amount, coin, node or hash.
- * It does not tie the invoice to the player's receiver: nothing in an invoice says which receiver
- * the LSP issued it for. Whoever can change the LSP's answers (a party on the path to LSP_URL)
- * can ask the LSP for an invoice for a receiver of its own, at the same amount, and have it paid.
- * LSP_URL must therefore be a channel the operator trusts and that authenticates the LSP
- * (localhost, or TLS to a host the operator controls), as must the LSP itself.
+ * The hash is what makes this safe whoever answers: only the player's device knows its preimage, so
+ * an invoice on it can be settled only by the player (on L1 with a claim, or by the player's node).
+ * An LSP, or a party on the path to LSP_URL, that issues it for another receiver, or never forwards
+ * the payment, cannot settle it: the payment fails and comes back.
  */
-async function checkBountyInvoice(deps: OperatorDeps, got: { invoice: string; paymentHash: string }, amount: bigint): Promise<string> {
+async function checkBountyInvoice(deps: OperatorDeps, got: { invoice: string; paymentHash: string }, amount: bigint, paymentHash: string): Promise<string> {
   if (typeof got?.invoice !== "string" || got.invoice === "") throw new Error("the LSP returned no invoice");
   let inv: Awaited<ReturnType<InvoiceCheck["parse"]>>;
   try {
@@ -147,7 +149,7 @@ async function checkBountyInvoice(deps: OperatorDeps, got: { invoice: string; pa
   if (udt === undefined || udt !== ccc.Script.from(deps.coin.script).hash()) wrong.push(`not in ${deps.coin.name}`);
   if (!inv.payee || inv.payee !== (await deps.lspNode())) wrong.push("not payable to the LSP's node");
   if ((inv.hashAlgorithm ?? "ckb_hash") !== "ckb_hash") wrong.push(`hash algorithm ${inv.hashAlgorithm}, not ckb_hash`);
-  if (typeof inv.paymentHash !== "string" || !HEX32.test(inv.paymentHash) || inv.paymentHash !== got.paymentHash) wrong.push("not on the payment hash the LSP named");
+  if (typeof inv.paymentHash !== "string" || inv.paymentHash !== paymentHash || got.paymentHash !== paymentHash) wrong.push("not on the committed payment hash it was asked for");
   if (wrong.length > 0) throw new Error(`the LSP's invoice is wrong (${wrong.join("; ")}); not paid`);
   return inv.paymentHash;
 }
@@ -229,7 +231,7 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
   // Only the player can have committed to this run's token: the commitment is in a witness the
   // player's signature covers. A receiver id says only which lock a receiver was registered under,
   // and anyone can register one under someone else's lock.
-  if (!facts.bountyCommit || "0x" + createHash("sha256").update(bountyToken).digest("hex") !== facts.bountyCommit) {
+  if (!facts.bountyCommit || "0x" + createHash("sha256").update(bountyToken).digest("hex") !== facts.bountyCommit.tokenHash) {
     throw new OperatorError(403, "this run's close transaction does not commit to that token: only its player can ask for its bounty");
   }
   if (receiverIdFor(facts.playerLockHash, authHash) !== receiverId) {
@@ -253,8 +255,12 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
     if (previous.paymentHash && otherNode(previous, node) && Date.now() - previous.atMs >= SENDING_GRACE_MS) throw new OperatorError(409, reviewMessage(previous));
     throw new OperatorError(409, "this run's bounty has been sent and is not settled yet; try again later");
   }
-  // Each payment that failed is paid again on a new invoice: a few at once, then one an hour.
+  // Each payment that failed is paid again on a new invoice, on the next committed hash: a few at
+  // once, then one an hour. A hash once asked for is never asked for again.
   const tried = previous ? paymentsTried(previous) : 0;
+  const hashesTried = previous?.hashesTried ?? [];
+  const paymentHash = facts.bountyCommit.paymentHashes.find((h) => !hashesTried.includes(h));
+  if (!paymentHash) throw new OperatorError(410, "every payment hash this run's close committed to has been tried: its bounty can no longer be paid");
   const free = deps.bountyFreeAttempts ?? DEFAULT_BOUNTY_FREE_ATTEMPTS;
   const interval = deps.bountyRetryIntervalMs ?? DEFAULT_BOUNTY_RETRY_INTERVAL_MS;
   if (previous && tried >= free && Date.now() - previous.atMs < interval) {
@@ -268,12 +274,12 @@ export async function payBounty(deps: OperatorDeps, body: Record<string, unknown
   if (deps.store.inFlight(facts.playerLockHash, key).length >= maxInFlight) {
     throw new OperatorError(429, "this player's earlier bounties are still being paid; try again once they settle");
   }
-  if (!deps.store.reserve({ result: key, receiverId, playerLockHash: facts.playerLockHash, amount: amount.toString(), node })) {
+  if (!deps.store.reserve({ result: key, receiverId, playerLockHash: facts.playerLockHash, amount: amount.toString(), node, hashesTried })) {
     throw new OperatorError(409, "this run's bounty has already been sent");
   }
   paying(deps).add(key);
   try {
-    return await payReserved(deps, key, receiverId, amount, tried, facts);
+    return await payReserved(deps, key, receiverId, amount, tried, facts, paymentHash);
   } finally {
     paying(deps).delete(key);
   }
@@ -286,13 +292,28 @@ async function payReserved(
   amount: bigint,
   tried: number,
   facts: Awaited<ReturnType<typeof verifyResult>>,
+  committed: string,
 ) {
   const done = (paymentHash: string) => ({ paymentHash, amount: amount.toString(), unit: deps.coin.name, status: facts.status, fightsPassed: facts.fightsPassed });
+  /** This hash is used up: asked for once, it is never asked for (or paid on) again. */
+  const burn = () => {
+    const r = deps.store.get(key);
+    if (!r?.hashesTried?.includes(committed)) deps.store.update(key, { hashesTried: [...(r?.hashesTried ?? []), committed] });
+  };
   let paymentHash: string;
   try {
-    const invoice = await deps.requestInvoice(receiverId, amount, `Embers bounty ${key}`, deps.coin.script);
-    // The hash read from the invoice itself (the one the node will pay), not the LSP's word for it.
-    paymentHash = await checkBountyInvoice(deps, invoice, amount);
+    let invoice: { invoice: string; paymentHash: string };
+    try {
+      invoice = await deps.requestInvoice(receiverId, amount, `Embers bounty ${key}`, deps.coin.script, committed);
+    } catch (err) {
+      // The LSP no longer has it as this receiver's unused hash (an invoice was made on it before, or the
+      // receiver never registered it): it is not asked for again. Any other refusal leaves it for the next try.
+      if (/not an unused hash/i.test((err as Error).message)) burn();
+      throw err;
+    }
+    burn();
+    // The hash read from the invoice itself (the one the node will pay), and it must be the committed one.
+    paymentHash = await checkBountyInvoice(deps, invoice, amount, committed);
     // Recorded before paying: if pay() throws after the payment left, the node is asked by this hash.
     deps.store.update(key, { paymentHash, attempts: tried + 1 });
     try {

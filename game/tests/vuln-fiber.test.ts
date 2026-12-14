@@ -16,6 +16,9 @@ const player = ccc.Script.from({ codeHash: "0x9bd7e06f3ecf4be0f2fcd2188b23f1b9fc
 const lspRefund = ccc.Script.from({ codeHash: "0x9bd7e06f3ecf4be0f2fcd2188b23f1b9fcc88e5d4b65a8637b17723bbda3cce8", hashType: "type", args: "0x" + "22".repeat(20) });
 const EVIL: Deployment = { txHash: ("0x" + "e7".repeat(32)) as ccc.Hex, index: 0, codeHash: ("0x" + "ee".repeat(32)) as ccc.Hex };
 const BOUNTY = 1000n * CKB; // what the operator paid: 1,000 EMB (8 decimals)
+/** A run's bounty secret and open transaction (its committed payment hashes follow from them). */
+const SECRET = "3c".repeat(32);
+const OPEN_TX = "0x" + "0a".repeat(32);
 
 type Rpc = { method: string; params: Record<string, unknown> | Record<string, unknown>[] };
 let lspInfo: Record<string, unknown>;
@@ -84,7 +87,9 @@ async function open(nodeUrl?: string) {
   const fiber = await import("../src/chain/fiber");
   const r = await fiber.Receiver.open(signer, nodeUrl);
   const priv = r as unknown as { preimages: Map<string, ccc.Hex>; client: unknown };
-  const [hash, preimage] = [...priv.preimages.entries()][0];
+  // A bounty is paid only on a hash a run's close committed to (fiber.ts bountyKeys): the first of this run's.
+  const keys = r.keepBounty(SECRET, OPEN_TX);
+  const [hash, preimage] = [keys.hashes[0], keys.preimages[0]];
   const cells = new Map<string, ccc.Cell>();
   const sent: ccc.Transaction[] = [];
   priv.client = {
@@ -240,7 +245,7 @@ describe("bounty receiver against a lying LSP", () => {
     await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 x", EMB, offer)).resolves.toMatchObject({ paymentHash: sale.hash });
     await expect(r.requestOwnInvoice(301n * CKB, "Embers card L1 y", EMB, offer)).rejects.toThrow(/already used/);
     // A bounty can never be put on it.
-    expect(() => r.expect(sale.hash, BOUNTY)).toThrow(/already uses/);
+    expect(() => r.expect(sale.hash, BOUNTY)).toThrow(/did not commit to for a bounty/);
     await expect(r.requestOwnInvoice(300n * CKB, "Embers card L1 z", JUNK, { ...offer, index: 1 })).rejects.toThrow(/only in the game coin/);
   });
 });

@@ -295,7 +295,9 @@ beforeEach(() => {
 
 const openTx = "0x" + "0a".repeat(32);
 const RESULT = op("e5");
+/** The run's bounty secret (the record's bountyToken field): the token it shows and the hashes it is paid on follow from it. */
 const token = "7e".repeat(32);
+const keys = fiber.bountyKeys(token);
 const tokenKey = `embers.bountyToken.${openTx}`;
 /** A run recorded on chain (closed under the keyless result lock), its reward claimed unless `over` says otherwise. */
 const closed = (over: Record<string, unknown> = {}) =>
@@ -318,12 +320,12 @@ const seeded = (rec: TapeRecord) => {
   h.db.set("history", [rec]);
   useStore.getState().set({ history: [rec], result: rec });
 };
-/** The close transaction on chain: spends `inputs`, makes this player's keyless result cell, commits to `commit`. */
+/** The close transaction on chain: spends `inputs`, makes this player's keyless result cell, carries the commitment `commit` (its bytes). */
 function closeOnChain(o: { inputs: { txHash: string; index: number }[]; commit?: string; live?: boolean; lock?: ccc.Script }) {
   const output = ccc.CellOutput.from({ lock: o.lock ?? chain.resultLock(me.hash()), type: chain.runType, capacity: 400n * CKB });
   if (o.live !== false) put({ lock: output.lock, type: output.type, capacity: output.capacity, data: "0x01", at: RESULT });
   const tx = ccc.Transaction.from({ inputs: [{ previousOutput: op("99") }, ...o.inputs.map((i) => ({ previousOutput: i }))], outputs: [output], outputsData: ["0x01"] });
-  if (o.commit) tx.setWitnessArgsAt(0, ccc.WitnessArgs.from({ outputType: ccc.hexFrom(ccc.bytesConcat(chain.BOUNTY_TAG, o.commit)) }));
+  if (o.commit) tx.setWitnessArgsAt(0, ccc.WitnessArgs.from({ outputType: o.commit }));
   h.txs.set(RESULT.txHash, { status: "committed", blockNumber: 100n, transaction: tx });
   return tx;
 }
@@ -332,7 +334,8 @@ function closeOnChain(o: { inputs: { txHash: string; index: number }[]; commit?:
 
 describe("a run's bounty once it was sent", () => {
   it("refuses: a bounty whose payment came back (FAILED: path B left unclaimed, no route) is asked for again: the new payment is expected and added to the run's list (merged as a union across tabs), and the run is done once one of them arrives; control: not asked again while the current one is on its way", async () => {
-    const H = rand32();
+    // The run's first two committed hashes: the operator pays each payment of a bounty on the next one.
+    const H = keys.hashes[0];
     const amount = (5n * EMB).toString();
     const rec = closed({ bounty: { paymentHash: H, amount } });
     seeded(rec);
@@ -343,7 +346,7 @@ describe("a run's bounty once it was sent", () => {
       expect(viewOf(H)?.status).toBe("sending");
     });
     // Control: still on its way: "Collect" asks nothing.
-    h.bountyReply = { paymentHash: rand32(), amount };
+    h.bountyReply = { paymentHash: keys.hashes[1], amount };
     await game.requestBounty(rec);
     expect(bountyPosts()).toHaveLength(0);
     // The LSP returned it to the operator, which records it FAILED and pays it again on a new invoice when asked.
@@ -352,17 +355,17 @@ describe("a run's bounty once it was sent", () => {
       await game.pollFiber();
       expect(viewOf(H)?.status).toBe("returned");
     });
-    const H2 = rand32();
+    const H2 = keys.hashes[1];
     h.bountyReply = { paymentHash: H2, amount };
     await game.requestBounty(rec);
     expect(bountyPosts()).toHaveLength(1);
-    expect((bountyPosts()[0].body as { bounty_token: string }).bounty_token).toBe(token);
+    expect((bountyPosts()[0].body as { bounty_token: string }).bounty_token).toBe(keys.token);
     let saved = history()![0].chain!;
     expect(saved.bounty!.paymentHash).toBe(H2);
     expect(saved.bounties!.map((b) => b.paymentHash)).toEqual([H, H2]);
     // H2 is expected (recorded for this amount): another amount on it is refused.
     expect(() => r.expect(H2, 5n * EMB)).not.toThrow();
-    expect(() => r.expect(H2, 6n * EMB)).toThrow(/already uses/);
+    expect(() => r.expect(H2, 6n * EMB)).toThrow(/did not commit to for a bounty/);
     // A tab that still has only the first payment writes the history whole: the next write keeps both.
     h.db.set("history", [rec]);
     await game.deleteTape("nothing");
@@ -394,8 +397,8 @@ describe("a run's bounty once it was sent", () => {
     useStore.getState().setProfile({ fiberNode: NODE });
     const r = (await game.connectFiber("user"))!;
     expect(r.receiverId).toBe("rid-node");
-    // One of this receiver's own pool hashes, so that this page could forward it.
-    const H = [...(r as unknown as { preimages: Map<string, string> }).preimages.keys()][0];
+    // One of the run's committed hashes (its preimage kept by this wallet), so that this page could forward it.
+    const H = r.keepBounty(token, openTx).hashes[0];
     const amount = (5n * EMB).toString();
     seeded(closed({ bounty: { paymentHash: H, amount } }));
     h.db.set(tokenKey, token);
@@ -553,7 +556,7 @@ describe("chain.closeOf: a close found on chain", () => {
     seeded(rec);
     put({ lock: me, capacity: 1000n * CKB });
     // The run cell is spent (not live). The planted transaction spends something else.
-    closeOnChain({ inputs: [op("31")], commit: fiber.bountyHashOf(token) });
+    closeOnChain({ inputs: [op("31")], commit: fiber.bountyCommitment(token) });
     await game.submitRecord(rec);
     expect(h.signTx).not.toHaveBeenCalled();
     expect(useStore.getState().op?.error).toMatch(/Nothing was signed/);
@@ -579,14 +582,14 @@ describe("chain.closeOf: a close found on chain", () => {
     const rec = unrecorded();
     seeded(rec);
     const otherToken = "3c".repeat(32);
-    closeOnChain({ inputs: [{ txHash: openTx, index: 0 }], commit: fiber.bountyHashOf(otherToken) });
+    closeOnChain({ inputs: [{ txHash: openTx, index: 0 }], commit: fiber.bountyCommitment(otherToken) });
     put({ lock: mintLock(0), capacity: 200n * CKB });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     await game.submitRecord(rec);
     expect(h.signTx).not.toHaveBeenCalled();
     expect(history()![0].chain!.closeTx).toBe(RESULT.txHash);
     expect(history()![0].chain!.bountyToken).toBe(token);
-    expect(warn.mock.calls.some((c) => /does not commit to this run's bounty token/.test(String(c[0])))).toBe(true);
+    expect(warn.mock.calls.some((c) => /does not commit to this run's bounty secret/.test(String(c[0])))).toBe(true);
   });
 });
 
@@ -603,14 +606,14 @@ describe("history records: crafted, stale, and the cross-tab lock", () => {
     h.db.set("history", { not: "an array" });
     await game.deleteTape("nothing");
     expect(Array.isArray(history())).toBe(true);
-    // The malformed token is not sent: the request carries the token derived for records that have none.
+    // The malformed secret is not used: a record with none asks for nothing (its close commits to no hash this
+    // device could be paid on).
     h.db.set("history", [good]);
     useStore.getState().set({ history: [good] });
-    h.bountyReply = { paymentHash: rand32(), amount: "1" };
+    h.bountyReply = { paymentHash: keys.hashes[0], amount: "1" };
     await game.requestBounty(good);
-    const sentToken = (bountyPosts()[0].body as { bounty_token: string }).bounty_token;
-    expect(sentToken).toMatch(/^[0-9a-f]{64}$/);
-    expect(sentToken).not.toBe("not-a-token");
+    expect(bountyPosts()).toHaveLength(0);
+    expect(h.lspCalls.some((c) => c.method === "lsp_async_add_hashes" && JSON.stringify(c.params).includes("not-a-token"))).toBe(false);
   });
 
   it("refuses: an older page in another tab that writes the history whole (erasing the close and the token in storage) is undone by this tab's next write: what this tab knows of each record is merged back", async () => {
@@ -761,7 +764,7 @@ describe("receivers kept across node and LSP changes, and the L1-only fallback",
     useStore.getState().setProfile({ fiberNode: NODE });
     const r1 = (await game.connectFiber("user"))!;
     expect(r1.receiverId).toBe("rid-node");
-    const H = [...(r1 as unknown as { preimages: Map<string, string> }).preimages.keys()][0];
+    const H = r1.keepBounty(token, openTx).hashes[0];
     r1.expect(H, 5n * EMB);
     const held = [{ paymentHash: H, amount: (5n * EMB).toString(), udt: plain(COIN), state: "HELD", createdAtMs: 0 }];
     h.paymentsBy = { "rid-node": held };
@@ -803,7 +806,7 @@ describe("receivers kept across node and LSP changes, and the L1-only fallback",
     const K1 = "02" + "11".repeat(32);
     h.lspInfo = lspInfo({ nodePubkey: K1 });
     const r1 = (await game.connectFiber("user"))!;
-    const H = [...(r1 as unknown as { preimages: Map<string, string> }).preimages.keys()][0];
+    const H = r1.keepBounty(token, openTx).hashes[0];
     r1.expect(H, 5n * EMB);
     // An L1-only receiver at K1 as well (registered while there was no node).
     useStore.getState().setProfile({ fiberNode: undefined });

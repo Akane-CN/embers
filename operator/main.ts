@@ -2,11 +2,12 @@
  * Runs the operator's API against an operator Fiber node and an LSP.
  *
  *   OPERATOR_FIBER_RPC  the operator node's RPC, e.g. http://127.0.0.1:8227
- *   LSP_URL             the LSP's API as this service reaches it. Must be a trusted, authenticated
- *                       channel: localhost, or TLS to a host you control. The operator pays the
- *                       invoices it gets there after checking amount, coin, node and payment hash,
- *                       but nothing in an invoice says which receiver it is for: whoever can change
- *                       the LSP's answers can have bounties paid to receivers of its own.
+ *   LSP_URL             the LSP's API as this service reaches it: the operator's own LSP or a third
+ *                       party's. A bounty is paid only on an invoice for one of the payment hashes the
+ *                       run's close committed to, whose preimages only the player holds (server.ts):
+ *                       whoever answers there can make a payment fail, never take it. Use TLS all the
+ *                       same: the payer key goes there as a bearer token, and whoever learns it can use
+ *                       the room the LSP keeps for the operator's payments.
  *   LSP_PUBLIC_URL      the LSP's API as players' browsers reach it (default LSP_URL)
  *   CKB_RPC_URL         a CKB testnet RPC (default https://testnet.ckb.dev/); used alone, with no
  *                       fallback to other public nodes, so that one node's answers are not mixed
@@ -63,7 +64,7 @@ export function operatorDeps(params: {
 }): OperatorDeps {
   const deployment = JSON.parse(readFileSync(join(here, "../contracts/deployments/testnet.json"), "utf8"));
   const tokenType = (t: number) => ccc.Script.from({ codeHash: deployment.xudt.codeHash, hashType: deployment.xudt.hashType, args: deployment.tokens[t].mintLockHash });
-  const requestInvoice: OperatorDeps["requestInvoice"] = (receiverId, amount, description, udt) =>
+  const requestInvoice: OperatorDeps["requestInvoice"] = (receiverId, amount, description, udt, paymentHash) =>
     callLsp(
       params.lspUrl,
       "lsp_async_request_invoice",
@@ -72,6 +73,8 @@ export function operatorDeps(params: {
         amount: amount.toString(),
         description,
         udt: (({ codeHash, hashType, args }) => ({ codeHash, hashType, args }))(ccc.Script.from(udt)),
+        // One of the hashes the run's close committed to: the LSP does not choose it (server.ts).
+        payment_hash: paymentHash,
       },
       params.lspPayerKey,
     );

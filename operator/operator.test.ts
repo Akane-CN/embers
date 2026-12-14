@@ -40,11 +40,13 @@ test("bounty table, in EMB", () => {
 const PLAYER = ccc.Script.from({ codeHash: "0x9bd7e06f3ecf4be0f2fcd2188b23f1b9fcc88e5d4b65a8637b17723bbda3cce8", hashType: "type", args: "0x" + "c0".repeat(20) });
 const lockHash = PLAYER.hash();
 const TOKEN = "7e".repeat(32);
+/** The payment hashes the close commits to (the player's; the operator pays only on these). */
+const HASHES = Array.from({ length: 8 }, (_, i) => ("0x" + (0xd0 + i).toString(16).repeat(32)) as ccc.Hex);
 
 /** The close transaction: the witness of its first input (the player's) commits to sha256(token). */
 function closeTx(token = TOKEN) {
   const input = ccc.Cell.from({ outPoint: { txHash: "0x" + "e0".repeat(32), index: 0 }, cellOutput: { capacity: 1000n * EMB, lock: PLAYER }, outputData: "0x" });
-  const commit = ccc.bytesConcat(BOUNTY_TAG, createHash("sha256").update(token).digest());
+  const commit = ccc.bytesConcat(BOUNTY_TAG, createHash("sha256").update(token).digest(), ...HASHES);
   const tx = ccc.Transaction.from({
     inputs: [{ previousOutput: input.outPoint }],
     outputs: [{ lock: { codeHash: RUN.codeHash, hashType: "data2", args: "0x" }, type: RUN }],
@@ -68,10 +70,10 @@ function deps(overrides: Partial<OperatorDeps> = {}) {
     store: new BountyStore(join(mkdtempSync(join(tmpdir(), "op-")), "s.json")),
     lspUrl: "http://lsp",
     coin: COIN,
-    requestInvoice: async (id, amount) => ({ invoice: `inv:${id}:${amount}`, paymentHash: "0x" + "11".repeat(32) }),
+    requestInvoice: async (id, amount, _d, _u, hash) => ({ invoice: `inv:${id}:${amount}:${hash}`, paymentHash: hash }),
     pay: async (invoice) => (paid.push(invoice), "0x" + "22".repeat(32)),
     // The operator's node reads the LSP's invoice: here, the honest LSP's.
-    parseInvoice: async (invoice) => ({ paymentHash: "0x" + "11".repeat(32), amount: BigInt(invoice.split(":")[2]), udt: ccc.hexFrom(ccc.Script.from(COIN.script).toBytes()), payee: "02" + "15".repeat(32) }),
+    parseInvoice: async (invoice) => ({ paymentHash: invoice.split(":")[3], amount: BigInt(invoice.split(":")[2]), udt: ccc.hexFrom(ccc.Script.from(COIN.script).toBytes()), payee: "02" + "15".repeat(32) }),
     lspNode: async () => "02" + "15".repeat(32),
     paymentStatus: async () => "Success",
     operatorNode: async () => "02" + "00".repeat(32),

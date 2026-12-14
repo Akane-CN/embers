@@ -44,10 +44,12 @@ const SELLER = person("11");
 const PLAYER = person("c0");
 const lockHash = PLAYER.hash();
 const PLAYER_RESULT = RESULT.slice(0, 6) + lockHash.slice(2) + RESULT.slice(70);
+/** The payment hashes the close commits to: the operator pays only on these, each once. */
+const HASHES = Array.from({ length: 8 }, (_, i) => hash(0x3000 + i));
 /** The close transaction as the page makes it: the witness of its first input (the player's) commits to the token. */
 function closeTx(outputs: ccc.CellOutputLike[], outputsData: ccc.HexLike[], token = TOKEN) {
   const input = ccc.Cell.from({ outPoint: { txHash: hash(0xe0), index: 0 }, cellOutput: { capacity: 1000n * CKB, lock: PLAYER }, outputData: "0x" });
-  const commit = ccc.bytesConcat(BOUNTY_TAG, createHash("sha256").update(token).digest());
+  const commit = ccc.bytesConcat(BOUNTY_TAG, createHash("sha256").update(token).digest(), ...HASHES);
   const tx = ccc.Transaction.from({ inputs: [{ previousOutput: input.outPoint }], outputs, outputsData, witnesses: [ccc.hexFrom(ccc.WitnessArgs.from({ outputType: commit }).toBytes())] });
   return { tx, input };
 }
@@ -72,15 +74,16 @@ function bountyDeps(overrides: Partial<OperatorDeps> = {}) {
     store: new BountyStore(join(tmp("adv-op-"), "s.json")),
     lspUrl: "http://lsp",
     coin: COIN,
-    requestInvoice: async (id, amount) => {
+    requestInvoice: async (id, amount, _d, _u, paymentHash) => {
       await new Promise((r) => setTimeout(r, 5)); // let concurrent requests interleave
-      return { invoice: `inv:${id}:${amount}:${n++}`, paymentHash: hash(1000 + n) };
+      n++;
+      return { invoice: `inv:${id}:${amount}:${paymentHash}`, paymentHash };
     },
     pay: async (invoice) => (paid.push(invoice), hash(2000 + paid.length)),
-    // The operator's node reads the LSP's invoice: here, the honest LSP's (inv:<id>:<amount>:<k> is on hash 1000 + k + 1).
+    // The operator's node reads the LSP's invoice: here, the honest LSP's (inv:<id>:<amount>:<hash> is on <hash>, the one asked for).
     parseInvoice: async (invoice) => {
-      const [, , amount, k] = invoice.split(":");
-      return { paymentHash: hash(1000 + Number(k) + 1), amount: BigInt(amount), udt: ccc.hexFrom(COIN_SCRIPT.toBytes()), payee: "02" + "1a".repeat(32) };
+      const [, , amount, paymentHash] = invoice.split(":");
+      return { paymentHash, amount: BigInt(amount), udt: ccc.hexFrom(COIN_SCRIPT.toBytes()), payee: "02" + "1a".repeat(32) };
     },
     lspNode: async () => "02" + "1a".repeat(32),
     paymentStatus: async () => "Success",

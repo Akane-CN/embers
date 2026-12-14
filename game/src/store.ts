@@ -80,8 +80,9 @@ export type ChainRecord = ChainRun & {
    */
   bounties?: { paymentHash: string; amount: string }[];
   /**
-   * This run's bounty token (random, 32 bytes of hex): the close commits to its hash, and the bounty
-   * request shows it. Runs recorded before tokens were random have none (theirs is derived from the seed).
+   * This run's bounty secret (random, 32 bytes of hex; the field keeps its old name): the token the bounty
+   * request shows and the payment hashes the bounty is paid on follow from it (fiber.ts bountyKeys), and the
+   * close commits to both.
    */
   bountyToken?: string;
   /** The bounty arrived (its token, kept under its own key until then, is no longer needed). */

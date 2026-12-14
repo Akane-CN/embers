@@ -277,7 +277,11 @@ beforeEach(() => {
 describe("run records: the bounty token and what is saved with it", () => {
   const openTx = "0x" + "0a".repeat(32);
   const RESULT = op("e5");
+  /** The run's bounty secret (the record's bountyToken field): the token it shows and the hashes it is paid on follow from it. */
   const token = "7e".repeat(32);
+  const keys = fiber.bountyKeys(token);
+  /** The commitment a close carries in witness 0. */
+  const commitmentIn = (tx: ccc.Transaction) => ccc.hexFrom(ccc.WitnessArgs.fromBytes(tx.witnesses[0]).outputType!);
   /** A run recorded on chain (closed), its reward not yet claimed, its bounty not yet asked for. */
   const closed = (over: Record<string, unknown> = {}) =>
     ({
@@ -312,7 +316,7 @@ describe("run records: the bounty token and what is saved with it", () => {
     h.db.set("history", [rec]);
     let release!: () => void;
     h.bountyGate = new Promise<void>((r) => (release = r));
-    h.bountyReply = { paymentHash: rand32(), amount: (5n * EMB).toString() };
+    h.bountyReply = { paymentHash: keys.hashes[0], amount: (5n * EMB).toString() };
     const asking = game.requestBounty(rec);
     await vi.waitFor(() => expect(h.posts.some((p) => p.path === "/api/bounty")).toBe(true));
     // Meanwhile the claim goes through and is saved.
@@ -331,7 +335,7 @@ describe("run records: the bounty token and what is saved with it", () => {
     expect(useStore.getState().result!.chain!.bounty).toEqual(h.bountyReply);
     // Control: one request was made, with the run's token; asked again, the stored bounty is kept (no second request).
     expect(h.posts.filter((p) => p.path === "/api/bounty")).toHaveLength(1);
-    expect((h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string }).bounty_token).toBe(token);
+    expect((h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string }).bounty_token).toBe(keys.token);
     await game.requestBounty(rec);
     expect(h.posts.filter((p) => p.path === "/api/bounty")).toHaveLength(1);
   });
@@ -352,9 +356,9 @@ describe("run records: the bounty token and what is saved with it", () => {
     expect(saved.result).toEqual({ txHash: RESULT.txHash, index: 0, data: "0x01" });
     // This tab now shows the stored record too, and its bounty can be collected, with the token the close committed to.
     expect(useStore.getState().history[0].chain!.closeTx).toBe(RESULT.txHash);
-    h.bountyReply = { paymentHash: rand32(), amount: (5n * EMB).toString() };
+    h.bountyReply = { paymentHash: keys.hashes[0], amount: (5n * EMB).toString() };
     await game.requestBounty(stale);
-    expect((h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string }).bounty_token).toBe(token);
+    expect((h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string }).bounty_token).toBe(keys.token);
     expect(history()![0].chain!.bounty).toEqual(h.bountyReply);
   });
 
@@ -382,10 +386,10 @@ describe("run records: the bounty token and what is saved with it", () => {
     h.db.set("history", [rec]);
     h.db.set(key, token);
     useStore.getState().set({ history: [rec], result: rec });
-    const paymentHash = rand32();
+    const paymentHash = keys.hashes[0];
     h.bountyReply = { paymentHash, amount: (5n * EMB).toString() };
     await game.requestBounty(rec);
-    expect((h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string }).bounty_token).toBe(token);
+    expect((h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string }).bounty_token).toBe(keys.token);
     expect(history()![0].chain!.bounty).toEqual(h.bountyReply);
     expect(h.db.get(key)).toBe(token); // still there: the bounty is on its way, not collected
     // It arrives: on L1, by this page's own claim, committed (R5-G2: the LSP's word "SETTLED" alone no longer counts).
@@ -423,8 +427,7 @@ describe("run records: the bounty token and what is saved with it", () => {
       expect(kept).toMatch(/^[0-9a-f]{64}$/);
       await game.submitRecord(rec);
       expect(h.signTx).toHaveBeenCalledTimes(1);
-      const committed = ccc.hexFrom(ccc.bytesFrom(ccc.WitnessArgs.fromBytes(sent()[0].witnesses[0]).outputType!).slice(chain.BOUNTY_TAG.length));
-      expect(committed).toBe(fiber.bountyHashOf(kept));
+      expect(commitmentIn(sent()[0])).toBe(fiber.bountyCommitment(kept));
     } finally {
       (persist as unknown as { set: unknown }).set = real;
     }
@@ -438,7 +441,7 @@ describe("run records: the bounty token and what is saved with it", () => {
     // The close on chain: it spends the run cell, makes this player's result cell, and commits to the token.
     const cell = put({ lock: chain.resultLock(me.hash()), type: chain.runType, capacity: 400n * CKB, data: "0x01", at: RESULT });
     const close = ccc.Transaction.from({ inputs: [{ previousOutput: { txHash: "0x" + "99".repeat(32), index: 0 } }, { previousOutput: { txHash: openTx, index: 0 } }], outputs: [cell.cellOutput], outputsData: [cell.outputData] });
-    close.setWitnessArgsAt(0, ccc.WitnessArgs.from({ outputType: ccc.hexFrom(ccc.bytesConcat(chain.BOUNTY_TAG, fiber.bountyHashOf(token))) }));
+    close.setWitnessArgsAt(0, ccc.WitnessArgs.from({ outputType: fiber.bountyCommitment(token) }));
     h.txs.set(RESULT.txHash, { status: "committed", blockNumber: 100n, transaction: close });
     put({ lock: mintLock(0), capacity: 200n * CKB });
     await game.submitRecord(rec);
@@ -452,9 +455,9 @@ describe("run records: the bounty token and what is saved with it", () => {
     expect(sent()[0].inputs.some((i) => i.previousOutput.eq(cell.outPoint))).toBe(true);
     expect(saved.claimTx).toBe(sent()[0].hash());
     // The bounty can be asked for: with the token the close found on chain commits to.
-    h.bountyReply = { paymentHash: rand32(), amount: (5n * EMB).toString() };
+    h.bountyReply = { paymentHash: keys.hashes[0], amount: (5n * EMB).toString() };
     await game.requestBounty(rec);
-    expect(fiber.bountyHashOf((h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string }).bounty_token)).toBe(fiber.bountyHashOf(token));
+    expect((h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string }).bounty_token).toBe(keys.token);
   });
 
   it("refuses: a spent run cell whose close is not found (not committed yet, or another player's result) is not signed for: the player is told to try again", async () => {
@@ -483,8 +486,7 @@ describe("run records: the bounty token and what is saved with it", () => {
     expect(sent()).toHaveLength(1);
     expect(sent()[0].inputs.some((i) => i.previousOutput.eq(ccc.OutPoint.from({ txHash: openTx, index: 0 })))).toBe(true);
     expect(history()![0].chain!.closeTx).toBe(sent()[0].hash());
-    const committed = ccc.hexFrom(ccc.bytesFrom(ccc.WitnessArgs.fromBytes(sent()[0].witnesses[0]).outputType!).slice(chain.BOUNTY_TAG.length));
-    expect(committed).toBe(fiber.bountyHashOf(token));
+    expect(commitmentIn(sent()[0])).toBe(fiber.bountyCommitment(token));
   });
   it("refuses: two clicks on Record (in-flight guard) make one close, committing to the one token saved (in the record and under its own key) before it is signed", async () => {
     const rec = closed({ closeTx: undefined, result: { txHash: "", index: 0, data: "0x01" }, bountyToken: undefined });
@@ -507,9 +509,9 @@ describe("run records: the bounty token and what is saved with it", () => {
     expect(built).toHaveLength(1);
     // The button is disabled meanwhile.
     expect(useStore.getState().recording).toEqual([game.recKey(rec)]);
-    const committed = (tx: ccc.Transaction) => ccc.hexFrom(ccc.bytesFrom(ccc.WitnessArgs.fromBytes(tx.witnesses[0]).outputType!).slice(chain.BOUNTY_TAG.length));
+    const committed = commitmentIn;
     const savedToken = history()![0].chain!.bountyToken!;
-    expect(fiber.bountyHashOf(savedToken)).toBe(committed(built[0]));
+    expect(fiber.bountyCommitment(savedToken)).toBe(committed(built[0]));
     expect(h.db.get(`embers.bountyToken.${openTx}`)).toBe(savedToken);
     release();
     await Promise.all([a, b]);
@@ -535,16 +537,19 @@ describe("the receiver's records: sale preimages and receiver ids", () => {
     const { paymentHash } = await tabA.requestOwnInvoice(price, "Embers card L1 s1", COIN, X);
     const preimage = JSON.parse(h.mem.get(EXPECT_KEY)!)[paymentHash].preimage;
     expect(preimage).toBeTruthy();
-    // Tab B: the player asks for a run's bounty there. Its records are read again and merged before writing.
-    const bounty = rand32();
+    // Tab B: the player asks for a run's bounty there (on a hash its close committed to). Its records are read
+    // again and merged before writing.
+    const runTx = "0x" + "0a".repeat(32);
+    const keys = tabB.keepBounty("3c".repeat(32), runTx);
+    const bounty = keys.hashes[0];
     tabB.expect(bounty, 5n * EMB);
     const stored = JSON.parse(h.mem.get(EXPECT_KEY)!);
     expect(stored[paymentHash]).toMatchObject({ sale: true, offer: `${X.txHash}:0`, preimage, invoice: "fibt1lsp" });
-    expect(stored[bounty]).toEqual({ amount: (5n * EMB).toString() });
+    expect(stored[bounty]).toEqual({ amount: (5n * EMB).toString(), bounty: runTx, preimage: keys.preimages[0] });
     // Tab B knows the sale too (it collects it if its poll sees the payment), and puts no bounty on its hash.
     expect(tabB.isSale(paymentHash)).toBe(true);
     expect((tabB as unknown as { sales: Map<string, string> }).sales.get(paymentHash)).toBe(preimage);
-    expect(() => tabB.expect(paymentHash, 5n * EMB)).toThrow(/already uses/);
+    expect(() => tabB.expect(paymentHash, 5n * EMB)).toThrow(/did not commit to for a bounty/);
     // A later page (a reload) knows both.
     const reload = await fiber.Receiver.open(h.signer as ccc.Signer, undefined, "user");
     expect(reload.isSale(paymentHash)).toBe(true);

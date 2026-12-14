@@ -317,8 +317,10 @@ describe("secrets derived from the wallet seed", () => {
     }
     return built!;
   };
-  const committed = (close: ccc.Transaction) => ccc.hexFrom(ccc.bytesFrom(ccc.WitnessArgs.fromBytes(close.witnesses[0]).outputType!).slice(chain.BOUNTY_TAG.length));
+  /** The commitment a close carries in witness 0: BOUNTY_TAG ‖ sha256(token) ‖ its payment hashes. */
+  const committed = (close: ccc.Transaction) => ccc.hexFrom(ccc.WitnessArgs.fromBytes(close.witnesses[0]).outputType!);
   const bountyBody = () => h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string };
+  const sha256Text = (t: string) => hashPreimage("sha256", ccc.bytesFrom(t, "utf8"));
 
   it("refuses: another fiber-claim-cell page that got the same receive-key signature derives neither this seller's sale preimage nor a run's bounty token", async () => {
     // The seed is sha256 of the wallet's signature over fiber-claim-cell's generic receive-key message, which
@@ -335,13 +337,15 @@ describe("secrets derived from the wallet seed", () => {
     const [sale] = derivePool(seed, `embers-sale/${X.txHash}:${X.index}`, 0, 1, "ckb_hash");
     expect(paymentHash).not.toBe(sale.hash);
     expect(paymentHash).not.toBe(fiber.saleEntry(seed, X).hash);
-    // The run's bounty: the close commits to a random token kept with the record, not to the seed's.
+    // The run's bounty: the close commits to a random secret kept with the record, not to anything of the seed's.
     const close = await recordUpToClose(finished());
-    const token = useStore.getState().history[0].chain!.bountyToken!;
-    expect(token).toMatch(/^[0-9a-f]{64}$/);
-    expect(committed(close)).toBe(fiber.bountyHashOf(token));
-    expect(committed(close)).not.toBe(deriveAuth(seed, `embers-bounty/${openTx}`).authHash);
-    expect(h.sign).toHaveBeenCalledTimes(1); // the token cost no signature
+    const secret = useStore.getState().history[0].chain!.bountyToken!;
+    expect(secret).toMatch(/^[0-9a-f]{64}$/);
+    expect(committed(close)).toBe(fiber.bountyCommitment(secret));
+    expect(committed(close)).not.toContain(deriveAuth(seed, `embers-bounty/${openTx}`).authHash.slice(2));
+    const pool = new Set(derivePool(seed, `embers-receiver/${LSP_PUB}`, 0, 64, "ckb_hash").map((e) => e.hash));
+    expect(fiber.bountyKeys(secret).hashes.some((x) => pool.has(x))).toBe(false);
+    expect(h.sign).toHaveBeenCalledTimes(1); // the secret cost no signature
   });
 
   it("control: the sale's random preimage is kept in its record and settles it after a reload; a bounty request shows the record's token", async () => {
@@ -357,22 +361,22 @@ describe("secrets derived from the wallet seed", () => {
     const again = (await game.connectFiber())!;
     expect(again.isSale(paymentHash)).toBe(true);
     expect((again as unknown as { sales: Map<string, string> }).sales.get(paymentHash)).toBe(rec.preimage);
-    // The bounty: the record's token, whose hash the close committed to.
+    // The bounty: the token from the record's secret, whose hash the close committed to.
     const close = await recordUpToClose(finished());
-    const token = useStore.getState().history[0].chain!.bountyToken!;
-    const [poolHash] = [...(again as unknown as { preimages: Map<string, string> }).preimages.keys()];
-    h.bountyReply = { paymentHash: poolHash, amount: (5n * EMB).toString() };
+    const secret = useStore.getState().history[0].chain!.bountyToken!;
+    const keys = fiber.bountyKeys(secret);
+    h.bountyReply = { paymentHash: keys.hashes[0], amount: (5n * EMB).toString() };
     const closedRec = { ...useStore.getState().history[0], chain: { ...useStore.getState().history[0].chain!, closeTx: "0x" + "c1".repeat(32), result: { txHash: "0x" + "c1".repeat(32), index: 0, data: "0x01" } } };
     useStore.getState().set({ history: [closedRec] });
     await game.requestBounty(closedRec);
-    expect(bountyBody().bounty_token).toBe(token);
-    expect(fiber.bountyHashOf(bountyBody().bounty_token)).toBe(committed(close));
-    // A close that failed is tried again with the same token (it is in the record before the close is sent).
-    const retry = await recordUpToClose(finished({ bountyToken: token }));
-    expect(committed(retry)).toBe(fiber.bountyHashOf(token));
+    expect(bountyBody().bounty_token).toBe(keys.token);
+    expect(committed(close)).toBe(ccc.hexFrom(ccc.bytesConcat(fiber.BOUNTY_TAG, sha256Text(bountyBody().bounty_token), ...keys.hashes)));
+    // A close that failed is tried again with the same secret (it is in the record before the close is sent).
+    const retry = await recordUpToClose(finished({ bountyToken: secret }));
+    expect(committed(retry)).toBe(fiber.bountyCommitment(secret));
   });
 
-  it("control: records from before random secrets still work: a sale recorded without a preimage uses the derived one, a run recorded without a token shows the derived token", async () => {
+  it("control: a sale recorded before random preimages still works (the derived one); refuses: a run recorded without a bounty secret asks for nothing (its close commits to no hash this device could be paid on)", async () => {
     const seed = "0x" + "5a".repeat(32);
     const legacy = fiber.saleEntry(seed, X);
     h.mem.set(`embers.fiber.expect.${me.hash()}`, JSON.stringify({ [legacy.hash]: { amount: (300n * EMB).toString(), sale: true, offer: `${X.txHash}:0`, invoice: "fibt1old" } }));
@@ -380,14 +384,16 @@ describe("secrets derived from the wallet seed", () => {
     expect(r.isSale(legacy.hash)).toBe(true);
     expect((r as unknown as { sales: Map<string, string> }).sales.get(legacy.hash)).toBe(legacy.preimage);
     await expect(r.requestOwnInvoice(300n * EMB, "Embers card L1 s1", COIN, X)).resolves.toEqual({ invoice: "fibt1old", paymentHash: legacy.hash });
-    // A run closed by an older page committed to the token derived from the seed: it is shown for it.
+    // A run closed without a secret (an older page's, or another device's): nothing is asked for.
     const [poolHash] = [...(r as unknown as { preimages: Map<string, string> }).preimages.keys()];
     h.bountyReply = { paymentHash: poolHash, amount: (5n * EMB).toString() };
     const old = finished({ closeTx: "0x" + "c1".repeat(32), result: { txHash: "0x" + "c1".repeat(32), index: 0, data: "0x01" } });
     useStore.getState().set({ history: [old] });
+    const notify = vi.spyOn(useStore.getState(), "notify");
     await game.requestBounty(old);
-    expect(bountyBody().bounty_token).toBe(deriveAuth(seed, `embers-bounty/${openTx}`).token);
-    expect(fiber.bountyHashOf(bountyBody().bounty_token)).toBe(await fiber.bountyProof(h.signer as ccc.Signer, openTx));
+    expect(h.posts.some((p) => p.path === "/api/bounty")).toBe(false);
+    expect(notify).toHaveBeenCalledWith(expect.stringMatching(/no bounty secret|没有赏金凭证/), "error");
+    expect(useStore.getState().history[0].chain?.bounty).toBeUndefined();
   });
 
   it("refuses: the LSP naming a derivation scope (a run's bounty scope, a sale's scope) as its node pubkey is not registered with, nor a node whose key is not one", async () => {
@@ -424,22 +430,27 @@ describe("secrets derived from the wallet seed", () => {
     expect(bearer).toBe(deriveAuth(seed, `embers-receiver/${LSP_PUB}`).token);
   });
 
-  it("refuses (availability): a wallet whose signatures are not deterministic (passkeys) keeps a run's bounty once the stored seed is gone: the token is the record's", async () => {
+  it("refuses (availability): a wallet whose signatures are not deterministic (passkeys) keeps a run's bounty once the stored seed is gone: the token and the preimages come from the record's secret", async () => {
     let n = 0;
     h.sign = vi.fn(async () => ({ signature: ccc.hexFrom(ccc.numLeToBytes(++n, 32)) }));
     h.mem.delete(SEED_KEY);
     const close = await recordUpToClose(finished());
-    const token = useStore.getState().history[0].chain!.bountyToken!;
-    // The seed is gone (site data cleared, say): the next one differs, but the bounty request shows the record's token.
+    const secret = useStore.getState().history[0].chain!.bountyToken!;
+    const keys = fiber.bountyKeys(secret);
+    // The seed is gone (site data cleared, say): the next one differs, but the bounty request shows the record's token,
+    // and the new receiver holds the committed hashes' preimages (from the secret, not the seed).
     h.mem.delete(SEED_KEY);
+    for (const k of [...h.mem.keys()]) if (k.startsWith("embers.fiber.expect")) h.mem.delete(k);
+    game.resetFiber();
     const r = (await game.connectFiber())!;
-    const [poolHash] = [...(r as unknown as { preimages: Map<string, string> }).preimages.keys()];
-    h.bountyReply = { paymentHash: poolHash, amount: (5n * EMB).toString() };
+    h.bountyReply = { paymentHash: keys.hashes[3], amount: (5n * EMB).toString() };
     const rec = { ...useStore.getState().history[0], chain: { ...useStore.getState().history[0].chain!, closeTx: "0x" + "c1".repeat(32), result: { txHash: "0x" + "c1".repeat(32), index: 0, data: "0x01" } } };
     useStore.getState().set({ history: [rec] });
     await game.requestBounty(rec);
-    expect(fiber.bountyHashOf(bountyBody().bounty_token)).toBe(committed(close));
-    expect(bountyBody().bounty_token).toBe(token);
+    expect(committed(close)).toBe(fiber.bountyCommitment(secret));
+    expect(sha256Text(bountyBody().bounty_token)).toBe(keys.tokenHash);
+    expect((r as unknown as { preimageOf: (h: string) => string | undefined }).preimageOf(keys.hashes[3])).toBe(keys.preimages[3]);
+    expect(useStore.getState().history[0].chain?.bounty).toEqual({ paymentHash: keys.hashes[3], amount: (5n * EMB).toString() });
   });
 });
 

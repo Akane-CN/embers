@@ -291,9 +291,9 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key LSP_PAYER_KEY_HASHES=0x… npx tsx operator/lsp.ts
    ```
 
-   LSP 模块就是 fiber-claim-cell，在 `package.json` 里钉在提交 `9809560`；`npm ci` 会装好它。
+   LSP 模块就是 fiber-claim-cell，在 `package.json` 里钉在提交 `aaa4b13`；`npm ci` 会装好它。
 
-   `LSP_PAYER_KEY_HASHES` 列出运营方付款密钥的 sha256（逗号分隔，`0x` 十六进制），这样赏金发票可以用满接收方的发票上限，B 路也会为赏金垫付代币 Cell。在仓库之外生成一次密钥，把它的哈希交给 LSP：
+   `LSP_PAYER_KEY_HASHES` 列出运营方付款密钥的 sha256（逗号分隔，`0x` 十六进制），这样赏金发票可以用满接收方的发票上限，可以开在运营方指定的支付哈希上（这局结束交易承诺的哈希之一），B 路也会为赏金垫付代币 Cell。在仓库之外生成一次密钥，把它的哈希交给 LSP：
 
    ```bash
    openssl rand -hex 32 > ~/.embers/lsp-payer.key
@@ -312,7 +312,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
    运营方向 LSP 要赏金发票时，会把 `EMBERS_LSP_PAYER_KEY_FILE`（或直接给出密钥的 `EMBERS_LSP_PAYER_KEY`）作为 bearer 令牌发过去。不配置的话，赏金要和所有人共用 LSP 那个很小的匿名上限。
 
-   `LSP_URL` 必须是可信、经过认证的通道：像这里一样用 localhost，或者 TLS 连到你控制的主机。运营方在那里拿到发票，核对金额、币种、LSP 的节点和支付哈希之后就付款，但发票里没有任何内容说明它是给哪个接收方的：能改动 LSP 回答的人，就能让赏金付给它自己的接收方（[SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）。
+   `LSP_URL` 不再需要为了正确性而信任。运营方每次都在这局结束交易承诺的某个支付哈希上要赏金发票，只为正好开在这个哈希上（金额、币种、LSP 的节点也都对）的发票付款。原像只在玩家手里，所以 LSP 和通往它的路径上的任何人都拿不走赏金；最多让一笔付款失败，运营方再用下一个哈希重付。所以 LSP 可以是第三方的。不过仍然要像这里一样用 localhost，或者用 TLS：付款密钥会作为 bearer 令牌发到那里，谁拿到它，谁就能占用 LSP 为运营方付款保留的额度（[SECURITY.zh-CN.md](SECURITY.zh-CN.md#仍然需要信任的部分)）。
 
    L1 挂单要求 `contracts/deployments/testnet.json` 里有 `embers-offer`（第 3 步）。公告板扫描链上的挂单 Cell，把条款标准的每一个都列出来：没人需要贴挂单，也没有要配置的市场密钥。
 6. **可选：商店与外观。**
@@ -346,7 +346,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 | 进程 | 选项 | 默认 | 限制什么 |
 | --- | --- | --- | --- |
 | 运营方 API | `bountyFreeAttempts`（`OperatorDeps`，`operator/server.ts`） | 3 | 一个结果的赏金可以连续发起的付款次数 |
-| 运营方 API | `bountyRetryIntervalMs`（同上） | 1 小时 | 用完之后，每个间隔最多发起一次新付款。没有终身上限 |
+| 运营方 API | `bountyRetryIntervalMs`（同上） | 1 小时 | 用完之后，每个间隔最多发起一次新付款。时间上没有限制，但一局的赏金最多付 8 次，每个结束交易承诺的哈希一次（`BOUNTY_HASHES`，`operator/verify.ts`） |
 | 运营方 API | `maxInFlightBountiesPerPlayer`（同上） | 2 | 一位玩家同时未了结（SENDING、SENT，或结果未知）的赏金数 |
 | LSP 模块 | `maxPayerKeyCellsPerLock`（fiber-claim-cell 的 LSP 配置） | 5 | 同一个接收方 lock 同时存在的、为付款方密钥付款（运营方的赏金）建的 claim Cell 数 |
 

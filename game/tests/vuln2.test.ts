@@ -257,6 +257,13 @@ async function openReceiver(node?: string) {
   };
   return { r, priv, cells, out, entries: [...priv.preimages.entries()] };
 }
+/** A run's bounty secret: the hashes its close committed to (fiber.ts bountyKeys) are what a bounty is paid on. */
+const SECRET = "3c".repeat(32);
+/** The `i`th payment hash (and preimage) a run's close committed to, kept in this wallet's records by `r`. */
+const bountyEntry = (r: fiber.Receiver, i = 0): [ccc.Hex, ccc.Hex] => {
+  const k = r.keepBounty(SECRET, "0x" + "0a".repeat(32));
+  return [k.hashes[i], k.preimages[i]];
+};
 const held = (paymentHash: string, amount: bigint) => ({ paymentHash, amount: amount.toString(), udt: plain(COIN), state: "HELD", createdAtMs: Date.now() });
 const newInvoices = () => h.nodeCalls.filter((c) => c.method === "new_invoice").map((c) => (c.params as Record<string, string>[])[0]);
 const invoiceFor = (paymentHash: string, amount: bigint) => ({ invoice: { amount: "0x" + amount.toString(16), currency: "Fibt", data: { payment_hash: paymentHash, attrs: [{ udt_script: unitHex }, { payee_public_key: LSP_PUB }] } } });
@@ -397,26 +404,27 @@ describe("runs and keyless claims", () => {
     expect(submitted()[0].inputs.map((i) => i.previousOutput.txHash)).toEqual([card.outPoint.txHash]);
   });
 
-  it("control: closeRun with a bounty hash commits BOUNTY_TAG ‖ hash in witness 0 (the wallet's own input), and the bounty request shows the token that hashes to it", async () => {
+  it("control: closeRun with a bounty commitment puts BOUNTY_TAG ‖ sha256(token) ‖ its 8 hashes in witness 0 (the wallet's own input), and the bounty request shows the token that hashes to it", async () => {
     const openTx = "0x" + "0a".repeat(32);
     const own = put({ lock: me, capacity: 1000n * CKB });
-    const bountyHash = await fiber.bountyProof(h.signer as ccc.Signer, openTx);
-    const built = await capture(() => chain.closeRun(openTx, "0x" + "bb".repeat(32), new Uint8Array([1, 2, 3]), "0x01", () => undefined, bountyHash));
+    const commitment = fiber.bountyCommitment(SECRET);
+    const keys = fiber.bountyKeys(SECRET);
+    expect(ccc.bytesFrom(commitment).length).toBe(fiber.BOUNTY_TAG.length + 32 * (1 + fiber.BOUNTY_HASHES));
+    const built = await capture(() => chain.closeRun(openTx, "0x" + "bb".repeat(32), new Uint8Array([1, 2, 3]), "0x01", () => undefined, commitment));
     expect(built.inputs[0].previousOutput.eq(own.outPoint)).toBe(true);
     const w0 = ccc.WitnessArgs.fromBytes(built.witnesses[0]);
-    expect(w0.outputType).toBe(ccc.hexFrom(ccc.bytesConcat(chain.BOUNTY_TAG, bountyHash)));
+    expect(w0.outputType).toBe(ccc.hexFrom(ccc.bytesConcat(fiber.BOUNTY_TAG, keys.tokenHash, ...keys.hashes)));
     expect(ccc.WitnessArgs.fromBytes(built.witnesses[1]).inputType).toBe("0x010203");
-    // The bounty request.
-    const r = (await game.connectFiber())!;
-    const [poolHash] = [...(r as unknown as { preimages: Map<string, ccc.Hex> }).preimages.keys()];
-    h.bountyReply = { paymentHash: poolHash, amount: (5n * EMB).toString() };
-    const record = { id: "r0", date: 1, hex: "", status: "cleared", fights_passed: 9, total_settlement: 0, embers: 0, debt: 0, state_hash: "", loadout: [], commission: null, payout: null, chain: { openTx, blockHash: "0x", runData: "0x", closeTx: "0x" + "c1".repeat(32), result: { txHash: "0x" + "c1".repeat(32), index: 0, data: "0x" } } } as TapeRecord;
+    // The bounty request, paid on the first committed hash.
+    await game.connectFiber();
+    h.bountyReply = { paymentHash: keys.hashes[0], amount: (5n * EMB).toString() };
+    const record = { id: "r0", date: 1, hex: "", status: "cleared", fights_passed: 9, total_settlement: 0, embers: 0, debt: 0, state_hash: "", loadout: [], commission: null, payout: null, chain: { openTx, blockHash: "0x", runData: "0x", bountyToken: SECRET, closeTx: "0x" + "c1".repeat(32), result: { txHash: "0x" + "c1".repeat(32), index: 0, data: "0x" } } } as TapeRecord;
     useStore.getState().set({ history: [record] });
     await game.requestBounty(record);
     const body = h.posts.find((p) => p.path === "/api/bounty")!.body as { bounty_token: string };
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.bounty_token)));
-    expect(ccc.hexFrom(digest)).toBe(bountyHash);
-    expect(useStore.getState().history[0].chain?.bounty).toEqual({ paymentHash: poolHash, amount: (5n * EMB).toString() });
+    expect(ccc.hexFrom(digest)).toBe(keys.tokenHash);
+    expect(useStore.getState().history[0].chain?.bounty).toEqual({ paymentHash: keys.hashes[0], amount: (5n * EMB).toString() });
   });
 
   it("refuses: a keyless claim of a result cell that pays another wallet", async () => {
@@ -614,7 +622,7 @@ describe("market over Fiber: the seller's side", () => {
     // Device A: a bounty forwarded over path A gives the LSP the preimage (the LSP pays the node's invoice).
     useStore.getState().setProfile({ fiberNode: NODE });
     const A = await openReceiver(NODE);
-    const [h0, p0] = A.entries[0];
+    const [h0, p0] = bountyEntry(A.r);
     A.r.expect(h0, 1000n * EMB);
     h.payments = [held(h0, 1000n * EMB)];
     await A.r.poll();
@@ -663,9 +671,10 @@ describe("market over Fiber: the seller's side", () => {
     expect(r.isSale(hs)).toBe(true);
     // The seller locks the card under hs (not shown). Then the player collects a run's bounty.
     h.bountyReply = { paymentHash: hs, amount: (5n * EMB).toString() };
-    const record = { id: "r1", date: 1, hex: "", status: "cleared", fights_passed: 9, total_settlement: 0, embers: 0, debt: 0, state_hash: "", loadout: [], commission: null, payout: null, chain: { openTx: "0x", blockHash: "0x", runData: "0x", closeTx: "0x" + "c1".repeat(32), result: { txHash: "0x" + "c1".repeat(32), index: 0, data: "0x" } } } as TapeRecord;
+    const record = { id: "r1", date: 1, hex: "", status: "cleared", fights_passed: 9, total_settlement: 0, embers: 0, debt: 0, state_hash: "", loadout: [], commission: null, payout: null, chain: { openTx: "0x", blockHash: "0x", runData: "0x", bountyToken: SECRET, closeTx: "0x" + "c1".repeat(32), result: { txHash: "0x" + "c1".repeat(32), index: 0, data: "0x" } } } as TapeRecord;
     useStore.getState().set({ history: [record] });
     await game.requestBounty(record);
+    expect(h.posts.some((p) => p.path === "/api/bounty")).toBe(true);
     expect(r.isSale(hs)).toBe(true);
     expect(useStore.getState().history[0].chain?.bounty).toBeUndefined();
     h.nodeCalls.length = 0;
@@ -677,7 +686,7 @@ describe("market over Fiber: the seller's side", () => {
     game.resetFiber();
     const r2 = (await game.connectFiber())!;
     expect(r2.isSale(hs)).toBe(true);
-    expect(() => r2.expect(hs, 5n * EMB)).toThrow(/already uses/);
+    expect(() => r2.expect(hs, 5n * EMB)).toThrow(/did not commit to for a bounty/);
   });
 });
 
@@ -751,8 +760,8 @@ describe("Fiber receive against a hostile LSP", () => {
   });
 
   it("refuses: a SETTLED payment whose amount is not the recorded one (or that this device never recorded) renders without crashing", async () => {
-    const { r, entries } = await openReceiver();
-    const [h0] = entries[0];
+    const { r } = await openReceiver();
+    const [h0] = bountyEntry(r);
     r.expect(h0, 1000n * EMB);
     h.payments = [{ paymentHash: h0, amount: (999n * EMB).toString(), udt: plain(COIN), state: "SETTLED", createdAtMs: Date.now() }];
     const [view] = await r.poll();
@@ -767,7 +776,7 @@ describe("Fiber receive against a hostile LSP", () => {
   async function pathB(refund: ccc.Script, surplus: bigint) {
     h.lspInfo = lspInfo({ refundLock: refund });
     const o = await openReceiver();
-    const [h0] = o.entries[0];
+    const [h0] = bountyEntry(o.r);
     o.r.expect(h0, 1000n * EMB);
     const rc = udtCellCapacity(me, COIN);
     const lock = claimLock(KNOWN_DEPLOYMENTS.testnet!, { hashAlgorithm: "ckb_hash", paymentHash: h0 as ccc.Hex, receiverLockHash: lockHash20(me), refundLockHash: lockHash20(refund), expirySeconds: BigInt(Math.floor(Date.now() / 1000)) + 20n * 3600n, receiverCapacity: rc });

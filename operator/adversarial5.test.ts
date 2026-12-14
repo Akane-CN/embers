@@ -59,7 +59,9 @@ const auth = ("0x" + "ab".repeat(32)) as ccc.Hex;
  */
 function bountyWorld(overrides: Partial<OperatorDeps> = {}, statePath = join(tmp("adv5-op-"), "s.json"), hashBase = 0x1000) {
   const input = ccc.Cell.from({ outPoint: { txHash: hash(0xe0), index: 0 }, cellOutput: { capacity: 1000n * CKB, lock: PLAYER }, outputData: "0x" });
-  const commit = ccc.bytesConcat(BOUNTY_TAG, createHash("sha256").update(TOKEN).digest());
+  // The payment hashes this close commits to: hash(hashBase + 1), … — the k-th payment is on hash(hashBase + k), as each payment burns one.
+  const committed = Array.from({ length: 8 }, (_, i) => hash(hashBase + 1 + i));
+  const commit = ccc.bytesConcat(BOUNTY_TAG, createHash("sha256").update(TOKEN).digest(), ...committed);
   const tx = ccc.Transaction.from({
     inputs: [{ previousOutput: input.outPoint }],
     outputs: [{ lock: { codeHash: RUN.codeHash, hashType: "data2", args: "0x" }, type: RUN }],
@@ -81,10 +83,10 @@ function bountyWorld(overrides: Partial<OperatorDeps> = {}, statePath = join(tmp
     store: new BountyStore(statePath),
     lspUrl: "http://lsp",
     coin: COIN,
-    requestInvoice: async (id, amount) => {
+    requestInvoice: async (id, amount, _d, _u, h) => {
       k++;
       requested.push(id);
-      return { invoice: JSON.stringify({ paymentHash: hash(hashBase + k), amount: amount.toString(), receiver: id }), paymentHash: hash(hashBase + k) };
+      return { invoice: JSON.stringify({ paymentHash: h, amount: amount.toString(), receiver: id }), paymentHash: h };
     },
     parseInvoice: async (inv) => {
       const j = JSON.parse(inv);
@@ -286,18 +288,22 @@ test("refuses (griefing; see fiber-claim-cell lsp/test/adversarial5.test.ts): pa
   assert.equal(await opStatus(payBounty(d, body())), 409);
   assert.equal(d.store.get(K)?.state, "PAID");
 
-  // Control: failures back to back. Three, then one an hour.
+  // Control: failures back to back. Three, then one an hour, until the close's 8 committed payment
+  // hashes are used (pinned hashes: each payment is on its own committed hash, never reused; the
+  // limit is the close's, not a policy that failures not the player's could reach sooner).
   const c = bountyWorld({}, undefined, 0xb000);
   const R = hash(0xcf);
   for (let i = 0; i < 3; i++) c.node.set((await payBounty(c.d, body(R))).paymentHash, "Failed");
   assert.equal(await opStatus(payBounty(c.d, body(R))), 429);
   advance(3_600_000);
-  for (let h = 0; h < 10; h++) {
+  for (let h = 0; h < 5; h++) {
     c.node.set((await payBounty(c.d, body(R))).paymentHash, "Failed");
-    assert.equal(await opStatus(payBounty(c.d, body(R))), 429);
+    assert.equal(await opStatus(payBounty(c.d, body(R))), h < 4 ? 429 : 410);
     advance(3_600_000);
   }
-  assert.equal(c.paid.length, 13, "one a hour, and no end to them");
+  assert.equal(c.paid.length, 8, "one an hour, on each committed hash once");
+  assert.equal(new Set(c.paid).size, 8, "never the same hash twice");
+  assert.equal(await opStatus(payBounty(c.d, body(R))), 410, "every committed hash tried: the bounty can no longer be paid");
 
   // Control: a farmer's (or anyone's) bounties left unsettled (path-B cells left unclaimed): at most 2 at once.
   const f = bountyWorld({}, undefined, 0xc000);

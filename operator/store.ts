@@ -27,6 +27,8 @@ export type BountyRecord = {
   node?: string;
   /** FAILED, and the node said so (or the payment never reached the node): safe to pay again. */
   paymentFailed?: boolean;
+  /** The committed payment hashes already asked for (each is asked for and paid on at most once). */
+  hashesTried?: string[];
 };
 
 /**
@@ -81,7 +83,9 @@ export class BountyStore {
     const existing = this.get(record.result);
     if (existing && (existing.state !== "FAILED" || unresolved(existing))) return false;
     const attempts = existing ? paymentsTried(existing) : 0;
-    this.records[record.result] = { ...record, state: "SENDING", atMs: Date.now(), ...(attempts > 0 ? { attempts } : {}) };
+    // The hashes tried before stay tried, whatever the caller passed.
+    const hashesTried = [...new Set([...(existing?.hashesTried ?? []), ...(record.hashesTried ?? [])])];
+    this.records[record.result] = { ...record, state: "SENDING", atMs: Date.now(), ...(attempts > 0 ? { attempts } : {}), ...(hashesTried.length ? { hashesTried } : { hashesTried: undefined }) };
     this.persist();
     return true;
   }

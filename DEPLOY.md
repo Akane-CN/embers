@@ -291,9 +291,9 @@ Steps:
    EMBERS_COIN=embers-coin.json LSP_FIBER_RPC=http://127.0.0.1:8237 LSP_KEY_FILE=~/.embers/lsp.key LSP_PAYER_KEY_HASHES=0x… npx tsx operator/lsp.ts
    ```
 
-   The LSP module is fiber-claim-cell, pinned in `package.json` at commit `9809560`; `npm ci` installs it.
+   The LSP module is fiber-claim-cell, pinned in `package.json` at commit `aaa4b13`; `npm ci` installs it.
 
-   `LSP_PAYER_KEY_HASHES` lists the sha256 of the operator's payer key (comma-separated, `0x` hex), so that bounty invoices may use a receiver's whole invoice cap, and so that path B fronts a coin cell for bounties. Make the key once, outside the repository, and give its hash to the LSP:
+   `LSP_PAYER_KEY_HASHES` lists the sha256 of the operator's payer key (comma-separated, `0x` hex), so that bounty invoices may use a receiver's whole invoice cap, may be put on a payment hash the operator names (one the run's close committed to), and so that path B fronts a coin cell for bounties. Make the key once, outside the repository, and give its hash to the LSP:
 
    ```bash
    openssl rand -hex 32 > ~/.embers/lsp-payer.key
@@ -312,7 +312,7 @@ Steps:
 
    `EMBERS_LSP_PAYER_KEY_FILE` (or `EMBERS_LSP_PAYER_KEY`, the key itself) is sent to the LSP as a bearer token when the operator asks for a bounty invoice. Without it, bounties share the LSP's small anonymous cap with everyone else.
 
-   `LSP_URL` must be a trusted, authenticated channel: localhost, as here, or TLS to a host you control. The operator pays the invoices it gets there after checking the amount, the coin, the LSP's node and the payment hash, but nothing in an invoice says which receiver it is for: whoever can change the LSP's answers can have bounties paid to receivers of its own ([SECURITY.md](SECURITY.md#known-not-fixed)).
+   `LSP_URL` no longer has to be trusted for correctness. The operator asks for each bounty invoice on a payment hash the run's close committed to, and pays only an invoice on exactly that hash (and for the amount, in the coin, to the LSP's node). Only the player holds the preimage, so neither the LSP nor anyone on the path to it can take a bounty; at worst they make a payment fail, and it is paid again on the next hash. So the LSP may be a third party's. Use localhost, as here, or TLS all the same: the payer key travels there as a bearer token, and whoever learns it can use the room the LSP reserves for the operator's payments ([SECURITY.md](SECURITY.md#what-is-still-trusted)).
 
    Offers on L1 need `embers-offer` in `contracts/deployments/testnet.json` (step 3). The board scans the chain for offer cells and lists every one with standard terms: nobody posts a listing, and there is no market secret to configure.
 6. **Optional: the shop and cosmetics.**
@@ -346,7 +346,7 @@ A few limits have no variable. They are options in the code, and `operator/main.
 | Process | Option | Default | What it limits |
 | --- | --- | --- | --- |
 | Operator API | `bountyFreeAttempts` (`OperatorDeps`, `operator/server.ts`) | 3 | Payments of one result's bounty that may follow each other at once |
-| Operator API | `bountyRetryIntervalMs` (same) | 1 hour | After those, at most one new payment per interval. There is no lifetime limit |
+| Operator API | `bountyRetryIntervalMs` (same) | 1 hour | After those, at most one new payment per interval. There is no limit in time, but a run's bounty has at most 8 payments, one per hash its close committed to (`BOUNTY_HASHES`, `operator/verify.ts`) |
 | Operator API | `maxInFlightBountiesPerPlayer` (same) | 2 | Bounties of one player that may be unsettled (SENDING, SENT, or of unknown outcome) at once |
 | LSP module | `maxPayerKeyCellsPerLock` (fiber-claim-cell's LSP config) | 5 | Claim cells for payer-key payments (the operator's bounties) alive at once for one receiver lock |
 

@@ -17,7 +17,12 @@
  * library (or a page that imitates one) can get the same seed from the same wallet. So
  * the seed only ever opens what pays the player (the pool, the LSP token). What it must
  * not open (a sale's preimage, which releases a card to its buyer, and a run's bounty
- * token) is drawn at random and kept on this device.
+ * secret) is drawn at random and kept on this device.
+ *
+ * A run's bounty is paid on payment hashes the run's close transaction commits to
+ * (bountyKeys): their preimages come from the run's own secret, so no one else (the LSP
+ * above all) can know them, and the operator pays only an invoice on one of them. The
+ * pool's hashes, which the LSP may hand anyone, are for nothing else the operator pays.
  */
 import {
   buildClaimForVerifiedCell,
@@ -108,7 +113,7 @@ export const enabled = () => !!OPERATOR_URL;
  * and its preimage (random, from this device). A sale recorded before preimages were random has none:
  * its preimage is the old one derived from the seed (saleEntry).
  */
-type Expected = { amount: string; sale?: boolean; offer?: string; invoice?: string; preimage?: string };
+type Expected = { amount?: string; sale?: boolean; offer?: string; invoice?: string; preimage?: string; bounty?: string };
 /** A Fiber node public key (compressed secp256k1, hex), as the LSP and the player's node report it. */
 export const NODE_PUBKEY = /^0[23][0-9a-f]{64}$/;
 const HEX32 = /^0x[0-9a-f]{64}$/;
@@ -172,7 +177,7 @@ function book<T>(key: string): Record<string, T> {
 function mergeExpected(a: Expected | undefined, b: Expected | undefined): Expected | undefined {
   if (!a || typeof a !== "object") return b;
   if (!b || typeof b !== "object") return a;
-  return { amount: a.amount ?? b.amount, sale: a.sale || b.sale || undefined, offer: a.offer ?? b.offer, invoice: a.invoice ?? b.invoice, preimage: a.preimage ?? b.preimage };
+  return { amount: a.amount ?? b.amount, sale: a.sale || b.sale || undefined, offer: a.offer ?? b.offer, invoice: a.invoice ?? b.invoice, preimage: a.preimage ?? b.preimage, bounty: a.bounty ?? b.bounty };
 }
 
 /**
@@ -291,6 +296,8 @@ export class Receiver {
   private expected: Record<string, Expected>;
   /** Sale preimages, by hash: one per offer cell, derived from the seed (never from the pool). */
   private sales = new Map<string, ccc.Hex>();
+  /** Bounty preimages, by hash: those a run's close committed to (bountyKeys), never from the pool. */
+  private bountyPreimages = new Map<string, ccc.Hex>();
   /**
    * The receivers this wallet registered before (another player node, none, another LSP key): payments
    * sent to them are still followed and claimed. Never registered with again.
@@ -341,6 +348,7 @@ export class Receiver {
       if (!merged) continue;
       this.expected[hash] = merged;
       if (merged.sale && !this.sales.has(hash)) this.addSale(hash, merged);
+      if (merged.bounty && !merged.sale && !this.bountyPreimages.has(hash)) this.addBountyPreimage(hash, merged);
     }
     // The stored claims are the truth: a claim is recorded there before it is sent, and taken off only when refused.
     this.claims = book<string>(this.claimsKey);
@@ -354,6 +362,10 @@ export class Receiver {
       preimage = saleEntry(this.seed, { txHash, index: Number(index) }).preimage;
     }
     if (preimage && hashPreimage("ckb_hash", preimage) === hash) this.sales.set(hash, preimage);
+  }
+
+  private addBountyPreimage(hash: string, e: Expected) {
+    if (typeof e.preimage === "string" && HEX32.test(e.preimage) && hashPreimage("ckb_hash", e.preimage) === hash) this.bountyPreimages.set(hash, e.preimage as ccc.Hex);
   }
 
   /** Records (or forgets) one claim: read again, changed by this one key, written back. */
@@ -449,10 +461,49 @@ export class Receiver {
   expect(paymentHash: string, amount: bigint) {
     this.load();
     const had = this.expected[paymentHash];
-    if (had && !had.sale && BigInt(had.amount) === amount) return;
-    if (had || this.sales.has(paymentHash)) throw new Error("the operator names a payment hash this device already uses for something else");
+    if (had && !had.sale && had.amount !== undefined && BigInt(had.amount) === amount) return;
+    // Only a hash one of this wallet's runs committed to, not yet given an amount.
+    if (!had?.bounty || had.sale || had.amount !== undefined || !this.bountyPreimages.has(paymentHash)) throw new Error("the operator names a payment hash this device did not commit to for a bounty");
     if (this.claims[paymentHash] || this.forwarded.has(paymentHash)) throw new Error("the operator names a payment hash that was already paid");
     this.record(paymentHash, { amount: amount.toString() });
+  }
+
+  /**
+   * Keeps a run's bounty preimages (from its secret, see bountyKeys) in this wallet's records, so that
+   * whatever is paid on them is collected (by this receiver or another of this wallet's). Refuses if a
+   * hash is already recorded for anything else. Returns the run's keys.
+   */
+  keepBounty(secret: string, openTx: string) {
+    const keys = bountyKeys(secret);
+    this.load();
+    const run = openTx.toLowerCase();
+    for (let i = 0; i < keys.hashes.length; i++) {
+      const had = this.expected[keys.hashes[i]];
+      if (had && (had.sale || had.bounty !== run)) throw new Error("this run's bounty hashes are already used for something else");
+      if (!had) this.record(keys.hashes[i], { bounty: run, preimage: keys.preimages[i] });
+    }
+    return keys;
+  }
+
+  /**
+   * Registers a run's bounty hashes at the LSP under one of this wallet's receivers there, before its close
+   * is sent: the hashes are public once the close is on chain, and the LSP takes each hash once, so a stranger
+   * who registered them first could keep the bounty from being paid (never take it). Returns the receiver
+   * that holds them: this one, or one registered before at the same LSP that took them earlier.
+   */
+  async holdBounty(secret: string, openTx: string): Promise<Receiver> {
+    const keys = this.keepBounty(secret, openTx);
+    let first: unknown;
+    for (const r of [this, ...this.others.filter((o) => o.lspUrl === this.lspUrl)]) {
+      try {
+        await lsp(r.lspUrl, "add_hashes", { receiver_id: r.receiverId, hashes: keys.hashes }, r.token);
+        return r;
+      } catch (err) {
+        first ??= err;
+      }
+    }
+    const why = (first as Error)?.message ?? String(first);
+    throw new Error(/already registered/.test(why) ? "this run's bounty hashes were registered at the LSP by someone else: its bounty cannot be paid there" : why);
   }
 
   /** Adds to a payment hash's record: read again and merged first, so another tab's records are never written over. */
@@ -463,9 +514,9 @@ export class Receiver {
     store(this.expectKey, JSON.stringify(this.expected));
   }
 
-  /** A pool or sale preimage of this wallet's. */
+  /** A pool, sale or bounty preimage of this wallet's. */
   private preimageOf(paymentHash: string) {
-    return this.preimages.get(paymentHash) ?? this.sales.get(paymentHash);
+    return this.preimages.get(paymentHash) ?? this.sales.get(paymentHash) ?? this.bountyPreimages.get(paymentHash);
   }
 
   /** Whether this device sold something for this payment hash. */
@@ -480,7 +531,7 @@ export class Receiver {
    */
   private terms(p: LspPayment) {
     const want = this.expected[p.paymentHash];
-    if (!want) throw new Error("this device did not ask for this payment");
+    if (!want || want.amount === undefined) throw new Error("this device did not ask for this payment");
     const coin = ccc.Script.from(this.coin.script);
     if (!p.udt || !ccc.Script.from(p.udt).eq(coin)) throw new Error("the payment is not in the game coin");
     if (BigInt(p.amount) !== BigInt(want.amount)) throw new Error("the LSP reports another amount than was sent");
@@ -523,7 +574,7 @@ export class Receiver {
     if (had) {
       const [h, e] = had;
       hash = h as ccc.Hex;
-      if (BigInt(e.amount) !== amount) throw new Error("this offer's payment hash is already used for something else");
+      if (e.amount === undefined || BigInt(e.amount) !== amount) throw new Error("this offer's payment hash is already used for something else");
       if (this.claims[hash] || this.forwarded.has(hash) || this.seen.has(hash)) throw new Error("this offer's payment hash was already paid");
       if (!this.sales.has(hash)) throw new Error("this device no longer has the preimage of this offer's sale");
       // Asked again (the lock failed, say): the same invoice.
@@ -557,18 +608,21 @@ export class Receiver {
   }
 
   /**
-   * Asks the operator for a recorded run's bounty, showing the token its close transaction committed to:
-   * the run's own random token (newBountyToken), kept with its record. A run recorded before tokens were
-   * random has none: its token is the one derived from the seed (bountyProof).
+   * Asks the operator for a recorded run's bounty, showing the token its close transaction committed to
+   * (from the run's secret, see bountyKeys). The run's hashes are registered first (again: a no-op where
+   * they already are), under the receiver that holds them, and the operator's answer must name one of them.
    */
-  async requestBounty(result: CellRef, openTx: string, runToken?: string) {
-    if (runToken !== undefined && !/^[0-9a-f]{64}$/.test(runToken)) throw new Error("this run's bounty token is malformed");
-    const token = runToken ?? bountyToken(this.seed, openTx).token;
-    return json<{ paymentHash: string; amount: string }>(`${OPERATOR_URL}/api/bounty`, {
+  async requestBounty(result: CellRef, openTx: string, secret: string) {
+    if (!/^[0-9a-f]{64}$/.test(secret)) throw new Error("this run's bounty secret is malformed");
+    const keys = bountyKeys(secret);
+    const holder = await this.holdBounty(secret, openTx);
+    const sent = await json<{ paymentHash: string; amount: string }>(`${OPERATOR_URL}/api/bounty`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ receiver_id: this.receiverId, auth_hash: this.authHash, bounty_token: token, result: { tx_hash: result.txHash, index: result.index } }),
+      body: JSON.stringify({ receiver_id: holder.receiverId, auth_hash: holder.authHash, bounty_token: keys.token, result: { tx_hash: result.txHash, index: result.index } }),
     });
+    if (!keys.hashes.includes(sent.paymentHash as ccc.Hex)) throw new Error("the operator names a payment hash this run's close did not commit to");
+    return sent;
   }
 
   /** Path A: hands the LSP an invoice from the player's own node for the same hash. */
@@ -644,7 +698,7 @@ export class Receiver {
 
   private async describe(p: LspPayment): Promise<BountyView> {
     const want = this.expected[p.paymentHash];
-    const amount = want ? BigInt(want.amount) : BigInt(p.amount);
+    const amount = want?.amount !== undefined ? BigInt(want.amount) : BigInt(p.amount);
     const base = { paymentHash: p.paymentHash, amount, unit: this.coin.name, createdAtMs: p.createdAtMs, note: p.note };
     const claimed = this.claims[p.paymentHash];
     switch (p.state) {
@@ -838,30 +892,37 @@ export function saleEntry(seed: ccc.HexLike, offer: { txHash: string; index: num
   return derivePool(seed, `embers-sale/${offerKey(offer)}`, 0, 1, "ckb_hash")[0];
 }
 
-/** A run's bounty token as pages before random tokens derived it: from the seed and the run's open transaction. */
-function bountyToken(seed: ccc.Hex, openTx: string) {
-  const { token, authHash } = deriveAuth(seed, `embers-bounty/${openTx.toLowerCase()}`);
-  return { token, hash: authHash };
-}
+/** Tag of the bounty commitment in a close transaction (operator/verify.ts reads it). */
+export const BOUNTY_TAG = ccc.bytesFrom("embers-bounty/v2", "utf8");
+/** The payment hashes a close commits to: one per payment of the bounty (operator/verify.ts BOUNTY_HASHES). */
+export const BOUNTY_HASHES = 8;
 
-/** The commitment to a bounty token: sha256 of its text, as the operator checks it. */
-export const bountyHashOf = (token: string) => hashPreimage("sha256", ccc.bytesFrom(token, "utf8"));
+const sha256Of = (text: string) => hashPreimage("sha256", ccc.bytesFrom(text, "utf8"));
 
 /**
- * A new run's bounty token, drawn at random: the close transaction commits to its hash so that only
- * this player can ask for the run's bounty, and the token is kept with the run's record until then.
+ * What a run's secret (random, drawn before its close, kept with its record) gives:
+ * - `token`: shown to the operator to ask for the bounty; the close commits to sha256 of its text.
+ * - `preimages` and their ckb_hash `hashes`: the bounty is paid on one of these hashes, each at most
+ *   once. Only this device knows the secret, so only it knows the preimages: not the LSP, not the
+ *   operator (it is shown the token, from which they do not follow).
  */
-export function newBountyToken() {
-  const token = randomPreimage().slice(2);
-  return { token, hash: bountyHashOf(token) };
+export function bountyKeys(secret: string) {
+  if (!/^[0-9a-f]{64}$/.test(secret)) throw new Error("a bounty secret is 32 bytes of lower-case hex");
+  const token = sha256Of(`embers-bounty-token/v2:${secret}`).slice(2);
+  const preimages = Array.from({ length: BOUNTY_HASHES }, (_, i) => sha256Of(`embers-bounty-preimage/v2:${secret}:${i}`));
+  const hashes = preimages.map((p) => hashPreimage("ckb_hash", p));
+  return { token, tokenHash: sha256Of(token), preimages, hashes };
 }
 
-/**
- * The commitment a run recorded before bounty tokens were random carries (its token derived from the
- * seed). Kept for such runs only; a new run's commitment is newBountyToken's.
- */
-export async function bountyProof(signer: ccc.Signer, openTx: string) {
-  return bountyToken(await walletSeed(signer), openTx).hash;
+/** The bytes a run's close puts in its witness: BOUNTY_TAG ‖ sha256(token) ‖ its payment hashes. */
+export function bountyCommitment(secret: string): ccc.Hex {
+  const k = bountyKeys(secret);
+  return ccc.hexFrom(ccc.bytesConcat(BOUNTY_TAG, k.tokenHash, ...k.hashes));
+}
+
+/** A new run's bounty secret, drawn at random (see bountyKeys). */
+export function newBountySecret() {
+  return randomPreimage().slice(2);
 }
 
 export async function parseInvoiceAt(nodeUrl: string, invoice: string) {

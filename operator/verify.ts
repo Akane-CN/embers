@@ -22,25 +22,44 @@ export async function transactionFromNode(client: ccc.Client, txHash: ccc.HexLik
 }
 
 /**
- * The tag before a bounty commitment. The page puts `BOUNTY_TAG ‖ sha256(token)` in the
- * `output_type` of the witness of the close transaction's first input under the player's own lock:
- * the player's signature covers that witness, so only the player can have put it there. Whoever
- * asks for the run's bounty must show the token. A receiver id alone proves nothing: anyone can
- * register a receiver at the LSP under someone else's lock.
+ * The tag before a bounty commitment. The page puts
+ * `BOUNTY_TAG ‖ sha256(token) ‖ h_0 ‖ … ‖ h_{BOUNTY_HASHES-1}` in the `output_type` of the witness of
+ * the close transaction's first input under the player's own lock: the player's signature covers that
+ * witness, so only the player can have put it there.
+ *
+ * - The token: whoever asks for the run's bounty must show it. A receiver id alone proves nothing:
+ *   anyone can register a receiver at the LSP under someone else's lock.
+ * - The payment hashes (ckb_hash of preimages drawn on the player's device): the operator pays the
+ *   bounty only on an invoice for one of them, each at most once. The LSP never chooses the hash, so
+ *   neither it nor anyone between the operator and it can know the preimage: an LSP can refuse a
+ *   bounty (the payment then comes back), never settle it itself.
  */
-export const BOUNTY_TAG = ccc.bytesFrom("embers-bounty/v1", "utf8");
+export const BOUNTY_TAG = ccc.bytesFrom("embers-bounty/v2", "utf8");
+/** How many payment hashes a close commits to: one per payment of the bounty (a failed one is paid again on the next). */
+export const BOUNTY_HASHES = 8;
 
-/** The bounty commitment in a close transaction (sha256 of the player's token), if it has one. */
-export async function bountyCommitOf(client: ccc.Client, tx: ccc.Transaction, playerLockHash: string): Promise<ccc.Hex | undefined> {
+export type BountyCommit = { tokenHash: ccc.Hex; paymentHashes: ccc.Hex[] };
+
+/** Reads a commitment's bytes (see BOUNTY_TAG); undefined if they are not one. */
+export function parseBountyCommit(bytes: ccc.BytesLike): BountyCommit | undefined {
+  const out = ccc.bytesFrom(bytes);
+  if (out.length !== BOUNTY_TAG.length + 32 * (1 + BOUNTY_HASHES)) return undefined;
+  if (ccc.hexFrom(out.slice(0, BOUNTY_TAG.length)) !== ccc.hexFrom(BOUNTY_TAG)) return undefined;
+  const at = (i: number) => ccc.hexFrom(out.slice(BOUNTY_TAG.length + 32 * i, BOUNTY_TAG.length + 32 * (i + 1)));
+  const paymentHashes = Array.from({ length: BOUNTY_HASHES }, (_, i) => at(i + 1));
+  // Each hash once: a hash paid twice would have its preimage known from the first payment.
+  if (new Set(paymentHashes).size !== paymentHashes.length) return undefined;
+  return { tokenHash: at(0), paymentHashes };
+}
+
+/** The bounty commitment in a close transaction, if it has one. */
+export async function bountyCommitOf(client: ccc.Client, tx: ccc.Transaction, playerLockHash: string): Promise<BountyCommit | undefined> {
   for (let i = 0; i < tx.inputs.length && i < 64; i++) {
     const cell = await client.getCell(tx.inputs[i].previousOutput);
     if (cell?.cellOutput.lock.hash() !== playerLockHash) continue;
     // The first input under the player's lock: its witness is the one the signature covers whole.
     const w = tx.getWitnessArgsAt(i);
-    const out = w?.outputType ? ccc.bytesFrom(w.outputType) : undefined;
-    if (!out || out.length !== BOUNTY_TAG.length + 32) return undefined;
-    if (ccc.hexFrom(out.slice(0, BOUNTY_TAG.length)) !== ccc.hexFrom(BOUNTY_TAG)) return undefined;
-    return ccc.hexFrom(out.slice(BOUNTY_TAG.length));
+    return w?.outputType ? parseBountyCommit(w.outputType) : undefined;
   }
   return undefined;
 }
@@ -50,7 +69,7 @@ export async function verifyResult(
   run: RunScript,
   outPoint: { txHash: ccc.Hex; index: number },
   minConfirmations: bigint,
-): Promise<ResultFacts & { blockNumber: bigint; bountyCommit?: ccc.Hex }> {
+): Promise<ResultFacts & { blockNumber: bigint; bountyCommit?: BountyCommit }> {
   // The node's own answer: ccc's cache would still call a close that a reorg took out committed.
   const got = await transactionFromNode(client, outPoint.txHash);
   if (!got?.transaction || got.status !== "committed" || got.blockNumber === undefined) {
@@ -68,7 +87,7 @@ export async function verifyResult(
     throw new NotARecordedRun("that output is not an Embers result cell");
   }
   const facts = decodeResult(data);
-  let bountyCommit: ccc.Hex | undefined;
+  let bountyCommit: BountyCommit | undefined;
   try {
     bountyCommit = await bountyCommitOf(client, ccc.Transaction.from(got.transaction), facts.playerLockHash);
   } catch {

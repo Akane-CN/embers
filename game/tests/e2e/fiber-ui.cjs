@@ -223,6 +223,19 @@ const ckb = (n) => (Number(n) / 1e8).toFixed(4);
   await p.locator('button.gold').filter({ hasText: 'Fiber' }).click();
   const sent = await p.waitForFunction(() => embers.store.getState().result.chain.bounty, null, { timeout: 300000 }).then((h) => h.jsonValue());
   check('the operator paid the bounty over Fiber', /^0x[0-9a-f]{64}$/.test(sent.paymentHash), `${ckb(sent.amount)} ${UNIT}, payment ${sent.paymentHash}`);
+  // The payment hash is one the close transaction committed to (witness 0's output_type: tag ‖ sha256(token) ‖ 8 hashes),
+  // not one the LSP chose.
+  {
+    const got = await rpc('https://testnet.ckb.dev/', 'get_transaction', [closeTx]);
+    const w = Buffer.from(got.transaction.witnesses[0].slice(2), 'hex');
+    const off = (i) => w.readUInt32LE(4 + 4 * i);
+    const field = w.subarray(off(2), w.readUInt32LE(0)); // WitnessArgs { lock, input_type, output_type }: the last field
+    const out = field.length ? field.subarray(4, 4 + field.readUInt32LE(0)) : Buffer.alloc(0);
+    const tag = out.subarray(0, 16).toString('utf8');
+    const hashes = [];
+    for (let i = 0; i < 8; i++) hashes.push('0x' + out.subarray(48 + 32 * i, 80 + 32 * i).toString('hex'));
+    check('the bounty is paid on a payment hash the close committed to (not one the LSP chose)', tag === 'embers-bounty/v2' && out.length === 16 + 32 * 9 && hashes.includes(sent.paymentHash), `${tag}; hash #${hashes.indexOf(sent.paymentHash)} of ${hashes.length}`);
+  }
   await p.waitForTimeout(2000);
   await hold(4000);
   await shot('06-bounty-sent');

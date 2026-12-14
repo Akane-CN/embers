@@ -59,7 +59,10 @@ const RESULT =
   "0x0103c0f7887b08c6ff5cb1722949cec7fe358eb15c64fe8c6ed67a613a6c4f71e09c00d3b85e57beec9eb72ed2eab00c770f7dc3ea2de0f9a42894c6dc945e873b221700000000040009000000000700000015530000000000008abb5d168e2c5799aaa180d73cfee61cc6984419a2f6aab979355bc1b52f9311ae25dabb7aee6017e9506f7de817b7d494b00fbc6ca1eb16bcbd7cc2ef44ecb3";
 const RUN = { codeHash: "0x66922202b3f8e6ea4ce1ce0167d2457e11436f45f722f69f5d87393d4f545f4a" as ccc.Hex, hashType: "data2" as const, args: "0x01" as ccc.Hex };
 const resultOf = (player: ccc.Script) => RESULT.slice(0, 6) + player.hash().slice(2) + RESULT.slice(70);
-const commitment = (token: string, tag: Uint8Array = BOUNTY_TAG, extra = 0) => ccc.bytesConcat(tag, sha(token), new Uint8Array(extra)).slice(0, tag.length + 32 + extra);
+/** The payment hashes a close commits to (the player's; the operator pays only on these, each once). */
+const COMMITTED = Array.from({ length: 8 }, (_, i) => hash(0x8000 + i));
+const commitment = (token: string, tag: Uint8Array = BOUNTY_TAG, extra = 0) =>
+  ccc.bytesConcat(tag, sha(token), ...COMMITTED, new Uint8Array(extra)).slice(0, tag.length + 32 * (1 + COMMITTED.length) + extra);
 const witness = (w: ccc.WitnessArgsLike) => ccc.hexFrom(ccc.WitnessArgs.from(w).toBytes());
 const VICTIM = person("3c");
 const VICTIM_TOKEN = "5e".repeat(32);
@@ -98,8 +101,8 @@ function bountyDeps(client: ccc.Client) {
     store: new BountyStore(join(tmp("adv3-op-"), "s.json")),
     lspUrl: "http://lsp",
     coin: COIN,
-    requestInvoice: async (id, amount) => ({ invoice: `inv:${id}:${amount}:${hash(0x7000 + paid.length)}`, paymentHash: hash(0x7000 + paid.length) }),
-    pay: async (invoice) => (paid.push(invoice), hash(0x7000 + paid.length - 1)),
+    requestInvoice: async (id, amount, _d, _u, h) => ({ invoice: `inv:${id}:${amount}:${h}`, paymentHash: h }),
+    pay: async (invoice) => (paid.push(invoice), invoice.split(":")[3]),
     parseInvoice: async (invoice) => {
       const [, , amount, h] = invoice.split(":");
       return { paymentHash: h, amount: BigInt(amount), udt: COIN_UDT, payee: LSP_NODE };
@@ -138,12 +141,12 @@ test("refuses: a commitment anywhere but in the outputType of the witness of the
   assert.equal(await opStatus(ask(deps, hash(0x105), VICTIM, T)), 403);
   c.close(hash(0x106), VICTIM, [VICTIM], [witness({ lock: commitment(T) })]);
   assert.equal(await opStatus(ask(deps, hash(0x106), VICTIM, T)), 403);
-  // 6. Another tag, or a byte too many / too few.
-  c.close(hash(0x107), VICTIM, [VICTIM], [witness({ outputType: commitment(T, ccc.bytesFrom("embers-bounty/v2", "utf8")) })]);
+  // 6. Another tag (the old v1 one), or a byte too many / too few.
+  c.close(hash(0x107), VICTIM, [VICTIM], [witness({ outputType: commitment(T, ccc.bytesFrom("embers-bounty/v1", "utf8")) })]);
   assert.equal(await opStatus(ask(deps, hash(0x107), VICTIM, T)), 403);
   c.close(hash(0x108), VICTIM, [VICTIM], [witness({ outputType: commitment(T, BOUNTY_TAG, 1) })]);
   assert.equal(await opStatus(ask(deps, hash(0x108), VICTIM, T)), 403);
-  c.close(hash(0x109), VICTIM, [VICTIM], [witness({ outputType: commitment(T).slice(0, BOUNTY_TAG.length + 31) })]);
+  c.close(hash(0x109), VICTIM, [VICTIM], [witness({ outputType: commitment(T).slice(0, -1) })]);
   assert.equal(await opStatus(ask(deps, hash(0x109), VICTIM, T)), 403);
   // 7. A witness that is not WitnessArgs at all, and inputs the RPC cannot read: 403, not 500.
   c.close(hash(0x10a), VICTIM, [VICTIM], ["0xdeadbeef"]);
@@ -221,23 +224,23 @@ const askPlayer = (deps: OperatorDeps) =>
 
 test("refuses: paying whatever invoice the LSP hands back (another amount, CKB, another UDT, another node, sha256, garbage); control: the LSP's own invoice for the bounty is paid", async () => {
   type Inv = { amount: bigint; udt?: string; payee: string; hash: string; algorithm?: string };
-  let make: (amount: bigint) => Inv | "garbage" = (amount) => ({ amount, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x301) });
+  let make: (amount: bigint, h: string) => Inv | "garbage" = (amount, h) => ({ amount, udt: COIN_UDT, payee: LSP_NODE, hash: h });
   let n = 0;
-  const w = wired(async (_id, amount) => {
+  const w = wired(async (_id, amount, _d, _u, h) => {
     // A hostile or compromised LSP (lsp.ts: "players' bounties may go through a third party's LSP"),
-    // or anyone on the path to LSP_URL if it is plain HTTP.
-    const inv = make(amount);
+    // or anyone on the path to LSP_URL if it is plain HTTP. It is asked for an invoice on hash h.
+    const inv = make(amount, h);
     const name = `inv-${n++}`;
     if (inv !== "garbage") w.invoices.set(name, inv);
-    return { invoice: name, paymentHash: inv === "garbage" ? hash(0x301) : inv.hash };
+    return { invoice: name, paymentHash: inv === "garbage" ? h : inv.hash };
   });
-  const attempts: [string, (amount: bigint) => Inv | "garbage"][] = [
-    ["100x the bounty", (amount) => ({ amount: amount * 100n, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x301) })],
-    ["one unit more", (amount) => ({ amount: amount + 1n, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x301) })],
-    ["in CKB", (amount) => ({ amount, udt: undefined, payee: LSP_NODE, hash: hash(0x301) })],
-    ["in another UDT", (amount) => ({ amount, udt: ccc.hexFrom(CARD(1).toBytes()), payee: LSP_NODE, hash: hash(0x301) })],
-    ["to another node", (amount) => ({ amount, udt: COIN_UDT, payee: "03" + "ee".repeat(32), hash: hash(0x301) })],
-    ["under sha256", (amount) => ({ amount, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x301), algorithm: "sha256" })],
+  const attempts: [string, (amount: bigint, h: string) => Inv | "garbage"][] = [
+    ["100x the bounty", (amount, h) => ({ amount: amount * 100n, udt: COIN_UDT, payee: LSP_NODE, hash: h })],
+    ["one unit more", (amount, h) => ({ amount: amount + 1n, udt: COIN_UDT, payee: LSP_NODE, hash: h })],
+    ["in CKB", (amount, h) => ({ amount, udt: undefined, payee: LSP_NODE, hash: h })],
+    ["in another UDT", (amount, h) => ({ amount, udt: ccc.hexFrom(CARD(1).toBytes()), payee: LSP_NODE, hash: h })],
+    ["to another node", (amount, h) => ({ amount, udt: COIN_UDT, payee: "03" + "ee".repeat(32), hash: h })],
+    ["under sha256", (amount, h) => ({ amount, udt: COIN_UDT, payee: LSP_NODE, hash: h, algorithm: "sha256" })],
     ["not an invoice", () => "garbage"],
   ];
   for (const [what, f] of attempts) {
@@ -246,19 +249,22 @@ test("refuses: paying whatever invoice the LSP hands back (another amount, CKB, 
     assert.deepEqual(w.sent, [], `${what}: nothing sent`);
     assert.equal(w.store.get(`${hash(0x201)}:0`)?.state, "FAILED");
   }
-  // Control: the LSP's invoice — its node, the bounty's amount, the coin, ckb_hash (named or not).
-  make = (amount) => ({ amount, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x302), algorithm: "ckb_hash" });
+  // Each refused invoice used up its committed hash: the next ask is on the next one.
+  assert.deepEqual(w.store.get(`${hash(0x201)}:0`)?.hashesTried, COMMITTED.slice(0, attempts.length));
+  // Control: the LSP's invoice — its node, the bounty's amount, the coin, ckb_hash (named or not), the hash asked for.
+  make = (amount, h) => ({ amount, udt: COIN_UDT, payee: LSP_NODE, hash: h, algorithm: "ckb_hash" });
   const out = await askPlayer(w.deps);
   assert.equal(out.amount, (1000n * EMB).toString());
-  assert.deepEqual(w.sent, [{ amount: 1000n * EMB, udt: COIN_UDT, payee: LSP_NODE, hash: hash(0x302), algorithm: "ckb_hash" }]);
-  assert.equal(w.store.get(`${hash(0x201)}:0`)?.paymentHash, hash(0x302));
+  const last = COMMITTED[attempts.length];
+  assert.deepEqual(w.sent, [{ amount: 1000n * EMB, udt: COIN_UDT, payee: LSP_NODE, hash: last, algorithm: "ckb_hash" }]);
+  assert.equal(w.store.get(`${hash(0x201)}:0`)?.paymentHash, last);
 });
 
 test("refuses: an LSP naming another payment hash than its invoice's (which would get a bounty paid twice after one lost answer); control: a lost answer for an honest invoice is not paid twice", async () => {
   let n = 0;
   let lie = true;
-  const w = wired(async (_id, amount) => {
-    const real = hash(0x400 + n);
+  const w = wired(async (_id, amount, _d, _u, h) => {
+    const real = h; // the committed hash it was asked for
     const inv = `inv-${n++}`;
     w.invoices.set(inv, { amount, udt: COIN_UDT, payee: LSP_NODE, hash: real });
     return { invoice: inv, paymentHash: lie ? hash(0x4ff) : real }; // not the invoice's hash, while lying

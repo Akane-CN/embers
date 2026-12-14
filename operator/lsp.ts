@@ -39,9 +39,10 @@
  * request that failed on CKB_RPC_URL to other public nodes, and the claim-cell logic must not take
  * another node's answer ("unknown out point" from one that is behind) for its own node's.
  *
- * The operator reaches this API at its LSP_URL with its payer key, and pays the invoices it gets
- * back: put that path on localhost or behind TLS to a host you control. Anyone who can change
- * those answers can have the operator pay bounties to receivers of its own (operator/main.ts).
+ * The operator reaches this API at its LSP_URL with its payer key and names the payment hash of
+ * each bounty invoice itself (one the run's close committed to): this LSP cannot settle a bounty
+ * or a sale without the player's preimage, only refuse it. Its payer key travels as a bearer token,
+ * so put the path behind TLS (operator/main.ts).
  *
  *   npx tsx operator/lsp.ts
  */

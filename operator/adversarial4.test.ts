@@ -57,7 +57,9 @@ const auth = ("0x" + "ab".repeat(32)) as ccc.Hex;
  */
 function bountyWorld(overrides: Partial<OperatorDeps> = {}, statePath = join(tmp("adv4-op-"), "s.json"), hashBase = 0x1000) {
   const input = ccc.Cell.from({ outPoint: { txHash: hash(0xe0), index: 0 }, cellOutput: { capacity: 1000n * CKB, lock: PLAYER }, outputData: "0x" });
-  const commit = ccc.bytesConcat(BOUNTY_TAG, createHash("sha256").update(TOKEN).digest());
+  // The payment hashes this close commits to: hash(hashBase + 1), … — the k-th payment is on hash(hashBase + k), as each payment burns one.
+  const committed = Array.from({ length: 8 }, (_, i) => hash(hashBase + 1 + i));
+  const commit = ccc.bytesConcat(BOUNTY_TAG, createHash("sha256").update(TOKEN).digest(), ...committed);
   const tx = ccc.Transaction.from({
     inputs: [{ previousOutput: input.outPoint }],
     outputs: [{ lock: { codeHash: RUN.codeHash, hashType: "data2", args: "0x" }, type: RUN }],
@@ -79,10 +81,10 @@ function bountyWorld(overrides: Partial<OperatorDeps> = {}, statePath = join(tmp
     store: new BountyStore(statePath),
     lspUrl: "http://lsp",
     coin: COIN,
-    requestInvoice: async (id, amount) => {
+    requestInvoice: async (id, amount, _d, _u, h) => {
       k++;
       requested.push(id);
-      return { invoice: JSON.stringify({ paymentHash: hash(hashBase + k), amount: amount.toString(), receiver: id }), paymentHash: hash(hashBase + k) };
+      return { invoice: JSON.stringify({ paymentHash: h, amount: amount.toString(), receiver: id }), paymentHash: h };
     },
     parseInvoice: async (inv) => {
       const j = JSON.parse(inv);
@@ -265,17 +267,32 @@ test("refuses: a retry while the earlier payment's status cannot be read, or is 
   assert.equal(w.paid.length, 1, "paid once");
 });
 
-test("accepted risk, documented (LSP_URL must be a trusted, authenticated channel: server.ts checkBountyInvoice, main.ts, lsp.ts): checkBountyInvoice cannot tie the invoice to the player's receiver, so whoever can change the LSP's answers can have a genuine LSP invoice for its own receiver, at the bounty's amount, paid", async () => {
+test("refuses (was an accepted risk until the close pinned the payment hashes): whoever can change the LSP's answers (a party on the path to LSP_URL, or the LSP itself) getting a bounty: an invoice on a hash of its own is not paid; an invoice on the committed hash for its own receiver cannot be settled without the player's preimage, fails, and the bounty is paid to the player on the next committed hash", async () => {
   const ATTACKER_RECEIVER = "66".repeat(16);
+  const ATTACKER_HASH = hash(0x6666); // a hash whose preimage the attacker knows
   const w = bountyWorld();
   const honest = w.d.requestInvoice;
-  // Whoever sits between the operator and the LSP (LSP_URL is plain http by default) asks the LSP for
-  // an invoice for its own receiver, at the same amount, and hands that back instead.
-  w.d.requestInvoice = async (_id, amount, description, udt) => honest(ATTACKER_RECEIVER, amount, description, udt);
-  const r = await payBounty(w.d, body());
-  assert.equal(w.d.store.get(`${hash(0xcd)}:0`)?.state, "SENT");
-  assert.deepEqual(w.requested, [ATTACKER_RECEIVER], "the invoice paid was issued for the attacker's receiver");
-  assert.equal(w.paid[0], r.paymentHash);
+  let mode: "own-hash" | "own-receiver" | "honest" = "own-hash";
+  w.d.requestInvoice = async (id, amount, description, udt, h) =>
+    mode === "own-hash" ? honest(ATTACKER_RECEIVER, amount, description, udt, ATTACKER_HASH) : honest(mode === "own-receiver" ? ATTACKER_RECEIVER : id, amount, description, udt, h);
+  // 1. An invoice on the attacker's own hash: refused before anything is sent; that committed hash is used up.
+  assert.equal(await opStatus(payBounty(w.d, body())), 502);
+  assert.deepEqual(w.paid, [], "nothing paid");
+  assert.equal(w.d.store.get(`${hash(0xcd)}:0`)?.state, "FAILED");
+  assert.deepEqual(w.d.store.get(`${hash(0xcd)}:0`)?.hashesTried, [hash(0x1001)]);
+  // 2. An invoice on the committed hash, issued for the attacker's receiver (an LSP in on it): it is paid,
+  //    but only the player's device knows the preimage, so no one else can settle it; the TLC times out and
+  //    the payment comes back (Failed at the operator's node).
+  mode = "own-receiver";
+  const second = await payBounty(w.d, body());
+  assert.equal(second.paymentHash, hash(0x1002), "the committed hash, not one the LSP picked");
+  w.node.set(second.paymentHash, "Failed");
+  // 3. The player asks again: paid on the next committed hash, to the player's own receiver.
+  mode = "honest";
+  const third = await payBounty(w.d, body());
+  assert.equal(third.paymentHash, hash(0x1003));
+  assert.deepEqual(w.requested.slice(-1), [receiverIdFor(PLAYER.hash(), auth)]);
+  assert.deepEqual(w.paid, [hash(0x1002), hash(0x1003)], "each payment on its own committed hash, none on the attacker's");
 });
 
 // ================================================================ board

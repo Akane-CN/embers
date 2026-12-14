@@ -583,12 +583,13 @@ async function recordRun(record: TapeRecord) {
   const c = rec.chain!;
   const zh = L() === "zh";
   if (!c.closeTx) {
-    // With the operator's rewards on, the close commits to this run's bounty token, so that only this
-    // player can ask for its bounty. The token is random, made once per run and saved (under its own key and
-    // in the record) before the close is signed; every later try uses it again. No wallet signature makes it.
+    // With the operator's rewards on, the close commits to this run's bounty secret (fiber.ts bountyKeys): to
+    // the token that only this player can show to ask for its bounty, and to the payment hashes it is paid on,
+    // whose preimages only this device knows. The secret is random, made once per run and saved (under its own
+    // key and in the record) before the close is signed; every later try uses it again.
     let token = c.bountyToken;
     if (!token && fiber.enabled() && !chain.MOCK && chain.getSigner()) {
-      token = fiber.newBountyToken().token;
+      token = fiber.newBountySecret();
       memoryOnly = (await db.set(tokenKey(c.openTx), token)) === "memory";
     }
     if (memoryOnly && (token || c.payout) && !warnedMemory.has(recKey(rec))) {
@@ -611,7 +612,15 @@ async function recordRun(record: TapeRecord) {
       token = rec.chain!.bountyToken;
       await db.set(tokenKey(c.openTx), token);
     }
-    const bountyHash = token ? fiber.bountyHashOf(token) : undefined;
+    const bountyHash = token ? fiber.bountyCommitment(token) : undefined;
+    // The bounty's hashes are taken at the LSP for this wallet before the close makes them public (a stranger
+    // who took them first could keep the bounty from being paid). The receiver needs the wallet's seed (a
+    // signature, once per device): if it cannot be had now, the close still commits to them and they are
+    // registered when the bounty is asked for.
+    if (token && earnsBounty(rec)) {
+      const r = await connectFiber("user").catch(() => null);
+      await r?.holdBounty(token, c.openTx).catch((e) => console.warn("bounty hashes:", (e as Error).message));
+    }
     const closed = await withOp(zh ? "把结果记上链" : "Record the result on chain", async (p) => {
       p("build");
       // A close sent before (from a tab that was closed, or whose wait timed out) may have committed: the run
@@ -619,7 +628,7 @@ async function recordRun(record: TapeRecord) {
       const seen = await chain.closeOf(c.openTx, c.result!.data, bountyHash);
       if (seen === "live") return chain.closeRun(c.openTx, c.blockHash, fromHex(rec.hex), c.result!.data, p, bountyHash);
       if (seen) {
-        if (bountyHash && !seen.matches) console.warn("the close found on chain does not commit to this run's bounty token");
+        if (bountyHash && !seen.matches) console.warn("the close found on chain does not commit to this run's bounty secret");
         return seen;
       }
       throw new Error(
@@ -1106,8 +1115,10 @@ export async function requestBounty(clicked: TapeRecord) {
   if (!r) return st().notify(st().fiber.error ?? (zh ? "连不上 Fiber 奖励服务" : "Fiber rewards are unavailable"), "error");
   for (let i = 0; ; i++) {
     try {
-      // The run's own token (records from before random tokens have none: the receiver derives theirs).
-      const sent = await r.requestBounty(result, record.chain!.openTx, record.chain!.bountyToken);
+      // The run's own secret: its close committed to the token and hashes that follow from it.
+      const secret = record.chain!.bountyToken;
+      if (!secret) return st().notify(zh ? "这一局没有赏金凭证（在这台设备上记录的才有）" : "This run has no bounty secret on this device", "error");
+      const sent = await r.requestBounty(result, record.chain!.openTx, secret);
       if (asked.some((b) => b.paymentHash === sent.paymentHash)) {
         // The same payment again: the operator found the earlier one went out after all.
         st().notify(zh ? "运营方说之前那笔已经付出" : "The operator says the earlier payment went out after all", "info");

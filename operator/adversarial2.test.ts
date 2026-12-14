@@ -174,10 +174,12 @@ function lockTx(c: Chain, at: { txHash: string; index: number }, o: { buyer?: cc
 
 // ================================================================ bounty
 
-/** A close transaction: the witness of its first input (under `player`) commits to sha256(token), unless `token` is undefined. */
+/** The payment hashes a close commits to (the player's own, registered with its receiver). */
+const COMMITTED = Array.from({ length: 8 }, (_, i) => hash(0x5151 + i));
+/** A close transaction: the witness of its first input (under `player`) commits to sha256(token) and COMMITTED, unless `token` is undefined. */
 function closeTx(player: ccc.Script, outputs: ccc.CellOutputLike[], outputsData: ccc.HexLike[], token?: string) {
   const input = ccc.Cell.from({ outPoint: { txHash: hash(0xe0), index: 0 }, cellOutput: { capacity: 1000n * CKB, lock: player }, outputData: "0x" });
-  const witness = token === undefined ? "0x" : ccc.hexFrom(ccc.WitnessArgs.from({ outputType: ccc.bytesConcat(BOUNTY_TAG, createHash("sha256").update(token).digest()) }).toBytes());
+  const witness = token === undefined ? "0x" : ccc.hexFrom(ccc.WitnessArgs.from({ outputType: ccc.bytesConcat(BOUNTY_TAG, createHash("sha256").update(token).digest(), ...COMMITTED) }).toBytes());
   const tx = ccc.Transaction.from({ inputs: [{ previousOutput: input.outPoint }], outputs, outputsData, witnesses: [witness] });
   return { tx, input };
 }
@@ -254,7 +256,7 @@ test("refuses: anyone stealing any player's bounty: the LSP registers a receiver
     store,
     lspUrl: "http://lsp",
     coin: COIN,
-    requestInvoice: (receiverId, amount, description, udt) => lsp.requestInvoice({ receiverId, amount, description, udt, token: PAYER_KEY }),
+    requestInvoice: (receiverId, amount, description, udt, paymentHash) => lsp.requestInvoice({ receiverId, amount, description, udt, token: PAYER_KEY, paymentHash: paymentHash as Hex }),
     pay: async (invoice) => {
       const h = invoice.replace("lsp-invoice-", "");
       status.set(h, "Received"); // the operator's payment reaches the LSP and is held
@@ -279,10 +281,10 @@ test("refuses: anyone stealing any player's bounty: the LSP registers a receiver
   assert.deepEqual(forwarded, []);
   // The real player, with its token and its own receiver, is paid.
   const victimAuth = sha("victim-token") as ccc.Hex;
-  lsp.register({ lock: victimLock, hashAlgorithm: "ckb_hash", hashes: [hash(0x5151)], authHash: victimAuth });
+  lsp.register({ lock: victimLock, hashAlgorithm: "ckb_hash", hashes: [hash(0x5150 + 0x100), ...COMMITTED], authHash: victimAuth });
   const out = await payBounty(deps, { receiver_id: receiverIdFor(victimLock.hash(), victimAuth), auth_hash: victimAuth, bounty_token: victimToken, result: { tx_hash: hash(0xcd), index: 0 } });
   assert.equal(out.amount, (1000n * EMB).toString());
-  assert.equal(out.paymentHash, hash(0x5151), "on the player's own hash");
+  assert.equal(out.paymentHash, COMMITTED[0], "on the first hash the player's close committed to (not whichever the LSP would pick)");
   // A close transaction with no commitment earns no bounty, whoever asks.
   onChain = closeTx(victimLock, [{ lock: victimLock, type: RUN }], [result]);
   assert.equal(await opStatus(payBounty(deps, { receiver_id: receiverIdFor(victimLock.hash(), victimAuth), auth_hash: victimAuth, bounty_token: victimToken, result: { tx_hash: hash(0xce), index: 0 } })), 403);
@@ -302,9 +304,9 @@ test("refuses: replaying one result's bounty under another spelling (upper-case 
     store: new BountyStore(join(tmp("adv2-op-"), "s.json")),
     lspUrl: "http://lsp",
     coin: COIN,
-    requestInvoice: async (_id, amount) => ({ invoice: `inv:${amount}`, paymentHash: hash(7) }),
-    pay: async (i) => (paid.push(i), hash(7)),
-    parseInvoice: async (i) => ({ paymentHash: hash(7), amount: BigInt(i.split(":")[1]), udt: ccc.hexFrom(COIN_SCRIPT.toBytes()), payee: LSP_NODE }),
+    requestInvoice: async (_id, amount, _d, _u, h) => ({ invoice: `inv:${amount}:${h}`, paymentHash: h }),
+    pay: async (i) => (paid.push(i), i.split(":")[2]),
+    parseInvoice: async (i) => ({ paymentHash: i.split(":")[2], amount: BigInt(i.split(":")[1]), udt: ccc.hexFrom(COIN_SCRIPT.toBytes()), payee: LSP_NODE }),
     lspNode: async () => LSP_NODE,
     paymentStatus: async () => "Success",
     operatorNode: async () => "02",

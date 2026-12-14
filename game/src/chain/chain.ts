@@ -377,13 +377,10 @@ export async function openRun(loadout: number[], progress: Progress) {
   return { openTx: hash, blockHash, runData: ccc.hexFrom(data) };
 }
 
-/** Closes a run: run cell in, result cell out, the tape in the run cell's witness. */
-/** Tag of the bounty commitment in a close transaction (operator/verify.ts reads it). */
-export const BOUNTY_TAG = ccc.bytesFrom("embers-bounty/v1", "utf8");
-
 /**
- * Closes a run. With `bountyHash`, the witness of the wallet's own first input carries the bounty
- * commitment (the signature covers it), so only this player can ask the operator for the bounty.
+ * Closes a run: run cell in, result cell out, the tape in the run cell's witness. With `bountyHash` (the
+ * commitment's bytes, fiber.ts bountyCommitment), the witness of the wallet's own first input carries it
+ * (the signature covers it): only this player can ask the operator for the bounty, and only on its hashes.
  */
 export async function closeRun(openTx: string, blockHash: string, tape: Uint8Array, resultData: string, progress: Progress, bountyHash?: string) {
   if (MOCK) return mock.closeRun(openTx, resultData, progress);
@@ -402,22 +399,19 @@ export async function closeRun(openTx: string, blockHash: string, tape: Uint8Arr
   });
   await leadWithPlainCell(tx, lock);
   // Input 0 is the wallet's own plain cell: its witness is the one its signature covers whole.
-  if (bountyHash) tx.setWitnessArgsAt(0, ccc.WitnessArgs.from({ outputType: ccc.hexFrom(ccc.bytesConcat(BOUNTY_TAG, bountyHash)) }));
+  if (bountyHash) tx.setWitnessArgsAt(0, ccc.WitnessArgs.from({ outputType: ccc.hexFrom(bountyHash) }));
   tx.setWitnessArgsAt(1, ccc.WitnessArgs.from({ inputType: ccc.hexFrom(tape) }));
   await tx.completeInputsByCapacity(signer);
   const { hash } = await submit(tx, progress);
   return { closeTx: hash, result: { txHash: hash, index: 0, data: resultData } as CellRef };
 }
 
-/** The bounty commitment a close carries in witness 0, if any. */
+/** The bounty commitment a close carries in witness 0 (its bytes), if any. */
 function commitmentOf(tx: ccc.Transaction) {
   try {
     const w = tx.witnesses[0];
     const out = w ? ccc.WitnessArgs.fromBytes(w).outputType : undefined;
-    if (!out) return undefined;
-    const b = ccc.bytesFrom(out);
-    if (b.length !== BOUNTY_TAG.length + 32 || ccc.hexFrom(b.slice(0, BOUNTY_TAG.length)) !== ccc.hexFrom(BOUNTY_TAG)) return undefined;
-    return ccc.hexFrom(b.slice(BOUNTY_TAG.length));
+    return out ? ccc.hexFrom(out) : undefined;
   } catch {
     return undefined;
   }
