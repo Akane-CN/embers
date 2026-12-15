@@ -126,6 +126,8 @@ pub(crate) fn play(block_hash: [u8; 32], out_point: [u8; 36], loadout: &[u8]) ->
         out_point,
         loadout: loadout.to_vec(),
         rate: 0,
+        deck: 0,
+        locked: 0,
         actions: vec![],
     };
     let mut run = Run::new(tape.seed(), loadout, false).unwrap();
@@ -371,7 +373,7 @@ fn rejects_invalid_run_cells() {
 /// the run seed say, created directly (the close path is tested above).
 fn result_cell(e: &mut Env, player: &Script, status: embers_core::Status, fights: u8, debt: u32, seed: [u8; 32]) -> (OutPoint, ResultCell) {
     let run = run_cell(player, &[]);
-    let r = embers_core::RunResult { status, fights_passed: fights, embers: 10, debt, total_settlement: 1, state_hash: [7; 32] };
+    let r = embers_core::RunResult { status, fights_passed: fights, embers: 10, debt, total_settlement: 1, state_hash: [7; 32], best_play: 0, best_hand: 0 };
     let data = run.result_data(&[9; 36], &seed, &r, &[1; 32]);
     let ty = e.run_type.clone();
     let op = e.create(500_0000_0000, player, Some(&ty), data.clone());

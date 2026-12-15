@@ -15,7 +15,7 @@ const FEE: u64 = 100_000;
 /// A result cell under the result lock, paying `status`/`fights` for a run of `player`.
 fn result_under_lock(e: &mut Env, player: &Script, status: embers_core::Status, fights: u8, debt: u32, seed: [u8; 32]) -> (OutPoint, ResultCell) {
     let run = run_cell(player, &[]);
-    let r = embers_core::RunResult { status, fights_passed: fights, embers: 10, debt, total_settlement: 1, state_hash: [7; 32] };
+    let r = embers_core::RunResult { status, fights_passed: fights, embers: 10, debt, total_settlement: 1, state_hash: [7; 32], best_play: 0, best_hand: 0 };
     let data = run.result_data(&[9; 36], &seed, &r, &[1; 32]);
     let lock = e.result_lock(player);
     let ty = e.run_type.clone();

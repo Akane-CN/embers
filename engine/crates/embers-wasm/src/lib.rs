@@ -83,6 +83,8 @@ pub unsafe extern "C" fn emb_new(block_hash: *const u8, out_point: *const u8, lo
         out_point: op,
         loadout: loadout.clone(),
         rate: 0,
+        deck: 0,
+        locked: 0,
         actions: Vec::new(),
     };
     match Run::new(tape.seed(), &loadout, true) {
@@ -304,8 +306,46 @@ fn event_json(s: &mut String, e: &Event) {
         ),
         Event::MultBanked { mult } => write!(s, "{{\"type\":\"mult_banked\",\"mult\":{mult}}}"),
         Event::DiscardGained { discards_left } => write!(s, "{{\"type\":\"discard_gained\",\"discards_left\":{discards_left}}}"),
+        Event::AuctionExtras { editions, pack } => write!(
+            s,
+            "{{\"type\":\"auction_extras\",\"editions\":[{},{},{},{}],\"pack\":{}}}",
+            editions[0],
+            editions[1],
+            editions[2],
+            editions[3],
+            pack.map(|p| p.to_string()).unwrap_or_else(|| "null".into())
+        ),
+        Event::ChoiceOpened { pending } => write!(s, "{{\"type\":\"choice_opened\",\"pending\":{}}}", pending_json(*pending)),
+        Event::PageLost { slot, page } => write!(s, "{{\"type\":\"page_lost\",\"slot\":{slot},\"page\":{page}}}"),
+        Event::CounterChanged { slot, counter } => write!(s, "{{\"type\":\"counter_changed\",\"slot\":{slot},\"counter\":{counter}}}"),
+        Event::RivalTook { page } => write!(s, "{{\"type\":\"rival_took\",\"page\":{page}}}"),
     }
     .unwrap();
+}
+
+/// A pending choice (expansion), as JSON.
+fn pending_json(p: embers_core::Pending) -> String {
+    use embers_core::{Item, Pending};
+    match p {
+        Pending::Choice { items, picks } => {
+            let mut s = format!("{{\"kind\":\"choice\",\"picks\":{picks},\"items\":[");
+            for (i, it) in items.iter().enumerate() {
+                if i > 0 {
+                    s.push(',');
+                }
+                match it {
+                    None => s.push_str("null"),
+                    Some(Item::Page(p, e)) => write!(s, "{{\"kind\":\"page\",\"id\":{p},\"edition\":{e}}}").unwrap(),
+                    Some(Item::Arcana(a)) => write!(s, "{{\"kind\":\"arcana\",\"id\":{a}}}").unwrap(),
+                    Some(Item::Card(su, r, se)) => write!(s, "{{\"kind\":\"card\",\"suit\":{su},\"rank\":{r},\"seal\":{se}}}").unwrap(),
+                }
+            }
+            s.push_str("]}");
+            s
+        }
+        Pending::LastStand => "{\"kind\":\"last_stand\"}".into(),
+        Pending::Endless => "{\"kind\":\"endless\"}".into(),
+    }
 }
 
 fn events_json(events: &[Event]) -> String {
@@ -507,6 +547,8 @@ fn amount_json(s: &mut String, a: &Amount) {
                 Var::PlayedHandLevel => "played_hand_level",
                 Var::DistinctCovenants => "distinct_covenants",
                 Var::OtherCovenantPages => "other_covenant_pages",
+                Var::Counter => "counter",
+                Var::DiscardedThisRun => "discarded_this_run",
             };
             str_field(s, "var", var);
             s.push(',');
@@ -549,6 +591,15 @@ fn effects_json(s: &mut String, effects: &[Effect]) {
             }
             Effect::LevelPlayedHand => str_field(s, "kind", "level_played_hand"),
             Effect::GainDiscard => str_field(s, "kind", "gain_discard"),
+            Effect::Grow(n) => {
+                str_field(s, "kind", "grow");
+                write!(s, ",\"by\":{n}").unwrap();
+            }
+            Effect::TimesAmount(a) => {
+                str_field(s, "kind", "times_amount");
+                s.push_str(",\"amount\":");
+                amount_json(s, a);
+            }
         }
         s.push('}');
     }
@@ -600,6 +651,18 @@ fn cond_json(s: &mut String, c: &Cond) {
             num_field(s, "n", n as u64);
         }
         Cond::Unsealed => str_field(s, "kind", "unsealed"),
+        Cond::FirstHand => str_field(s, "kind", "first_hand"),
+        Cond::LastHand => str_field(s, "kind", "last_hand"),
+        Cond::WardenFight => str_field(s, "kind", "warden_fight"),
+        Cond::SuitIn(m) => {
+            str_field(s, "kind", "suit_in");
+            s.push_str(",\"suits\":");
+            bits(s, m as u16, |s, b| {
+                s.push('"');
+                s.push_str(SUIT_IDS[b as usize % 4]);
+                s.push('"');
+            });
+        }
         Cond::Sealed => str_field(s, "kind", "sealed"),
         Cond::InDebt => str_field(s, "kind", "in_debt"),
         Cond::SuitSealed(x) | Cond::SuitUnsealed(x) => {

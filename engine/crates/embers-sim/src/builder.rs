@@ -19,11 +19,11 @@
 //!   otherwise); values pages by best plays over sampled hands with and without
 //!   them, sells the weakest page for a clearly better one, puts multiplying pages last, rerolls when nothing fits.
 
-use embers_core::cards::{HandType, SEAL_EMBER, SEAL_GLASS, SEAL_NONE, SEAL_WAX};
+use embers_core::cards::{evaluate_with, suit_under, HandType, RULE_V4, SEAL_EMBER, SEAL_GLASS, SEAL_NONE, SEAL_WAX};
 use embers_core::content::*;
-use embers_core::defs::{page, seal_def, warden_def, Amount, Cond, Covenant, Effect, PageDef, Special, Timing, Var};
+use embers_core::defs::{page, seal_def, warden_def, Amount, Cond, Covenant, Curse, Effect, PageDef, Special, Timing, Var, EDITION_GILT, EDITION_HOLO, EDITION_ILLUMINATED};
 use embers_core::ruleset::Ruleset;
-use embers_core::{Action, Phase, Run};
+use embers_core::{Action, Item, Pending, Phase, Run};
 
 use crate::bot::{preview, Bot, BotRng};
 
@@ -39,6 +39,9 @@ impl Bot for Builder {
     }
 
     fn decide(&self, run: &Run, rng: &mut BotRng) -> Action {
+        if let Some(p) = run.pending {
+            return pending(run, p);
+        }
         match run.phase {
             Phase::Fight => fight(run, rng),
             Phase::Auction => auction(run, rng),
@@ -66,19 +69,26 @@ static NO_PAGE: PageDef = page(&[]);
 #[derive(Clone, Copy, Debug)]
 struct Ctx {
     rules: &'static Ruleset,
-    pages: [PageId; MAX_PAGES],
+    pages: [PageId; SLOT_CAP],
     np: usize,
     /// What each slot acts as (an Echo Glass: the page to its right).
-    defs: [&'static PageDef; MAX_PAGES],
+    defs: [&'static PageDef; SLOT_CAP],
+    /// Each slot's counter and edition (expansion).
+    counters: [u16; SLOT_CAP],
+    editions: [u8; SLOT_CAP],
     /// Other pages of each slot's covenant.
-    others: [u64; MAX_PAGES],
+    others: [u64; SLOT_CAP],
     /// Different covenants in the slots.
     distinct: u64,
     levels: [u8; 9],
+    /// Levels every hand type counts higher; the hand rules in force (expansion).
+    level_bonus: u8,
+    hand_rules: u8,
     stokes: u8,
     stokes_total: u32,
     discards_left: u8,
     discarded: u32,
+    discarded_run: u32,
     embers: u32,
     debt: u32,
     /// Sealed cards in the deck.
@@ -86,8 +96,16 @@ struct Ctx {
     banked: u64,
     /// Mult each Stoke adds (3 and the pages' bonuses).
     stoke_mult: u64,
-    /// For each slot: (number of first scoring cards, extra times).
-    retrigger: [(u64, u8); MAX_PAGES],
+    /// For each slot: (number of first scoring cards, extra times); and every card's extra times on the fight's
+    /// first play.
+    retrigger: [(u64, u8); SLOT_CAP],
+    first_extra: u8,
+    hands_played: u8,
+    hands_left: u8,
+    warden: bool,
+    /// The rival's curses this fight (expansion).
+    curses: [Curse; 4],
+    ncurses: usize,
     exact_play: Option<u8>,
     blank_suit: Option<u8>,
     polluted: Option<u16>,
@@ -104,46 +122,60 @@ fn warden_of(fight: u8) -> Option<u8> {
 
 impl Ctx {
     fn of(run: &Run) -> Ctx {
-        let mut pages = [0u8; MAX_PAGES];
-        let np = run.pages.len().min(MAX_PAGES);
+        let mut pages = [0u8; SLOT_CAP];
+        let mut counters = [0u16; SLOT_CAP];
+        let mut editions = [0u8; SLOT_CAP];
+        let np = run.pages.len().min(SLOT_CAP);
         pages[..np].copy_from_slice(&run.pages[..np]);
-        let w = if run.phase == Phase::Fight {
-            warden_of(run.fight).map(warden_def)
-        } else {
-            None
-        };
+        for s in 0..np {
+            let st = run.slot_state(s);
+            counters[s] = st.counter;
+            editions[s] = st.edition;
+        }
+        let fight = run.phase == Phase::Fight;
+        let w = if fight { warden_of(run.fight).map(warden_def) } else { None };
+        let mut curses = [Curse::None; 4];
+        let ncurses = if fight { run.curses.len().min(4) } else { 0 };
+        curses[..ncurses].copy_from_slice(&run.curses[..ncurses]);
         let mut c = Ctx {
             rules: run.rules(),
             pages,
             np,
-            defs: [&NO_PAGE; MAX_PAGES],
-            others: [0; MAX_PAGES],
+            defs: [&NO_PAGE; SLOT_CAP],
+            counters,
+            editions,
+            others: [0; SLOT_CAP],
             distinct: 0,
             levels: run.hand_levels,
+            level_bonus: 0,
+            hand_rules: 0,
             stokes: run.pending_stokes,
             stokes_total: run.stokes_total,
             discards_left: run.discards_left,
             discarded: 0,
+            discarded_run: run.discarded_run(),
             embers: run.embers,
             debt: run.debt,
             sealed: run.deck.iter().filter(|c| c.seal != SEAL_NONE).count() as u32,
             banked: run.banked_mult,
             stoke_mult: 3,
-            retrigger: [(0, 0); MAX_PAGES],
+            retrigger: [(0, 0); SLOT_CAP],
+            first_extra: 0,
+            hands_played: if fight { run.hands_played() } else { 0 },
+            hands_left: if fight { run.hands_left } else { BASE_HANDS },
+            warden: fight && warden_of(run.fight).is_some(),
+            curses,
+            ncurses,
             exact_play: w.and_then(|w| w.exact_play),
             blank_suit: w.and_then(|w| w.blank_suit),
-            polluted: if run.phase == Phase::Fight {
-                run.polluted
-            } else {
-                None
-            },
+            polluted: if fight { run.polluted } else { None },
             five: false,
         };
         c.refresh();
         c
     }
 
-    /// Recomputes what follows from the pages (as run.rs's `slot_def`, `others_of`, stoke and retrigger).
+    /// Recomputes what follows from the pages (as run.rs's `slot_def`, `others_of`, stoke, retrigger, hand rules).
     fn refresh(&mut self) {
         let n = self.np;
         for s in 0..n {
@@ -171,34 +203,57 @@ impl Ctx {
         }
         self.distinct = seen.iter().filter(|x| **x).count() as u64;
         self.stoke_mult = 3;
+        self.first_extra = 0;
+        self.level_bonus = 0;
+        self.hand_rules = if self.rules.version >= 4 { RULE_V4 } else { 0 };
         for s in 0..n {
             let d = self.defs[s];
             if d.stoke_bonus.base != 0 || d.stoke_bonus.per.is_some() {
-                self.stoke_mult += self.amount(d.stoke_bonus, Some(s), None, 0);
+                self.stoke_mult += self.amount(d.stoke_bonus, Some(s), None, 0, self.counters[s] as u64);
             }
             self.retrigger[s] = if d.retrigger_times > 0 {
-                (self.amount(d.retrigger_cards, Some(s), None, 0), d.retrigger_times)
+                (self.amount(d.retrigger_cards, Some(s), None, 0, self.counters[s] as u64), d.retrigger_times)
             } else {
                 (0, 0)
             };
+            if d.special == Special::RetriggerFirstHand {
+                self.first_extra += 1;
+            }
+            self.level_bonus = self.level_bonus.saturating_add(d.mods.hand_levels);
+            if self.rules.version >= 4 {
+                self.hand_rules |= d.hand_rules;
+            }
         }
-        self.five = self.pages().iter().enumerate().any(|(s, _)| self.defs[s].clauses.iter().any(|c| c.cond == Cond::CardsPlayed(5)));
+        self.five = (0..n).any(|s| self.defs[s].clauses.iter().any(|c| c.cond == Cond::CardsPlayed(5)));
     }
 
-    fn pages(&self) -> &[PageId] {
-        &self.pages[..self.np]
-    }
-
+    /// The same, with these pages in the slots (a page already there keeps its counter and edition; a new one is
+    /// fresh).
     fn with_pages(&self, pages: &[PageId]) -> Ctx {
         let mut c = *self;
-        c.np = pages.len().min(MAX_PAGES);
-        c.pages[..c.np].copy_from_slice(&pages[..c.np]);
+        c.np = pages.len().min(SLOT_CAP);
+        let mut used = [false; SLOT_CAP];
+        for (s, p) in pages.iter().take(c.np).enumerate() {
+            c.pages[s] = *p;
+            match (0..self.np).find(|j| self.pages[*j] == *p && !used[*j]) {
+                Some(j) => {
+                    used[j] = true;
+                    c.counters[s] = self.counters[j];
+                    c.editions[s] = self.editions[j];
+                }
+                None => {
+                    c.counters[s] = self.rules.page(*p).counter_start;
+                    c.editions[s] = 0;
+                }
+            }
+        }
         c.refresh();
         c
     }
 
     fn card(&self, c: &embers_core::Card) -> C {
-        let dead = self.polluted == Some(c.id) || self.blank_suit == Some(c.suit);
+        let muted = self.curses[..self.ncurses].iter().any(|k| matches!(*k, Curse::Mute(cond) if self.holds_card(cond, c.suit, c.rank, c.seal)));
+        let dead = self.polluted == Some(c.id) || self.blank_suit == Some(c.suit) || muted;
         C {
             id: c.id,
             rank: c.rank,
@@ -208,13 +263,27 @@ impl Ctx {
         }
     }
 
+    /// A card condition on raw suits (the rival's curses).
+    fn holds_card(&self, cond: Cond, suit: u8, rank: u8, seal: u8) -> bool {
+        match cond {
+            Cond::Suit(s) => suit == s,
+            Cond::SuitIn(m) => m & (1 << suit) != 0,
+            Cond::RankIn(r) => r & (1 << rank) != 0,
+            Cond::Sealed => seal != SEAL_NONE,
+            Cond::Unsealed => seal == SEAL_NONE,
+            Cond::SuitSealed(s) => suit == s && seal != SEAL_NONE,
+            Cond::SuitUnsealed(s) => suit == s && seal == SEAL_NONE,
+            _ => false,
+        }
+    }
+
     /// Resonance of the page in `slot` (percent).
     fn resonance(&self, slot: Option<usize>) -> u64 {
         slot.map(|s| self.defs[s].resonance * self.others[s]).unwrap_or(0)
     }
 
-    /// An amount for the page in `slot` (None: a Seal), as run.rs's `amount`.
-    fn amount(&self, a: Amount, slot: Option<usize>, hand: Option<HandType>, gained: u32) -> u64 {
+    /// An amount for the page in `slot` (None: a Seal), as run.rs's `amount`; `counter` is the slot's counter now.
+    fn amount(&self, a: Amount, slot: Option<usize>, hand: Option<HandType>, gained: u32, counter: u64) -> u64 {
         let v = match a.per {
             None => a.base,
             Some((var, num, den)) => {
@@ -225,9 +294,11 @@ impl Ctx {
                     Var::EmbersHeld => self.embers as u64 + gained as u64,
                     Var::Debt => self.debt as u64,
                     Var::SealedInDeck => self.sealed as u64,
-                    Var::PlayedHandLevel => hand.map(|h| self.levels[h as usize] as u64).unwrap_or(0),
+                    Var::PlayedHandLevel => hand.map(|h| self.levels[h as usize].saturating_add(self.level_bonus) as u64).unwrap_or(0),
                     Var::DistinctCovenants => self.distinct,
                     Var::OtherCovenantPages => slot.map(|s| self.others[s]).unwrap_or(0),
+                    Var::Counter => counter,
+                    Var::DiscardedThisRun => self.discarded_run as u64,
                 };
                 a.base + v * num / den
             }
@@ -240,41 +311,59 @@ impl Ctx {
         }
     }
 
-    /// Effects on Chips and Mult (and Embers gained, which later amounts can count).
-    fn effects(&self, effects: &[Effect], slot: Option<usize>, hand: HandType, chips: &mut u64, mlt: &mut u64, gained: &mut u32) {
+    fn times(&self, slot: Option<usize>, k: u64, mlt: &mut u64) {
+        let r = self.resonance(slot);
+        let k = if r == 0 || k <= 100 { k } else { 100 + (k - 100) * (100 + r) / 100 };
+        *mlt = mlt.saturating_mul(k) / 100
+    }
+
+    /// Effects on Chips and Mult (and Embers gained, which later amounts can count; and the slot's counter).
+    #[allow(clippy::too_many_arguments)]
+    fn effects(&self, effects: &[Effect], slot: Option<usize>, hand: HandType, chips: &mut u64, mlt: &mut u64, gained: &mut u32, grow: &mut [i32; SLOT_CAP]) {
         for e in effects {
+            let counter = slot.map(|s| (self.counters[s] as i64 + grow[s] as i64).max(0) as u64).unwrap_or(0);
             match *e {
-                Effect::Chips(a) => *chips = chips.saturating_add(self.amount(a, slot, Some(hand), *gained)),
-                Effect::Mult(a) => *mlt = mlt.saturating_add(self.amount(a, slot, Some(hand), *gained) * 100),
-                Effect::Times(k) => {
-                    let r = self.resonance(slot);
-                    let k = if r == 0 || k <= 100 { k } else { 100 + (k - 100) * (100 + r) / 100 };
-                    *mlt = mlt.saturating_mul(k) / 100
+                Effect::Chips(a) => *chips = chips.saturating_add(self.amount(a, slot, Some(hand), *gained, counter)),
+                Effect::Mult(a) => *mlt = mlt.saturating_add(self.amount(a, slot, Some(hand), *gained, counter) * 100),
+                Effect::Times(k) => self.times(slot, k, mlt),
+                Effect::TimesAmount(a) => {
+                    let k = self.amount(a, slot, Some(hand), *gained, counter);
+                    self.times(slot, k, mlt)
                 }
-                Effect::GainEmbers(a) => *gained += self.amount(a, slot, Some(hand), *gained) as u32,
+                Effect::GainEmbers(a) => *gained += self.amount(a, slot, Some(hand), *gained, counter) as u32,
+                Effect::Grow(n) => {
+                    if let Some(s) = slot {
+                        grow[s] += n as i32;
+                    }
+                }
                 Effect::SealCard(_) | Effect::BankMult(_) | Effect::GainDiscard | Effect::LevelPlayedHand => {}
             }
         }
     }
 
     fn holds(&self, cond: Cond, card: Option<&C>, hand: HandType, played: usize) -> bool {
+        let same = |c: &C, s: u8| suit_under(c.suit, self.hand_rules) == suit_under(s, self.hand_rules);
         match cond {
             Cond::Always => true,
-            Cond::Suit(s) => card.map(|c| c.suit == s).unwrap_or(false),
+            Cond::Suit(s) => card.map(|c| same(c, s)).unwrap_or(false),
             Cond::RankIn(r) => card.map(|c| r & (1 << c.rank) != 0).unwrap_or(false),
             Cond::Unsealed => card.map(|c| c.seal == SEAL_NONE).unwrap_or(false),
             Cond::Sealed => card.map(|c| c.seal != SEAL_NONE).unwrap_or(false),
-            Cond::SuitSealed(s) => card.map(|c| c.suit == s && c.seal != SEAL_NONE).unwrap_or(false),
-            Cond::SuitUnsealed(s) => card.map(|c| c.suit == s && c.seal == SEAL_NONE).unwrap_or(false),
+            Cond::SuitSealed(s) => card.map(|c| same(c, s) && c.seal != SEAL_NONE).unwrap_or(false),
+            Cond::SuitUnsealed(s) => card.map(|c| same(c, s) && c.seal == SEAL_NONE).unwrap_or(false),
             Cond::HandIn(h) => h & (1 << hand as u16) != 0,
             Cond::CardsPlayed(n) => played == n as usize,
             Cond::InDebt => self.debt > 0,
+            Cond::FirstHand => self.hands_played == 0,
+            Cond::LastHand => self.hands_left == 1,
+            Cond::WardenFight => self.warden,
+            Cond::SuitIn(m) => card.map(|c| m & (1 << c.suit) != 0).unwrap_or(false),
         }
     }
 
     /// One slot's clauses of one timing.
     #[allow(clippy::too_many_arguments)]
-    fn clauses(&self, slot: usize, timing: Timing, card: Option<&C>, hand: HandType, played: usize, uses: &mut [u8; 4], chips: &mut u64, mlt: &mut u64, gained: &mut u32) {
+    fn clauses(&self, slot: usize, timing: Timing, card: Option<&C>, hand: HandType, played: usize, uses: &mut [u8; 4], chips: &mut u64, mlt: &mut u64, gained: &mut u32, grow: &mut [i32; SLOT_CAP]) {
         for (ci, cl) in self.defs[slot].clauses.iter().enumerate() {
             if cl.timing != timing || (cl.limit > 0 && uses[ci] >= cl.limit) {
                 continue;
@@ -283,41 +372,78 @@ impl Ctx {
             if !effects.is_empty() {
                 uses[ci] = uses[ci].saturating_add(1);
             }
-            self.effects(effects, Some(slot), hand, chips, mlt, gained);
+            self.effects(effects, Some(slot), hand, chips, mlt, gained, grow);
         }
     }
 
-    /// The Settlement of playing `cards` (in hand order), as run.rs computes it.
-    fn score(&self, cards: &[C]) -> u64 {
-        let (t, sm) = eval(cards);
-        let (bc, bm) = hand_base(t, self.levels[t as usize]);
+    /// Hand type and scoring cards under the hand rules: the fast evaluator, or the engine's when a page changes
+    /// the rules.
+    fn evaluate(&self, cards: &[C]) -> (HandType, u8) {
+        if self.hand_rules & !RULE_V4 == 0 {
+            return eval(cards, self.hand_rules != 0);
+        }
+        let mut buf = [embers_core::Card::default(); 5];
+        for (k, c) in cards.iter().enumerate() {
+            buf[k] = embers_core::Card { id: c.id, suit: c.suit, rank: c.rank, seal: c.seal };
+        }
+        let (t, scoring) = evaluate_with(&buf[..cards.len()], self.hand_rules);
+        (t, scoring.iter().fold(0u8, |m, i| m | 1 << i))
+    }
+
+    /// The Settlement of playing `cards` (in hand order), with `held` left in hand, as run.rs computes it.
+    fn score(&self, cards: &[C], held: &[C]) -> u64 {
+        let (t, sm) = self.evaluate(cards);
+        let (bc, bm) = hand_base(t, self.levels[t as usize].saturating_add(self.level_bonus));
         let n = self.np;
         let mut chips = bc;
         let mut mlt = bm * 100 + self.stoke_mult * 100 * self.stokes as u64;
         if self.banked > 0 {
             mlt = mlt.saturating_add(self.banked * 100);
         }
-        let mut uses = [[0u8; 4]; MAX_PAGES];
+        let mut uses = [[0u8; 4]; SLOT_CAP];
         let mut gained = 0u32;
+        let mut grow = [0i32; SLOT_CAP];
+        let first = if self.hands_played == 0 { self.first_extra } else { 0 };
         let mut k = 0u64;
         for (i, c) in cards.iter().enumerate() {
             if sm & (1 << i) == 0 {
                 continue;
             }
-            let extra: u8 = self.retrigger[..n].iter().filter(|(cards, _)| k < *cards).map(|(_, t)| *t).sum();
+            let extra: u8 = self.retrigger[..n].iter().filter(|(cards, _)| k < *cards).map(|(_, t)| *t).sum::<u8>() + first;
             k += 1;
             for _ in 0..1 + extra {
                 chips = chips.saturating_add(c.chips as u64);
-                self.effects(seal_def(c.seal).on_score, None, t, &mut chips, &mut mlt, &mut gained);
+                self.effects(seal_def(c.seal).on_score, None, t, &mut chips, &mut mlt, &mut gained, &mut grow);
                 for slot in 0..n {
-                    self.clauses(slot, Timing::ScoringCard, Some(c), t, cards.len(), &mut uses[slot], &mut chips, &mut mlt, &mut gained);
+                    self.clauses(slot, Timing::ScoringCard, Some(c), t, cards.len(), &mut uses[slot], &mut chips, &mut mlt, &mut gained, &mut grow);
+                }
+            }
+        }
+        if (0..n).any(|s| self.defs[s].clauses.iter().any(|c| c.timing == Timing::Held)) {
+            for c in held {
+                for slot in 0..n {
+                    self.clauses(slot, Timing::Held, Some(c), t, cards.len(), &mut uses[slot], &mut chips, &mut mlt, &mut gained, &mut grow);
                 }
             }
         }
         for slot in 0..n {
-            self.clauses(slot, Timing::Play, None, t, cards.len(), &mut uses[slot], &mut chips, &mut mlt, &mut gained);
+            self.clauses(slot, Timing::Play, None, t, cards.len(), &mut uses[slot], &mut chips, &mut mlt, &mut gained, &mut grow);
+            match self.editions[slot] {
+                EDITION_GILT => chips = chips.saturating_add(50),
+                EDITION_HOLO => mlt = mlt.saturating_add(1000),
+                EDITION_ILLUMINATED => mlt = mlt.saturating_mul(150) / 100,
+                _ => {}
+            }
         }
-        chips.saturating_mul(mlt) / 100
+        let mut settlement = chips.saturating_mul(mlt) / 100;
+        for k in &self.curses[..self.ncurses] {
+            if let Curse::Halve(cond) = *k {
+                if self.holds(cond, None, t, cards.len()) {
+                    settlement /= 2;
+                }
+            }
+        }
+        settlement
     }
 
     /// What discarding `cards` does through the pages (v4: Mult banked for the next play, Embers), as run.rs's
@@ -327,14 +453,14 @@ impl Ctx {
             for slot in 0..self.np {
                 for cl in self.defs[slot].clauses.iter().filter(|c| c.timing == Timing::Discard) {
                     let holds = match cl.cond {
-                        Cond::HandIn(_) => false,
+                        Cond::HandIn(_) | Cond::FirstHand | Cond::LastHand => false,
                         Cond::CardsPlayed(n) => n == 0,
                         c => self.holds(c, Some(&card), HandType::HighCard, 0),
                     };
                     for e in if holds { cl.then } else { cl.otherwise } {
                         match *e {
-                            Effect::BankMult(a) => self.banked += self.amount(a, Some(slot), None, 0),
-                            Effect::GainEmbers(a) => self.embers += self.amount(a, Some(slot), None, 0) as u32,
+                            Effect::BankMult(a) => self.banked += self.amount(a, Some(slot), None, 0, self.counters[slot] as u64),
+                            Effect::GainEmbers(a) => self.embers += self.amount(a, Some(slot), None, 0, self.counters[slot] as u64) as u32,
                             _ => {}
                         }
                     }
@@ -346,7 +472,15 @@ impl Ctx {
     fn score_mask(&self, hand: &[C], mask: u8) -> u64 {
         let mut buf = [C::default(); 5];
         let n = gather(hand, mask, &mut buf);
-        self.score(&buf[..n])
+        let mut held = [C::default(); 8];
+        let mut nh = 0;
+        for (i, c) in hand.iter().enumerate() {
+            if mask & (1 << i) == 0 && nh < 8 {
+                held[nh] = *c;
+                nh += 1;
+            }
+        }
+        self.score(&buf[..n], &held[..nh])
     }
 }
 
@@ -362,7 +496,7 @@ fn gather(hand: &[C], mask: u8, buf: &mut [C; 5]) -> usize {
 }
 
 /// Hand type and scoring cards (a mask over `cards`) of 1–5 played cards; the same as `cards::evaluate`.
-fn eval(cards: &[C]) -> (HandType, u8) {
+fn eval(cards: &[C], v4: bool) -> (HandType, u8) {
     let n = cards.len();
     let mut cnt = [0u8; 5];
     for i in 0..n {
@@ -390,8 +524,8 @@ fn eval(cards: &[C]) -> (HandType, u8) {
     if straight && flush {
         return (HandType::StraightFlush, all);
     }
-    if maxc == 4 {
-        return (HandType::Four, mask_of(4));
+    if maxc == 4 || (v4 && maxc == 5) {
+        return (HandType::Four, mask_of(maxc));
     }
     if maxc == 3 && cnt.contains(&2) {
         return (HandType::FullHouse, all);
@@ -1469,7 +1603,66 @@ fn arcana_value(run: &Run, plan: &Plan, a: ArcanaId) -> f64 {
                 0.0
             }
         }
+        A_SOUL => 0.4,
         _ => 0.0,
+    }
+}
+
+/// What the pages `pages` are worth against the run's own, over sampled hands (as the auction values pages).
+fn pages_value(run: &Run, plan: &Plan, pages: &[PageId]) -> f64 {
+    let mut ctx = Ctx::of(run);
+    ctx.stokes = 0;
+    ctx.discards_left = 1;
+    ctx.discarded = 6;
+    let seed = run.total_settlement ^ ((run.fight as u64) << 48) ^ ((run.deck.len() as u64) << 40);
+    let sampler = Sampler::new(run, &ctx, 14, seed);
+    let base = sampler.mean(&ctx, plan).max(1.0);
+    let ps = ideal_order(run.rules(), pages);
+    sampler.mean(&ctx.with_pages(&ps), plan) / base - 1.0 + side_value(run.rules(), pages)
+}
+
+/// Expansion: a pack or a Soul Fragment's choice, the Last Stand, the endless nights.
+fn pending(run: &Run, p: Pending) -> Action {
+    match p {
+        Pending::Choice { items, .. } => {
+            let plan = Plan::of(run);
+            let mut best: Option<(u8, f64)> = None;
+            for (i, it) in items.iter().enumerate() {
+                let v = match *it {
+                    Some(Item::Page(page, edition)) if run.pages.len() < run.page_capacity() => {
+                        let mut ps = run.pages.clone();
+                        ps.push(page);
+                        pages_value(run, &plan, &ps) + if edition != 0 { 0.05 } else { 0.0 }
+                    }
+                    Some(Item::Arcana(a)) if run.arcana.len() < MAX_ARCANA => arcana_value(run, &plan, a),
+                    Some(Item::Card(suit, rank, _)) => {
+                        0.01 + if plan.flush_suit == Some(suit) { 0.02 } else { 0.0 } + rank as f64 / 1400.0
+                    }
+                    _ => continue,
+                };
+                if v > 0.005 && best.map(|b| v > b.1).unwrap_or(true) {
+                    best = Some((i as u8, v));
+                }
+            }
+            match best {
+                Some((i, _)) => Action::Pick(i),
+                None => Action::Pass,
+            }
+        }
+        Pending::LastStand => {
+            let ctx = Ctx::of(run);
+            let hand = hand_cards(run, &ctx);
+            let plan = Plan::of(run);
+            let (_, s0) = best_play(&ctx, &hand, &junk_order(&hand, &plan));
+            let need = run.due.saturating_sub(run.settled);
+            let cost = ((need * SHORTFALL_STEPS).div_ceil(run.due.max(1))) as u32;
+            if s0 >= need || (s0 as f64 * 1.4 >= need as f64 && can_pay(run, cost.saturating_mul(2))) {
+                Action::Stand
+            } else {
+                Action::Settle
+            }
+        }
+        Pending::Endless => Action::GoOn,
     }
 }
 
@@ -1490,6 +1683,9 @@ fn auction(run: &Run, rng: &mut BotRng) -> Action {
                 mask: 0,
                 param: 0,
             };
+        }
+        if a == A_SOUL && run.pages.len() < run.page_capacity() {
+            return Action::UseArcana { slot: slot as u8, mask: 0, param: 0 };
         }
     }
     // Debt compounds and raises the Due: pay it first (with pages that pay in debt, down to a little).
@@ -1539,7 +1735,7 @@ fn auction(run: &Run, rng: &mut BotRng) -> Action {
         let eff = price as f64 + interest_loss(run, price);
         match offer {
             Offer::Page(p) => {
-                if run.pages.len() < MAX_PAGES {
+                if run.pages.len() < run.page_capacity() {
                     let mut ps = run.pages.clone();
                     ps.push(p);
                     let v = value_with(&ps);
@@ -1583,6 +1779,10 @@ fn auction(run: &Run, rng: &mut BotRng) -> Action {
             }
         }
     }
+    // Expansion: a pack, when Embers are spare and nothing better is on offer.
+    if run.pack.is_some() && spare(PACK_PRICE + 6) && (run.pages.len() < run.page_capacity() || run.arcana.len() < MAX_ARCANA) {
+        buys.push((4, 0.004, PACK_PRICE, false));
+    }
     buys.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap().then(a.0.cmp(&b.0)));
     if let Some(&(i, _, price, page)) = buys.first() {
         // Take an Arcana first when both fit the budget (pages may be fixed, which ends the visit).
@@ -1599,7 +1799,7 @@ fn auction(run: &Run, rng: &mut BotRng) -> Action {
         return Action::Sell(slot);
     }
     // Nothing fits: look again if it is cheap and there is room.
-    let room = run.pages.len() < MAX_PAGES || run.arcana.len() < MAX_ARCANA;
+    let room = run.pages.len() < run.page_capacity() || run.arcana.len() < MAX_ARCANA;
     let cost = run.reroll_cost();
     if room && run.fight + 1 < FIGHTS - 1 && cost <= 3 && run.embers >= cost + reserve + 6 {
         return Action::Reroll;
@@ -1644,7 +1844,7 @@ mod tests {
                 })
                 .collect();
             let (t, s) = evaluate(&real);
-            let (t2, m2) = eval(&cards);
+            let (t2, m2) = eval(&cards, false);
             let m: u8 = s.iter().fold(0, |m, i| m | 1 << i);
             assert_eq!((t, m), (t2, m2), "{cards:?}");
         }
@@ -1715,9 +1915,17 @@ mod tests {
         for i in 0..300u32 {
             let rate = rng.below(5) as u8;
             let mut run = Run::with_rules(seed(i), &[], false, &embers_core::ruleset::RULES_V4, rate).unwrap();
-            for _ in 0..rng.below(6) {
-                run.pages.push(rng.below(23) as u8);
+            for _ in 0..rng.below(7) {
+                run.pages.push(rng.below(41) as u8);
             }
+            // Editions, counters, and the rival's curses (expansion).
+            run.slots = (0..run.pages.len())
+                .map(|_| embers_core::SlotState { counter: rng.below(12) as u16, edition: rng.below(5) as u8, sell_bonus: 0 })
+                .collect();
+            for _ in 0..rng.below(3) {
+                run.curses.push(embers_core::defs::CURSES_V4[rng.below(41) as usize]);
+            }
+            run.curses.retain(|c| !matches!(c, Curse::None | Curse::Echo));
             for c in run.deck.iter_mut() {
                 if rng.below(5) == 0 {
                     c.seal = 1 + rng.below(4) as u8;
@@ -1792,7 +2000,7 @@ mod tests {
             }
             let mut run = Run::new(seed(1000 + i), &loadout, false).unwrap();
             for _ in 0..rng.below(3) {
-                if run.pages.len() < MAX_PAGES {
+                if run.pages.len() < run.page_capacity() {
                     run.pages.push(B_SOOT + rng.below(8) as u8);
                 }
             }

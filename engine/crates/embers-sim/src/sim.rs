@@ -49,9 +49,7 @@ fn arrange(run: &mut Run, order: &[PageId]) {
     if order.is_empty() {
         return;
     }
-    let mut pages: Vec<PageId> = order.iter().copied().filter(|p| run.pages.contains(p)).collect();
-    pages.extend(run.pages.iter().copied().filter(|p| !order.contains(p)));
-    run.pages = pages;
+    run.arrange_pages(order);
 }
 
 /// One run's numbers.
@@ -120,6 +118,12 @@ pub fn play_one(i: u32, base: u64, setup: &Setup, bot: &dyn Bot) -> RunStats {
             if matches!(a, Action::Buy(i) if page_offer(i)) || matches!(a, Action::Sell(_)) {
                 a = Action::LeaveAuction;
             }
+            // Nor from a pack or a Soul Fragment.
+            if let (Action::Pick(i), Some(embers_core::Pending::Choice { items, .. })) = (a, run.pending) {
+                if matches!(items.get(i as usize), Some(Some(embers_core::Item::Page(..)))) {
+                    a = Action::Pass;
+                }
+            }
         }
         let (due, before, fight) = (run.due, run.total_settlement, run.fight);
         if run.apply(a).is_ok() {
@@ -135,7 +139,12 @@ pub fn play_one(i: u32, base: u64, setup: &Setup, bot: &dyn Bot) -> RunStats {
                     }
                 }
             }
-        } else if run.apply(Action::LeaveAuction).is_err() && run.apply(Action::Play(1)).is_err() {
+        } else if run.apply(Action::LeaveAuction).is_err()
+            && run.apply(Action::Play(1)).is_err()
+            && run.apply(Action::Pass).is_err()
+            && run.apply(Action::Settle).is_err()
+            && run.apply(Action::GoOn).is_err()
+        {
             run.apply(Action::Concede).unwrap();
         }
         let events = run.take_events();
@@ -145,6 +154,10 @@ pub fn play_one(i: u32, base: u64, setup: &Setup, bot: &dyn Bot) -> RunStats {
         for e in events {
             if let Event::FightEnded { fight, cleared, .. } = e {
                 let f = fight as usize;
+                // The endless nights (expansion) are counted in `fights`, not per fight.
+                if f >= 9 {
+                    continue;
+                }
                 if cleared {
                     st.clean[f] = true
                 } else {

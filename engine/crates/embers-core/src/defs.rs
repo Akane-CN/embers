@@ -23,7 +23,7 @@
 //! Every number is an integer and the order is fixed, so the same tape gives the same result on chain, in the
 //! browser and in the simulator. The rulesets (ruleset.rs) are tables of these.
 
-use crate::cards::{HandType, BISHOP, CANDLE, COG, KING, SEAL_BRASS, STAR, STONE};
+use crate::cards::{HandType, BISHOP, CANDLE, COG, KING, RULE_ALL_SCORE, RULE_FOUR_CARDS, RULE_GAPS, RULE_SUIT_PAIRS, SEAL_BRASS, STAR, STONE};
 
 /// When a clause acts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,6 +34,12 @@ pub enum Timing {
     Discard,
     /// When a play meets the fight's Due.
     FightCleared,
+    /// When a fight starts, after the Due is set and the hand drawn (expansion).
+    FightStart,
+    /// For each card left in hand when a play scores, after the scoring cards (expansion).
+    Held,
+    /// When the auction is rerolled (expansion).
+    Reroll,
 }
 
 /// Run state an amount can grow with.
@@ -57,6 +63,10 @@ pub enum Var {
     DistinctCovenants,
     /// Other pages in the slots of this page's covenant.
     OtherCovenantPages,
+    /// This page's own counter (expansion: pages that grow).
+    Counter,
+    /// Cards discarded so far this run (expansion).
+    DiscardedThisRun,
 }
 
 /// base + var × num ÷ den (rounded down), or just base.
@@ -97,6 +107,14 @@ pub enum Cond {
     CardsPlayed(u8),
     /// The run is in debt.
     InDebt,
+    /// This is the fight's first play (expansion).
+    FirstHand,
+    /// This is the fight's last play: no hand left after it (expansion).
+    LastHand,
+    /// The fight is a Warden's (expansion).
+    WardenFight,
+    /// The card's suit is one of these: bit s for suit s (expansion).
+    SuitIn(u8),
 }
 
 /// What a clause or a Seal does.
@@ -117,6 +135,10 @@ pub enum Effect {
     BankMult(Amount),
     /// + one discard this fight.
     GainDiscard,
+    /// Adds to this page's counter (expansion; it does not go below 0).
+    Grow(i16),
+    /// × Mult by an amount, in hundredths (expansion).
+    TimesAmount(Amount),
 }
 
 /// One rule of a page: when, whether, what; at most `limit` times per play (0: no limit).
@@ -156,9 +178,13 @@ pub struct RuleMods {
     pub debt_limit: u8,
     /// Embers a Stoke costs before the fight's other Stokes and surcharges (the rules: 2), plus this (not below 1).
     pub stoke_cost: i8,
+    /// Page slots (the rules: 5), plus this (expansion).
+    pub page_slots: u8,
+    /// Every hand type counts this many levels higher (expansion).
+    pub hand_levels: u8,
 }
 
-pub const NO_MODS: RuleMods = RuleMods { rake_cost: 0, rake_limit: 0, debt_limit: 0, stoke_cost: 0 };
+pub const NO_MODS: RuleMods = RuleMods { rake_cost: 0, rake_limit: 0, debt_limit: 0, stoke_cost: 0, page_slots: 0, hand_levels: 0 };
 
 /// What a page can do that no clause says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -169,6 +195,61 @@ pub enum Special {
     /// The part of a play above the fight's Due becomes Embers: `per_quarter` for each 25% of the Due, at most
     /// `cap` per fight.
     OverkillEmbers { per_quarter: u32, cap: u32 },
+    /// At the end of each fight, 1 chance in `one_in` that the page is lost (expansion).
+    Fragile { one_in: u64 },
+    /// Its sell value rises by `per_fight` Embers at the end of each fight (expansion).
+    Savings { per_fight: u32 },
+    /// At the start of each fight, destroys the Borrowed page to its right; its counter gains `times` × that page's
+    /// sell value (expansion).
+    Sacrifice { times: u32 },
+    /// The fight's first play scores every scoring card once more (expansion).
+    RetriggerFirstHand,
+}
+
+/// What a fight suffers for each page the rival collector took (expansion, RULES v4 §rival): the Warden fight of
+/// the night adds the curses of every page taken since the last Warden.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Curse {
+    None,
+    /// Matching scoring cards add no Chips of their own (a card condition).
+    Mute(Cond),
+    /// Matching plays settle for half (a hand or played-cards condition).
+    Halve(Cond),
+    /// The Due +n%.
+    DueUp(u64),
+    /// Each Stoke costs n Embers more.
+    StokeTax(u32),
+    /// Each Rake costs n Embers more.
+    RakeTax(u32),
+    /// One hand fewer.
+    FewerHands,
+    /// One discard fewer.
+    FewerDiscards,
+    /// Lose n Embers when the fight starts (borrowing if need be).
+    Drain(u32),
+    /// Repeats the night's first other curse; with none, the Due +15%.
+    Echo,
+}
+
+/// Editions (expansion): one byte on a page in a slot.
+pub const EDITION_NONE: u8 = 0;
+/// +50 Chips.
+pub const EDITION_GILT: u8 = 1;
+/// +10 Mult.
+pub const EDITION_HOLO: u8 = 2;
+/// ×1.5 Mult.
+pub const EDITION_ILLUMINATED: u8 = 3;
+/// Takes no slot.
+pub const EDITION_BLANK: u8 = 4;
+
+/// What an edition adds to a page's price at the auction.
+pub const fn edition_price(e: u8) -> u32 {
+    match e {
+        EDITION_GILT => 2,
+        EDITION_HOLO => 3,
+        EDITION_ILLUMINATED | EDITION_BLANK => 5,
+        _ => 0,
+    }
 }
 
 /// A Page card (Ledger card or Borrowed page).
@@ -188,6 +269,11 @@ pub struct PageDef {
     /// for a ×Mult, what it adds above ×1).
     pub resonance: u64,
     pub special: Special,
+    /// Hand rules it brings (`cards::RULE_*`; expansion).
+    pub hand_rules: u8,
+    /// Its counter when it enters a slot, and whether it is lost when the counter reaches 0 (expansion).
+    pub counter_start: u16,
+    pub burns_out: bool,
 }
 
 pub const fn page(clauses: &'static [Clause]) -> PageDef {
@@ -201,6 +287,9 @@ pub const fn page(clauses: &'static [Clause]) -> PageDef {
         covenant: Covenant::None,
         resonance: 0,
         special: Special::None,
+        hand_rules: 0,
+        counter_start: 0,
+        burns_out: false,
     }
 }
 
@@ -229,6 +318,10 @@ pub const fn ranks(r: &[u8]) -> u16 {
 const STRAIGHTS_AND_FLUSHES: u16 = hands(&[HandType::Straight, HandType::Flush, HandType::StraightFlush]);
 const PAIRS_OF_PAIRS: u16 = hands(&[HandType::TwoPair, HandType::FullHouse]);
 const COURTS: u16 = ranks(&[BISHOP, KING]);
+const KINGS: u16 = ranks(&[KING]);
+const TWO_PAIR: u16 = hands(&[HandType::TwoPair]);
+const STRAIGHT: u16 = hands(&[HandType::Straight]);
+const FLUSH_OR_STRAIGHT: u16 = hands(&[HandType::Flush, HandType::Straight]);
 
 use Cond::*;
 use Timing::*;
@@ -274,7 +367,7 @@ const RESONANCE: u64 = 25;
 
 /// The 23 Page cards of rules v4 (docs/design/v4.md): ids 0–13 keep their v0.3 names, 14–22 are new. Their
 /// numbers are the audits' (docs/design/v4-tuning.md).
-pub const PAGES_V4: [PageDef; 23] = [
+pub const PAGES_V4: [PageDef; 41] = [
     // 0 L1 Star Chart Fragment (Astral core): Straight, Flush or Straight flush +4 Mult; other hands +1.
     PageDef {
         covenant: Covenant::Astral,
@@ -352,7 +445,108 @@ pub const PAGES_V4: [PageDef; 23] = [
         mods: RuleMods { debt_limit: 5, ..NO_MODS },
         ..page(&[clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Debt, 1, 1))])])
     },
+    // ---- expansion (docs/design/v4-expansion.md); placeholder names, starting numbers.
+    // 23 B18 Torn Star Atlas (Astral): Flushes and Straights need only 4 cards.
+    PageDef { covenant: Covenant::Astral, hand_rules: RULE_FOUR_CARDS, ..page(&[]) },
+    // 24 B19 Twin Ledger (Mirror): Star and Candle count as one suit, Cog and Stone as another.
+    PageDef { covenant: Covenant::Mirror, hand_rules: RULE_SUIT_PAIRS, ..page(&[]) },
+    // 25 B20 Every Line Counts (Forge): every played card scores.
+    PageDef { covenant: Covenant::Forge, hand_rules: RULE_ALL_SCORE, ..page(&[]) },
+    // 26 B21 Skipped Page (bridge): a Straight may skip ranks (steps of 1 or 2).
+    PageDef { hand_rules: RULE_GAPS, ..page(&[]) },
+    // 27 B22 Compound Book (Nameless): each Two pair played: +1 Mult for the rest of the run.
+    PageDef {
+        covenant: Covenant::Nameless,
+        ..page(&[clause(Play, HandIn(TWO_PAIR), &[Effect::Grow(1)]), clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Counter, 1, 1))])])
+    },
+    // 28 B23 Candle Stub (Blood): +20 Mult; −2 at the start of each fight; burns out at 0.
+    PageDef {
+        covenant: Covenant::Blood,
+        counter_start: 11,
+        burns_out: true,
+        ..page(&[clause(FightStart, Always, &[Effect::Grow(-1)]), clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Counter, 2, 1))])])
+    },
+    // 29 B24 Debtors' List (Epitaph): ×1 Mult, and ×0.25 more for each Warden cleared while it is held.
+    PageDef {
+        covenant: Covenant::Epitaph,
+        ..page(&[
+            clause(FightCleared, WardenFight, &[Effect::Grow(1)]),
+            clause(Play, Always, &[Effect::TimesAmount(Amount::per(100, Var::Counter, 25, 1))]),
+        ])
+    },
+    // 30 B25 Borrowed Flame (Blood): ×3 Mult; at the end of each fight, 1 in 6 that it goes out.
+    PageDef { covenant: Covenant::Blood, special: Special::Fragile { one_in: 6 }, ..page(&[clause(Play, Always, &[Effect::Times(300)])]) },
+    // 31 B26 Promissory Note (Nameless): does nothing; its sell value rises by 2 Embers each fight.
+    PageDef { covenant: Covenant::Nameless, special: Special::Savings { per_fight: 2 }, ..page(&[]) },
+    // 32 B27 Sacrificial Knife (Epitaph): at the start of each fight, destroys the Borrowed page to its right and
+    //   gains Mult equal to twice that page's sell value, for the rest of the run.
+    PageDef {
+        covenant: Covenant::Epitaph,
+        special: Special::Sacrifice { times: 2 },
+        ..page(&[clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Counter, 1, 1))])])
+    },
+    // 33 B28 Held Back (Mirror): each King held in hand: ×1.3 Mult.
+    PageDef { covenant: Covenant::Mirror, ..page(&[clause(Held, RankIn(KINGS), &[Effect::Times(130)])]) },
+    // 34 B29 Final Notice (Nameless): the fight's last hand: ×2 Mult.
+    PageDef { covenant: Covenant::Nameless, ..page(&[clause(Play, LastHand, &[Effect::Times(200)])]) },
+    // 35 B30 Broker (bridge): +1 Mult for each auction reroll while it is held.
+    page(&[clause(Reroll, Always, &[Effect::Grow(1)]), clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Counter, 1, 1))])]),
+    // ---- legendary pages (from the Soul Fragment Arcana; never at the auction).
+    // 36 X1 Full Folio: +1 Page slot.
+    PageDef { mods: RuleMods { page_slots: 1, ..NO_MODS }, ..page(&[]) },
+    // 37 X2 Endless Night: the fight's first play scores every scoring card once more.
+    PageDef { special: Special::RetriggerFirstHand, ..page(&[]) },
+    // 38 X3 Book Burning: every scoring card +1 Chip for each 5 cards discarded this run.
+    page(&[clause(ScoringCard, Always, &[Effect::Chips(Amount::per(0, Var::DiscardedThisRun, 1, 5))])]),
+    // 39 X4 Old Creditor: ×(1 + debt ÷ 5) Mult; debt limit +10.
+    PageDef {
+        mods: RuleMods { debt_limit: 10, ..NO_MODS },
+        ..page(&[clause(Play, Always, &[Effect::TimesAmount(Amount::per(100, Var::Debt, 20, 1))])])
+    },
+    // 40 X5 Stars Aligned: every hand type counts 2 levels higher.
+    PageDef { mods: RuleMods { hand_levels: 2, ..NO_MODS }, ..page(&[]) },
 ];
+
+/// The curse of each page of rules v4 (by id), for the rival collector (expansion). Ledger cards and legendary pages
+/// are never at the auction, so they have none.
+pub const CURSES_V4: [Curse; 41] = {
+    use Curse::*;
+    const NONE: Curse = Curse::None;
+    [
+        NONE, NONE, NONE, NONE, NONE, NONE,
+        DueUp(10),                                // B1 Soot-Stained Folio
+        Halve(HandIn(PAIRS_OF_PAIRS)),            // B2 Railway Timetable
+        FewerDiscards,                            // B3 Pawn Ticket
+        Mute(Suit(STAR)),                         // B4 Fog City Star Chart
+        Mute(Suit(CANDLE)),                       // B5 Candle Tears
+        Mute(RankIn(COURTS)),                     // B6 Clockwork Eye
+        Halve(CardsPlayed(5)),                    // B7 Graveyard Bell
+        Drain(3),                                 // B8 Midnight Deed
+        Halve(HandIn(STRAIGHTS_AND_FLUSHES)),     // B9 Orrery
+        DueUp(10),                                // B10 Star Annotations
+        Mute(Suit(COG)),                          // B11 Bellows
+        Mute(Sealed),                             // B12 Rivet Ledger
+        StokeTax(1),                              // B13 Ember Pump
+        Mute(Suit(STONE)),                        // B14 Epitaph
+        RakeTax(2),                               // B15 Gravedigger
+        Echo,                                     // B16 Echo Glass
+        Drain(2),                                 // B17 Blank Deed
+        Halve(HandIn(FLUSH_OR_STRAIGHT)),         // B18 Torn Star Atlas
+        Mute(SuitIn((1 << STAR) | (1 << CANDLE))), // B19 Twin Ledger
+        DueUp(15),                                // B20 Every Line Counts
+        Halve(HandIn(STRAIGHT)),                  // B21 Skipped Page
+        Halve(HandIn(TWO_PAIR)),                  // B22 Compound Book
+        Drain(2),                                 // B23 Candle Stub
+        DueUp(15),                                // B24 Debtors' List
+        DueUp(20),                                // B25 Borrowed Flame
+        Drain(4),                                 // B26 Promissory Note
+        DueUp(15),                                // B27 Sacrificial Knife
+        Mute(RankIn(KINGS)),                      // B28 Held Back
+        FewerHands,                               // B29 Final Notice
+        DueUp(10),                                // B30 Broker
+        NONE, NONE, NONE, NONE, NONE,
+    ]
+};
 
 // ------------------------------------------------------------------------------------------------ Seals, Wardens
 
@@ -407,8 +601,9 @@ pub const WARDENS: [WardenDef; 3] = [
     WardenDef { exact_play: Some(5), stoke_surcharge: 1, ..NO_RULE },
 ];
 
+/// Warden `w` (the endless nights cycle through the three).
 pub fn warden_def(w: u8) -> &'static WardenDef {
-    &WARDENS[w as usize]
+    &WARDENS[w as usize % WARDENS.len()]
 }
 
 /// A page of the deployed rules (v0.3), for code that knows no ruleset; see `Ruleset::page`.

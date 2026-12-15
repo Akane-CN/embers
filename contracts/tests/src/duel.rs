@@ -203,6 +203,8 @@ fn concede(block: [u8; 32], op: [u8; 36], loadout: &[u8]) -> Tape {
         out_point: op,
         loadout: loadout.to_vec(),
         rate: 0,
+        deck: 0,
+        locked: 0,
         actions: vec![Action::Concede],
     }
 }

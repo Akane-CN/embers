@@ -115,10 +115,27 @@ pub const A_BURN: ArcanaId = 2;
 pub const A_ECHO: ArcanaId = 3;
 pub const A_IMPRINT: ArcanaId = 4;
 pub const A_WRIT: ArcanaId = 5;
+/// The Soul Fragment (expansion): offers two legendary pages. Not among the six an auction draws evenly.
+pub const A_SOUL: ArcanaId = 6;
+/// A pack at the auction (expansion).
+pub const PACK_PRICE: u32 = 4;
+/// Page slots can grow past MAX_PAGES (expansion: Blank editions, Full Folio), up to this.
+pub const SLOT_CAP: usize = 8;
+/// Packs (expansion).
+pub const PACK_PAGES: u8 = 0;
+pub const PACK_ARCANA: u8 = 1;
+pub const PACK_CARDS: u8 = 2;
+/// Starting ledgers (expansion).
+pub const DECK_STANDARD: u8 = 0;
+pub const DECK_TWO_INK: u8 = 1;
+pub const DECK_COPPER: u8 = 2;
+pub const DECK_RED_INK: u8 = 3;
+pub const DECK_ASTROLABE: u8 = 4;
 
 pub fn arcana_price(a: ArcanaId) -> u32 {
     match a {
         A_ECHO | A_IMPRINT => 4,
+        A_SOUL => 10,
         _ => 3,
     }
 }

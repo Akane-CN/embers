@@ -65,6 +65,15 @@ A v4 tape carries its Rate (one byte after the loadout); a v0.3 tape has none, s
 
 Scoring has one path: `Run::score_cards(cards)` returns the hand, the Settlement and what else the play does (Embers, Seals, banked Mult, discards), and `play` uses it. The builder bot keeps its own fast scorer for its searches, and two tests compare it with the engine on every play of 300 random runs, under v0.3 and under v4 at every Rate.
 
+**The expansion** ([docs/design/v4-expansion.md](../docs/design/v4-expansion.md)) is in `RULES_V4` too:
+- pages that change the hand rules (`cards::evaluate_with` and its `RULE_*` bits);
+- pages that keep a counter (`Run::slots`: a counter, an edition and a sell bonus for each page in a slot);
+- timings at the start of a fight, for cards held in hand and on a reroll;
+- fragile, saving and sacrificing pages, and five legendary pages from the Soul Fragment Arcana;
+- editions, packs, the Last Stand, the rival collector and its curses (`defs::CURSES_V4`), endless nights, five starting ledgers and locked pages (`RunConfig`).
+
+The pending choices are actions of their own: `Pick`, `Pass`, `Stand`, `Settle`, `GoOn`, `CashOut`. Each system is a bit of `Ruleset::features`, so the simulator can switch one off to measure it. A v4 tape's header carries the ledger and the locked pages after the Rate.
+
 **v0.3 did not change:** the golden snapshots, the corpus digest, `golden_event_digest`, the simulator's output, the page's `defs.json`, the builder's audit, and the contract tests (134, 5 ignored).
 
 **Cost, not deployed.** The scripts link only the deployed rules (`replay` names them), so the growth is the interpreter of the new words (about 4.6 KB of RISC-V) and a wider page entry (112 bytes instead of 48): `embers-run` 44,872 → 52,352 B, `embers-duel` 61,232 → 68,712 B. Phase 5 moves a ruleset into a cell the scripts read, in a compact encoding, so a version becomes data on chain, not code. The page's WebAssembly, which carries both rulesets for practice: 113,393 → 129,766 B (the page within its budget).
@@ -77,7 +86,7 @@ Scoring has one path: `Run::score_cards(cards)` returns the hand, the Settlement
 
 ## Tests
 
-`cargo test -p embers-core` runs 55 tests in about a second. 18 of them (`src/tests_v4.rs`) cover rules v4: every new word, the Rates, the tape's Rate byte, and `score_cards` against the play. The 17 in `crates/embers-core/tests/properties.rs` are the safety net for refactors. They use the public API only, and their runs are played by a small deterministic bot with its own random generator, so the bot does not change when the engine does. They check:
+`cargo test -p embers-core` runs 82 tests in about two seconds. 18 of them (`src/tests_v4.rs`) cover rules v4: every new word, the Rates, the tape's Rate byte, and `score_cards` against the play. 27 (`src/tests_expansion.rs`) cover the expansion: every new page, legendary page and edition, packs, the Soul Fragment, the Last Stand, the rival, endless nights, ledgers, locked pages and the tape header. The 17 in `crates/embers-core/tests/properties.rs` are the safety net for refactors. They use the public API only, and their runs are played by a small deterministic bot with its own random generator, so the bot does not change when the engine does. They check:
 
 - determinism over 200 seeded bot runs;
 - tape replay and the encode round trip;

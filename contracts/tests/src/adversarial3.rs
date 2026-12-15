@@ -105,7 +105,7 @@ fn put(e: &mut Env, outs: &[(CellOutput, Vec<u8>)], h: &HeaderView) -> Vec<OutPo
 /// A result cell for `player` (lock hash), under `lock`, as the close would write it.
 fn result_under(e: &mut Env, player: &[u8; 32], lock: &Script, status: Status, fights: u8, seed: [u8; 32]) -> (OutPoint, ResultCell) {
     let run = embers_core::RunCell { rules_version: RULES_VERSION, player_lock_hash: *player, loadout: vec![] };
-    let r = RunResult { status, fights_passed: fights, embers: 10, debt: 0, total_settlement: 1, state_hash: [7; 32] };
+    let r = RunResult { status, fights_passed: fights, embers: 10, debt: 0, total_settlement: 1, state_hash: [7; 32], best_play: 0, best_hand: 0 };
     let data = run.result_data(&[9; 36], &seed, &r, &[1; 32]);
     let ty = e.run_type.clone();
     let op = e.create(RESULT_CAP, lock, Some(&ty), data.clone());
@@ -120,6 +120,8 @@ fn concede_tape(block: [u8; 32], op: [u8; 36], loadout: &[u8]) -> Tape {
         out_point: op,
         loadout: loadout.to_vec(),
         rate: 0,
+        deck: 0,
+        locked: 0,
         actions: vec![Action::Concede],
     }
 }
@@ -364,6 +366,8 @@ fn engine_refuses_odd_sequences() {
         out_point: op,
         loadout: loadout.to_vec(),
         rate: 0,
+        deck: 0,
+        locked: 0,
         actions,
     };
     // Anything after the end, even a Writ to clear Debt or a Star Chart.

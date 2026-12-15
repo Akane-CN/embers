@@ -77,6 +77,25 @@ impl Bot for Basic {
     }
 
     fn decide(&self, run: &Run, _rng: &mut BotRng) -> Action {
+        // Expansion: take the first item it can use, always stand, always go on.
+        if let Some(p) = run.pending {
+            return match p {
+                embers_core::Pending::Choice { items, .. } => {
+                    let usable = |it: &Option<embers_core::Item>| match it {
+                        Some(embers_core::Item::Page(..)) => run.pages.len() < run.page_capacity(),
+                        Some(embers_core::Item::Arcana(_)) => run.arcana.len() < MAX_ARCANA,
+                        Some(embers_core::Item::Card(..)) => true,
+                        None => false,
+                    };
+                    match items.iter().position(usable) {
+                        Some(i) => Action::Pick(i as u8),
+                        None => Action::Pass,
+                    }
+                }
+                embers_core::Pending::LastStand => Action::Stand,
+                embers_core::Pending::Endless => Action::GoOn,
+            };
+        }
         match run.phase {
             Phase::Fight => {
                 let (mask, score) = best_play(run);
@@ -104,7 +123,7 @@ impl Bot for Basic {
                     for i in 0..4u8 {
                         if let Some(offer) = run.offers[i as usize] {
                             let fits = match offer {
-                                Offer::Page(_) => run.pages.len() < MAX_PAGES,
+                                Offer::Page(_) => run.pages.len() < run.page_capacity(),
                                 Offer::Arcana(_) => false,
                             };
                             if fits && run.embers >= run.rules().offer_price(offer) + 8 {

@@ -157,6 +157,8 @@ fn bot_tape(seed_byte: u8, loadout: &[u8]) -> Tape {
         out_point,
         loadout: loadout.to_vec(),
         rate: 0,
+        deck: 0,
+        locked: 0,
         actions: Vec::new(),
     };
     let mut run = Run::new(tape.seed(), loadout, false).unwrap();
@@ -284,7 +286,7 @@ fn sample_result(status: Status, fights: u8, debt: u32, first_hash_byte: u8) -> 
     let run = RunCell { rules_version: RULES_VERSION, player_lock_hash: [3; 32], loadout: vec![1, 5] };
     let mut state_hash = [9u8; 32];
     state_hash[0] = first_hash_byte;
-    let r = RunResult { status, fights_passed: fights, embers: 12, debt, total_settlement: 123_456, state_hash };
+    let r = RunResult { status, fights_passed: fights, embers: 12, debt, total_settlement: 123_456, state_hash, best_play: 0, best_hand: 0 };
     let data = run.result_data(&[4; 36], &[8; 32], &r, &[5; 32]);
     (run, data)
 }

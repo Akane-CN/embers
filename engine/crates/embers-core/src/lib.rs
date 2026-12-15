@@ -23,10 +23,12 @@ pub mod tape;
 
 pub use cards::{evaluate, Card, HandType};
 pub use cells::{CellError, ResultCell, RunCell, TokenConfig};
-pub use run::{Action, Error, Event, Outcome, Phase, Run, RunResult, Status};
+pub use run::{Action, Error, Event, Item, Outcome, Pending, Phase, Run, RunConfig, RunResult, SlotState, Status};
 pub use tape::{decode_action, replay, replay_any, ruleset_hash, ruleset_hash_of, Tape, TapeError};
 
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_v4;
+#[cfg(test)]
+mod tests_expansion;

@@ -143,7 +143,7 @@ From the start of each night, the board shows the Warden's base rule and every c
 ### 5.3 Last Stand (②)
 
 When a fight would end with the Due unmet (no hands left), the player may take a Last Stand, once a fight:
-- draw 3 more cards and play one more hand;
+- one more hand and one more discard (the hand is already full, so new cards come by the discard);
 - if the Due is met, the fight is cleared and its reward doubled;
 - if not, the Shortfall is doubled (paid in Embers, borrowing up to the limit, or the run is Extinguished, as now).
 
@@ -200,7 +200,7 @@ Curses follow what the page gives (first proposals):
 | B27 Sacrificial Knife | DueUp 15% |
 | B28 Held Back | Mute(King) |
 | B29 Final Notice | Fewer(hands) |
-| B30 Broker | Tax(reroll, 2) |
+| B30 Broker | DueUp 10% (a reroll tax would never apply: curses act in the Warden's fight, where nothing is rerolled) |
 
 The three base Wardens keep their rules; the curses add to them.
 
@@ -300,6 +300,20 @@ On top of G1–G6, re-checked with everything in:
    - the daily seed;
    - bounty hands;
    - one redeploy and card reset.
+
+## Implemented in the engine (2026-12-15)
+
+All of sections 3–6 run in the engine and the simulator; v0.3 is unchanged (golden snapshots, event digest, simulator, builder, the committed audit, contract tests). Where the code differs from the text above:
+- **Last Stand** gives one more hand and one more discard (5.3).
+- **Broker's curse** is DueUp 10% (5.4).
+- **Candle Stub** starts its counter at 11, so its first fight gives +20 after the first decrement.
+- **Red Ink** adds its 10 debt after the first fight starts, so interest first falls due at the second fight.
+- **Locked pages:** when every page of one rarity is locked, the auction draws from the other rarity.
+- **The Soul Fragment** is used at the auction only.
+- A **Sacrificial Knife** never destroys a Ledger card.
+- Each **Rate**'s numbers are unchanged; the expansion's numbers are still the starting ones, and section 8's gates are next.
+
+Cost so far, not deployed: the expansion's interpreter is compiled into the v0.3 scripts too (`embers-run` 52,352 → 69,256 B, `embers-duel` 68,712 → 85,456 B). Phase 5 either ships it with v4, which needs it, or builds v0.3 without it. The page's WebAssembly is 173,156 B (57.3 KB compressed, within its 64 KB budget).
 
 ## 10. Questions
 

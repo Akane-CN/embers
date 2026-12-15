@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 use crate::content::RULES_VERSION;
 use crate::rng::{blake2b256, run_seed};
 use crate::ruleset::{ruleset, Ruleset, RULES_V3 as DEPLOYED};
-use crate::run::{Action, Error, Run, RunResult};
+use crate::run::{Action, Error, Run, RunConfig, RunResult};
 
 /// Identifies the rule set a tape was played under (the deployed one); the verifier refuses others.
 /// For now the hash of the rules version tag; later the hash of the content tables.
@@ -27,6 +27,9 @@ pub struct Tape {
     pub loadout: Vec<u8>,
     /// The Rate (v4); written to the tape only from version 4, so v0.3 tapes are unchanged.
     pub rate: u8,
+    /// The starting ledger and the locked pages (expansion; from version 4).
+    pub deck: u8,
+    pub locked: u64,
     pub actions: Vec<Action>,
 }
 
@@ -61,6 +64,12 @@ impl Action {
             Action::Repay(n) => out.extend_from_slice(&[0x14, n]),
             Action::LeaveAuction => out.push(0x15),
             Action::Concede => out.push(0x30),
+            Action::Pick(i) => out.extend_from_slice(&[0x16, i]),
+            Action::Pass => out.push(0x17),
+            Action::GoOn => out.push(0x18),
+            Action::CashOut => out.push(0x19),
+            Action::Stand => out.push(0x07),
+            Action::Settle => out.push(0x08),
         }
     }
 }
@@ -100,6 +109,12 @@ pub fn decode_action(bytes: &[u8]) -> Result<(Action, usize), TapeError> {
         0x14 => Action::Repay(r.u8()?),
         0x15 => Action::LeaveAuction,
         0x30 => Action::Concede,
+        0x16 => Action::Pick(r.u8()?),
+        0x17 => Action::Pass,
+        0x18 => Action::GoOn,
+        0x19 => Action::CashOut,
+        0x07 => Action::Stand,
+        0x08 => Action::Settle,
         other => return Err(TapeError::UnknownAction(other)),
     };
     Ok((a, r.pos))
@@ -116,6 +131,8 @@ impl Tape {
         out.extend_from_slice(&self.loadout);
         if self.version >= 4 {
             out.push(self.rate);
+            out.push(self.deck);
+            out.extend_from_slice(&self.locked.to_le_bytes());
         }
         for a in &self.actions {
             a.encode(&mut out);
@@ -134,14 +151,22 @@ impl Tape {
         out_point.copy_from_slice(r.take(36)?);
         let n = r.u8()? as usize;
         let loadout = r.take(n)?.to_vec();
-        let rate = if version >= 4 { r.u8()? } else { 0 };
+        let (rate, deck, locked) = if version >= 4 {
+            let rate = r.u8()?;
+            let deck = r.u8()?;
+            let mut l = [0u8; 8];
+            l.copy_from_slice(r.take(8)?);
+            (rate, deck, u64::from_le_bytes(l))
+        } else {
+            (0, 0, 0)
+        };
         let mut actions = Vec::new();
         while r.pos < bytes.len() {
             let (a, used) = decode_action(&bytes[r.pos..])?;
             r.pos += used;
             actions.push(a);
         }
-        Ok(Tape { version, ruleset, block_hash, out_point, loadout, rate, actions })
+        Ok(Tape { version, ruleset, block_hash, out_point, loadout, rate, deck, locked, actions })
     }
 
     pub fn seed(&self) -> [u8; 32] {
@@ -169,7 +194,8 @@ fn replay_under(tape: &Tape, rules: &'static Ruleset) -> Result<RunResult, TapeE
     if tape.ruleset != ruleset_hash_of(tape.version) {
         return Err(TapeError::WrongRuleset);
     }
-    let mut run = Run::with_rules(tape.seed(), &tape.loadout, false, rules, tape.rate).map_err(TapeError::BadLoadout)?;
+    let config = RunConfig { rate: tape.rate, deck: tape.deck, locked: tape.locked };
+    let mut run = Run::start(tape.seed(), &tape.loadout, false, rules, config).map_err(TapeError::BadLoadout)?;
     for (i, a) in tape.actions.iter().enumerate() {
         if run.status.is_some() {
             return Err(TapeError::TrailingActions);

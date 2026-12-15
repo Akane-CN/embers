@@ -114,7 +114,7 @@ fn card(e: &mut Env) -> Script {
 /// A result cell for `player`, under `lock`, paying what `status`/`fights` and the seed say.
 fn result_cell_under(e: &mut Env, player: &Script, lock: &Script, status: Status, fights: u8, seed: [u8; 32]) -> (OutPoint, ResultCell) {
     let run = run_cell(player, &[]);
-    let r = embers_core::RunResult { status, fights_passed: fights, embers: 10, debt: 0, total_settlement: 1, state_hash: [7; 32] };
+    let r = embers_core::RunResult { status, fights_passed: fights, embers: 10, debt: 0, total_settlement: 1, state_hash: [7; 32], best_play: 0, best_hand: 0 };
     let data = run.result_data(&[9; 36], &seed, &r, &[1; 32]);
     let ty = e.run_type.clone();
     let op = e.create(RESULT_CAP, lock, Some(&ty), data.clone());
@@ -586,7 +586,7 @@ fn run_fake_result_under_another_hash_type_cannot_be_created() {
     let alice = e.player(1);
     let funding = e.create(1_000 * CKB, &alice, None, vec![]);
     let data1_run = e.run_type.clone().as_builder().hash_type(ScriptHashType::Data1).build();
-    let r = embers_core::RunResult { status: Status::Cleared, fights_passed: 9, embers: 10, debt: 0, total_settlement: 1, state_hash: [7; 32] };
+    let r = embers_core::RunResult { status: Status::Cleared, fights_passed: 9, embers: 10, debt: 0, total_settlement: 1, state_hash: [7; 32], best_play: 0, best_hand: 0 };
     let data = run_cell(&alice, &[]).result_data(&[9; 36], &seed_for(5), &r, &[1; 32]);
     let t = T::default().i(&funding).o(e.cell(500 * CKB, &alice, Some(&data1_run)), data.clone());
     assert_code(verify(&mut e, &t), 6);

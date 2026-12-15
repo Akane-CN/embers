@@ -314,6 +314,8 @@ fn new_tape(sc: &Scenario) -> Tape {
         out_point: sc.out_point,
         loadout: sc.loadout.clone(),
         rate: 0,
+        deck: 0,
+        locked: 0,
         actions: Vec::new(),
     }
 }
@@ -636,7 +638,8 @@ fn tape_decoding_is_total_and_canonical() {
 /// The action codec, exhaustively over the opcode and first operand byte.
 #[test]
 fn action_codec_is_canonical() {
-    let known = [0x01u8, 0x02, 0x03, 0x04, 0x05, 0x06, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x30];
+    // 0x07, 0x08 and 0x16–0x19: the expansion's choices (Stand, Settle, Pick, Pass, GoOn, CashOut).
+    let known = [0x01u8, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x30];
     for op in 0..=255u8 {
         for b1 in 0..=255u8 {
             let bytes = [op, b1, b1.wrapping_mul(7), b1 ^ 0x5a];

@@ -98,7 +98,7 @@ fn assert_one_of(r: Result<u64, ckb_testtool::ckb_error::Error>, codes: &[i8]) {
 /// A result cell for `player`, under `lock` (data as the close would write it).
 fn result_under(e: &mut Env, player: &[u8; 32], lock: &Script, status: Status, fights: u8, seed: [u8; 32]) -> (OutPoint, ResultCell) {
     let run = embers_core::RunCell { rules_version: RULES_VERSION, player_lock_hash: *player, loadout: vec![] };
-    let r = embers_core::RunResult { status, fights_passed: fights, embers: 10, debt: 0, total_settlement: 1, state_hash: [7; 32] };
+    let r = embers_core::RunResult { status, fights_passed: fights, embers: 10, debt: 0, total_settlement: 1, state_hash: [7; 32], best_play: 0, best_hand: 0 };
     let data = run.result_data(&[9; 36], &seed, &r, &[1; 32]);
     let ty = e.run_type.clone();
     let op = e.create(RESULT_CAP, lock, Some(&ty), data.clone());

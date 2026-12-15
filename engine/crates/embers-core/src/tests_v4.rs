@@ -297,7 +297,7 @@ fn v3_through_with_rules_is_v3() {
     assert_eq!(a.state_hash(), b.state_hash());
     assert_eq!(ruleset(3).unwrap().version, 3);
     assert_eq!(RULES_V3.version, RULES_VERSION, "replay names the deployed rules");
-    assert_eq!(ruleset(4).unwrap().page_kinds(), 23);
+    assert_eq!(ruleset(4).unwrap().page_kinds(), 41);
     assert!(ruleset(2).is_none());
     assert_ne!(ruleset_hash_of(3), ruleset_hash_of(4));
 }
@@ -311,9 +311,14 @@ fn score_cards_equals_play() {
         seed[..4].copy_from_slice(&i.to_le_bytes());
         let rate = rng.below(5) as u8;
         let mut run = Run::with_rules(seed, &[], false, &RULES_V4, rate).unwrap();
-        for _ in 0..rng.below(6) {
-            run.pages.push(rng.below(23) as u8);
+        for _ in 0..rng.below(7) {
+            run.pages.push(rng.below(41) as u8);
         }
+        run.slots = (0..run.pages.len()).map(|_| SlotState { counter: rng.below(12) as u16, edition: rng.below(5) as u8, sell_bonus: 0 }).collect();
+        for _ in 0..rng.below(3) {
+            run.curses.push(crate::defs::CURSES_V4[rng.below(41) as usize]);
+        }
+        run.curses.retain(|c| !matches!(c, crate::defs::Curse::None | crate::defs::Curse::Echo));
         for c in run.deck.iter_mut() {
             if rng.below(5) == 0 {
                 c.seal = 1 + rng.below(4) as u8;
@@ -359,22 +364,30 @@ fn v4_tape(seed_byte: u8, rate: u8) -> Tape {
         out_point: [seed_byte.wrapping_add(1); 36],
         loadout: vec![0, 5],
         rate,
+        deck: 0,
+        locked: 0,
         actions: Vec::new(),
     };
     let mut run = Run::with_rules(tape.seed(), &tape.loadout, false, &RULES_V4, rate).unwrap();
     let mut rng = Rng::from_seed(&[seed_byte; 32]);
-    while run.status.is_none() && tape.actions.len() < 2_000 {
-        let a = match run.phase {
-            Phase::Fight => match rng.below(6) {
+    let mut tries = 0;
+    while run.status.is_none() && tape.actions.len() < 2_000 && tries < 20_000 {
+        tries += 1;
+        let a = match (run.pending, run.phase) {
+            (Some(Pending::Choice { .. }), _) => if rng.below(2) == 0 { Action::Pick(rng.below(4) as u8) } else { Action::Pass },
+            (Some(Pending::LastStand), _) => if rng.below(2) == 0 { Action::Stand } else { Action::Settle },
+            (Some(Pending::Endless), _) => if rng.below(3) == 0 { Action::CashOut } else { Action::GoOn },
+            (None, Phase::Fight) => match rng.below(6) {
                 0 => Action::Discard(0b11),
                 1 => Action::Stoke,
                 _ => Action::Play(0b11111),
             },
-            Phase::Auction => match rng.below(4) {
-                0 => Action::Buy(rng.below(4) as u8),
+            (None, Phase::Auction) => match rng.below(5) {
+                0 => Action::Buy(rng.below(5) as u8),
+                1 => Action::Reroll,
                 _ => Action::LeaveAuction,
             },
-            Phase::Ended => break,
+            (None, Phase::Ended) => break,
         };
         if run.apply(a).is_ok() {
             tape.actions.push(a);
@@ -393,8 +406,8 @@ fn v4_tapes_carry_their_rate_and_replay() {
         let mut v3 = tape.clone();
         v3.version = 3;
         v3.rate = 0;
-        // v0.3 tapes have no Rate byte.
-        assert_eq!(v3.encode().len() + 1, bytes.len());
+        // v0.3 tapes have none of v4's header: Rate, ledger, locked pages (1 + 1 + 8 bytes).
+        assert_eq!(v3.encode().len() + 10, bytes.len());
         let result = replay_any(&back).unwrap();
         let mut run = Run::with_rules(tape.seed(), &tape.loadout, false, &RULES_V4, rate).unwrap();
         for a in &tape.actions {
