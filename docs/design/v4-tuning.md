@@ -4,6 +4,8 @@ English | [中文](v4-tuning.zh-CN.md)
 
 The numbers of [rules v4](v4.md) as the audits settled them, and every change on the way. Section 2 of the design sets the gates; this file says how each number was reached. Names are placeholders.
 
+The [expansion's tuning record](v4-expansion-tuning.md) continues this one and moved some of these numbers (the Rates, L6, several Borrowed pages); where the two differ, it is current.
+
 How it was measured:
 - **With shopping** (G1, G6): the simulator, `RULES=4 RATE=r BOTS=competent,builder cargo run --release -p embers-sim -- N`. The bots buy and sell pages as they play. "None", "L1 L2 L3" and "L4 L5 L6" are the Ledger cards brought in. A single card's value is from `SINGLE=1`.
 - **Fixed sets** (G2–G5): the combination audit, [`engine/audits/v4-r3.toml`](../../engine/audits/v4-r3.toml) and the two `top5` configs. The set's pages arrive one per auction, paid for, and the bot buys no other page.

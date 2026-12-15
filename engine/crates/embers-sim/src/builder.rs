@@ -19,9 +19,9 @@
 //!   otherwise); values pages by best plays over sampled hands with and without
 //!   them, sells the weakest page for a clearly better one, puts multiplying pages last, rerolls when nothing fits.
 
-use embers_core::cards::{evaluate_with, suit_under, HandType, RULE_V4, SEAL_EMBER, SEAL_GLASS, SEAL_NONE, SEAL_WAX};
+use embers_core::cards::{evaluate_mask, suit_under, HandType, RULE_ALL_SCORE, RULE_FOUR_CARDS, RULE_GAPS, RULE_V4, SEAL_EMBER, SEAL_GLASS, SEAL_NONE, SEAL_WAX};
 use embers_core::content::*;
-use embers_core::defs::{page, seal_def, warden_def, Amount, Cond, Covenant, Curse, Effect, PageDef, Special, Timing, Var, EDITION_GILT, EDITION_HOLO, EDITION_ILLUMINATED};
+use embers_core::defs::{page, seal_def, warden_def, Amount, Cond, Covenant, Curse, Effect, PageDef, Special, Timing, Var, EDITION_GILT, EDITION_HOLO, EDITION_ILLUMINATED, GILT_CHIPS, HOLO_MULT, ILLUMINATED_TIMES};
 use embers_core::ruleset::Ruleset;
 use embers_core::{Action, Item, Pending, Phase, Run};
 
@@ -111,6 +111,8 @@ struct Ctx {
     polluted: Option<u16>,
     /// Some page acts only when exactly five cards are played: pad plays to five.
     five: bool,
+    /// Some page acts on cards held in hand (expansion).
+    holds_matter: bool,
 }
 
 fn warden_of(fight: u8) -> Option<u8> {
@@ -170,6 +172,7 @@ impl Ctx {
             blank_suit: w.and_then(|w| w.blank_suit),
             polluted: if fight { run.polluted } else { None },
             five: false,
+            holds_matter: false,
         };
         c.refresh();
         c
@@ -224,7 +227,9 @@ impl Ctx {
                 self.hand_rules |= d.hand_rules;
             }
         }
-        self.five = (0..n).any(|s| self.defs[s].clauses.iter().any(|c| c.cond == Cond::CardsPlayed(5)));
+        // Pad plays to five when a page wants five cards, or when every played card scores (expansion).
+        self.five = (0..n).any(|s| self.defs[s].clauses.iter().any(|c| c.cond == Cond::CardsPlayed(5))) || self.hand_rules & RULE_ALL_SCORE != 0;
+        self.holds_matter = (0..n).any(|s| self.defs[s].clauses.iter().any(|c| c.timing == Timing::Held));
     }
 
     /// The same, with these pages in the slots (a page already there keeps its counter and edition; a new one is
@@ -342,7 +347,7 @@ impl Ctx {
     }
 
     fn holds(&self, cond: Cond, card: Option<&C>, hand: HandType, played: usize) -> bool {
-        let same = |c: &C, s: u8| suit_under(c.suit, self.hand_rules) == suit_under(s, self.hand_rules);
+        let same = |c: &C, s: u8| c.suit == s;
         match cond {
             Cond::Always => true,
             Cond::Suit(s) => card.map(|c| same(c, s)).unwrap_or(false),
@@ -386,8 +391,7 @@ impl Ctx {
         for (k, c) in cards.iter().enumerate() {
             buf[k] = embers_core::Card { id: c.id, suit: c.suit, rank: c.rank, seal: c.seal };
         }
-        let (t, scoring) = evaluate_with(&buf[..cards.len()], self.hand_rules);
-        (t, scoring.iter().fold(0u8, |m, i| m | 1 << i))
+        evaluate_mask(&buf[..cards.len()], self.hand_rules)
     }
 
     /// The Settlement of playing `cards` (in hand order), with `held` left in hand, as run.rs computes it.
@@ -429,9 +433,9 @@ impl Ctx {
         for slot in 0..n {
             self.clauses(slot, Timing::Play, None, t, cards.len(), &mut uses[slot], &mut chips, &mut mlt, &mut gained, &mut grow);
             match self.editions[slot] {
-                EDITION_GILT => chips = chips.saturating_add(50),
-                EDITION_HOLO => mlt = mlt.saturating_add(1000),
-                EDITION_ILLUMINATED => mlt = mlt.saturating_mul(150) / 100,
+                EDITION_GILT => chips = chips.saturating_add(GILT_CHIPS),
+                EDITION_HOLO => mlt = mlt.saturating_add(HOLO_MULT * 100),
+                EDITION_ILLUMINATED => mlt = mlt.saturating_mul(ILLUMINATED_TIMES) / 100,
                 _ => {}
             }
         }
@@ -567,12 +571,14 @@ fn submasks(m: u8, k: u32, f: &mut impl FnMut(u8)) {
 }
 
 /// Every play that can be the best one, as masks (scoring cards only; padding comes after).
-fn candidates(hand: &[C], f: &mut impl FnMut(u8)) {
+/// The plays that can be best: singles, rank groups, two pairs, full houses, flushes and straights, under the hand
+/// rules (expansion: paired suits, 4-card flushes and straights, straights with gaps).
+fn candidates(hand: &[C], rules: u8, f: &mut impl FnMut(u8)) {
     let mut rm = [0u8; 15];
     let mut sm = [0u8; 4];
     for (i, c) in hand.iter().enumerate() {
         rm[c.rank as usize] |= 1 << i;
-        sm[(c.suit & 3) as usize] |= 1 << i;
+        sm[(suit_under(c.suit, rules) & 3) as usize] |= 1 << i;
     }
     for i in 0..hand.len() {
         f(1 << i);
@@ -598,38 +604,48 @@ fn candidates(hand: &[C], f: &mut impl FnMut(u8)) {
             }
         }
     }
+    let need: u32 = if rules & RULE_FOUR_CARDS != 0 { 4 } else { 5 };
     for &m in &sm {
-        if m.count_ones() >= 5 {
-            submasks(m, 5, f);
+        if m.count_ones() >= need {
+            submasks(m, need, f);
+            if need == 4 && m.count_ones() >= 5 {
+                submasks(m, 5, f);
+            }
         }
     }
-    for low in 1..=10u8 {
-        let mut ms = [0u8; 5];
-        let mut ok = true;
-        for (j, slot) in ms.iter_mut().enumerate() {
-            let r = low + j as u8;
-            let r = if r == 1 { 14 } else { r };
-            *slot = rm[r as usize];
-            ok &= *slot != 0;
+    // Runs of ranks (the Origin also low), one card for each rank: steps of 1, and with gaps one step of 2. With no
+    // rules this gives the five-card straights in the order the v0.3 generator gave them.
+    let skip = (rules & RULE_GAPS != 0) as usize;
+    let ranks: [u8; 15] = core::array::from_fn(|r| if r == 1 { rm[14] } else { rm[r] });
+    for start in 1..=14usize {
+        runs(&ranks, start, skip, need as usize, 1, 0, f);
+    }
+}
+
+/// Every run of `need` ranks starting at rank `r` (`len` ranks so far, cards `acc` before choosing at `r`), each
+/// next rank 1 above the last, or 2 while `skip` (skips left) allows, with each choice of one card per rank (lowest
+/// card first).
+fn runs(ranks: &[u8; 15], r: usize, skip: usize, need: usize, len: usize, acc: u8, f: &mut impl FnMut(u8)) {
+    let mut b = ranks[r];
+    while b != 0 {
+        let bit = b & b.wrapping_neg();
+        b &= b - 1;
+        if len == need {
+            f(acc | bit);
+            continue;
         }
-        if ok {
-            straights(&ms, 0, 0, f);
+        for next in r + 1..=(r + 1 + skip).min(14) {
+            if ranks[next] != 0 {
+                runs(ranks, next, skip - (next - r - 1), need, len + 1, acc | bit, f);
+                if skip == 0 {
+                    break;
+                }
+            }
         }
     }
 }
 
-fn straights(ms: &[u8; 5], j: usize, acc: u8, f: &mut impl FnMut(u8)) {
-    if j == 5 {
-        f(acc);
-        return;
-    }
-    let mut m = ms[j];
-    while m != 0 {
-        let bit = m & m.wrapping_neg();
-        straights(ms, j + 1, acc | bit, f);
-        m &= m - 1;
-    }
-}
+
 
 /// Hand positions from least to most worth keeping.
 fn junk_order(hand: &[C], plan: &Plan) -> [u8; 8] {
@@ -731,7 +747,7 @@ fn best_play(ctx: &Ctx, hand: &[C], order: &[u8; 8]) -> (u8, u64) {
             best = (m, s);
         }
     };
-    candidates(hand, &mut |m| {
+    candidates(hand, ctx.hand_rules, &mut |m| {
         let pc = m.count_ones() as usize;
         match exact {
             Some(k) => {
@@ -1493,9 +1509,9 @@ fn multiplies(rules: &Ruleset, p: PageId) -> bool {
     rules.page(p).clauses.iter().any(|cl| cl.then.iter().chain(cl.otherwise).any(|e| matches!(e, Effect::Times(_))))
 }
 
-/// The slots as the builder wants them: adders, then multipliers (stable), and a page that copies its right
-/// neighbour (Echo Glass) just before the last page.
-fn ideal_order(rules: &Ruleset, pages: &[PageId]) -> Vec<PageId> {
+/// The slots as the builder wants them: adders, then multipliers (stable), a page that copies its right
+/// neighbour (Echo Glass) just before the last page, and Sacrificial Knife at the end with what it eats.
+fn ideal_order(rules: &Ruleset, pages: &[PageId], feed: bool) -> Vec<PageId> {
     let mut want: Vec<PageId> = pages.to_vec();
     want.sort_by_key(|p| multiplies(rules, *p));
     let copies = |p: &PageId| rules.page(*p).special == Special::CopyRight;
@@ -1506,6 +1522,22 @@ fn ideal_order(rules: &Ruleset, pages: &[PageId]) -> Vec<PageId> {
         for (k, e) in echoes.into_iter().enumerate() {
             want.insert(at + k, e);
         }
+    }
+    // Sacrificial Knife: last, with nothing to eat; with every slot full, fed the cheapest common page (price at
+    // most 5) at its right.
+    let knives = |p: &PageId| matches!(rules.page(*p).special, Special::Sacrifice { .. });
+    if want.iter().any(knives) {
+        let ks: Vec<PageId> = want.iter().copied().filter(knives).collect();
+        want.retain(|p| !knives(p));
+        let food = want
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| feed && !is_ledger(**p) && rules.price(**p) <= 5)
+            .min_by_key(|(_, p)| (rules.price(**p), **p))
+            .map(|(i, _)| i);
+        let food = food.map(|i| want.remove(i));
+        want.extend(ks);
+        want.extend(food);
     }
     want
 }
@@ -1617,7 +1649,7 @@ fn pages_value(run: &Run, plan: &Plan, pages: &[PageId]) -> f64 {
     let seed = run.total_settlement ^ ((run.fight as u64) << 48) ^ ((run.deck.len() as u64) << 40);
     let sampler = Sampler::new(run, &ctx, 14, seed);
     let base = sampler.mean(&ctx, plan).max(1.0);
-    let ps = ideal_order(run.rules(), pages);
+    let ps = ideal_order(run.rules(), pages, false);
     sampler.mean(&ctx.with_pages(&ps), plan) / base - 1.0 + side_value(run.rules(), pages)
 }
 
@@ -1695,7 +1727,7 @@ fn auction(run: &Run, rng: &mut BotRng) -> Action {
         return Action::Repay(n as u8);
     }
     // Multipliers last.
-    let want = ideal_order(run.rules(), &run.pages);
+    let want = ideal_order(run.rules(), &run.pages, run.pages.len() >= run.page_capacity());
     if let Some(i) = (0..want.len()).find(|i| want[*i] != run.pages[*i]) {
         let j = (i + 1..run.pages.len())
             .find(|j| run.pages[*j] == want[i])
@@ -1719,7 +1751,7 @@ fn auction(run: &Run, rng: &mut BotRng) -> Action {
     let sampler = Sampler::new(run, &ctx, 14, seed);
     let base = sampler.mean(&ctx, &plan).max(1.0);
     let value_with = |pages: &[PageId]| -> f64 {
-        let ps = ideal_order(run.rules(), pages);
+        let ps = ideal_order(run.rules(), pages, false);
         sampler.mean(&ctx.with_pages(&ps), &plan) / base - 1.0 + side_value(run.rules(), pages)
     };
     let threshold = |price: f64| 0.012 * price;
@@ -1798,9 +1830,14 @@ fn auction(run: &Run, rng: &mut BotRng) -> Action {
     if let Some((slot, _)) = sell {
         return Action::Sell(slot);
     }
+    let cost = run.reroll_cost();
+    // A page that grows on rerolls (Broker): reroll while it is cheap.
+    let grows = run.pages.iter().any(|p| run.rules().page(*p).clauses.iter().any(|c| c.timing == Timing::Reroll));
+    if grows && cost <= 3 && run.embers >= cost + reserve + 2 {
+        return Action::Reroll;
+    }
     // Nothing fits: look again if it is cheap and there is room.
     let room = run.pages.len() < run.page_capacity() || run.arcana.len() < MAX_ARCANA;
-    let cost = run.reroll_cost();
     if room && run.fight + 1 < FIGHTS - 1 && cost <= 3 && run.embers >= cost + reserve + 6 {
         return Action::Reroll;
     }

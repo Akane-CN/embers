@@ -121,11 +121,11 @@ pub static RULES_V4: Ruleset = Ruleset {
     //        B18 B19 B20 B21 B22 B23 B24 B25 B26 B27 B28 B29 B30  X1–X5 (sold for half)
               7,  7,  8,  6,  6,  5,  8,  7,  4,  8,  7,  6,  5,   10, 10, 10, 10, 10],
     rates: &[
-        RateDef { due_percent: 110, ..RATE_0 },
+        RateDef { due_percent: 100, ..RATE_0 },
         RateDef { due_percent: 130, ..RATE_0 },
         RateDef { due_percent: 150, discards: -1, ..RATE_0 },
-        RateDef { due_percent: 180, discards: -1, interest_div: 3, ..RATE_0 },
-        RateDef { due_percent: 210, discards: -1, interest_div: 3, stoke_surcharge: 1 },
+        RateDef { due_percent: 172, discards: -1, interest_div: 3, ..RATE_0 },
+        RateDef { due_percent: 225, discards: -1, interest_div: 3, stoke_surcharge: 1 },
     ],
     ledger_due_percent: 0,
     features: F_ALL,

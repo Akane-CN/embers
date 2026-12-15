@@ -88,19 +88,19 @@ impl HandType {
 /// Hand rules (rules v4), as bits: what pages in the slots change about hand evaluation.
 /// Flushes and Straights need only 4 cards.
 pub const RULE_FOUR_CARDS: u8 = 1;
-/// Star and Candle count as one suit, Cog and Stone as another.
+/// Candle counts as Star.
 pub const RULE_SUIT_PAIRS: u8 = 2;
 /// Every played card scores.
 pub const RULE_ALL_SCORE: u8 = 4;
-/// A Straight's ranks may step by 2 (skip one rank) as well as by 1.
+/// A Straight may skip one rank, once (one step of 2 among steps of 1).
 pub const RULE_GAPS: u8 = 8;
 /// Rules v4 itself: five cards of one rank count as Four of a kind (v0.3 counts them as High card).
 pub const RULE_V4: u8 = 0x80;
 
 /// The suit a card counts as under `rules`.
 pub fn suit_under(suit: u8, rules: u8) -> u8 {
-    if rules & RULE_SUIT_PAIRS != 0 {
-        suit & 1
+    if rules & RULE_SUIT_PAIRS != 0 && suit == CANDLE {
+        STAR
     } else {
         suit
     }
@@ -111,95 +111,109 @@ pub fn evaluate_with(cards: &[Card], rules: u8) -> (HandType, Vec<usize>) {
     if rules == 0 {
         return evaluate(cards);
     }
-    let n = cards.len();
+    let (t, mask) = evaluate_mask(cards, rules);
+    (t, (0..cards.len()).filter(|i| mask & (1 << i) != 0).collect())
+}
+
+/// The same, with the scoring cards as a bitmask of positions; allocates nothing.
+pub fn evaluate_mask(cards: &[Card], rules: u8) -> (HandType, u8) {
+    let n = cards.len().min(8);
     let need = if rules & RULE_FOUR_CARDS != 0 { 4 } else { 5 };
-    let mut by_rank: [Vec<usize>; 15] = Default::default();
-    for (i, c) in cards.iter().enumerate() {
-        by_rank[c.rank as usize].push(i);
+    let all = ((1u16 << n) - 1) as u8;
+    // Positions by rank, and by suit as the rules count suits.
+    let mut by_rank = [0u8; 15];
+    let mut by_suit = [0u8; 4];
+    for (i, c) in cards.iter().enumerate().take(n) {
+        by_rank[c.rank as usize] |= 1 << i;
+        by_suit[suit_under(c.suit, rules) as usize & 3] |= 1 << i;
     }
-    let sorted = |mut v: Vec<usize>| {
-        insertion_sort(&mut v);
-        v
-    };
-    // The cards of the commonest suit (as the rules count suits), if there are enough of them.
-    let flush = (0..4u8)
-        .map(|s| (0..n).filter(|i| suit_under(cards[*i].suit, rules) == s).collect::<Vec<usize>>())
-        .filter(|v| v.len() >= need)
-        .max_by_key(|v| v.len());
-    let straight_in = |idx: &[usize]| straight_of(cards, idx, need, rules & RULE_GAPS != 0);
-    let all: Vec<usize> = (0..n).collect();
-    let scoring = |v: Vec<usize>| if rules & RULE_ALL_SCORE != 0 { all.clone() } else { sorted(v) };
-
-    let mut groups: Vec<(usize, u8)> = (2..=14u8).filter(|r| !by_rank[*r as usize].is_empty()).map(|r| (by_rank[r as usize].len(), r)).collect();
-    insertion_sort(&mut groups);
-    groups.reverse();
-    let group = |k: usize| -> Vec<usize> { by_rank[groups[k].1 as usize].clone() };
-
-    if let Some(f) = &flush {
-        if let Some(sf) = straight_in(f) {
+    let scoring = |m: u8| if rules & RULE_ALL_SCORE != 0 { all } else { m };
+    // The commonest suit with enough cards (the lowest suit of equals).
+    let mut flush = 0u8;
+    for m in by_suit {
+        if m.count_ones() as usize >= need && m.count_ones() > flush.count_ones() {
+            flush = m;
+        }
+    }
+    let gaps = rules & RULE_GAPS != 0;
+    // The two largest groups of equal rank (larger first, then higher rank first).
+    let (mut g1, mut g2) = ((0u32, 0u8), (0u32, 0u8));
+    for r in (2..=14u8).rev() {
+        let c = by_rank[r as usize].count_ones();
+        if c > g1.0 {
+            g2 = g1;
+            g1 = (c, r);
+        } else if c > g2.0 {
+            g2 = (c, r);
+        }
+    }
+    let group = |r: u8| by_rank[r as usize];
+    if flush != 0 {
+        let sf = straight_mask(cards, flush, need, gaps);
+        if sf != 0 {
             return (HandType::StraightFlush, scoring(sf));
         }
     }
-    if groups[0].0 >= 4 {
-        return (HandType::Four, scoring(group(0)));
+    if g1.0 >= 4 {
+        return (HandType::Four, scoring(group(g1.1)));
     }
-    if groups[0].0 == 3 && groups.len() > 1 && groups[1].0 >= 2 {
-        return (HandType::FullHouse, scoring(all.clone()));
+    if g1.0 == 3 && g2.0 >= 2 {
+        return (HandType::FullHouse, scoring(all));
     }
-    if let Some(f) = flush {
-        return (HandType::Flush, scoring(f));
+    if flush != 0 {
+        return (HandType::Flush, scoring(flush));
     }
-    if let Some(st) = straight_in(&all) {
+    let st = straight_mask(cards, all, need, gaps);
+    if st != 0 {
         return (HandType::Straight, scoring(st));
     }
-    if groups[0].0 == 3 {
-        return (HandType::Three, scoring(group(0)));
+    if g1.0 == 3 {
+        return (HandType::Three, scoring(group(g1.1)));
     }
-    if groups[0].0 == 2 && groups.len() > 1 && groups[1].0 == 2 {
-        let mut v = group(0);
-        v.extend(group(1));
-        return (HandType::TwoPair, scoring(v));
+    if g1.0 == 2 && g2.0 == 2 {
+        return (HandType::TwoPair, scoring(group(g1.1) | group(g2.1)));
     }
-    if groups[0].0 == 2 {
-        return (HandType::Pair, scoring(group(0)));
+    if g1.0 == 2 {
+        return (HandType::Pair, scoring(group(g1.1)));
     }
-    let top = groups[0].1;
-    (HandType::HighCard, scoring(alloc::vec![by_rank[top as usize][0]]))
+    // High card: the highest rank, earliest position.
+    let m = group(g1.1);
+    (HandType::HighCard, scoring(m & m.wrapping_neg()))
 }
 
-/// The positions (one per rank, the earliest) of a run of at least `need` distinct ranks among the cards at `idx`,
-/// each rank 1 above the last (or 1 or 2 with `gaps`); the Origin counts low as well as high. None if there is none.
-fn straight_of(cards: &[Card], idx: &[usize], need: usize, gaps: bool) -> Option<Vec<usize>> {
-    // Ranks present, as 1..=14 (the Origin, 14, also as 1).
-    let mut first = [usize::MAX; 15];
-    for &i in idx {
-        let r = cards[i].rank as usize;
-        if first[r] == usize::MAX {
-            first[r] = i;
+/// The positions (one per rank, the earliest) of the longest run of at least `need` distinct ranks among the cards
+/// in `among` (a bitmask), each rank 1 above the last (with `gaps`, one step may be 2); the Origin counts low as
+/// well as high. 0 if there is none.
+fn straight_mask(cards: &[Card], among: u8, need: usize, gaps: bool) -> u8 {
+    let mut first = [0u8; 15];
+    for (i, c) in cards.iter().enumerate().take(8) {
+        if among & (1 << i) != 0 && first[c.rank as usize] == 0 {
+            first[c.rank as usize] = 1 << i;
         }
     }
     first[1] = first[14];
-    let step = if gaps { 2 } else { 1 };
-    let mut best: Option<Vec<usize>> = None;
+    let (mut best, mut best_len) = (0u8, 0usize);
     for start in 1..=14usize {
-        if first[start] == usize::MAX {
+        if first[start] == 0 {
             continue;
         }
-        let mut run = alloc::vec![first[start]];
-        let mut r = start;
+        let (mut run, mut len, mut r, mut skip) = (first[start], 1usize, start, gaps as usize);
         loop {
-            let next = (r + 1..=(r + step).min(14)).find(|x| first[*x] != usize::MAX);
+            let next = (r + 1..=(r + 1 + skip).min(14)).find(|x| first[*x] != 0);
             match next {
                 // The Origin may not be used twice (low and high).
                 Some(x) if !(x == 14 && start == 1) => {
-                    run.push(first[x]);
+                    skip -= x - r - 1;
+                    run |= first[x];
+                    len += 1;
                     r = x;
                 }
                 _ => break,
             }
         }
-        if run.len() >= need && best.as_ref().map(|b| run.len() > b.len()).unwrap_or(true) {
-            best = Some(run);
+        if len >= need && len > best_len {
+            best = run;
+            best_len = len;
         }
     }
     best

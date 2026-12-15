@@ -44,7 +44,7 @@ Visual effects are not part of this work.
 
 ## 3. New pages
 
-The pool grows from 23 to 36 pages, plus 5 legendary pages. Ids and codes continue after B17. Prices and rarities are first guesses.
+The pool grows from 23 to 36 pages, plus 5 legendary pages. Ids and codes continue after B17. Prices and rarities are first guesses. The tables in sections 3–5 give the starting numbers; the tuned ones are in the [tuning record](v4-expansion-tuning.md).
 
 ### 3.1 A: pages that change the rules
 
@@ -306,16 +306,25 @@ On top of G1–G6, re-checked with everything in:
 All of sections 3–6 run in the engine and the simulator; v0.3 is unchanged (golden snapshots, event digest, simulator, builder, the committed audit, contract tests). Where the code differs from the text above:
 - **Last Stand** gives one more hand and one more discard (5.3).
 - **Broker's curse** is DueUp 10% (5.4).
-- **Candle Stub** starts its counter at 11, so its first fight gives +20 after the first decrement.
+- **Candle Stub** counts down at the start of every fight, the first included.
 - **Red Ink** adds its 10 debt after the first fight starts, so interest first falls due at the second fight.
 - **Locked pages:** when every page of one rarity is locked, the auction draws from the other rarity.
 - **The Soul Fragment** is used at the auction only.
 - A **Sacrificial Knife** never destroys a Ledger card.
-- Each **Rate**'s numbers are unchanged; the expansion's numbers are still the starting ones, and section 8's gates are next.
+- **Tuned** to section 8's gates since: the numbers, and how each gate was read, are in the [tuning record](v4-expansion-tuning.md). The tuning changed some rules as well:
+  - Twin Ledger pairs only Candle with Star, and only in hands (Flushes); other pages' suit conditions read the printed suit.
+  - Skipped Page allows one skip a Straight.
+  - Full Folio gives a hand as well as a slot (a new rule word, `hands`).
+  - Each ledger raises the Dues by its own amount.
+  - The Rates moved: 100/130/150/172/225%.
+  - A Rake costs at least 1 Ember, however many pages lower its cost.
+  - Ledger cards L2, L3 and L4 are stronger, L6 weaker, so that three Ledger cards are still worth their slots next to the stronger expansion pages.
 
-Cost so far, not deployed: the expansion's interpreter is compiled into the v0.3 scripts too (`embers-run` 52,352 → 69,256 B, `embers-duel` 68,712 → 85,456 B). Phase 5 either ships it with v4, which needs it, or builds v0.3 without it. The page's WebAssembly is 173,156 B (57.3 KB compressed, within its 64 KB budget).
+Cost so far, not deployed: the expansion's interpreter is compiled into the v0.3 scripts too (`embers-run` 52,352 → 67,904 B, `embers-duel` 68,712 → 84,080 B). Phase 5 either ships it with v4, which needs it, or builds v0.3 without it. The page's WebAssembly is 168,236 B (55.9 KB compressed, within its 64 KB budget).
 
 ## 10. Questions
+
+All four were confirmed as written (2026-12-15).
 
 1. Last Stand as in 5.3 (win: double reward; lose: double Shortfall)?
 2. The rival as in 5.4: takes the most expensive page left; curses only on the Warden fight?

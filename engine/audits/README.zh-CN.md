@@ -53,6 +53,14 @@ fail_on = ["broken"]              # "broken"、"dead"；[] 表示从不报错
 
 带购买的通关率（目标 G1 和 G6）来自模拟器：`RULES=4 RATE=3 BOTS=competent,builder cargo run --release -p embers-sim -- 2000`。
 
+**扩展。** 加上扩展（[docs/design/v4-expansion.zh-CN.md](../../docs/design/v4-expansion.zh-CN.md)）后，借页编号到 `B30`，`B31`–`B35` 是五张传说页。`features_off = ["rival"]` 表示不带对手收藏家打：固定组合没法靠买页卡不让它拿走。扩展的配置（目标 G2–G5、G9 和 G12，见[调数值记录](../../docs/design/v4-expansion-tuning.zh-CN.md)）：
+
+- `x-r3.toml`：利率 3，36 张页卡的每个 3 张和 4 张组合，最多三张账本卡（4 核约 75 分钟）；
+- `x-r0-top5.toml`、`x-r4-top5.toml`：利率 0 和利率 4，最强 16 张的每个 5 张组合；
+- `x-r3-legendary.toml`：最强 16 张加传说页，3 张和 4 张的组合。
+
+需要带购买打整局的目标（G1、两张页卡的 G3、G6–G11）用一条命令打印：`cargo run --release -p embers-sim --bin embers-gates -- 1500`。
+
 ## 一个组合是怎么打的
 
 - **卡怎么到位。** 账本卡和游戏里一样在开局时带入，最多三张。借来的书页按 `arrival` 到位：`auction` 是按编号顺序每次拍卖会到手一张，并按价格付钱，钱不够（借火也不够）就等下一次拍卖会；`start` 是开局前全部到位，代表这个组合的上限强度。

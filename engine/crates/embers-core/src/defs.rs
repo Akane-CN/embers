@@ -182,9 +182,11 @@ pub struct RuleMods {
     pub page_slots: u8,
     /// Every hand type counts this many levels higher (expansion).
     pub hand_levels: u8,
+    /// Hands per fight (the rules: 4), plus this (expansion).
+    pub hands: u8,
 }
 
-pub const NO_MODS: RuleMods = RuleMods { rake_cost: 0, rake_limit: 0, debt_limit: 0, stoke_cost: 0, page_slots: 0, hand_levels: 0 };
+pub const NO_MODS: RuleMods = RuleMods { rake_cost: 0, rake_limit: 0, debt_limit: 0, stoke_cost: 0, page_slots: 0, hand_levels: 0, hands: 0 };
 
 /// What a page can do that no clause says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -233,14 +235,19 @@ pub enum Curse {
 
 /// Editions (expansion): one byte on a page in a slot.
 pub const EDITION_NONE: u8 = 0;
-/// +50 Chips.
+/// + Chips (GILT_CHIPS).
 pub const EDITION_GILT: u8 = 1;
-/// +10 Mult.
+/// + Mult (HOLO_MULT).
 pub const EDITION_HOLO: u8 = 2;
-/// ×1.5 Mult.
+/// × Mult (ILLUMINATED_TIMES).
 pub const EDITION_ILLUMINATED: u8 = 3;
 /// Takes no slot.
 pub const EDITION_BLANK: u8 = 4;
+
+/// What the editions do: Gilt adds Chips, Holographic adds Mult, Illuminated multiplies the Mult (hundredths).
+pub const GILT_CHIPS: u64 = 5;
+pub const HOLO_MULT: u64 = 1;
+pub const ILLUMINATED_TIMES: u64 = 110;
 
 /// What an edition adds to a page's price at the auction.
 pub const fn edition_price(e: u8) -> u32 {
@@ -368,37 +375,36 @@ const RESONANCE: u64 = 25;
 /// The 23 Page cards of rules v4 (docs/design/v4.md): ids 0–13 keep their v0.3 names, 14–22 are new. Their
 /// numbers are the audits' (docs/design/v4-tuning.md).
 pub const PAGES_V4: [PageDef; 41] = [
-    // 0 L1 Star Chart Fragment (Astral core): Straight, Flush or Straight flush +4 Mult; other hands +1.
+    // 0 L1 Star Chart Fragment (Astral core): Straight, Flush or Straight flush +3 Mult; other hands +1.
     PageDef {
         covenant: Covenant::Astral,
         resonance: RESONANCE,
-        ..page(&[Clause { otherwise: &[Effect::Mult(Amount::of(1))], ..clause(Play, HandIn(STRAIGHTS_AND_FLUSHES), &[Effect::Mult(Amount::of(4))]) }])
+        ..page(&[Clause { otherwise: &[Effect::Mult(Amount::of(1))], ..clause(Play, HandIn(STRAIGHTS_AND_FLUSHES), &[Effect::Mult(Amount::of(3))]) }])
     },
-    // 1 L2 Brass Gear (Forge core): Cog cards +15 Chips; sealed Cog cards +8 more.
+    // 1 L2 Brass Gear (Forge core): Cog cards +16 Chips; sealed Cog cards +8 more.
     PageDef {
         covenant: Covenant::Forge,
         resonance: RESONANCE,
-        ..page(&[clause(ScoringCard, Suit(COG), &[Effect::Chips(Amount::of(15))]), clause(ScoringCard, SuitSealed(COG), &[Effect::Chips(Amount::of(8))])])
+        ..page(&[clause(ScoringCard, Suit(COG), &[Effect::Chips(Amount::of(16))]), clause(ScoringCard, SuitSealed(COG), &[Effect::Chips(Amount::of(8))])])
     },
-    // 2 L3 Vigil Candle (Blood core): Stokes cost 1 Ember less; each Stoke gives +4 Mult more (+7 in all).
-    PageDef { covenant: Covenant::Blood, resonance: RESONANCE, stoke_bonus: Amount::of(4), mods: RuleMods { stoke_cost: -1, ..NO_MODS }, ..page(&[]) },
-    // 3 L4 Ledger of the Dead (Epitaph core): +1 Mult per 4 cards discarded this fight.
-    PageDef { covenant: Covenant::Epitaph, resonance: RESONANCE, ..page(&[clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::DiscardedThisFight, 1, 4))])]) },
+    // 2 L3 Vigil Candle (Blood core): Stokes cost 1 Ember less; each Stoke gives +5 Mult more (+8 in all).
+    PageDef { covenant: Covenant::Blood, resonance: RESONANCE, stoke_bonus: Amount::of(5), mods: RuleMods { stoke_cost: -1, ..NO_MODS }, ..page(&[]) },
+    // 3 L4 Ledger of the Dead (Epitaph core): +1 Mult per 3 cards discarded this fight.
+    PageDef { covenant: Covenant::Epitaph, resonance: RESONANCE, ..page(&[clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::DiscardedThisFight, 1, 3))])]) },
     // 4 L5 Mirrored Contract (Mirror core): the first scoring card scores again; one card more for every
     //   2 other Mirror pages.
     PageDef { covenant: Covenant::Mirror, retrigger_cards: Amount::per(1, Var::OtherCovenantPages, 1, 2), retrigger_times: 1, ..page(&[]) },
-    // 5 L6 The Nameless Leaf (Nameless core): ×1.45 Mult, ×1.85 while in debt; 2 Embers at the start of every
-    //   fight.
+    // 5 L6 The Nameless Leaf (Nameless core): ×1.5 Mult, ×1.8 while in debt; 2 Embers at the start of every fight.
     PageDef {
         covenant: Covenant::Nameless,
         resonance: RESONANCE,
         upkeep: 2,
-        ..page(&[Clause { otherwise: &[Effect::Times(145)], ..clause(Play, InDebt, &[Effect::Times(185)]) }])
+        ..page(&[Clause { otherwise: &[Effect::Times(150)], ..clause(Play, InDebt, &[Effect::Times(180)]) }])
     },
     // 6 B1 Soot-Stained Folio (bridge): +2 Mult for each different covenant in the slots.
     page(&[clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::DistinctCovenants, 2, 1))])]),
-    // 7 B2 Railway Timetable (bridge): Two pair or a Full house: +20 Chips and a discard.
-    page(&[clause(Play, HandIn(PAIRS_OF_PAIRS), &[Effect::Chips(Amount::of(20)), Effect::GainDiscard])]),
+    // 7 B2 Railway Timetable (bridge): Two pair or a Full house: +30 Chips and a discard.
+    page(&[clause(Play, HandIn(PAIRS_OF_PAIRS), &[Effect::Chips(Amount::of(30)), Effect::GainDiscard])]),
     // 8 B3 Pawn Ticket (Nameless): +3 Mult per discard left this fight.
     PageDef { covenant: Covenant::Nameless, ..page(&[clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::DiscardsLeft, 3, 1))])]) },
     // 9 B4 Fog City Star Chart (Astral): Star cards +3 Mult.
@@ -409,33 +415,36 @@ pub const PAGES_V4: [PageDef; 41] = [
     PageDef { covenant: Covenant::Mirror, ..page(&[clause(ScoringCard, RankIn(COURTS), &[Effect::Chips(Amount::of(10)), Effect::Mult(Amount::of(2))])]) },
     // 12 B7 Graveyard Bell (bridge): exactly 5 cards played ×1.3 Mult.
     page(&[clause(Play, CardsPlayed(5), &[Effect::Times(130)])]),
-    // 13 B8 Midnight Deed (Blood): +1 Mult per 5 Embers held.
-    PageDef { covenant: Covenant::Blood, ..page(&[clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::EmbersHeld, 1, 5))])]) },
+    // 13 B8 Midnight Deed (Blood): +1 Mult per 4 Embers held.
+    PageDef { covenant: Covenant::Blood, ..page(&[clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::EmbersHeld, 1, 4))])]) },
     // 14 Orrery (Astral): a Straight, Flush or Straight flush that clears the fight gains a level.
     PageDef { covenant: Covenant::Astral, ..page(&[clause(FightCleared, HandIn(STRAIGHTS_AND_FLUSHES), &[Effect::LevelPlayedHand])]) },
     // 15 Star Annotations (Astral): + Chips = the played hand type's level × 15.
     PageDef { covenant: Covenant::Astral, ..page(&[clause(Play, Always, &[Effect::Chips(Amount::per(0, Var::PlayedHandLevel, 15, 1))])]) },
-    // 16 Bellows (Forge): the first unsealed Cog card to score in a play gets a Copper Seal.
-    PageDef { covenant: Covenant::Forge, ..page(&[Clause { limit: 1, ..clause(ScoringCard, SuitUnsealed(COG), &[Effect::SealCard(SEAL_BRASS)]) }]) },
-    // 17 Rivet Ledger (Forge): +3 Mult, and +1 Mult for every 3 sealed cards in the deck.
-    PageDef { covenant: Covenant::Forge, ..page(&[clause(Play, Always, &[Effect::Mult(Amount::per(3, Var::SealedInDeck, 1, 3))])]) },
-    // 18 Ember Pump (Blood): overkill becomes Embers, 2 per 25% of the Due, at most 4 a fight; Stokes cost 1 Ember
-    //   less and give +3 Mult more.
+    // 16 Bellows (Forge): +1 Mult; the first unsealed Cog card to score in a play gets a Copper Seal.
+    PageDef {
+        covenant: Covenant::Forge,
+        ..page(&[clause(Play, Always, &[Effect::Mult(Amount::of(1))]), Clause { limit: 1, ..clause(ScoringCard, SuitUnsealed(COG), &[Effect::SealCard(SEAL_BRASS)]) }])
+    },
+    // 17 Rivet Ledger (Forge): +2 Mult, and +1 Mult for every 4 sealed cards in the deck.
+    PageDef { covenant: Covenant::Forge, ..page(&[clause(Play, Always, &[Effect::Mult(Amount::per(2, Var::SealedInDeck, 1, 4))])]) },
+    // 18 Ember Pump (Blood): overkill becomes Embers, 2 per 25% of the Due, at most 8 a fight; Stokes cost 1 Ember
+    //   less and give +5 Mult more.
     PageDef {
         covenant: Covenant::Blood,
-        special: Special::OverkillEmbers { per_quarter: 2, cap: 4 },
-        stoke_bonus: Amount::of(3),
+        special: Special::OverkillEmbers { per_quarter: 2, cap: 8 },
+        stoke_bonus: Amount::of(5),
         mods: RuleMods { stoke_cost: -1, ..NO_MODS },
         ..page(&[])
     },
     // 19 Epitaph (Epitaph): each Stone card discarded: +3 Mult on the next play.
     PageDef { covenant: Covenant::Epitaph, ..page(&[clause(Discard, Suit(STONE), &[Effect::BankMult(Amount::of(3))])]) },
-    // 20 Gravedigger (Epitaph): Rake costs 1 Ember (not 3), up to 3 a fight (not 2); +1 Chip per card discarded
-    //   this fight.
+    // 20 Gravedigger (Epitaph): Rake costs 1 Ember (not 3), up to 3 a fight (not 2); +3 Chips, and +1 Chip per card
+    //   discarded this fight.
     PageDef {
         covenant: Covenant::Epitaph,
         mods: RuleMods { rake_cost: -2, rake_limit: 1, ..NO_MODS },
-        ..page(&[clause(Play, Always, &[Effect::Chips(Amount::per(0, Var::DiscardedThisFight, 1, 1))])])
+        ..page(&[clause(Play, Always, &[Effect::Chips(Amount::per(3, Var::DiscardedThisFight, 1, 1))])])
     },
     // 21 Echo Glass (Mirror): acts as the page to its right.
     PageDef { covenant: Covenant::Mirror, special: Special::CopyRight, ..page(&[]) },
@@ -448,63 +457,73 @@ pub const PAGES_V4: [PageDef; 41] = [
     // ---- expansion (docs/design/v4-expansion.md); placeholder names, starting numbers.
     // 23 B18 Torn Star Atlas (Astral): Flushes and Straights need only 4 cards.
     PageDef { covenant: Covenant::Astral, hand_rules: RULE_FOUR_CARDS, ..page(&[]) },
-    // 24 B19 Twin Ledger (Mirror): Star and Candle count as one suit, Cog and Stone as another.
-    PageDef { covenant: Covenant::Mirror, hand_rules: RULE_SUIT_PAIRS, ..page(&[]) },
-    // 25 B20 Every Line Counts (Forge): every played card scores.
-    PageDef { covenant: Covenant::Forge, hand_rules: RULE_ALL_SCORE, ..page(&[]) },
-    // 26 B21 Skipped Page (bridge): a Straight may skip ranks (steps of 1 or 2).
+    // 24 B19 Twin Ledger (Mirror): Candle cards count as Star cards in hands (Flushes; not other pages' suit
+    //   conditions); Star and Candle cards +1 Mult (at most 2 a play).
+    PageDef { covenant: Covenant::Mirror, hand_rules: RULE_SUIT_PAIRS, ..page(&[Clause { limit: 2, ..clause(ScoringCard, SuitIn(1 << STAR | 1 << CANDLE), &[Effect::Mult(Amount::of(1))]) }]) },
+    // 25 B20 Every Line Counts (Forge): every played card scores, and each scoring card +1 Mult (at most 2 a play).
+    PageDef {
+        covenant: Covenant::Forge,
+        hand_rules: RULE_ALL_SCORE,
+        ..page(&[Clause { limit: 2, ..clause(ScoringCard, Always, &[Effect::Mult(Amount::of(1))]) }])
+    },
+    // 26 B21 Skipped Page (bridge): a Straight may skip one rank, once.
     PageDef { hand_rules: RULE_GAPS, ..page(&[]) },
     // 27 B22 Compound Book (Nameless): each Two pair played: +1 Mult for the rest of the run.
     PageDef {
         covenant: Covenant::Nameless,
         ..page(&[clause(Play, HandIn(TWO_PAIR), &[Effect::Grow(1)]), clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Counter, 1, 1))])])
     },
-    // 28 B23 Candle Stub (Blood): +20 Mult; −2 at the start of each fight; burns out at 0.
+    // 28 B23 Candle Stub (Blood): +8 Mult; −1 at the start of each fight; burns out at 0.
     PageDef {
         covenant: Covenant::Blood,
-        counter_start: 11,
+        counter_start: 9,
         burns_out: true,
-        ..page(&[clause(FightStart, Always, &[Effect::Grow(-1)]), clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Counter, 2, 1))])])
+        ..page(&[clause(FightStart, Always, &[Effect::Grow(-1)]), clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Counter, 1, 1))])])
     },
-    // 29 B24 Debtors' List (Epitaph): ×1 Mult, and ×0.25 more for each Warden cleared while it is held.
+    // 29 B24 Debtors' List (Epitaph): ×1 Mult, and ×0.3 more for each Warden cleared while it is held.
     PageDef {
         covenant: Covenant::Epitaph,
         ..page(&[
             clause(FightCleared, WardenFight, &[Effect::Grow(1)]),
-            clause(Play, Always, &[Effect::TimesAmount(Amount::per(100, Var::Counter, 25, 1))]),
+            clause(Play, Always, &[Effect::TimesAmount(Amount::per(100, Var::Counter, 30, 1))]),
         ])
     },
-    // 30 B25 Borrowed Flame (Blood): ×3 Mult; at the end of each fight, 1 in 6 that it goes out.
-    PageDef { covenant: Covenant::Blood, special: Special::Fragile { one_in: 6 }, ..page(&[clause(Play, Always, &[Effect::Times(300)])]) },
-    // 31 B26 Promissory Note (Nameless): does nothing; its sell value rises by 2 Embers each fight.
-    PageDef { covenant: Covenant::Nameless, special: Special::Savings { per_fight: 2 }, ..page(&[]) },
+    // 30 B25 Borrowed Flame (Blood): ×2 Mult; at the end of each fight, 1 in 6 that it goes out.
+    PageDef { covenant: Covenant::Blood, special: Special::Fragile { one_in: 6 }, ..page(&[clause(Play, Always, &[Effect::Times(200)])]) },
+    // 31 B26 Promissory Note (Nameless): its sell value rises by 2 Embers each fight; +2 Mult for every 3 fights it has
+    //   been held (rounded down).
+    PageDef {
+        covenant: Covenant::Nameless,
+        special: Special::Savings { per_fight: 2 },
+        ..page(&[clause(FightStart, Always, &[Effect::Grow(1)]), clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Counter, 2, 3))])])
+    },
     // 32 B27 Sacrificial Knife (Epitaph): at the start of each fight, destroys the Borrowed page to its right and
-    //   gains Mult equal to twice that page's sell value, for the rest of the run.
+    //   gains Mult equal to three times that page's sell value, for the rest of the run.
     PageDef {
         covenant: Covenant::Epitaph,
-        special: Special::Sacrifice { times: 2 },
+        special: Special::Sacrifice { times: 3 },
         ..page(&[clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Counter, 1, 1))])])
     },
-    // 33 B28 Held Back (Mirror): each King held in hand: ×1.3 Mult.
-    PageDef { covenant: Covenant::Mirror, ..page(&[clause(Held, RankIn(KINGS), &[Effect::Times(130)])]) },
-    // 34 B29 Final Notice (Nameless): the fight's last hand: ×2 Mult.
-    PageDef { covenant: Covenant::Nameless, ..page(&[clause(Play, LastHand, &[Effect::Times(200)])]) },
-    // 35 B30 Broker (bridge): +1 Mult for each auction reroll while it is held.
-    page(&[clause(Reroll, Always, &[Effect::Grow(1)]), clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Counter, 1, 1))])]),
+    // 33 B28 Held Back (Mirror): each Bishop or King held in hand: ×1.3 Mult.
+    PageDef { covenant: Covenant::Mirror, ..page(&[clause(Held, RankIn(COURTS), &[Effect::Times(130)])]) },
+    // 34 B29 Final Notice (Nameless): the fight's last hand: ×3 Mult.
+    PageDef { covenant: Covenant::Nameless, ..page(&[clause(Play, LastHand, &[Effect::Times(300)])]) },
+    // 35 B30 Broker (bridge): +1.5 Mult for each auction reroll while it is held (rounded down).
+    page(&[clause(Reroll, Always, &[Effect::Grow(1)]), clause(Play, Always, &[Effect::Mult(Amount::per(0, Var::Counter, 3, 2))])]),
     // ---- legendary pages (from the Soul Fragment Arcana; never at the auction).
-    // 36 X1 Full Folio: +1 Page slot.
-    PageDef { mods: RuleMods { page_slots: 1, ..NO_MODS }, ..page(&[]) },
+    // 36 X1 Full Folio: +1 Page slot and +1 hand each fight.
+    PageDef { mods: RuleMods { page_slots: 1, hands: 1, ..NO_MODS }, ..page(&[]) },
     // 37 X2 Endless Night: the fight's first play scores every scoring card once more.
     PageDef { special: Special::RetriggerFirstHand, ..page(&[]) },
-    // 38 X3 Book Burning: every scoring card +1 Chip for each 5 cards discarded this run.
-    page(&[clause(ScoringCard, Always, &[Effect::Chips(Amount::per(0, Var::DiscardedThisRun, 1, 5))])]),
-    // 39 X4 Old Creditor: ×(1 + debt ÷ 5) Mult; debt limit +10.
+    // 38 X3 Book Burning: every scoring card +1 Chip for each 6 cards discarded this run.
+    page(&[clause(ScoringCard, Always, &[Effect::Chips(Amount::per(0, Var::DiscardedThisRun, 1, 6))])]),
+    // 39 X4 Old Creditor: ×(1 + debt ÷ 5) Mult; debt limit +5.
     PageDef {
-        mods: RuleMods { debt_limit: 10, ..NO_MODS },
-        ..page(&[clause(Play, Always, &[Effect::TimesAmount(Amount::per(100, Var::Debt, 20, 1))])])
+        mods: RuleMods { debt_limit: 5, ..NO_MODS },
+        ..page(&[clause(Play, Always, &[Effect::TimesAmount(Amount::per(100, Var::Debt, 100, 5))])])
     },
-    // 40 X5 Stars Aligned: every hand type counts 2 levels higher.
-    PageDef { mods: RuleMods { hand_levels: 2, ..NO_MODS }, ..page(&[]) },
+    // 40 X5 Stars Aligned: every hand type counts 1 level higher; 1 Ember at the start of every fight.
+    PageDef { upkeep: 1, mods: RuleMods { hand_levels: 1, ..NO_MODS }, ..page(&[]) },
 ];
 
 /// The curse of each page of rules v4 (by id), for the rival collector (expansion). Ledger cards and legendary pages

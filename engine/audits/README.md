@@ -53,6 +53,14 @@ Card names: `L1`–`L6` are the Ledger cards, `B1`–`B8` the Borrowed pages (RU
 
 The clear rates with shopping (gates G1 and G6) come from the simulator: `RULES=4 RATE=3 BOTS=competent,builder cargo run --release -p embers-sim -- 2000`.
 
+**The expansion.** With the expansion ([docs/design/v4-expansion.md](../../docs/design/v4-expansion.md)) the Borrowed pages run to `B30`, and `B31`–`B35` are the five legendary pages. `features_off = ["rival"]` plays without the rival collector: a fixed set cannot buy pages to keep them from it. The expansion's configs (gates G2–G5, G9 and G12, [tuning record](../../docs/design/v4-expansion-tuning.md)):
+
+- `x-r3.toml`: every set of 3 and 4 of the 36 pages at Rate 3, at most three Ledger cards (about 75 minutes on 4 cores);
+- `x-r0-top5.toml`, `x-r4-top5.toml`: every five-page set of the 16 strongest at Rates 0 and 4;
+- `x-r3-legendary.toml`: the 16 strongest with the legendary pages, in sets of 3 and 4.
+
+The gates that need whole runs with shopping (G1, G3 for two pages, G6–G11) are printed by one command: `cargo run --release -p embers-sim --bin embers-gates -- 1500`.
+
 ## How a set is played
 
 - **The cards.** Ledger cards are brought in at the start, as in the game, at most three. Borrowed pages arrive as `arrival` says. With `auction`, one arrives at each auction, in id order, paid for at its price; a page the run cannot pay for (even by borrowing) waits for the next auction. With `start`, all are there before the first fight: the set's ceiling.

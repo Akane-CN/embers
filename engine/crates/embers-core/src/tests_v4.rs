@@ -78,13 +78,13 @@ fn a_plain_pair_scores_as_in_v3() {
 
 #[test]
 fn resonance_raises_a_ledger_card_by_a_quarter_per_covenant_page() {
-    // Brass Gear: the Cog 7 +15 Chips → 41 × 2. With Rivet Ledger (Forge) beside it: +18.
-    assert_eq!(settle(&v4(0, &[L2], &PAIR), PAIR_MASK), 82);
-    // (Rivet Ledger adds its own +3 Mult.)
-    assert_eq!(settle(&v4(0, &[L2, RIVETS], &PAIR), PAIR_MASK), (26 + 18) * 5);
-    // A ×Mult: what it adds above ×1 grows. Nameless Leaf ×1.45 with Blank Deed (Nameless, no debt: +0) → ×1.56.
-    assert_eq!(settle(&v4(0, &[L6], &PAIR), PAIR_MASK), 26 * 290 / 100);
-    assert_eq!(settle(&v4(0, &[L6, DEED], &PAIR), PAIR_MASK), 26 * 312 / 100);
+    // Brass Gear: the Cog 7 +16 Chips → 42 × 2. With Rivet Ledger (Forge) beside it: +20.
+    assert_eq!(settle(&v4(0, &[L2], &PAIR), PAIR_MASK), 84);
+    // (Rivet Ledger adds its own +2 Mult.)
+    assert_eq!(settle(&v4(0, &[L2, RIVETS], &PAIR), PAIR_MASK), (26 + 20) * 4);
+    // A ×Mult: what it adds above ×1 grows. Nameless Leaf ×1.5 with Blank Deed (Nameless, no debt: +0) → ×1.62.
+    assert_eq!(settle(&v4(0, &[L6], &PAIR), PAIR_MASK), 26 * 300 / 100);
+    assert_eq!(settle(&v4(0, &[L6, DEED], &PAIR), PAIR_MASK), 26 * 324 / 100);
 }
 
 #[test]
@@ -96,8 +96,8 @@ fn vigil_candle_makes_each_stoke_worth_more() {
     let hand = run.hand.clone();
     run.apply(Action::Stoke).unwrap();
     run.hand = hand;
-    // 2 + (3 + 4) Mult.
-    assert_eq!(settle(&run, PAIR_MASK), 26 * 9);
+    // 2 + (3 + 5) Mult.
+    assert_eq!(settle(&run, PAIR_MASK), 26 * 10);
 }
 
 #[test]
@@ -113,17 +113,17 @@ fn mirrored_contract_retriggers_one_more_card_per_mirror_page() {
 #[test]
 fn nameless_leaf_multiplies_more_in_debt() {
     let mut run = v4(0, &[L6], &PAIR);
-    assert_eq!(settle(&run, PAIR_MASK), 26 * 290 / 100);
+    assert_eq!(settle(&run, PAIR_MASK), 26 * 300 / 100);
     run.debt = 1;
-    assert_eq!(settle(&run, PAIR_MASK), 26 * 370 / 100);
+    assert_eq!(settle(&run, PAIR_MASK), 26 * 360 / 100);
 }
 
 #[test]
 fn soot_folio_counts_covenants_and_bellows_seals_one_cog() {
-    // No covenant: +0. Gravedigger (Epitaph) and Bellows (Forge): +4 Mult.
+    // No covenant: +0. Gravedigger (Epitaph) and Bellows (Forge): +4 Mult; Bellows +1 Mult more, Gravedigger +3 Chips.
     assert_eq!(settle(&v4(0, &[B1], &PAIR), PAIR_MASK), 52);
     let run = v4(0, &[B1, GRAVEDIGGER, BELLOWS], &PAIR);
-    assert_eq!(settle(&run, PAIR_MASK), 26 * 6);
+    assert_eq!(settle(&run, PAIR_MASK), (26 + 3) * 7);
     // Bellows: the Cog 7 is sealed, from the next play on.
     let cog7 = run.hand[1];
     assert_eq!(run.score_cards(&cards_of(&run, PAIR_MASK)).seals, vec![(cog7, SEAL_BRASS)]);
@@ -158,7 +158,7 @@ fn candle_tears_gain_embers_at_most_twice_a_play() {
     assert_eq!(out.embers, 2);
     let mut after = run.clone();
     after.apply(Action::Play(0b11111)).unwrap();
-    // A flush of (40 + 2+3+4+5+7) × 4 = 244 does not clear the Due (300 at 110%: 330): only the two Embers.
+    // A flush of (40 + 2+3+4+5+7) × 4 = 244 does not clear the Due (300 at 100%): only the two Embers.
     assert_eq!(after.embers, run.embers + 2);
 }
 
@@ -176,7 +176,7 @@ fn orrery_levels_a_flush_that_clears_the_fight() {
     run.due = 1;
     run.apply(Action::Play(PAIR_MASK)).unwrap();
     assert_eq!(run.hand_levels[HandType::Pair as usize], 1);
-    // A flush that does not clear (244 of 330): no level.
+    // A flush that does not clear (244 of 300): no level.
     let mut run = v4(0, &[ORRERY], &flush);
     run.apply(Action::Play(0b11111)).unwrap();
     assert_eq!(run.hand_levels[HandType::Flush as usize], level);
@@ -194,8 +194,8 @@ fn star_annotations_and_rivet_ledger_count_the_run() {
     for c in run.deck.iter_mut().filter(|c| c.rank == 12) {
         c.seal = SEAL_WAX;
     }
-    // 2 + 3 + 4 sealed Bishops ÷ 3.
-    assert_eq!(settle(&run, PAIR_MASK), 26 * 6);
+    // 2 + 2 + 4 sealed Bishops ÷ 4.
+    assert_eq!(settle(&run, PAIR_MASK), 26 * 5);
 }
 
 #[test]
@@ -208,9 +208,9 @@ fn ember_pump_turns_overkill_into_embers() {
         run.apply(Action::Play(PAIR_MASK)).unwrap();
         run.embers
     };
-    // 52 against a Due of 40: 12 over, 1 quarter → 2 Embers. Against 10: capped at 4.
+    // 52 against a Due of 40: 12 over, 1 quarter → 2 Embers. Against 10: capped at 8.
     assert_eq!(embers_after(&[PUMP], 40), embers_after(&[], 40) + 2);
-    assert_eq!(embers_after(&[PUMP], 10), embers_after(&[], 10) + 4);
+    assert_eq!(embers_after(&[PUMP], 10), embers_after(&[], 10) + 8);
     assert_eq!(embers_after(&[PUMP], 52), embers_after(&[], 52));
 }
 
@@ -234,6 +234,9 @@ fn epitaph_banks_mult_for_the_next_play() {
 fn gravedigger_and_blank_deed_change_the_rules() {
     let run = v4(0, &[GRAVEDIGGER], &PAIR);
     assert_eq!((run.rake_cost(), run.rake_limit()), (1, 3));
+    // Echo Glass copying it: four Rakes a fight, and a Rake still costs 1 Ember (never free).
+    let run = v4(0, &[ECHO, GRAVEDIGGER], &PAIR);
+    assert_eq!((run.rake_cost(), run.rake_limit()), (1, 4));
     let mut run = v4(0, &[GRAVEDIGGER], &PAIR);
     run.embers = 10;
     run.discards_left = 0;
@@ -267,13 +270,13 @@ fn echo_glass_acts_as_the_page_to_its_right() {
 fn rates_raise_the_due_and_cut_discards_interest_and_stokes() {
     let at = |rate: u8| Run::with_rules([5u8; 32], &[], false, &RULES_V4, rate).unwrap();
     let r0 = at(0);
-    assert_eq!(r0.due, DUES[0] * 110 / 100);
+    assert_eq!(r0.due, DUES[0]);
     assert_eq!(r0.discards_left, BASE_DISCARDS);
     assert_eq!(at(1).due, DUES[0] * 130 / 100);
     assert_eq!((at(2).due, at(2).discards_left), (DUES[0] * 150 / 100, BASE_DISCARDS - 1));
-    assert_eq!(at(3).due, DUES[0] * 180 / 100);
+    assert_eq!(at(3).due, DUES[0] * 172 / 100);
     let r4 = at(4);
-    assert_eq!(r4.due, DUES[0] * 210 / 100);
+    assert_eq!(r4.due, DUES[0] * 225 / 100);
     assert_eq!(r4.stoke_cost(), r0.stoke_cost() + 1);
     assert_eq!(Run::with_rules([5u8; 32], &[], false, &RULES_V4, 5).err(), Some(Error::BadParam));
     assert_eq!(Run::with_rules([5u8; 32], &[], false, &RULES_V3, 1).err(), Some(Error::BadParam));

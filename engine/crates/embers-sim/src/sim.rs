@@ -24,6 +24,27 @@ pub struct Setup {
     /// The rules version (0: the deployed one) and the Rate (rules v4).
     pub rules: u8,
     pub rate: u8,
+    /// Expansion: systems switched off (`ruleset::F_*` bits), the starting ledger, and an edition for the set's
+    /// Borrowed pages.
+    pub features_off: u16,
+    pub deck: u8,
+    pub edition: u8,
+}
+
+/// The rules a setup plays: the ruleset its version names, with the systems it switches off (cached, so each
+/// variant is made once).
+pub fn rules_for(setup: &Setup) -> &'static embers_core::ruleset::Ruleset {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    let version = if setup.rules == 0 { RULES_VERSION } else { setup.rules };
+    let base = embers_core::ruleset::ruleset(version).expect("a known rules version");
+    if setup.features_off == 0 {
+        return base;
+    }
+    static VARIANTS: OnceLock<Mutex<HashMap<(u8, u16), &'static embers_core::ruleset::Ruleset>>> = OnceLock::new();
+    let mut map = VARIANTS.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap();
+    map.entry((version, setup.features_off))
+        .or_insert_with(|| Box::leak(Box::new(embers_core::ruleset::Ruleset { features: base.features & !setup.features_off, ..*base })))
 }
 
 /// When the audit's Borrowed pages reach the slots.
@@ -41,6 +62,19 @@ pub enum Arrival {
 impl Setup {
     pub fn ledger(loadout: &[PageId]) -> Self {
         Self { loadout: loadout.to_vec(), ..Default::default() }
+    }
+}
+
+/// Gives the set's Borrowed pages the setup's edition (expansion).
+fn edition_on(run: &mut Run, setup: &Setup) {
+    if setup.edition == 0 {
+        return;
+    }
+    run.arrange_pages(&[]);
+    for s in 0..run.pages.len() {
+        if setup.borrowed.contains(&run.pages[s]) {
+            run.slots[s].edition = setup.edition;
+        }
     }
 }
 
@@ -70,6 +104,11 @@ pub struct RunStats {
     /// The same, in Night 3 only (fights 7–9, the largest Dues); None if the run never got there.
     pub late_play_pct_of_due: Option<u64>,
     pub total_settlement: u64,
+    /// Expansion: Last Stands taken and won.
+    pub stands: u32,
+    pub stands_won: u32,
+    /// Expansion: Warden fights by the pages the rival held for them: (page, cleared).
+    pub warden_rival: Vec<(u8, bool)>,
 }
 
 /// Plays run number `i` of a batch (`base` picks the batch: 0 gives the simulator's historical seeds).
@@ -79,15 +118,19 @@ pub fn play_one(i: u32, base: u64, setup: &Setup, bot: &dyn Bot) -> RunStats {
     seed[..4].copy_from_slice(&i.to_le_bytes());
     seed[4] = 0xe5;
     seed[5..13].copy_from_slice(&base.to_le_bytes());
-    let rules = embers_core::ruleset::ruleset(if setup.rules == 0 { RULES_VERSION } else { setup.rules }).expect("a known rules version");
-    let mut run = Run::with_rules(seed, &setup.loadout, true, rules, setup.rate).expect("a valid loadout and Rate");
+    let rules = rules_for(setup);
+    let config = embers_core::RunConfig { rate: setup.rate, deck: setup.deck, locked: 0 };
+    let mut run = Run::start(seed, &setup.loadout, true, rules, config).expect("a valid loadout, Rate and ledger");
     assert!(setup.loadout.len() + setup.borrowed.len() <= MAX_PAGES, "more pages than Page slots");
     let mut waiting: Vec<PageId> = setup.borrowed.clone();
     if setup.arrival == Arrival::Start {
         run.pages.append(&mut waiting);
     }
     arrange(&mut run, &setup.order);
+    edition_on(&mut run, setup);
     let mut was_auction = false;
+    let mut standing = false;
+    let mut warden_pages: Vec<u8> = Vec::new();
     let scale = |run: &mut Run| {
         if setup.due_percent != 0 && setup.due_percent != 100 {
             run.due = run.due * setup.due_percent / 100;
@@ -109,6 +152,7 @@ pub fn play_one(i: u32, base: u64, setup: &Setup, bot: &dyn Bot) -> RunStats {
                 run.debt += short;
                 run.pages.push(waiting.remove(0));
                 arrange(&mut run, &setup.order);
+                edition_on(&mut run, setup);
             }
         }
         was_auction = at_auction;
@@ -128,6 +172,9 @@ pub fn play_one(i: u32, base: u64, setup: &Setup, bot: &dyn Bot) -> RunStats {
         let (due, before, fight) = (run.due, run.total_settlement, run.fight);
         if run.apply(a).is_ok() {
             n += 1;
+            if a == Action::Stand {
+                standing = true;
+            }
             if let Action::Play(_) = a {
                 let s = run.total_settlement - before;
                 st.best_play = st.best_play.max(s);
@@ -152,7 +199,22 @@ pub fn play_one(i: u32, base: u64, setup: &Setup, bot: &dyn Bot) -> RunStats {
             scale(&mut run);
         }
         for e in events {
+            if let Event::FightStarted { fight, .. } = e {
+                if matches!(collector(fight), Collector::Warden(_)) {
+                    warden_pages = run.rival.clone();
+                }
+            }
             if let Event::FightEnded { fight, cleared, .. } = e {
+                if standing {
+                    st.stands += 1;
+                    st.stands_won += cleared as u32;
+                    standing = false;
+                }
+                if matches!(collector(fight), Collector::Warden(_)) {
+                    for p in warden_pages.drain(..) {
+                        st.warden_rival.push((p, cleared));
+                    }
+                }
                 let f = fight as usize;
                 // The endless nights (expansion) are counted in `fights`, not per fight.
                 if f >= 9 {
@@ -168,6 +230,10 @@ pub fn play_one(i: u32, base: u64, setup: &Setup, bot: &dyn Bot) -> RunStats {
                 }
             }
         }
+    }
+    if standing {
+        // The run ended in its Last Stand.
+        st.stands += 1;
     }
     let r = run.result().expect("run ended");
     st.cleared = r.status == Status::Cleared;
@@ -197,6 +263,12 @@ pub struct Stats {
     pub play_pcts: Vec<u64>,
     /// The same in Night 3, for the runs that got there.
     pub late_pcts: Vec<u64>,
+    /// Expansion: Last Stands taken and won; every run's fights passed; Warden fights by rival page (seen, cleared).
+    pub stands: u64,
+    pub stands_won: u64,
+    pub fights_list: Vec<u8>,
+    pub warden_seen: Vec<u32>,
+    pub warden_clean: Vec<u32>,
 }
 
 impl Stats {
@@ -218,6 +290,17 @@ impl Stats {
         if let Some(p) = r.late_play_pct_of_due {
             self.late_pcts.push(p);
         }
+        self.stands += r.stands as u64;
+        self.stands_won += r.stands_won as u64;
+        self.fights_list.push(r.fights);
+        if !r.warden_rival.is_empty() {
+            self.warden_seen.resize(64, 0);
+            self.warden_clean.resize(64, 0);
+            for &(p, cleared) in &r.warden_rival {
+                self.warden_seen[p as usize] += 1;
+                self.warden_clean[p as usize] += cleared as u32;
+            }
+        }
         self
     }
 
@@ -237,6 +320,17 @@ impl Stats {
         self.best_play_pct_of_due = self.best_play_pct_of_due.max(o.best_play_pct_of_due);
         self.play_pcts.extend(o.play_pcts);
         self.late_pcts.extend(o.late_pcts);
+        self.stands += o.stands;
+        self.stands_won += o.stands_won;
+        self.fights_list.extend(o.fights_list);
+        if !o.warden_seen.is_empty() {
+            self.warden_seen.resize(64, 0);
+            self.warden_clean.resize(64, 0);
+            for i in 0..64 {
+                self.warden_seen[i] += o.warden_seen[i];
+                self.warden_clean[i] += o.warden_clean[i];
+            }
+        }
         self
     }
 

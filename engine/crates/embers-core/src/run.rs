@@ -6,9 +6,9 @@
 
 use alloc::vec::Vec;
 
-use crate::cards::{evaluate_with, standard_deck, suit_under, Card, HandType, RULE_V4, SEAL_BRASS, SEAL_NONE, STAR, STONE};
+use crate::cards::{evaluate_with, standard_deck, Card, HandType, RULE_V4, SEAL_BRASS, SEAL_NONE, STAR, STONE};
 use crate::content::*;
-use crate::defs::{edition_price, page, seal_def, warden_def, Amount, Cond, Covenant, Curse, Effect, PageDef, Special, Timing, Var, WardenDef, EDITION_BLANK, EDITION_GILT, EDITION_HOLO, EDITION_ILLUMINATED};
+use crate::defs::{edition_price, page, seal_def, warden_def, Amount, Cond, Covenant, Curse, Effect, PageDef, Special, Timing, Var, WardenDef, EDITION_BLANK, EDITION_GILT, EDITION_HOLO, EDITION_ILLUMINATED, GILT_CHIPS, HOLO_MULT, ILLUMINATED_TIMES};
 use crate::ruleset::{RateDef, Ruleset, F_EDITIONS, F_ENDLESS, F_LAST_STAND, F_PACKS, F_RIVAL, F_SOUL, RULES_V3};
 use crate::rng::{blake2b256, Rng};
 
@@ -257,7 +257,9 @@ fn deck_of(kind: u8) -> Vec<Card> {
             let mut deck: Vec<Card> = standard_deck().into_iter().filter(|c| c.rank > 4).collect();
             for (i, c) in deck.iter_mut().enumerate() {
                 c.id = i as u16;
-                c.seal = SEAL_BRASS;
+                if c.suit == crate::cards::COG {
+                    c.seal = SEAL_BRASS;
+                }
             }
             deck
         }
@@ -265,11 +267,21 @@ fn deck_of(kind: u8) -> Vec<Card> {
     }
 }
 
-/// The Due of fight `f`: the table for the nine fights, then ×1.6 a fight in the endless nights.
+/// Every Due of a run with this starting ledger, in percent (expansion; Standard and Red Ink 100).
+pub fn deck_due_percent(kind: u8) -> u64 {
+    match kind {
+        DECK_TWO_INK => 170,
+        DECK_COPPER => 175,
+        DECK_ASTROLABE => 125,
+        _ => 100,
+    }
+}
+
+/// The Due of fight `f`: the table for the nine fights, then ×1.7 a fight in the endless nights.
 fn base_due(f: u8) -> u64 {
     match DUES.get(f as usize) {
         Some(d) => *d,
-        None => (FIGHTS as usize..=f as usize).fold(DUES[DUES.len() - 1], |d, _| d.saturating_mul(16) / 10),
+        None => (FIGHTS as usize..=f as usize).fold(DUES[DUES.len() - 1], |d, _| d.saturating_mul(17) / 10),
     }
 }
 
@@ -357,7 +369,7 @@ impl Run {
         run.sync_slots();
         match config.deck {
             DECK_ASTROLABE => {
-                for t in [HandType::Straight, HandType::Flush, HandType::StraightFlush] {
+                for t in [HandType::Straight, HandType::Flush] {
                     run.hand_levels[t as usize] = 2;
                 }
             }
@@ -366,7 +378,8 @@ impl Run {
         run.start_fight();
         // Red Ink starts in debt; interest first falls due at the second fight.
         if config.deck == DECK_RED_INK {
-            run.debt = 10;
+            run.debt = 5;
+            run.embers = 22;
         }
         Ok(run)
     }
@@ -507,10 +520,10 @@ impl Run {
         (0..self.pages.len()).filter(|j| *j != slot && self.slot_def(*j).covenant == cov).count() as u64
     }
 
-    /// What a Rake costs now, and how many a fight allows.
+    /// What a Rake costs now (at least 1 Ember, however many pages lower it), and how many a fight allows.
     pub fn rake_cost(&self) -> u32 {
         let d: i32 = (0..self.pages.len()).map(|s| self.slot_def(s).mods.rake_cost as i32).sum();
-        (3 + d).max(0) as u32 + self.curse_tax(|c| if let Curse::RakeTax(n) = c { *n } else { 0 })
+        (3 + d).max(1) as u32 + self.curse_tax(|c| if let Curse::RakeTax(n) = c { *n } else { 0 })
     }
 
     pub fn rake_limit(&self) -> u8 {
@@ -696,10 +709,10 @@ impl Run {
         }
     }
 
-    /// Whether a clause's condition holds for `card` (None: no card at this timing) in a play of `hand`, under hand
-    /// rules `rules` (which may pair suits).
-    fn holds(&self, cond: Cond, card: Option<&Card>, hand: Option<HandType>, played: usize, rules: u8) -> bool {
-        let same_suit = |c: &Card, s: u8| suit_under(c.suit, rules) == suit_under(s, rules);
+    /// Whether a clause's condition holds for `card` (None: no card at this timing) in a play of `hand`. Suit
+    /// conditions read the card's own suit: paired suits (Twin Ledger) count only in hands.
+    fn holds(&self, cond: Cond, card: Option<&Card>, hand: Option<HandType>, played: usize, _rules: u8) -> bool {
+        let same_suit = |c: &Card, s: u8| c.suit == s;
         match cond {
             Cond::Always => true,
             Cond::Suit(s) => card.map(|c| same_suit(c, s)).unwrap_or(false),
@@ -735,6 +748,11 @@ impl Run {
         if pct != 100 {
             base = base * pct / 100;
         }
+        // Expansion: a starting ledger's collectors price in what it makes easy.
+        let ledger_due = deck_due_percent(self.deck_kind);
+        if ledger_due != 100 {
+            base = base * ledger_due / 100;
+        }
         // Expansion: the rival's curses on a Warden's fight.
         self.curses = self.rival_curses();
         let due_up: u64 = self.curses.iter().map(|c| if let Curse::DueUp(p) = c { *p } else { 0 }).sum();
@@ -748,7 +766,8 @@ impl Run {
         };
         self.settled = 0;
         let fewer = |k: Curse| self.curses.iter().filter(|c| **c == k).count() as i8;
-        self.hands_left = (BASE_HANDS as i8 - fewer(Curse::FewerHands)).max(1) as u8;
+        let more_hands: i8 = (0..self.pages.len()).map(|s| self.slot_def(s).mods.hands as i8).sum();
+        self.hands_left = (BASE_HANDS as i8 + more_hands - fewer(Curse::FewerHands)).max(1) as u8;
         self.discards_left = (BASE_DISCARDS as i8 + self.rate_rule().discards - fewer(Curse::FewerDiscards)).max(0) as u8;
         self.hands_played = 0;
         self.stood = false;
@@ -1163,9 +1182,9 @@ impl Run {
             }
             // The page's edition (expansion), after what it does.
             match edition {
-                EDITION_GILT => chips = chips.saturating_add(50),
-                EDITION_HOLO => mlt = mlt.saturating_add(mult(10)),
-                EDITION_ILLUMINATED => mlt = mlt.saturating_mul(150) / 100,
+                EDITION_GILT => chips = chips.saturating_add(GILT_CHIPS),
+                EDITION_HOLO => mlt = mlt.saturating_add(mult(HOLO_MULT)),
+                EDITION_ILLUMINATED => mlt = mlt.saturating_mul(ILLUMINATED_TIMES) / 100,
                 _ => {}
             }
             if (chips, mlt) != (c0, m0) {

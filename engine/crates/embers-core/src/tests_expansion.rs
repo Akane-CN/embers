@@ -110,16 +110,28 @@ fn twin_ledger_pairs_the_suits() {
     let mixed = [(STAR, 2), (CANDLE, 5), (STAR, 9), (CANDLE, 11), (STAR, 13)];
     assert_eq!(outcome(&v4(&[], &mixed), 0b11111).hand, HandType::HighCard);
     assert_eq!(outcome(&v4(&[TWIN], &mixed), 0b11111).hand, HandType::Flush);
-    // Fog City Star Chart (Star +3 Mult) counts the Candle 7 as a Star.
+    // Star and Candle cards +1 Mult. Other pages' suit conditions read the printed suit: Fog City Star Chart
+    // (Star +3 Mult) does not count the Candle 7.
     let pair = [(CANDLE, 7), (COG, 7)];
     assert_eq!(settle(&v4(&[B4], &pair), 0b11), 52);
-    assert_eq!(settle(&v4(&[B4, TWIN], &pair), 0b11), 26 * 5);
+    assert_eq!(settle(&v4(&[TWIN], &pair), 0b11), 26 * 3);
+    assert_eq!(settle(&v4(&[B4, TWIN], &pair), 0b11), 26 * 3);
+    assert_eq!(settle(&v4(&[B4, TWIN], &[(STAR, 7), (COG, 7)]), 0b11), 26 * 6);
+    // At most 2 a play: a Flush of five Stars and Candles gets +2.
+    let flush = [(STAR, 2), (CANDLE, 5), (STAR, 9), (CANDLE, 11), (STAR, 13)];
+    let base = settle(&v4(&[], &[(STAR, 2), (STAR, 5), (STAR, 9), (STAR, 11), (STAR, 13)]), 0b11111);
+    assert_eq!(settle(&v4(&[TWIN], &flush), 0b11111), base / 4 * 6);
 }
 
 #[test]
 fn every_line_counts_scores_the_kicker() {
     assert_eq!(settle(&v4(&[], &PAIR), 0b111), 52);
-    assert_eq!(settle(&v4(&[EVERY_LINE], &PAIR), 0b111), (26 + 3) * 2);
+    // The kicker scores, and scoring cards +1 Mult, at most 2 a play.
+    assert_eq!(settle(&v4(&[EVERY_LINE], &PAIR), 0b111), (26 + 3) * (2 + 2));
+    // Five cards score, still +2.
+    let five = [(STAR, 7), (COG, 7), (CANDLE, 3), (STONE, 4), (STAR, 9)];
+    assert_eq!(outcome(&v4(&[EVERY_LINE], &five), 0b11111).scoring.len(), 5);
+    assert_eq!(settle(&v4(&[EVERY_LINE], &five), 0b11111), (26 + 3 + 4 + 9) * (2 + 2));
 }
 
 #[test]
@@ -127,6 +139,9 @@ fn skipped_page_allows_gaps() {
     let gappy = [(STAR, 3), (COG, 4), (CANDLE, 6), (STONE, 7), (STAR, 8)];
     assert_eq!(outcome(&v4(&[], &gappy), 0b11111).hand, HandType::HighCard);
     assert_eq!(outcome(&v4(&[SKIPPED], &gappy), 0b11111).hand, HandType::Straight);
+    // One skip only: 3 5 7 8 9 skips twice.
+    let twice = [(STAR, 3), (COG, 5), (CANDLE, 7), (STONE, 8), (STAR, 9)];
+    assert_eq!(outcome(&v4(&[SKIPPED], &twice), 0b11111).hand, HandType::HighCard);
 }
 
 #[test]
@@ -164,12 +179,12 @@ fn compound_book_grows_with_each_two_pair() {
 #[test]
 fn candle_stub_burns_down_and_out() {
     let mut run = v4(&[STUB], &PAIR);
-    assert_eq!(run.slot_state(0).counter, 11);
+    assert_eq!(run.slot_state(0).counter, 9);
     clear_fight(&mut run);
     run.apply(Action::LeaveAuction).unwrap();
-    assert_eq!(run.slot_state(0).counter, 10);
+    assert_eq!(run.slot_state(0).counter, 8);
     set_hand(&mut run, &PAIR);
-    assert_eq!(settle(&run, 0b11), 26 * (2 + 20));
+    assert_eq!(settle(&run, 0b11), 26 * (2 + 8));
     run.slots[0].counter = 1;
     clear_fight(&mut run);
     run.apply(Action::LeaveAuction).unwrap();
@@ -191,12 +206,12 @@ fn debtors_list_counts_wardens_cleared() {
     assert_eq!(run.slot_state(0).counter, 0);
     let mut run = v4(&[DEBTORS], &PAIR);
     run.slots = vec![SlotState { counter: 2, ..SlotState::default() }];
-    assert_eq!(settle(&run, 0b11), 26 * 300 / 100);
+    assert_eq!(settle(&run, 0b11), 26 * (200 * 160 / 100) / 100);
 }
 
 #[test]
 fn borrowed_flame_triples_and_sometimes_goes_out() {
-    assert_eq!(settle(&v4(&[FLAME], &PAIR), 0b11), 26 * 6);
+    assert_eq!(settle(&v4(&[FLAME], &PAIR), 0b11), 26 * 4);
     let mut lost = 0;
     for seed in 0..120u8 {
         let mut run = Run::start([seed; 32], &[], false, &RULES_V4, RunConfig::default()).unwrap();
@@ -218,6 +233,12 @@ fn promissory_note_saves() {
     assert_eq!(run.sell_value(0), 4);
     run.apply(Action::Sell(0)).unwrap();
     assert!(run.pages.is_empty());
+    // +2 Mult for every 3 fights held, rounded down (the count grows as each fight starts): +2 at three, +1 at two.
+    let mut run = v4(&[NOTE], &PAIR);
+    run.slots = vec![SlotState { counter: 3, ..run.slot_state(0) }];
+    assert_eq!(settle(&run, 0b11), 26 * 4);
+    run.slots = vec![SlotState { counter: 2, ..run.slot_state(0) }];
+    assert_eq!(settle(&run, 0b11), 26 * 3);
 }
 
 #[test]
@@ -226,8 +247,8 @@ fn sacrificial_knife_eats_its_right_neighbour() {
     clear_fight(&mut run);
     run.apply(Action::LeaveAuction).unwrap();
     assert_eq!(run.pages, vec![KNIFE]);
-    // Soot-Stained Folio sells for 2: twice that.
-    assert_eq!(run.slot_state(0).counter, 4);
+    // Soot-Stained Folio sells for 2: three times that.
+    assert_eq!(run.slot_state(0).counter, 6);
     // A Ledger card is not eaten.
     let mut run = v4(&[KNIFE, 0], &PAIR);
     clear_fight(&mut run);
@@ -236,18 +257,19 @@ fn sacrificial_knife_eats_its_right_neighbour() {
 }
 
 #[test]
-fn held_back_counts_kings_in_hand() {
-    let hand = [(STAR, 7), (COG, 7), (STAR, 13), (COG, 13)];
+fn held_back_counts_courts_in_hand() {
+    // A King and a Bishop held.
+    let hand = [(STAR, 7), (COG, 7), (STAR, 13), (COG, 12)];
     assert_eq!(settle(&v4(&[], &hand), 0b11), 52);
     assert_eq!(settle(&v4(&[HELD_BACK], &hand), 0b11), 26 * (200 * 130 / 100 * 130 / 100) / 100);
 }
 
 #[test]
-fn final_notice_doubles_the_last_hand() {
+fn final_notice_triples_the_last_hand() {
     let mut run = v4(&[FINAL_NOTICE], &PAIR);
     assert_eq!(settle(&run, 0b11), 52);
     run.hands_left = 1;
-    assert_eq!(settle(&run, 0b11), 104);
+    assert_eq!(settle(&run, 0b11), 156);
 }
 
 #[test]
@@ -265,27 +287,32 @@ fn broker_grows_with_rerolls() {
 #[test]
 fn legendary_pages() {
     assert_eq!(v4(&[FOLIO], &PAIR).page_capacity(), 6);
+    // Full Folio also gives a hand each fight.
+    let mut run = v4(&[FOLIO], &PAIR);
+    clear_fight(&mut run);
+    run.apply(Action::LeaveAuction).unwrap();
+    assert_eq!(run.hands_left, BASE_HANDS + 1);
     // Endless Night: the first play scores every card twice.
     let mut run = v4(&[ENDLESS_NIGHT], &PAIR);
     assert_eq!(settle(&run, 0b11), (12 + 28) * 2);
     run.apply(Action::Play(0b100)).unwrap();
     set_hand(&mut run, &PAIR);
     assert_eq!(settle(&run, 0b11), 52);
-    // Book Burning: +1 Chip a scoring card for every 5 cards discarded this run.
+    // Book Burning: +1 Chip a scoring card for every 6 cards discarded this run.
     let mut run = v4(&[BOOK_BURNING], &PAIR);
     run.apply(Action::Discard(0b111)).unwrap();
     run.apply(Action::Discard(0b11111)).unwrap();
     run.apply(Action::Discard(0b11)).unwrap();
     set_hand(&mut run, &PAIR);
-    assert_eq!(settle(&run, 0b11), (26 + 4) * 2);
-    // Old Creditor: ×(1 + debt ÷ 5); the debt limit +10.
+    assert_eq!(settle(&run, 0b11), (26 + 2) * 2);
+    // Old Creditor: ×(1 + debt ÷ 5); the debt limit +5.
     let mut run = v4(&[OLD_CREDITOR], &PAIR);
-    assert_eq!(run.debt_limit(), DEBT_LIMIT + 10);
+    assert_eq!(run.debt_limit(), DEBT_LIMIT + 5);
     run.debt = 5;
     assert_eq!(settle(&run, 0b11), 104);
-    // Stars Aligned: every hand type two levels higher.
+    // Stars Aligned: every hand type one level higher.
     let run = v4(&[STARS_ALIGNED], &PAIR);
-    let (c, m) = hand_base(HandType::Pair, 3);
+    let (c, m) = hand_base(HandType::Pair, 2);
     assert_eq!(settle(&run, 0b11), (c + 14) * m);
 }
 
@@ -319,9 +346,9 @@ fn editions_score_and_cost() {
         run
     };
     assert_eq!(settle(&with(0), 0b11), 52);
-    assert_eq!(settle(&with(EDITION_GILT), 0b11), (26 + 50) * 2);
-    assert_eq!(settle(&with(EDITION_HOLO), 0b11), 26 * 12);
-    assert_eq!(settle(&with(EDITION_ILLUMINATED), 0b11), 26 * 3);
+    assert_eq!(settle(&with(EDITION_GILT), 0b11), (26 + 5) * 2);
+    assert_eq!(settle(&with(EDITION_HOLO), 0b11), 26 * 3);
+    assert_eq!(settle(&with(EDITION_ILLUMINATED), 0b11), 26 * 220 / 100);
     assert_eq!(with(EDITION_BLANK).page_capacity(), 6);
     assert_eq!(with(EDITION_GILT).sell_value(0), (7 + 2) / 2);
     // At the auction: the edition's price on top.
@@ -455,7 +482,7 @@ fn the_rival_takes_the_dearest_page_and_curses_the_warden() {
     run.apply(Action::LeaveAuction).unwrap();
     assert_eq!(run.fight, 2);
     assert_eq!(run.curses, vec![Curse::Mute(Cond::Suit(STAR)), Curse::DueUp(10)]);
-    let due = (DUES[2] * 110 / 100) * 110 / 100;
+    let due = DUES[2] * 110 / 100;
     assert_eq!(run.due, due);
     // The Star 7 adds no Chips of its own.
     set_hand(&mut run, &PAIR);
@@ -501,7 +528,7 @@ fn endless_nights_after_the_ninth() {
     assert!(run.offers.iter().any(|o| o.is_some()));
     run.apply(Action::LeaveAuction).unwrap();
     assert_eq!(run.fight, 9);
-    assert_eq!(run.due, 8_000 * 16 / 10 * 110 / 100);
+    assert_eq!(run.due, 8_000 * 17 / 10);
     // Failing in the endless nights still counts as cleared.
     run.embers = 0;
     run.debt = run.debt_limit();
@@ -523,9 +550,13 @@ fn starting_ledgers() {
     assert!(two_ink.deck.iter().all(|c| c.suit == STAR || c.suit == COG));
     let copper = at(DECK_COPPER);
     assert_eq!(copper.deck.len(), 40);
-    assert!(copper.deck.iter().all(|c| c.seal == SEAL_BRASS && c.rank > 4));
+    assert!(copper.deck.iter().all(|c| c.rank > 4 && (c.seal == SEAL_BRASS) == (c.suit == COG)));
     let red = at(DECK_RED_INK);
-    assert_eq!((red.debt, red.embers, red.debt_limit()), (10, START_EMBERS, DEBT_LIMIT + 10));
+    assert_eq!((red.debt, red.embers, red.debt_limit()), (5, 22, DEBT_LIMIT + 10));
+    // Ledgers that make hands easy have dearer Dues.
+    assert_eq!(at(DECK_TWO_INK).due, DUES[0] * 170 / 100);
+    assert_eq!(at(DECK_COPPER).due, DUES[0] * 175 / 100);
+    assert_eq!(at(DECK_ASTROLABE).due, DUES[0] * 125 / 100);
     let mut astro = at(DECK_ASTROLABE);
     assert_eq!(astro.hand_levels[HandType::Flush as usize], 2);
     clear_fight(&mut astro);

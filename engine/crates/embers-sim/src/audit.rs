@@ -65,6 +65,10 @@ pub struct Config {
     pub rules: u8,
     #[serde(default)]
     pub rate: u8,
+    /// Expansion systems to switch off for the audit: "editions", "packs", "soul", "last_stand", "rival",
+    /// "endless". A fixed set cannot buy a page to deny the rival collector, so set audits play without it.
+    #[serde(default)]
+    pub features_off: Vec<String>,
     #[serde(default)]
     pub flags: Flags,
     #[serde(default)]
@@ -80,6 +84,23 @@ fn default_rules() -> u8 {
 }
 
 impl Config {
+    /// The systems switched off, as `ruleset::F_*` bits (unknown names are ignored).
+    pub fn features_mask(&self) -> u16 {
+        use embers_core::ruleset::*;
+        self.features_off
+            .iter()
+            .map(|f| match f.as_str() {
+                "editions" => F_EDITIONS,
+                "packs" => F_PACKS,
+                "soul" => F_SOUL,
+                "last_stand" => F_LAST_STAND,
+                "rival" => F_RIVAL,
+                "endless" => F_ENDLESS,
+                _ => 0,
+            })
+            .fold(0, |a, b| a | b)
+    }
+
     /// The rules the audit plays.
     pub fn ruleset(&self) -> Result<&'static Ruleset, String> {
         let r = ruleset(self.rules).ok_or_else(|| format!("unknown rules version {} (3 or 4)", self.rules))?;
@@ -195,6 +216,7 @@ pub fn setup_in(cards: &[PageId], arrival: Arrival, due_percent: u64, rules: &'s
         arrival,
         fixed_pages: true,
         due_percent,
+        ..Setup::default()
     }
 }
 
@@ -336,7 +358,7 @@ pub fn audit_bot(c: &Config, combos: &[Vec<PageId>], bot: &dyn Bot, progress: &(
     let mut stats: Vec<Stats> = combos
         .par_iter()
         .map(|combo| {
-            let s = simulate_seq(0, screen, c.seed_batch, &setup_in(combo, c.arrival, c.due_percent, c.ruleset().expect("checked"), c.rate), bot);
+            let s = simulate_seq(0, screen, c.seed_batch, &Setup { features_off: c.features_mask(), ..setup_in(combo, c.arrival, c.due_percent, c.ruleset().expect("checked"), c.rate) }, bot);
             let n = done.fetch_add(1, Ordering::Relaxed) + 1;
             if n % report_every == 0 {
                 progress(&format!("{}: {}/{} combinations", bot.name(), n, combos.len()));
@@ -367,7 +389,7 @@ pub fn audit_bot(c: &Config, combos: &[Vec<PageId>], bot: &dyn Bot, progress: &(
             .par_iter()
             .enumerate()
             .filter(|(_, m)| **m)
-            .map(|(i, _)| (i, simulate_seq(screen, c.runs, c.seed_batch, &setup_in(&combos[i], c.arrival, c.due_percent, c.ruleset().expect("checked"), c.rate), bot)))
+            .map(|(i, _)| (i, simulate_seq(screen, c.runs, c.seed_batch, &Setup { features_off: c.features_mask(), ..setup_in(&combos[i], c.arrival, c.due_percent, c.ruleset().expect("checked"), c.rate) }, bot)))
             .collect();
         for (i, e) in extra {
             stats[i] = std::mem::take(&mut stats[i]).merge(e);

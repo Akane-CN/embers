@@ -4,6 +4,8 @@
 
 [v4 规则](v4.zh-CN.md)经组合审计定下来的数值，以及一路上的每一次改动。设计文档第 2 节定了目标；这份文件写每个数是怎么来的。名称都是占位。
 
+[扩展的调数值记录](v4-expansion-tuning.zh-CN.md)接着这份往下写，也改动了这里的一些数值（利率档位、L6、几张借页）；两者不一致时以它为准。
+
 怎么量的：
 - **带购买**（G1、G6）：用模拟器，`RULES=4 RATE=r BOTS=competent,builder cargo run --release -p embers-sim -- N`。机器人边打边买卖页卡。“无”“L1 L2 L3”“L4 L5 L6”指带进对局的账本卡。单张卡的价值来自 `SINGLE=1`。
 - **固定组合**（G2–G5）：用组合审计，[`engine/audits/v4-r3.toml`](../../engine/audits/v4-r3.toml) 和两份 `top5` 配置。组合里的页卡每次拍卖行到一张、照价付钱，机器人不再买别的页卡。
