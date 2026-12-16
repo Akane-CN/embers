@@ -1,6 +1,6 @@
 {
   "network": "ckb-testnet",
-  "what": "cosmetics issued by the operator, one xUDT each, minted 10 of each to the shop's wallet; the shop's first offer of each",
+  "what": "cosmetics issued by the operator, one xUDT each, minted 10 of each to the shop's wallet; the shop's first offer of each (ids 0–7). Ids 8–11 are the 4.6 page's card sets, issued on 2026-12-16; the shop lists them once the operator API restarts with this catalog",
   "mintTx": "https://testnet.explorer.nervos.org/transaction/0x4546c2ca7fb9070c3c6af6300c6ba0fc11f91df188bda0b4ca31a744c8e51e6c",
   "items": [
     {
@@ -74,6 +74,39 @@
         "args": "0x6d00583e2b04aad9c6cfc6345a856b994be05e0ba06630ce94a3e5ce354d71b8"
       },
       "shopOffer": "https://testnet.explorer.nervos.org/transaction/0x8f93fb28a428f58c2792485911cad8db26f15b3727fad797053ba291ba55d50f"
+    },
+    {
+      "id": 8,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0x08c6c83b4085424ce77da649c487972d77e3d79fe1477b378499eb886b1025e3"
+      }
+    },
+    {
+      "id": 9,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0xa52f21b88ca859794413611f1b5040ce97d01d1b2fbdd9c1fbd12f2ff1f9926e"
+      }
+    },
+    {
+      "id": 10,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0x042b9b109a534ce70f62c01146eaa457028eb7a5a8c46abf73a791fd4a2db678"
+      }
+    },
+    {
+      "id": 11,
+      "type": {
+        "codeHash": "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+        "hashType": "type",
+        "args": "0xe73e466779d7aadeebc9040228c1b9c2dd97e7ce1dea35f9e83175e102afbb54"
+      }
     }
-  ]
+  ],
+  "mintTxCardSets": "https://testnet.explorer.nervos.org/transaction/0x87d5f1f89a9feb43c9884482fce53445277cb4adfb383146b5a34d3869157c88"
 }
