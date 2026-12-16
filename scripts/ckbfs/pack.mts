@@ -1,4 +1,4 @@
-// Packs the built game (game/dist) into one gzip archive for CKBFS.
+// Packs the built game page (client/web, from `bun build.mjs --web`) into one gzip archive for CKBFS.
 // Usage: npx tsx pack.mts [distDir] [out.bin]
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, extname, dirname } from "node:path";
@@ -8,7 +8,7 @@ import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const dist = process.argv[2] ?? join(here, "../../game/dist");
+const dist = process.argv[2] ?? join(here, "../../client/web");
 const out = process.argv[3] ?? join(here, "site.bin");
 
 const TYPES: Record<string, string> = {

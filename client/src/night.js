@@ -2,8 +2,14 @@
 const night=(()=>{
  const F=folios,VM=ledgerVM,clrs=['#ead6a3','#a4cbff','#efb969','#ff8c76','#80e9c1','#d2a4ff','#c1b8df']
  const inks=['#edbf75','#ffbba6','#8fdcfc','#d7b49b','#e2eafa'],edColors=['#ecc581','#ffd258','#80e6ff','#fa9bdb','#f0efff'],sealColors=['#a4a8bc','#ff7055','#f7ad5c','#7feaff','#f0d49a']
- const key='nocturne4.1', slotKey=key+'.save', notesKey=key+'.marks'
- let saved=read(slotKey,null),marks=read(notesKey,{pages:{},dates:{},wins:[],best:0,furthest:0})
+ // One table, five modes: the Long Night (rules v4), and on the deployed rules (v0.3) classic practice, a run on
+ // CKB, a duel and the tutorial. Each mode keeps its own save; the codex marks are the Long Night's.
+ const key='nocturne4.1', notesKey=key+'.marks'
+ let mode='night',chainCtx=null,chainOk=false
+ const slotOf=m=>m==='night'?key+'.save':m==='tutorial'?'':m+'3.save'
+ const archiveOf=m=>m==='night'?key+'.archive':m+'3.archive'
+ const deployed=()=>mode!=='night'
+ let saved=read(slotOf(mode),null),marks=read(notesKey,{pages:{},dates:{},wins:[],best:0,furthest:0})
  let view='start',sheet='',sourceView='',idx=0,division=0,picker=0,deck=0,rate=0,load=[0,1,2],arcSlot=0,edition=0,origin='free'
  let tape=[],r,src=[],picked=[],probe=null,fx=null,fxLast=null,offset=0,sinceDeal=-5000,dawn=-5000
  let peek=null,frames=null,cursor=0,ask=null,today='',memo=[],turnAt=-10000,turnMap=new Map(),lastPoint=0
@@ -22,7 +28,7 @@ const night=(()=>{
  const risk=(x=r)=>Math.max(0,Math.ceil((x.due-x.paid)*30/x.due))*(x.stood?2:1)
  const scoreText=p=>fmt(p.chips)+' × '+(+((p.mult/100).toFixed(2)))+(Math.floor(p.chips*p.mult/100)===p.value?'   →   ':t('   咒减后  ','   Cursed  '))+fmt(p.value)
  const fmt=x=>Number(x).toLocaleString('en-US')
- const readable=(x=r)=>t('第 '+nightOf(x)+' 夜  ·  第 '+(x.fight%3+1)+' 场','Night '+nightOf(x)+'   /   Fight '+(x.fight%3+1))
+ const readable=(x=r)=>lang==='ja'?'第 '+nightOf(x)+' 夜  ·  第 '+(x.fight%3+1)+' 戦':t('第 '+nightOf(x)+' 夜  ·  第 '+(x.fight%3+1)+' 场','Night '+nightOf(x)+'   /   Fight '+(x.fight%3+1))
  function warn(c,x=r){
   if(c[0]===x.polluted)return t('失光','Tainted')
   if(x.fight%3===2&&warden(x)===58&&c[1]===3)return t('守窗人封印','Veiled')
@@ -36,13 +42,16 @@ const night=(()=>{
  }
  function snap(){
   if(frames)return
-  const row={code:VM.pack(tape),hash:r.hash,day:today,stats:[r.fight,r.rate,r.deck,r.phase,r.best,r.total]}
+  const row={code:VM.pack(tape),hash:r.hash,day:today,stats:[r.fight,r.rate,r.deck,r.phase,r.best,r.total],chain:chainCtx}
+  if(mode==='tutorial')return
   if(r.status){
-   const history=read(key+'.archive',[])
-   save(key+'.archive',[row,...history.filter(x=>x.hash!==r.hash)].slice(0,8));saved=null
-   if(r.status===1&&!marks.wins.includes(r.deck))marks.wins.push(r.deck)
+   const history=read(archiveOf(mode),[])
+   save(archiveOf(mode),[row,...history.filter(x=>x.hash!==r.hash)].slice(0,8));saved=null
+   if(r.status===1){light=true;save('light',true)}
+   if(r.status===1&&mode==='night'&&!marks.wins.includes(r.deck))marks.wins.push(r.deck)
   }else saved=row
-  save(slotKey,saved)
+  save(slotOf(mode),saved)
+  if(mode!=='night')return
   for(let [j,k] of [...r.pages,...r.arc.map(a=>41+a)].entries()){
    let note=marks.pages[k]??=[-1,-1]
    note[0]=Math.max(note[0],r.slots[j]?.[0]??0)
@@ -53,14 +62,18 @@ const night=(()=>{
   if(today)marks.dates[today]=Math.max(marks.dates[today]||0,r.total)
   save(notesKey,marks)
  }
- function enter(book=false){
+ function enter(book=false,m='night'){
   VM.ready().catch(()=>{})
+  mode=m;F.rules=deployed()?3:4;saved=mode==='tutorial'?null:read(slotOf(mode),null);chainCtx=saved?.chain||null
+  if(mode==='chain')pilgrim.load().catch(()=>{})
+  if(deployed())load=load.filter(i=>i<6)
   frames=null;fx=fxLast=null;sheet='';picked=[];r=null;hover='';origin='free'
   view=book?'book':'start';division=0;sourceView=book?'hall':'start'
   setScene('night');poses.clear();intro=now
  }
  function open(a,day='',expected=null){
   if(!VM.loaded){VM.ready().then(()=>open(a,day,expected),()=>flash(t('引擎载入失败，请刷新重试。','The engine did not load. Please reload.'),3800));return}
+  F.rules=a[1]&128?3:4
   try{
    VM.index(a)
    const st=VM.resolve(a)
@@ -75,11 +88,31 @@ const night=(()=>{
   launch(which)
  }
  function launch(which){
+  if(mode==='chain'){
+   // The wallet signs the run cell; its block, once settled, gives the seed (RULES §12).
+   pilgrim.openRun(load).then(src=>src&&chainRun(src,'chain'),e=>flash(String(e?.message||e).slice(0,120),3800))
+   return
+  }
+  chainCtx=null
+  if(mode==='classic'){open(VM.opening(load,0,128,VM.unique()));return}
+  if(mode==='tutorial'){open(VM.opening([0],0,128,VM.daily('tutorial')));sheet='help';return}
   const daily=which==='day',date=daily?VM.day():''
   const data=daily?VM.opening([0,1,2],0,0,VM.daily(date)):VM.opening(load,deck,rate,VM.unique())
   open(data,date)
  }
+ // A run the chain code has started (on CKB, or a duel's match): the table plays the same seed and Ledger cards.
+ function chainRun(src,kind){
+  VM.ready().then(()=>{
+   mode=kind;F.rules=3;view='desk';sheet=''
+   chainCtx={openTx:src.openTx,commission:src.commission,duel:src.duel}
+   const seed=pilgrim.hex(VM.chainSeed(pilgrim.hex(src.blockHash),pilgrim.hex(src.outPoint)))
+   setScene('night')
+   open(VM.opening(src.loadout,0,128,seed))
+  })
+ }
  function recover(){
+  // On chain the chain code keeps its own copy of the run: it is rebuilt from its save too.
+  if((mode==='chain'||mode==='duel')&&pilgrim.api)pilgrim.api.continueRun()
   try{open(VM.unpack(saved.code),saved.day,saved.hash)}catch{flash(t('残卷不可读','Unreadable tape'))}
  }
  function preview(){probe=picked.length?VM.resolve(tape,bits()):null}
@@ -97,6 +130,7 @@ const night=(()=>{
   const beat=next.events.filter(a=>[4,5].includes(a[0]))
   const time=low?0:moving?(result?Math.min(2140,964+beat.length*74):420):0
   tape=tape.concat(bytes);r=next;snap()
+  if(mode==='chain'||mode==='duel')pilgrim.mirror(bytes)
   fxLast={op,start:now+time,events:next.events,old:was,ids}
   if(time){
    const from=new Map()
@@ -284,9 +318,10 @@ const night=(()=>{
   link(back,'‹  '+t(back==='vhome'?'主厅':'返回',back==='vhome'?'Hall':'Back'),80,37,135,59)
   rule(640,78,598)
   txt(title,640,41,32,bone,642,'center',true)
-  if(menu){link('lang',en?'中文':'EN',1046,36,73,60);link('settings',t('设置','Settings'),1140,36,100,60);link('sound',mute?t('静音','Muted'):t('声音','Audio'),1230,36,76,60)}
+  if(menu){link('lang',langLabel(),1046,36,73,60);link('settings',t('设置','Settings'),1140,36,100,60);link('sound',mute?t('静音','Muted'):t('声音','Audio'),1230,36,76,60)}
  }
  function startView(){
+  if(deployed())return classicStart()
   base(t('长 夜 契 约','N O C T U R N E'),'vhome')
   fade(0,70,1280,547,['#040817a3','transparent','#040817bd'])
   const id=48+deck
@@ -322,7 +357,7 @@ const night=(()=>{
   rule(898,418,574,false)
   txt(t('难度','Difficulty'),622,463,22,gold,104,'left')
   for(let j=0;j<5;j++)btn('vrate'+j,'Ⅰ Ⅱ Ⅲ Ⅳ Ⅴ'.split(' ')[j],748+j*94,463,85,j===rate?'red':'plain',55,20)
-  const mod=[110,130,150,180,210][rate]
+  const mod=[100,130,150,172,225][rate]
   txt(t('目标 ','Target ')+mod+'%    ·    '+t('弃牌 ','Discards ')+(rate>=2?2:3)+'    ·    '+t('烬痕蔓延 ','Mark growth ')+(rate>=3?'1/3':'1/5')+(rate===4?t('    ·    添火 +1','    ·    Stoke +1'):''),899,518,17,bone,566)
   txt(t('本夜守窗人   ·   ','Warden   ·   ')+F.name(58)+'    /    '+F.desc(58),898,557,16,ice,576)
   const keys=['vbookopen','vhistory','vday','vhelp'],labels=[t('契页图鉴','Codex'),t('残卷','Tapes'),t('每日同局','Daily'),t('玩法','Guide')]
@@ -332,6 +367,47 @@ const night=(()=>{
    btn('vresume',t('继续  ·  第 ','Continue  ·  ')+(saved.stats[0]+1)+t(' 场',''),1043,654,337,'red',72,23)
   }else btn('vstart',t('点燃长夜','Start the night'),900,654,475,'red',78,25)
   if(hover==='vday')txt(VM.day()+t('  UTC   ·   同种子，同起手，本机纪录','  UTC   ·   Same opening, local score'),313,612,15,gold,527)
+ }
+ // The deployed rules (v0.3): classic practice, or a run on CKB. One ledger (the 52 cards), no Rates; the same
+ // Ledger cards to take, and on chain only those the wallet holds.
+ function classicStart(){
+  const chainMode=mode==='chain'
+  if(chainMode&&pilgrim.api?.state().wallet)load=load.filter(i=>pilgrim.owned(i))
+  base(chainMode?t('朝 圣 · C K B','P I L G R I M A G E'):t('经 典 快 局','C L A S S I C'),'vhome')
+  fade(0,70,1280,547,['#040817a3','transparent','#040817bd'])
+  txt(t('已部署的规则','The deployed rules'),87,121,23,gold,260,'left')
+  txt('v0.3',480,122,17,pale)
+  const phase=low?1:easeOut((now-intro)/430),w=199,y=318+(1-phase)*59
+  const im=foil(48,0,!low,'hero0',Math.sin(now*.0009)*.76,.35)
+  g.save();g.translate(304,y);g.shadowColor='#df965495';g.shadowBlur=28;g.shadowOffsetY=7;g.drawImage(im,-w/2,-w*.75,w,w*1.5);g.restore()
+  txt(chainMode?t('CKB 测试网','CKB testnet'):t('本地练习　·　不上链','Local practice  ·  off chain'),304,516,26,bone,401)
+  prose(chainMode?t('钱包签名创建对局 Cell，区块稳定后由区块哈希派生种子。结束后把残卷记上链，由合约重放验证，通关领取委托奖励。','Your wallet signs a run cell; once its block settles, the block hash gives the seed. At the end the tape goes on chain, the contract replays it, and a clear claims the commission.'):t('九场，三位守窗人，午夜拍卖行。与链上对局相同的规则和计分。','Nine fights, three Wardens, the midnight auction. The same rules and scoring as a run on chain.'),304,558,453,18,pale,25,3)
+  statCard(898,101,654,496,false)
+  txt(t('本命契页','Choose your pages'),635,141,24,gold,256,'left')
+  txt(t('依次生效','In slot order')+'     '+load.length+' / 3',1164,143,17,pale,266,'right')
+  for(let i=0;i<6;i++){
+   const k='vgear'+i,x=648+100*i,j=load.indexOf(i),hot=hover===k,yy=240-(j>=0?6:0),n=chainMode?pilgrim.owned(i):1
+   g.save();g.shadowBlur=j>=0||hot?18:6;g.shadowColor=hot?bone:j>=0?clrs[i+1]:'#0b0614';if(!n)g.globalAlpha=.42
+   g.drawImage(foil(i,0,hot&&!low,'gear',aimX,aimY),x-43,yy-64.5,86,129);g.restore()
+   if(j>=0)discBadge(x,yy+61,j+1,gold)
+   txt(F.name(i)+(chainMode?'  ×'+n:''),x,329,15,j>=0||hot?bone:pale,97);hit(k,F.name(i)+' · '+F.desc(i),x,249,96,185)
+  }
+  const inspect=hover.startsWith('vgear')?+hover.slice(5):load.at(-1)
+  if(inspect!=null)prose(F.desc(inspect),900,369,568,17,clrs[inspect+1],23,2)
+  else txt(chainMode?t('只能带钱包里持有的本命契页','Only Ledger cards this wallet holds'):t('可空手，也可提前选好三张本命契页','Take up to three starting pages'),900,371,18,pale)
+  rule(898,418,574,false)
+  let canStart=true
+  if(chainMode)canStart=chainOk=pilgrim.startPanel(898,446,560)
+  else{
+   txt(t('目标 100%    ·    弃牌 3    ·    烬痕上限 15','Target 100%    ·    Discards 3    ·    Mark limit 15'),899,463,17,bone,566)
+   txt(t('本夜守窗人   ·   ','Warden   ·   ')+F.name(58)+'    /    '+F.desc(58),898,518,16,ice,576)
+  }
+  const keys=['vbookopen','vhistory','vhelp'],labels=[t('契页图鉴','Codex'),t('残卷','Tapes'),t('玩法','Guide')]
+  keys.forEach((k,i)=>link(k,labels[i],107+137*i,654,131,63,20))
+  if(saved){
+   btn('vstart',chainMode?t('新的链上对局','New run on chain'):t('新旅程','New run'),730,654,243,'blue',70,22)
+   btn('vresume',t('继续  ·  第 ','Continue  ·  ')+(saved.stats[0]+1)+t(' 场',''),1043,654,337,'red',72,23)
+  }else btn('vstart',chainMode?(canStart?t('签名开局','Sign and open'):t('先完成上面的检查','Complete the checks above')):t('开始','Start'),900,654,475,canStart?'red':'plain',78,24)
  }
  function bookView(){
   base(t('契 页 图 鉴','C O D E X'))
@@ -478,7 +554,7 @@ const night=(()=>{
  }
  function handInfo(c,x=640,y=264){
   const id=face(c),why=warn(c)
-  const name=en?label(id):CATALOG[id].title+'   ·   '+label(id)
+  const name=en?label(id):cardTitle(id)+'   ·   '+label(id)
   const tit=why?why+t('  ·  基础光值 0','  ·  0 base light'):t('基础光值  ','Base light  ')+c[4]
   enamel.glow(x,y,377,64,'#03080d',.85)
   txt(name+'     /     '+tit,x,y-13,21,colors[c[1]],628)
@@ -747,6 +823,12 @@ const night=(()=>{
   }
   fade(x,331,1,78,['transparent','#ae8a4b','transparent'],true)
   txt(t('最强一手   ','Best hand   ')+(r.best?type(r.bestType)+'  '+fmt(r.best):'—')+'   ·   '+F.name(48+r.deck)+'   ·   '+t('难度 ','Difficulty ')+(r.rate+1),x,456,18,bone,479)
+  if(mode==='chain'){pilgrim.endPanel(x,486,chainCtx?.openTx,chainCtx?.commission,r.hash);link('vhome',t('返回主厅','Hall'),x-92,660,162,52,18);link('vnew',t('再开一局','New run'),x+92,660,162,52,18);g.restore();return}
+  if(mode==='duel'){
+   txt(t('对决：同一种子，对手各打一局','Duel: your rival plays the same seed'),x,486,17,ice,460)
+   if(chainCtx?.duel)btn('p:d:commit:'+chainCtx.duel.id,t('提交承诺','Commit'),x,540,330,'blue',62,20)
+   link('vhome',t('返回主厅','Hall'),x,610,162,56,19);g.restore();return
+  }
   btn('vnew',t('再 次 出 发','Play again'),x,530,342,'red',70,24)
   link('vhome',t('返回主厅','Hall'),x-92,602,162,58,19)
   enamel.sun(x,602,5)
@@ -1055,7 +1137,7 @@ const night=(()=>{
  function back(){
   if(fx)return skip()
   if(sheet){sheet='';hover='';return}
-  if(frames){frames=null;r=null;view='history';memo=read(key+'.archive',[]);return}
+  if(frames){frames=null;r=null;view='history';memo=read(archiveOf(mode),[]);return}
   if(view==='history'){view='start';return}
   if(view==='book'){if(sourceView==='hall')setScene('hall');else view=sourceView;return}
   if(view==='desk'&&r&&!r.status){
@@ -1071,12 +1153,13 @@ const night=(()=>{
   if(k==='vback'||k==='vclose'||k==='vclose2')return back()
   if(frames){if(k==='vstep')seek(1);if(k==='vstepback')seek(-1);if(k==='vlast')seek(frames.length);return}
   if(k==='vhome'){setScene('hall');return}
-  if(k==='vnew'){enter();return}
-  if(k==='vhistory'){view='history';memo=read(key+'.archive',[]);return}
+  if(k==='vnew'){enter(false,mode==='duel'||mode==='tutorial'?'classic':mode);return}
+  if(k==='vhistory'){view='history';memo=read(archiveOf(mode),[]);return}
   if(k==='vexport'||k==='vimport')return codeBox(k==='vexport')
   if(k.startsWith('vrewind')){let a=memo[+k.slice(7)];return replay('EN4.'+a.code+'.'+a.hash)}
   if(k==='vitemfocus'){if(!low&&now-flipAt>=1360)flipAt=now;return}
   if(k==='vhelp'){sheet='help';return}
+  if(k==='vstart'&&mode==='chain'&&!chainOk)return flash(t('先连接钱包，并备好开局所需的 CKB','Connect a wallet with the CKB a run needs first'))
   if(k==='vday'||k==='vstart')return start(k==='vday'?'day':'free')
   if(k==='vresume')return recover()
   if(k==='vok'){
@@ -1095,6 +1178,7 @@ const night=(()=>{
   if(k.startsWith('vrate')){rate=+k.slice(5);return}
   if(k.startsWith('vgear')){
    const v=+k.slice(5)
+   if(mode==='chain'&&!load.includes(v)&&!pilgrim.owned(v))return flash(t('钱包里没有这张本命契页','This wallet holds no copy of that page'))
    if(load.includes(v))load=load.filter(p=>p!==v)
    else if(load.length<3)load.push(v)
    else return flash(t('已选三张，先取消一张再更换。','Deselect one of the three first.'))
@@ -1158,7 +1242,11 @@ const night=(()=>{
   if(cmd.startsWith('vhand'))shortcutFocus=cmd
   press(cmd)
  }
- return {draw,enter,open,issue,focus,examine,skip,act,keys,replay,
+ return {draw,enter,open,issue,focus,examine,skip,act,keys,replay,chainRun,
+   chainRecord:()=>pilgrim.record(chainCtx?.openTx),
+   tutorial(){enter(false,'tutorial');launch('free')},
+   archive(m='night'){enter(false,m);view='history';memo=read(archiveOf(m),[])},
+   get mode(){return mode},hasSave:m=>!!read(slotOf(m),null),
    canOrbit:()=>view==='desk'&&!sheet&&!frames&&!fx&&!r?.pending&&!r?.status,
    previewLeaf:(id,a,b)=>foil(id,0,true,'preview',a,b),
    pool:()=>r&&view==='desk'?list().map(face):[],

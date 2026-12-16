@@ -1,0 +1,297 @@
+/**
+ * The chain, for the 4.6 page: the project's own wallet, transaction, Fiber, market and duel code
+ * (../../game/src: chain/*.ts and the run controller game.ts), bundled into one module the page loads only when a
+ * chain screen opens (build.mjs). Nothing here signs, builds or checks a transaction itself: every call goes to the
+ * same functions the earlier page used, so the contracts see exactly what they saw before.
+ *
+ * The canvas reads `state()` each frame and calls the functions below; `window.embersChain` is set once booted.
+ */
+import { ccc } from "@ckb-ccc/connector";
+import * as chain from "../../game/src/chain/chain";
+import * as fiber from "../../game/src/chain/fiber";
+import * as swap from "../../game/src/chain/swap";
+import { DUELS, D, duelId, sideOf, type DuelCell } from "../../game/src/chain/duel";
+import { COIN_NAME } from "../../game/src/chain/pinned";
+import * as G from "../../game/src/game";
+import { useStore, type TapeRecord } from "../../game/src/store";
+import mirror from "../../game/public/ckbfs/mirror.json";
+
+const st = () => useStore.getState();
+
+// ---------------------------------------------------------------- wallet
+
+// CCC's connector (the web component the React provider wraps): every wallet it supports, the same saved
+// connection ("ccc-connection-info"), and the signer handed to chain.ts exactly as the earlier page did.
+let connector: ccc.WebComponentConnector | null = null;
+let ownerNow: { dispose(): Promise<void> } | undefined;
+
+function mountConnector(locale: string) {
+  if (connector) return connector;
+  const el = document.createElement("ccc-connector") as ccc.WebComponentConnector;
+  el.client = chain.client;
+  el.name = "Embers";
+  el.signersController = new ccc.SignersController();
+  el.clientOptions = [{ name: "CKB Testnet", client: chain.client }];
+  el.locale = (locale === "zh" ? "zh-Hans" : "en") as never;
+  const style = el.style as CSSStyleDeclaration & Record<string, string>;
+  style.zIndex = "999";
+  style.display = "none";
+  for (const [k, v] of Object.entries({ "--background": "#fff", "--divider": "#eee", "--btn-primary": "#f8f8f8", "--btn-primary-hover": "#efeeee", "--btn-secondary": "#ddd", "--btn-secondary-hover": "#ccc", "--icon-primary": "#1E1E1E", "--icon-secondary": "#666666", "--tip-color": "#666" }))
+    style.setProperty(k, v);
+  style.color = "#1e1e1e";
+  el.addEventListener(ccc.ConnectorCloseEvent.eventName, () => (style.display = "none"));
+  el.addEventListener(ccc.ConnectorConnectionEvent.eventName, (event) => {
+    const e = event as ccc.ConnectorConnectionEvent;
+    e.stopPropagation();
+    if (e.connectionOwner && !e.connectionOwner.isValid) return;
+    const owner = e.connectionOwner?.map((c) => c);
+    const previous = ownerNow;
+    ownerNow = owner;
+    const signer = owner?.value.signerInfo.signer ?? null;
+    chain.setSigner(signer);
+    signer?.onReplaced(() => {
+      if (ownerNow === owner) {
+        ownerNow = undefined;
+        chain.setSigner(null);
+      }
+      void owner?.dispose().catch(() => {});
+    });
+    void previous?.dispose().catch(() => {});
+  });
+  document.body.append(el);
+  connector = el;
+  return el;
+}
+
+// ---------------------------------------------------------------- the API
+
+/** What the canvas draws from: plain values, copied from the store. */
+function state() {
+  const s = st();
+  return {
+    mock: chain.MOCK,
+    chainStatus: s.chainStatus,
+    wallet: s.wallet,
+    walletLoading: s.walletLoading,
+    op: s.op,
+    history: s.history.filter((h) => h.chain),
+    recording: s.recording,
+    run: s.run ? { loadout: s.run.loadout, commission: s.run.commission, chain: s.run.chain } : null,
+    duels: s.duels,
+    market: s.market,
+    fiber: s.fiber,
+    cosmetics: s.ownedCosmetics,
+    toast: s.toast,
+  };
+}
+
+const api = {
+  state,
+  subscribe: (f: () => void) => useStore.subscribe(f),
+  constants: {
+    MIN_CKB: chain.MIN_CKB,
+    RULES_VERSION: chain.RULES_VERSION,
+    EXPLORER: chain.EXPLORER,
+    FAUCET: chain.FAUCET,
+    COIN_NAME,
+    fiber: fiber.enabled(),
+    duels: DUELS,
+    offersOnL1: swap.offersOnL1(),
+    sponsor: !!chain.sponsor,
+    grant: chain.grantAmount(),
+    mirror,
+  },
+  txLink: chain.txLink,
+  shortAddress: chain.shortAddress,
+  ckbText: chain.ckbText,
+
+  connect(locale = "en") {
+    // The simulated chain (VITE_MOCK_CHAIN, for the browser tests) has its own wallet, as on the earlier page.
+    if (chain.MOCK) {
+      chain.mock.connect();
+      void G.refreshWallet();
+      return;
+    }
+    const el = mountConnector(locale);
+    el.style.display = "";
+    el.requestUpdate();
+  },
+  disconnect() {
+    if (chain.MOCK) {
+      chain.mock.disconnect();
+      void G.refreshWallet();
+      return;
+    }
+    connector?.disconnect();
+    chain.setSigner(null);
+  },
+  refresh: () => G.refreshWallet(),
+  dismiss: () => st().set({ op: null }),
+  grant: () => G.getGrant(),
+
+  /** Opens a run on chain (signed by the wallet), then returns its seed source for the table. */
+  async openRun(loadout: number[]) {
+    await G.newChainRun(loadout);
+    return seedSource();
+  },
+  /** A run already open in the wallet (opened elsewhere, or before a reload): its seed source. */
+  async resumeRun(cell: chain.CellRef) {
+    await G.playOpenRun(cell);
+    return seedSource();
+  },
+  /** The table's actions, mirrored into the controller's engine: it keeps the tape and records the result. */
+  act: (bytes: number[]) => G.act(bytes),
+  /** Rebuilds the controller's run from its save (after a reload). */
+  continueRun: () => G.continueRun(),
+  /** The controller's copy of the run (its engine's state), for checks. */
+  engineState: () => st().state,
+  /** The finished run's record (made by the controller when the run ended). */
+  latest(openTx: string): TapeRecord | undefined {
+    return st().history.find((h) => h.chain?.openTx === openTx);
+  },
+  /** Records the result on chain, then claims the commission (game.ts submitRecord). */
+  submit: (r: TapeRecord) => G.submitRecord(r),
+  pending: (r: TapeRecord) => G.pendingRecord(r),
+  claimResult: (cell: chain.CellRef) => G.claimResultCell(cell),
+  bounty: (r: TapeRecord) => G.requestBounty(r),
+  claimBounty: (paymentHash: string) => G.claimBounty(paymentHash),
+  connectFiber: () => G.connectFiber("user"),
+  bountiesOf: G.bountiesOf,
+
+  market: {
+    refresh: () => G.refreshMarket(),
+    sell: (token: number, price: bigint) => G.sellCard(token, price),
+    cancel: (o: Parameters<typeof G.cancelOffer>[0]) => G.cancelOffer(o),
+    buy: (o: Parameters<typeof G.buyOffer>[0]) => G.buyOffer(o),
+    buyOnL1: (o: Parameters<typeof G.buyOfferOnL1>[0]) => G.buyOfferOnL1(o),
+    MIN_PRICE: G.MIN_PRICE,
+  },
+  duel: {
+    rows: () => duelRows,
+    refresh: () => G.refreshDuels(),
+    offer: (o: Parameters<typeof G.offerDuel>[0]) => G.offerDuel(o),
+    cancel: (id: string) => {
+      const dc = cellOf(id);
+      return dc ? G.cancelDuel(dc) : undefined;
+    },
+    accept: async (id: string, loadout: number[]) => {
+      const dc = cellOf(id);
+      if (!dc) return null;
+      await G.acceptDuel(dc, loadout);
+      return seedSource();
+    },
+    play: async (id: string) => {
+      await G.playDuel(id);
+      return seedSource();
+    },
+    commit: (id: string) => G.commitDuel(id),
+    close: (id: string) => G.closeDuel(id),
+    reveal: (id: string) => G.revealDuel(id),
+    resolve: (id: string) => G.resolveDuel(id),
+  },
+};
+
+/** The run the controller just started, as the table needs it: block hash and out point (hex) from its tape. */
+function seedSource() {
+  const r = st().run;
+  const tape = G.currentTape();
+  if (!r || !tape) return null;
+  const t = G.getEngine().decodeTape(tape);
+  if ("error" in t) return null;
+  return { blockHash: t.block_hash, outPoint: t.out_point, loadout: r.loadout, commission: r.commission, openTx: r.chain?.openTx ?? null, duel: r.duel ?? null };
+}
+
+// ---------------------------------------------------------------- duels, as rows
+
+// CKB judges a `since` time by the median of the last 37 blocks, a few minutes behind the clock (as the earlier
+// page did: Close and Settle are offered once that has passed too).
+const MEDIAN_LAG = 300;
+type Text = { zh: string; en: string };
+export type DuelRow = {
+  id: string;
+  mine: boolean;
+  side: 0 | 1 | null;
+  matched: boolean;
+  stakes: [{ token: number; amount: string; loadout: number[] }, { token: number; amount: string; loadout: number[] }];
+  me?: Text;
+  rival?: Text;
+  clock?: Text;
+  windows: [number, number];
+  short: boolean;
+  action: { key: "accept" | "cancel" | "play" | "commit" | "close" | "reveal" | "resolve"; label: Text } | null;
+};
+const entryText = (e: D.Entry): Text =>
+  e.revealed
+    ? { zh: `${["通关", "熄灭", "放弃"][e.status] ?? "?"} · ${e.settlement} · ${e.embers}E`, en: `${["cleared", "extinguished", "conceded"][e.status] ?? "?"} · ${e.settlement} · ${e.embers}E` }
+    : D.committed(e)
+      ? { zh: "已承诺", en: "committed" }
+      : { zh: "未承诺", en: "not committed" };
+const left = (secs: number): Text => {
+  if (secs <= 0) return { zh: "已到期", en: "over" };
+  const m = Math.ceil(secs / 60);
+  const v = m >= 120 ? `${Math.round(m / 60)} h` : `${m} min`;
+  return { zh: v, en: v };
+};
+let duelRows: DuelRow[] = [];
+async function buildDuelRows() {
+  const s = st();
+  const me = s.wallet?.lockHash;
+  const now = Date.now() / 1000;
+  const rows: DuelRow[] = [];
+  for (const dc of (s.duels ?? []) as DuelCell[]) {
+    const d = dc.duel;
+    const id = duelId(dc);
+    const side = me ? sideOf(d, me) : null;
+    const stakes = d.sides.map((x) => ({ token: x.token, amount: String(x.amount), loadout: x.loadout })) as DuelRow["stakes"];
+    const short = d.commitWindow < G.MIN_ACCEPT_WINDOW || d.revealWindow < G.MIN_ACCEPT_WINDOW;
+    const row: DuelRow = { id, mine: side !== null, side, matched: d.matched, stakes, windows: [d.commitWindow, d.revealWindow], short, action: null };
+    if (side === null) {
+      if (!d.matched) row.action = { key: "accept", label: short ? { zh: "时限太短", en: "Windows too short" } : { zh: "接受并开打", en: "Accept and play" } };
+      rows.push(row);
+      continue;
+    }
+    if (!d.matched) {
+      row.action = { key: "cancel", label: { zh: "撤回", en: "Withdraw" } };
+      rows.push(row);
+      continue;
+    }
+    const mineE = d.entries[side];
+    const theirs = d.entries[1 - side];
+    const hasTape = !!(await G.duelSecret(id));
+    const commitLeft = d.originSet ? D.commitDeadline(d) + MEDIAN_LAG - now : null;
+    const revealLeft = d.originSet ? D.revealDeadline(d) + MEDIAN_LAG - now : null;
+    const bothRevealed = d.entries[0].revealed && d.entries[1].revealed;
+    if (bothRevealed || (revealLeft !== null && revealLeft <= 0 && d.phase === 1)) {
+      const w = D.winner(d);
+      row.action = { key: "resolve", label: w === null ? { zh: "平局：各自取回", en: "Tie: take back" } : w === side ? { zh: "我赢了：领取", en: "I won: collect" } : { zh: "结算（对方赢）", en: "Settle (they won)" } };
+    } else if (d.phase === 0 && !D.committed(mineE)) row.action = hasTape ? { key: "commit", label: { zh: "提交承诺", en: "Commit" } } : { key: "play", label: { zh: "开打", en: "Play" } };
+    else if (d.phase === 0 && commitLeft !== null && commitLeft <= 0) row.action = { key: "close", label: { zh: "结束承诺期", en: "Close commits" } };
+    else if (d.phase === 1 && D.committed(mineE) && !mineE.revealed && hasTape) row.action = { key: "reveal", label: { zh: "揭示", en: "Reveal" } };
+    row.me = entryText(mineE);
+    row.rival = entryText(theirs);
+    const c = d.phase === 0 ? commitLeft : !bothRevealed ? revealLeft : null;
+    if (c !== null) {
+      const l = left(c);
+      row.clock = { zh: (d.phase === 0 ? "承诺截止 " : "揭示截止 ") + l.zh, en: (d.phase === 0 ? "commits close " : "reveals close ") + l.en };
+    }
+    rows.push(row);
+  }
+  duelRows = rows;
+}
+useStore.subscribe((s, prev) => {
+  if (s.duels !== prev.duels || s.wallet !== prev.wallet) void buildDuelRows();
+});
+const cellOf = (id: string) => ((st().duels ?? []) as DuelCell[]).find((dc) => duelId(dc) === id);
+
+export type EmbersChain = typeof api;
+
+/** Boots the controller (its engine, saved history and wallet) once, in the page's language. */
+export async function boot(lang: "zh" | "en" | "ja") {
+  // The controller's own messages exist in Chinese and English; Japanese is shown from the English.
+  await G.boot();
+  await G.saveProfile({ lang: lang === "zh" ? "zh" : "en" });
+  // A wallet connected before is restored, as the earlier page did at boot.
+  if (localStorage.getItem("ccc-connection-info")) mountConnector(lang);
+  (globalThis as { embersChain?: EmbersChain }).embersChain = api;
+  return api;
+}

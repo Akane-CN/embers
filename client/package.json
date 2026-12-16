@@ -1,1 +1,1 @@
-{"name":"embers-scene-score","private":true,"version":"4.6.0","scripts":{"build":"bun build.mjs","preview:audio":"bun preview.mjs","test":"bun build.mjs && bun qa/fan.mjs && bun qa/smoke.mjs && bun qa/scenes.mjs"},"devDependencies":{"@napi-rs/canvas":"0.1.100"}}
+{"name":"embers-scene-score","private":true,"version":"4.6.0","scripts":{"build":"bun build.mjs","preview:audio":"bun preview.mjs","test":"bun build.mjs && bun qa/fan.mjs && bun qa/smoke.mjs && bun qa/scenes.mjs && bun qa/lang.mjs"},"devDependencies":{"@napi-rs/canvas":"0.1.100"}}

@@ -226,7 +226,9 @@ function modal(){
 function draw(time){
  now=time;tick();hits=[];spoken=[]
  g.save();g.scale(g.canvas.width/1280,g.canvas.height/720)
- if(screen==='night')night.draw();else if(screen==='board'&&dialog==='inspect'){chamber()}else if(screen=='hall')hall();else if(screen=='board')board();else other()
+ if(screen==='night')night.draw();else if(screen==='chain')pilgrim.draw();else if(screen==='board'&&dialog==='inspect'){chamber()}else if(screen=='hall')hall();else if(screen=='board')board();else other()
+ // The wallet and CKBFS sheets, and a transaction's progress, over any screen.
+ if(screen!=='chain'&&!dialog){pilgrim.drawSheet();pilgrim.overlay()}
  if(!low&&now-since<310)rect(0,0,1280,720,'rgba(3,5,14,'+Math.max(0,1-(now-since)/310)+')')
  if(motion)hits=hits.filter(h=>h.k=='fast')
  if(dialog){spoken=[];modal()}

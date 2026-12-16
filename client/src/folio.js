@@ -69,8 +69,27 @@ const folios=(()=>{
  ]
  const covenant=[1,2,3,4,5,6,0,0,6,1,3,5,0,3,1,1,2,2,3,4,4,5,6,1,5,2,0,6,3,4,3,6,4,5,6,0,0,0,0,0,0]
  const clan=i=>t(['游离','星轨','铸月','血棘','碑铭','镜誓','无名'][i],['Free','Astral','Forge','Thorn','Epitaph','Mirror','Nameless'][i])
- const name=i=>i>=64?label(i-64):catalog[i]?.[+en]||'–'
- const desc=i=>i>=64?label(i-64):catalog[i]?.[2+Number(en)]||''
+ // The deployed rules (v0.3, what the run contract checks) have the Ledger cards and B1–B8 with their own numbers
+ // (embers-core/src/defs.rs PAGES_V3). The table switches with `folios.rules`.
+ const deployed=[
+ ['顺子、同花、同花顺倍率 +12，其余牌型 +1。','Straights, flushes and straight flushes gain +12 mult. Other hands gain +1.'],
+ ['计分的新月牌光值 +16。','Scoring Luna cards gain 16 light.'],
+ ['倍率 +1，本局每添火 3 次再 +1。','+1 mult, and 1 more per 3 stokes this run.'],
+ ['本场每弃掉 1 张牌，光值 +2。','+2 light per card discarded this fight.'],
+ ['首张计分牌再次计分。','Retrigger the first scoring card.'],
+ ['倍率 ×2。每场开始扣 2 余火。','×2 mult. Pay 2 fire at the start of each fight.'],
+ ['倍率 +3。','+3 mult.'],
+ ['打出两对或葫芦，光值 +30。','Two pair or full house gives +30 light.'],
+ ['每剩一次弃牌，倍率 +2。','+2 mult for each remaining discard.'],
+ ['每张计分的日轮牌，倍率 +3。','+3 mult per scoring Sol card.'],
+ ['每张计分的荆棘牌，倍率 ×1.15。','×1.15 mult per scoring Spina card.'],
+ ['Q、K 计分时，光值 +15，倍率 +2。','Scoring queens and kings add 15 light and 2 mult each.'],
+ ['一次打出 5 张时倍率 ×1.3。','×1.3 mult when playing 5 cards.'],
+ ['每持有 8 余火，倍率 +1。','+1 mult per 8 fire held.']]
+ let rules=4
+ const pick=row=>row?(lang==='ja'?tr(row[1]):row[+en]):''
+ const name=i=>i>=64?label(i-64):pick(catalog[i]&&[catalog[i][0],catalog[i][1]])||'–'
+ const desc=i=>i>=64?label(i-64):pick(rules===3&&deployed[i]?deployed[i]:catalog[i]&&[catalog[i][2],catalog[i][3]])||''
  const rare=[11,12,13,14,17,18,19,21,22,23,24,25,29,30,32,33]
  const kind=i=>i<6?t('本命','Core'):i<36?(rare.includes(i)?t('稀有','Rare'):t('契页','Page')):i<41?t('传说','Legend'):i<48?t('秘术','Arcana'):i<53?t('起卷','Deck'):i<56?t('封包','Pack'):t('夜幕','Night')
  const edition=i=>t(['素本','鎏金','虹箔','彩绘','留白'][i],['Plain','Gilt','Prism','Painted','Blank'][i])
@@ -79,6 +98,6 @@ const folios=(()=>{
  const effect=i=>['',t('计分时倍率 +4','+4 mult on score'),t('计分时光值 +30','+30 light on score'),t('计分时倍率 ×1.5，计分后 1/4 概率碎裂','×1.5 mult on score, 1 in 4 shatter risk'),t('场末留在手中，余火 +1','Hold at fight end for 1 fire')][i]
  const curses=[
  ['目标 +10%','Target +10%'],['两对、葫芦减半','Two pair / full house halved'],['弃牌 −1','−1 discard'],['日轮失光','Sol muted'],['荆棘失光','Spina muted'],['Q、K 失光','Q and K muted'],['打出五张减半','Five played halved'],['开场 −3 余火','Pay 3 fire'],['顺子、同花及同花顺减半','Straights & flushes halved'],['目标 +10%','Target +10%'],['新月失光','Luna muted'],['带印牌失光','Sealed cards muted'],['添火 +1','Stoke +1'],['圣骸失光','Ossa muted'],['增弃 +2','Extra discard +2'],['重复首项或目标 +15%','Echo first or target +15%'],['开场 −2 余火','Pay 2 fire'],['顺子、同花减半','Straight / flush halved'],['日轮、荆棘失光','Sol & Spina muted'],['目标 +15%','Target +15%'],['顺子减半','Straight halved'],['两对减半','Two pair halved'],['开场 −2 余火','Pay 2 fire'],['目标 +15%','Target +15%'],['目标 +20%','Target +20%'],['开场 −4 余火','Pay 4 fire'],['目标 +15%','Target +15%'],['K 失光','Kings muted'],['出牌 −1','−1 hand'],['目标 +10%','Target +10%']]
- const curse=(i,others=[])=>i===21&&others.length?(others.some(j=>j!==21)?curse(others.find(j=>j!==21)):t('目标 +15%','Target +15%')):curses[i-6]?.[+en]||''
- return {catalog,covenant,clan,name,desc,kind,edition,value,seal,effect,curse,rare}
+ const curse=(i,others=[])=>i===21&&others.length?(others.some(j=>j!==21)?curse(others.find(j=>j!==21)):t('目标 +15%','Target +15%')):pick(curses[i-6])||''
+ return {catalog,deployed,covenant,clan,name,desc,kind,edition,value,seal,effect,curse,rare,get rules(){return rules},set rules(v){rules=v}}
 })()

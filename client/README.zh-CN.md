@@ -20,9 +20,37 @@
 | 规则 | `engine/bridge.wasm`，即 [`../engine`](../engine/crates/embers-bridge) 中的 `embers-bridge` crate，由 `embers-core` 编译。本地重新运行 `cargo build -p embers-bridge --release --target wasm32-unknown-unknown` 后，下次构建会替换已提交的副本。 |
 | 文案 | V4.6 的措辞（`src/folio.js` 和所有 `t(…)`），其中每个数字以仓库为准（`embers-core/src/defs.rs`）。 |
 | 图像、音效、配乐 | `assets/`、`audio/`（见 `credits.txt`）。 |
+| 钱包、交易、Fiber | [`../game/src`](../game/src)：`chain/*.ts` 和对局控制器 `game.ts`，由 `chain/index.ts` 打包到 `web/chain/`（需要先在 `../game` 运行 `npm ci`）。 |
 | CKBFS 镜像加载页 | [`../game/public/ckbfs`](../game/public/ckbfs)，复制到 `web/ckbfs/`。 |
+| 日文 | `src/lang-ja.js`，以英文文本为键；缺少词条时 `qa/lang.mjs` 会失败。 |
 
 同一张牌桌跑两套规则：带扩展的 v4（长夜契约），以及已部署的 v0.3 规则，也就是对局合约校验的规则。开局数据中利率字节的第 7 位选择 v0.3（见 bridge 的注释）。
+
+## 模式
+
+| 主厅入口 | 玩的是什么 |
+|---|---|
+| 长夜契约 | 带扩展的 v4 规则，五个难度、五种起手秘卷、每日同局。本地。 |
+| 经典快局、圣物配置、新手教学 | 已部署的 v0.3 规则，同一张牌桌。本地。 |
+| 朝圣 · CKB | CKB 测试网上的一局：钱包签名创建对局 Cell，区块给出种子，牌桌打这一局，结束后把结果记上链并领取。 |
+| 神选试炼 · PvP | L1 上的对决：发起、接受、打同一个种子、承诺、揭示、结算。 |
+| 圣物匣、奖励、CKBFS | 持有的本命契页与运营方交易所；已记录的对局、委托奖励与 Fiber 赏金；CKBFS 镜像。 |
+
+4.6 自带的经典牌桌（`src/engine.js`、`src/salon.js` 及 `src/views.js` 中的界面）用的是另一套自定规则；所有模式都改用引擎规则后，主厅不再进入它。
+
+## 链上
+
+`src/pilgrim.js` 用 4.6 的面板和按钮绘制链上界面，并调用 `chain/index.ts`；页面在第一次打开链上界面时才导入它（或在启动后导入，以恢复之前连接过的钱包）。这个模块只转发给此前页面的代码：
+
+- 钱包用 CCC 的连接器（支持的所有钱包、同一份保存的连接），签名器照旧交给 `chain.ts`；
+- 链上对局由 `game.ts` 开局、记录和领取（`newChainRun`、`submitRecord`）；牌桌把每一步同步到控制器的引擎里，由它保存合约将要重放的残卷，两边的最终状态哈希一致才会记录；
+- 奖励、交易所和对决也是 `game.ts` 的函数，每笔交易的进度画在页面上方。
+
+`VITE_MOCK_CHAIN=1 bun build.mjs --web` 构建模拟链版本（不联网），与此前页面的浏览器测试相同；`VITE_OPERATOR_URL` 开启运营方的交易所和 Fiber 赏金。
+
+## 语言
+
+中文和英文是 4.6 写的；日文在 `src/lang-ja.js`，以英文为键。语言按钮依次切换 中文 → EN → 日本語。链上代码自身的提示只有中英文；日文界面下按英文查词条，没有词条的提示显示英文。
 
 ## 加载
 

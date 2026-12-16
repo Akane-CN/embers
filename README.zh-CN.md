@@ -119,7 +119,8 @@ cell dep、对局 type 的 args、代币 type hash、赞助池都在 [contracts/
 
 | 路径 | 内容 |
 | --- | --- |
-| [game/](game/README.zh-CN.md) | 游戏：React、PixiJS、GSAP、Howler；钱包与链上代码在 `src/chain/` |
+| [client/](client/README.zh-CN.md) | 网站提供的游戏页面：美术组 4.6 版客户端（canvas、WebGL、配乐），中文、英文、日文，规则来自引擎；链上界面打包了 `game/src` 的链上代码 |
+| [game/](game/README.zh-CN.md) | 此前的页面（React、PixiJS、GSAP、Howler），以及 4.6 版复用的钱包、交易与 Fiber 代码（`src/chain/` 和 `src/game.ts`） |
 | [engine/](engine/README.zh-CN.md) | Rust 规则引擎、WebAssembly 封装、数值模拟器 |
 | [contracts/](contracts/README.zh-CN.md) | `embers-run`、`embers-mint`、`embers-sponsor`、`embers-duel`、`embers-result`、`embers-offer` 及其 CKB-VM 测试 |
 | [art/](art/README.zh-CN.md) | 162 个精灵图，按世界观的 12 色调色板用代码绘制 |
@@ -132,7 +133,9 @@ cell dep、对局 type 的 args、代币 type hash、赞助池都在 [contracts/
 | [SECURITY.zh-CN.md](SECURITY.zh-CN.md) | 信任模型、已知限制、依赖审计 |
 | `server/`、`web/`、[docs/archive/](docs/archive/chest-hunt.zh-CN.md) | 本仓库第一阶段《宝箱猎人》，用 Fiber 验证了 claim cell 机制 |
 
-**只调界面**只需要 Node：`cd game && npm ci && npm run dev`。`npm run dev:mock` 会模拟钱包和链，所有界面都能离线调（[详情](game/README.zh-CN.md#调试界面)）。
+**构建游戏页面**用 [Bun](https://bun.sh)：`cd game && npm ci && cd ../client && bun install && bun build.mjs --web`（再用静态服务器打开 `client/web/`）；`bun run test` 运行它的 QA 脚本（[详情](client/README.zh-CN.md)）。
+
+**只调此前的界面**只需要 Node：`cd game && npm ci && npm run dev`。`npm run dev:mock` 会模拟钱包和链，所有界面都能离线调（[详情](game/README.zh-CN.md#调试界面)）。
 
 **换皮**（名称、风味文字、美术、音效）不必碰规则：[docs/RESKIN.zh-CN.md](docs/RESKIN.zh-CN.md)。
 

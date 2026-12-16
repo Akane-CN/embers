@@ -43,11 +43,13 @@
 ## 发布你自己的
 
 ```bash
-cd game && npm run build && cd ../scripts/ckbfs && npm ci
-npx tsx pack.mts                                       # game/dist → site.bin
+cd client && bun install && bun build.mjs --web && cd ../scripts/ckbfs && npm ci
+npx tsx pack.mts                                       # client/web → site.bin
 TESTNET_KEY_FILE=… npx tsx publish.mts                 # 写入 game/public/ckbfs/mirror.json
 npx tsx verify.mts                                     # 用两种方式读回
 ```
+
+4.6 版页面的图像、音效和配乐约 36 MB（每个都是单独文件，场景用到时才请求）；2026-12-12 发布的镜像装的是此前 2.3 MB 的页面。新镜像的 CKB 花费与归档大小成正比：放进哪些内容、加载页何时取哪一部分，由发布者决定。
 
 `publish.mts` 把进度记在 `.publish-state.json`，中断后可以接着传。`verify.mts` 分别用加载页自己的读取器和 CKBFS SDK（`@ckbfs/api`）读回文件，都和本地归档比对，并统计手续费。
 

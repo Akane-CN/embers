@@ -35,7 +35,7 @@ function cardInfo(c){
  if(s.dark.includes(c))return [t('暗牌','Veiled'),t('花色与面值未知','Suit and value hidden'),t('出牌或弃牌时揭晓','Play or discard to reveal')]
  const j=s.pick.indexOf(c),full=j<0&&s.pick.length===5
  const list=j>=0?s.pick:full?[c]:[...s.pick,c],p=score(s,list)
- const title=label(c)+(en?'':'  ·  '+CATALOG[c].title)
+ const title=label(c)+(en?'':'  ·  '+cardTitle(c))
  const caption=j>=0?t('第 '+(j+1)+' 张','Pick '+(j+1)):full?t('单张','Solo'):t('加入后','If picked')
  const sum=p.hidden?t('有暗牌，结算时揭晓','Veiled hand, score hidden'):type(p.t)+'   '+p.base+' × '+p.m+(p.factor===2?' × 2':'')+' = '+p.pts
  const status=full?t('已选满 5 张','Hand full'):p.hidden?t('含暗牌','Veiled'):p.use.includes(c)?t('计分牌','Scores'):t('不计分','Not scoring')

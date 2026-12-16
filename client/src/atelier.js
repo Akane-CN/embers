@@ -39,7 +39,7 @@ function hall(){
  fade(0,506,1280,214,['transparent','#02050d56','#04080de8','#040709'],true)
  vigilLight()
  const tr=low?1:easeOut((now-since)/710),cx=267
- const resume=!!s&&['board','altar'].includes(s.phase)
+ const resume=night.hasSave('classic')
  g.save()
  g.globalAlpha=tr
  g.translate(0,11*(1-tr))
@@ -58,7 +58,7 @@ function hall(){
  link('duel',t('神选试炼 · PvP','Trial · PvP'),cx+96,549,186,51,17)
  sun(cx,549,4,'#a88659')
  if(flag){art('duel',467,549,32);hit('flag','PvP',467,549,33,45)}
- txt(t('链 上 模 拟','Chain simulation'),cx,592,15,'#c7b293',309)
+ txt(t('C K B   测 试 网','CKB testnet'),cx,592,15,'#c7b293',309)
  g.restore()
  // The atelier is a physical fan with one fixed pointer area, clear of the mask.
  const hFan=mood('collection'),u=low?1:easeOut((now-since-120)/615)
@@ -79,6 +79,8 @@ function hall(){
  bar('',null)
  art('fire',53,36,29,29)
  txt(credit()+t('  体验币','  Tokens'),78,37,17,'#eed7ac',187,'left')
+ // The wallet: the chain code loads on the first click (or at boot, to restore a connection made before).
+ pilgrim.chip(340,36)
  engraving(640,643,1240,false)
  for(let [j,k] of ['relics','scroll','fiber','fs','album'].entries()){
   const x=101+167*j

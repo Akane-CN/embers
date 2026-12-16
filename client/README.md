@@ -26,10 +26,47 @@ Run with [Bun](https://bun.sh) in this folder.
 | Rules | `engine/bridge.wasm`, the `embers-bridge` crate in [`../engine`](../engine/crates/embers-bridge), built from `embers-core`. A fresh `cargo build -p embers-bridge --release --target wasm32-unknown-unknown` replaces the committed copy at the next build. |
 | Text | V4.6's wording (`src/folio.js` and every `t(…)`), with each number the repository's (`embers-core/src/defs.rs`). |
 | Pictures, sounds, music | `assets/`, `audio/` (see `credits.txt`). |
+| Wallet, transactions, Fiber | [`../game/src`](../game/src): `chain/*.ts` and the run controller `game.ts`, bundled by `chain/index.ts` into `web/chain/` (needs `npm ci` in `../game`). |
 | CKBFS mirror loader | [`../game/public/ckbfs`](../game/public/ckbfs), copied into `web/ckbfs/`. |
+| Japanese | `src/lang-ja.js`, keyed by the English text; `qa/lang.mjs` fails when a text lacks it. |
 
 Two rulesets run on the same table: v4 with the expansion (the Long Night), and the deployed v0.3 rules, the ones the
 run contract checks. Bit 7 of an opening's Rate byte selects v0.3 (see the bridge's comment).
+
+## Modes
+
+| Hall entry | What it plays |
+|---|---|
+| Nocturne | Rules v4 with the expansion, five Rates and ledgers, the daily seed. Local. |
+| Quick play, Loadout, Tutorial | The deployed rules (v0.3) on the same table. Local. |
+| Pilgrimage · CKB | A run on CKB testnet: the wallet signs a run cell, the block gives the seed, the table plays it, and the result is recorded and claimed. |
+| Trial · PvP | Duels on L1: offer, accept, play the shared seed, commit, reveal, settle. |
+| Relics, Rewards, CKBFS | Ledger cards held and the operator's market; recorded runs, commissions and Fiber bounties; the CKBFS mirror. |
+
+4.6's own classic board (`src/engine.js`, `src/salon.js` and its screens in `src/views.js`) played rules of its own;
+it is no longer reachable from the hall, since every mode plays the engine's rules.
+
+## The chain
+
+`src/pilgrim.js` draws the chain screens with 4.6's plates and buttons and calls `chain/index.ts`, which the page
+imports the first time a chain screen opens (or after boot, to restore a wallet connected before). That module only
+forwards to the earlier page's code:
+
+- the wallet is CCC's connector (every wallet it supports, the same saved connection), and its signer goes to
+  `chain.ts` as before;
+- a run on chain is opened, recorded and claimed by `game.ts` (`newChainRun`, `submitRecord`); the table mirrors
+  every action into the controller's engine, which keeps the tape the contract replays, and the two final state
+  hashes must agree before anything is recorded;
+- rewards, the market and duels are `game.ts`'s functions too, with each transaction's progress drawn over the page.
+
+`VITE_MOCK_CHAIN=1 bun build.mjs --web` builds against the simulated chain (no network), as the earlier page's
+browser tests do; `VITE_OPERATOR_URL` turns on the operator's market and Fiber bounties.
+
+## Languages
+
+Chinese and English are 4.6's; Japanese is `src/lang-ja.js`, keyed by the English. The language button cycles
+中文 → EN → 日本語. The chain code's own messages exist in Chinese and English; in Japanese they are looked up from
+the English, and a message without an entry shows the English.
 
 ## Loading
 

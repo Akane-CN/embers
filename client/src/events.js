@@ -37,6 +37,7 @@ function perform(act){
  if(!native)$('#sr').textContent=motion.caption
 }
 function keyAction(k){
+ if(pilgrim.owns(k)){pilgrim.act(k);return}
  if(motion){if(k=='fast')settleMove();return}
  if(dialog){
  if(dialog==='inspect'){
@@ -89,7 +90,7 @@ function keyAction(k){
  if(k=='lens'){cycleLens();return}
  if(k=='collection'){showBook();return}
  if(k=='settings'||k==='settingsMusic'){pop('settings');return}
- if(k=='lang'){en=!en;save('en',en);if(!native)document.documentElement.lang=en?'en':'zh-CN';return}
+ if(k=='lang'){lang=nextLang[lang];en=lang==='en';save('lang',lang);if(!native){document.documentElement.lang=htmlLang();bookText()}return}
  if(k=='rewind'){
  try{rewind=reconstruct(recent());cursor=0;setScene('replay')}catch{flash(t('残卷复算不符，不能重放','Local tape mismatch'))}return
  }
@@ -97,11 +98,13 @@ function keyAction(k){
  if(k=='backTape'){setScene('scroll');return}
  if(k=='seedNext'){seed=({109:647,647:1893,1893:3581})[seed]||109;return}
  if(k=='home'||k=='returnHall'){if(s&&['won','lost'].includes(s.phase))s=null;setScene('hall');return}
- if(['quick','ckb','practice','tutorial','relics','challenge'].includes(k)&&s&&['altar','board'].includes(s.phase)){
- pending=k;pop('replace');return
- }
- if(k==='quick'){seed=109;begin('practice',[]);return}
- if(k=='tutorial'){begin('tutorial');return}
+ // The classic modes play the deployed rules on the table; the chain screens are pilgrim.js.
+ if(k==='quick'||k==='continue'||k==='practice'){night.enter(false,'classic');return}
+ if(k=='tutorial'){night.tutorial();return}
+ if(k=='ckb'){night.enter(false,'chain');return}
+ if(k=='relics'||k=='duel'||k=='fiber'){pilgrim.open(k=='fiber'?'rewards':k);return}
+ if(k=='fs'){pilgrim.sheetOpen('fs');return}
+ if(k=='scroll'||k=='review'){night.archive('classic');return}
  if(k=='continue'){if(s.phase==='board')audio('deal');seed=s.seed;setScene(s.phase);dealIn(s.hand);return}
  if(k=='practice'||k=='relics'||k=='ckb'){seed=109;gear=[];mode=k=='ckb'?'ckb':'practice';setScene('gear');return}
  if(k=='duel'||k=='flag'){stage=k=='flag'?4:0;fair=false;duelCase=k=='flag'?(flag===4?4:2):0;setScene('duel');return}
@@ -215,7 +218,7 @@ function accessibleLabel(h){
  return h.z
 }
 if(!native){
- document.documentElement.lang=en?'en':'zh-CN'
+ document.documentElement.lang=htmlLang()
  let root=$('#hits'),stamp='',live='',lastHand='',longPress,held=false
  function sync(){
  const movable=screen==='board'&&!motion&&!dialog,draggable=movable||(screen==='night'&&night.canOrbit()&&!dialog)
@@ -340,6 +343,8 @@ if(!native){
   if(!HOSTED)progress.style.width=(100*++arrived/pictures.length)+'%'
  }))).then(()=>{
  if(HOSTED)(window.requestIdleCallback||setTimeout)(()=>{soundsAhead();setTimeout(assets.settle,900)});else assets.settle()
+ // A wallet connected before is restored as the earlier page did: the chain code loads once the hall is up.
+ if(HOSTED&&localStorage.getItem('ccc-connection-info'))setTimeout(()=>pilgrim.load().catch(()=>{}),1500)
  setupBook();orchestra.scene();since=performance.now();document.querySelector('#boot').remove();let last=-100
  function loop(time){if(!collection.hidden)deckLoop(time);else if(time-last>=(low&&!motion?100:(screen==='board'||screen==='night')?14:30)){refresh();last=time}requestAnimationFrame(loop)}
  requestAnimationFrame(loop)

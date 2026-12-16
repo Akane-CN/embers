@@ -35,14 +35,15 @@ jobs:
           node-version: 22
       - name: Operator tests
         run: npm ci && npm run test:operator
+      - name: Page unit tests, build, first-load budget
+        working-directory: game
+        run: npm ci && npm test && npm run build && npm run budget
+      # The game page bundles game/src's chain code with game's packages (installed by the step above).
       - name: "Game page (client): build and QA scripts"
         working-directory: client
         run: |
           npm install -g bun@1.4.4
           bun install && bun run test && bun build.mjs --web
-      - name: Page unit tests, build, first-load budget
-        working-directory: game
-        run: npm ci && npm test && npm run build && npm run budget
       - name: The game in a browser on the simulated chain
         working-directory: game
         run: |

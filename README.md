@@ -119,7 +119,8 @@ The art is stored as indexed-colour PNGs, the font is cut to the characters the 
 
 | Path | What |
 | --- | --- |
-| [game/](game/README.md) | The game: React, PixiJS, GSAP, Howler; the wallet and chain code in `src/chain/` |
+| [client/](client/README.md) | The game page the site serves: the art team's 4.6 client (canvas, WebGL, music) in Chinese, English and Japanese, on the engine's rules; its chain screens bundle `game/src`'s chain code |
+| [game/](game/README.md) | The earlier page (React, PixiJS, GSAP, Howler) and the wallet, transaction and Fiber code in `src/chain/` and `src/game.ts`, which the 4.6 page reuses |
 | [engine/](engine/README.md) | The Rust rules engine, the WebAssembly wrapper and the balance simulator |
 | [contracts/](contracts/README.md) | `embers-run`, `embers-mint`, `embers-sponsor`, `embers-duel`, `embers-result`, `embers-offer` and their CKB-VM tests |
 | [art/](art/README.md) | 162 sprites, drawn from code in the setting's 12-colour palette |
@@ -132,7 +133,9 @@ The art is stored as indexed-colour PNGs, the font is cut to the characters the 
 | [SECURITY.md](SECURITY.md) | Trust model, known limits, dependency audit |
 | `server/`, `web/`, [docs/archive/](docs/archive/chest-hunt.md) | *Chest Hunt*, this repository's first stage, which proved the claim-cell mechanism with Fiber |
 
-**Work on the UI** with Node only: `cd game && npm ci && npm run dev`. `npm run dev:mock` simulates the wallet and the chain, so every screen works offline ([details](game/README.md#working-on-the-ui)).
+**Build the game page** with [Bun](https://bun.sh): `cd game && npm ci && cd ../client && bun install && bun build.mjs --web` (then serve `client/web/`); `bun run test` runs its QA scripts ([details](client/README.md)).
+
+**Work on the earlier UI** with Node only: `cd game && npm ci && npm run dev`. `npm run dev:mock` simulates the wallet and the chain, so every screen works offline ([details](game/README.md#working-on-the-ui)).
 
 **Reskin it** (names, flavour text, art, sounds) without touching the rules: [docs/RESKIN.md](docs/RESKIN.md).
 

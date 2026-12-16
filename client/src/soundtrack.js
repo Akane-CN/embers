@@ -54,7 +54,7 @@ function createSoundtrack(){
  const clock=()=>ctx?ctx.currentTime:performance.now()/1000
  const timeline=t=>fade?fade.gains(t):zero()
  const sourceURL=i=>bgmFiles[tunes[i][0]]
- const label=()=>tunes[desired][en?2:1]
+ const label=()=>lang==='zh'?tunes[desired][1]:tr(tunes[desired][2])
  const gainAt=t=>trimEnd<=t?trim:trimBase+(trim-trimBase)*Math.max(0,(t-trimStart)/(trimEnd-trimStart))
  function setup(){
   if(ctx||oldDevice)return

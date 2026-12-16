@@ -43,11 +43,13 @@ A new tab opened straight on `ckbfs/app/` is served from the cache. If the cache
 ## Publish your own
 
 ```bash
-cd game && npm run build && cd ../scripts/ckbfs && npm ci
-npx tsx pack.mts                                       # game/dist → site.bin
+cd client && bun install && bun build.mjs --web && cd ../scripts/ckbfs && npm ci
+npx tsx pack.mts                                       # client/web → site.bin
 TESTNET_KEY_FILE=… npx tsx publish.mts                 # writes game/public/ckbfs/mirror.json
 npx tsx verify.mts                                     # reads it back two ways
 ```
+
+The 4.6 page is about 36 MB of artwork, sound and music (each a file fetched only when a scene needs it); the mirror published on 2026-12-12 holds the earlier 2.3 MB page. A new mirror costs CKB in proportion to the archive: what goes into it, and when the loader fetches each part, is the publisher's choice.
 
 `publish.mts` resumes after an interruption: it keeps its progress in `.publish-state.json`. `verify.mts` reads the file back with the loader's own reader and with the CKBFS SDK (`@ckbfs/api`). It checks both against the local archive and records the fees.
 

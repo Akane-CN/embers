@@ -3,7 +3,7 @@ const suites=[
  ['灰烬圣堂','Ashen Cathedral',0],['花庭绘卷','Garden Court',480],
  ['星轨仪','Orrery',420],['蚀夜绘卷','Eclipse Ink',580],['鎏金圣银','Gilded Silver',720]
 ]
-const skinName=n=>suites[n][en?1:0]
+const skinName=n=>lang==='zh'?suites[n][0]:tr(suites[n][1])
 const grant=2200
 function account(raw){
  const owns=[0]

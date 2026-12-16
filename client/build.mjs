@@ -35,12 +35,38 @@ for(let k of ['chapel','crown','vigil','march','pursuit','oath']){
  bgmFiles[k]=web?hashed('audio',f):b64(f,'audio/mpeg')
 }
 const lib=['lib/masks','lib/staging','lib/base','lib/matte','lib/silhouettes','lib/layers','lib/relief','lib/depth','lib/finish','lib/render','lib/three']
-const boot=['src/assets','src/main','src/soundtrack','src/replay']
-const game=['src/engine','src/views','hand','skins','src/space','src/chamber','src/sculpt','src/enamel','src/craft','src/illumination','src/atelier','src/salon','src/ledger','src/folio','src/night','gallery','src/events']
+const boot=['src/assets','src/lang-ja','src/main','src/soundtrack','src/replay']
+const game=['src/engine','src/views','hand','skins','src/space','src/chamber','src/sculpt','src/enamel','src/craft','src/illumination','src/atelier','src/salon','src/ledger','src/folio','src/night','gallery','src/pilgrim','src/events']
 const engine=web?'':"const V4BIN='"+fs.readFileSync(bridge).toString('base64')+"';\n"
+// The deployed rules' engine, which the chain code replays a tape with before it is recorded (game.ts loads it).
+if(web){
+ const fresh='../engine/target/wasm32-unknown-unknown/release/embers_wasm.wasm'
+ write('embers.wasm',fs.readFileSync(fs.existsSync(fresh)?fresh:'../game/public/embers.wasm'))
+}
 const init='const A='+JSON.stringify(A)+',CATALOG='+JSON.stringify(JSON.parse(read('cards.json')))+',bgmFiles='+JSON.stringify(bgmFiles)
- +',HOSTED='+web+(web?',BRIDGE='+JSON.stringify(hashed('engine',bridge)):'')+';\n'
+ +',HOSTED='+web+(web?',BRIDGE='+JSON.stringify(hashed('engine',bridge))+',CHAIN='+JSON.stringify('./'+await chainModule()):'')+';\n'
 const join=list=>list.map(m=>read(m+'.js')).join('\n')
+
+// The chain (web only): chain/index.ts and the project's chain code in ../game/src, one module the page imports the
+// first time a chain screen opens. The earlier page was built by Vite; the few Vite-only lines are given here.
+async function chainModule(){
+ const gameDir=path.resolve('../game'),env={DEV:false,PROD:true,MODE:'production',SSR:false}
+ for(const k of ['VITE_MOCK_CHAIN','VITE_TEST_HOOKS','VITE_OPERATOR_URL','VITE_PUBLIC_URL','VITE_COIN_NAME','VITE_COIN_ARGS','VITE_COSMETIC_ARGS','VITE_SKIN'])env[k]=process.env[k]||''
+ const skins=fs.readdirSync(path.join(gameDir,'src/skin')).filter(f=>f.endsWith('.json'))
+ const vite={name:'vite-shims',setup(b){
+  // Packages are the earlier page's (../game/node_modules), whichever file asks.
+  b.onResolve({filter:/^[@a-z]/},a=>a.importer.includes('/client/chain/')?{path:Bun.resolveSync(a.path,gameDir)}:undefined)
+  b.onLoad({filter:/\/game\/src\/.*\.tsx?$/},async a=>{
+   let src=await Bun.file(a.path).text()
+   if(a.path.endsWith('/src/audio.ts'))return {contents:'export const SFX=[];export const initAudio=()=>{};export const setVolume=()=>{};export function sfx(name){globalThis.embersSfx?.(name)}',loader:'ts'}
+   if(a.path.endsWith('/src/skin/index.ts'))src=skins.map((f,i)=>'import skin'+i+' from "./'+f+'";').join('')+src.replace(/import\.meta\.glob<SkinFile>\([^)]*\)/,'{'+skins.map((f,i)=>'"./'+f+'":skin'+i).join(',')+'}')
+   return {contents:src.replaceAll('import.meta.env',JSON.stringify(env)),loader:a.path.endsWith('x')?'tsx':'ts'}
+  })
+ }}
+ const out=await Bun.build({entrypoints:['chain/index.ts'],target:'browser',format:'esm',minify:true,plugins:[vite],define:{'process.env.NODE_ENV':'"production"'}})
+ if(!out.success)throw Error(out.logs.join('\n'))
+ return hashed('chain','chain/chain.js',Buffer.from(await out.outputs[0].arrayBuffer()))
+}
 let js,setup
 if(web){
  const begin="'use strict';\n"+init+join([...boot,'src/intro'])

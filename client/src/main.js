@@ -3,9 +3,15 @@ const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)]
 const collection=typeof document=='undefined'?null:$('#collection')
 function read(k,d){try{return JSON.parse(localStorage.getItem('embers.offline.'+k))??d}catch{return d}}
 function save(k,v){try{localStorage.setItem('embers.offline.'+k,JSON.stringify(v))}catch{}}
-let en=read('en',false),mute=read('mute',false),low=read('low',matchMedia('(prefers-reduced-motion:reduce)').matches),s=read('session',null),historyList=read('history',[]),light=read('light',false),flag=read('flag',false)
+// Three languages: Chinese and English as 4.6 wrote them, Japanese from the dictionary (src/lang-ja.js) keyed by
+// the English. `en` stays the English switch the drawing code reads; Japanese lays out like Chinese.
+let lang=read('lang',null)??(read('en',false)?'en':'zh'),en=lang==='en',mute=read('mute',false),low=read('low',matchMedia('(prefers-reduced-motion:reduce)').matches),s=read('session',null),historyList=read('history',[]),light=read('light',false),flag=read('flag',false)
 let screen='hall',dialog='',gear=[],mode='practice',frozen=false,fast=false,notice,detail=-1,stage=0,duelCase=0,fair=false,record=0,chain=0,relic=0,payment=0,album=0,ckb=0,prev='',ac,seed=109
-const t=(a,b)=>en?b:a
+const tr=z=>lang==='ja'&&typeof z==='string'?(JA[z]??z):z
+const t=(a,b)=>lang==='ja'?(Array.isArray(b)?b.map(tr):tr(b)):en?b:a
+const nextLang={zh:'en',en:'ja',ja:'zh'},langLabel=()=>({zh:'EN',en:'日本語',ja:'中文'})[lang],htmlLang=()=>({zh:'zh-CN',en:'en',ja:'ja'})[lang]
+// A 52-card title: Chinese in 4.6, Japanese from the dictionary; in English the card is named by suit and rank.
+const cardTitle=c=>lang==='zh'?CATALOG[c].title:lang==='ja'?(JA_TITLES[c]||''):''
 const items=['lamp','mirror','crown','vespers','page','vow'],item=i=>t(['初晨灯盏','双生镜','荆棘冠','暮祷','焚页','蒙眼礼','离开祭坛'][i],['Dawn Lamp','Twin Mirror','Thorn Crown','Vespers','Burn a Page','Blind Vow','Pass'][i])
 const desc=i=>t(['每手计分日轮至少两张，灯盏叠一层。本场每层 +1 倍率，最多三层。','第一张计分牌的面值再计一次。每手一次，按选牌顺序。','本手已燃烧且出牌时余火 ≤ 3 E，倍率再乘 1.5。','本局每打出恰好五张，倍率 +2。占一格祝福位。','一次奇迹。移除一至两张明牌，本局不再抽到，当下不补牌。','普通同花光值翻倍。同花顺除外。每次发牌和补牌遮住最右新牌。'][i],['Score two Suns to gain a stack. +1 mult per stack this room, up to three.','Count the first scoring value twice, once per hand, in pick order.','After burning, multiply mult by 1.5 if you play with 3 E or less.','Play exactly five cards for +2 mult this run. Uses a blessing slot.','Once, remove 1–2 visible cards for this run. No immediate draw.','Double flushes, except straight flushes. Hide the last card of each deal and draw.'][i])
 const type=i=>t(['高牌','对子','两对','三条','顺子','同花','葫芦','四条','同花顺'][i],['High card','Pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush'][i])
@@ -48,7 +54,7 @@ function bar(title,back='home'){
   link('inspect',t('看牌  ◇','Inspect'),804,34,105,60,18)
  }
  if(screen==='board')link('collection',t('卡面工坊','Atelier'),935,36,139,60,19)
- link('lang',en?'中文':'EN',1064,36,72,69)
+ link('lang',langLabel(),1064,36,72,69)
  link('sound',mute?t('静音','Muted'):t('声音','Sound'),1142,36,78,69)
  link('settings',t('设置','Options'),1225,36,84,69)
 }
