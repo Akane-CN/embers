@@ -192,7 +192,7 @@ LSP 模块用 `lsp/lsp.key` 支付认领 Cell 的费用。一笔走路径 B 的 
 
 | 文件 | 作用 |
 | --- | --- |
-| [Dockerfile](Dockerfile) | 镜像：Node 22 + fnn 0.10.1（来自 `nervos/fiber:0.10.1`）+ 运营方代码 |
+| [Dockerfile](Dockerfile) | 镜像：Node 22 + fnn 0.10.1（来自 `ghcr.io/nervosnetwork/fiber:0.10.1`）+ 运营方代码 |
 | [compose.yml](compose.yml) | 两个容器，以及它们的卷、端口和健康检查 |
 | [run.mts](run.mts) | 容器入口：节点配置、启动顺序、节点连接、停止 |
 | [bundle.sh](bundle.sh) | 把密钥和状态打成一个 age 加密文件（来源可以是本地测试环境或服务器） |

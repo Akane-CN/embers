@@ -1,8 +1,9 @@
 # The Embers operator stack: Fiber's fnn and the operator's TypeScript services in one image.
 # deploy/compose.yml runs it twice, as the operator container and as the LSP container.
-FROM nervos/fiber:0.10.1 AS fiber
+# Pulled from GHCR and the public ECR mirror of Docker Hub images: Docker Hub throttles anonymous pulls.
+FROM ghcr.io/nervosnetwork/fiber:0.10.1 AS fiber
 
-FROM node:22-bookworm-slim
+FROM public.ecr.aws/docker/library/node:22-bookworm-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates git libstdc++6 tini \
     && rm -rf /var/lib/apt/lists/*

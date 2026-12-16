@@ -176,7 +176,7 @@ Running a separate operator, with its own coin, cosmetics and channels, is not s
 
 | File | What it does |
 | --- | --- |
-| [Dockerfile](Dockerfile) | Image: Node 22 + fnn 0.10.1 (from `nervos/fiber:0.10.1`) + the operator code |
+| [Dockerfile](Dockerfile) | Image: Node 22 + fnn 0.10.1 (from `ghcr.io/nervosnetwork/fiber:0.10.1`) + the operator code |
 | [compose.yml](compose.yml) | The two containers, their volumes, ports, health checks |
 | [run.mts](run.mts) | Container entry: node config, start order, peer connection, shutdown |
 | [bundle.sh](bundle.sh) | Packs keys and state into one age-encrypted file (from the local test env, or from a server) |
