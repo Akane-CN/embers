@@ -30,7 +30,7 @@ function sample(c,id,w=180){
  let k=[c,id,w].join('/')
  // Until its sheet arrives a showcase card is its back, and nothing is cached.
  // The hall's fan asks for its sheets once the hall is up, not while its own frame is still arriving.
- if(!showcaseCache.has(k)&&!(assets.settled&&assets.ready(assets.faceKeys(c,id))))return I.back||blankFace(w)
+ if(!showcaseCache.has(k)&&!(assets.settled&&assets.ready(assets.faceKeys(c,id),true)))return I.back||blankFace(w)
  if(!showcaseCache.has(k)){
   if(showcaseCache.size>=32)showcaseCache.delete(showcaseCache.keys().next().value)
   showcaseCache.set(k,portrait(c,w,0,id)(0,0,0))

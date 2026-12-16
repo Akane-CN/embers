@@ -19,9 +19,15 @@ const assets=(()=>{
   wanted.set(k,p)
   return p
  }
+ // When a scene last asked for each picture it still lacks: the transition veil (src/veil.js) waits on these.
+ const asked=new Map()
+ const miss=k=>{asked.set(k,performance.now());image(k)}
  // Reading a key that is not here yet asks for it and gives undefined: every drawing site skips what is missing.
- const I=new Proxy(store,{get(t,k){if(typeof k!=='string'||t[k])return t[k];if(isImage(k))image(k);return undefined}})
- const ready=keys=>{let ok=true;for(const k of keys)if(!store[k]){image(k);ok=false}return ok}
+ const I=new Proxy(store,{get(t,k){if(typeof k!=='string'||t[k])return t[k];if(isImage(k))miss(k);return undefined}})
+ // quiet: a check for something shown as a back until it comes (the hall's fan), which no veil waits on.
+ const ready=(keys,quiet)=>{let ok=true;for(const k of keys)if(!store[k]){if(isImage(k))quiet?image(k):miss(k);ok=false}return ok}
+ // Pictures asked for in the last `ms` that have not arrived (and have not failed).
+ const waiting=(ms=600)=>{const now=performance.now();let n=0;for(const [k,at] of asked){if(store[k]||now-at>ms*20)asked.delete(k);else if(now-at<=ms&&wanted.has(k))n++}return n}
  const want=keys=>Promise.all(keys.map(image))
  // The sheets a card face is painted from: its illustration (and its print) for the house skin, a skin's sheet otherwise.
  function faceKeys(c,id,style){
@@ -35,6 +41,6 @@ const assets=(()=>{
  const boot=['logo','keeper','dusk','fire','duel','lamp','book','mirror','page','crown','metal','meridian','tallow','back','table']
  const images=()=>Object.keys(A).filter(isImage)
  let settled=false
- return {I,image,ready,want,faceKeys,boot,images,onArrive:f=>listeners.add(f),get epoch(){return epoch},get settled(){return settled},settle(){settled=true}}
+ return {I,image,ready,want,waiting,faceKeys,boot,images,onArrive:f=>listeners.add(f),get epoch(){return epoch},get settled(){return settled},settle(){settled=true}}
 })()
 const I=assets.I

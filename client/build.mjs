@@ -69,7 +69,7 @@ async function chainModule(){
 }
 let js,setup
 if(web){
- const begin="'use strict';\n"+init+join([...boot,'src/intro'])
+ const begin="'use strict';\n"+init+join([...boot,'src/intro','src/veil'])
  const cards="'use strict';\n"+join(lib),rest="'use strict';\n"+join(game)
  // One script, as the browser will see the three: a syntax error or a clash fails the build, not the page.
  js=begin+'\n'+cards+'\n'+rest

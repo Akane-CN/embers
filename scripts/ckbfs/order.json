@@ -1,0 +1,218 @@
+[
+ {
+  "path": "index.html",
+  "stage": "boot"
+ },
+ {
+  "path": "art/logo.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "audio/chapel.*.mp3",
+  "stage": "boot"
+ },
+ {
+  "path": "art/keeper.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/dusk.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/fire.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/duel.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/lamp.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/book.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/mirror.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/page.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/crown.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/metal.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/meridian.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/tallow.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/back.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/table.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "stage/cards.*.js",
+  "stage": "boot"
+ },
+ {
+  "path": "stage/game.*.js",
+  "stage": "boot"
+ },
+ {
+  "path": "audio/crown.*.mp3",
+  "stage": "boot"
+ },
+ {
+  "path": "sfx/burn.*.wav",
+  "stage": "boot"
+ },
+ {
+  "path": "sfx/cast0.*.wav",
+  "stage": "boot"
+ },
+ {
+  "path": "sfx/cast1.*.wav",
+  "stage": "boot"
+ },
+ {
+  "path": "sfx/cast2.*.wav",
+  "stage": "boot"
+ },
+ {
+  "path": "sfx/deal.*.wav",
+  "stage": "boot"
+ },
+ {
+  "path": "sfx/lift0.*.wav",
+  "stage": "boot"
+ },
+ {
+  "path": "sfx/lift1.*.wav",
+  "stage": "boot"
+ },
+ {
+  "path": "sfx/lower.*.wav",
+  "stage": "boot"
+ },
+ {
+  "path": "sfx/sweep.*.wav",
+  "stage": "boot"
+ },
+ {
+  "path": "sfx/swish.*.wav",
+  "stage": "boot"
+ },
+ {
+  "path": "art/inkB.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/silverCourt.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/court.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "art/deck19.*.webp",
+  "stage": "boot"
+ },
+ {
+  "path": "engine/bridge.*.wasm",
+  "stage": "table"
+ },
+ {
+  "path": "art/hall.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/folios3.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/folios0.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "audio/vigil.*.mp3",
+  "stage": "table"
+ },
+ {
+  "path": "art/deck42.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/print128.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/deck47.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/print143.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/deck5.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/print17.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/deck36.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/print110.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/print59.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/deck46.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/print140.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/deck45.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/print137.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/deck23.*.webp",
+  "stage": "table"
+ },
+ {
+  "path": "art/print71.*.webp",
+  "stage": "table"
+ }
+]
