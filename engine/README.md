@@ -42,7 +42,7 @@ The vocabulary:
 - `Cond`: `Always`, `Suit`, `RankIn` (a bitmask of ranks), `HandIn` (a bitmask of hand types), `CardsPlayed`; v4 adds `Sealed`, `Unsealed`, `SuitSealed`, `SuitUnsealed`, `InDebt`.
 - `Effect`: `Chips(Amount)`, `Mult(Amount)`, `Times(hundredths)`, so ×1.3 Mult is `Times(130)`; v4 adds `GainEmbers`, `SealCard`, `LevelPlayedHand`, `BankMult` (Mult for the next play) and `GainDiscard`.
 - `Amount`: base + `Var` × num ÷ den, where `Var` is `StokesTotal`, `DiscardedThisFight`, `DiscardsLeft` or `EmbersHeld`; v4 adds `Debt`, `SealedInDeck`, `PlayedHandLevel`, `DistinctCovenants`, `OtherCovenantPages`.
-- Per page, also retriggers (`retrigger_cards` first scoring cards score `retrigger_times` more) and `upkeep` (Embers paid at the start of every fight); v4 adds `stoke_bonus`, rule changes (`mods`: Rake cost and limit, debt limit, Stoke cost), a `covenant` with its `resonance`, and two `special`s (`CopyRight`, `OverkillEmbers`).
+- Per page, also retriggers (`retrigger_cards` first scoring cards score `retrigger_times` more) and `upkeep` (Fire paid at the start of every fight); v4 adds `stoke_bonus`, rule changes (`mods`: Extra discard cost and limit, debt limit, Stoke cost), a `covenant` with its `resonance`, and two `special`s (`CopyRight`, `OverkillEmbers`).
 - `SealDef`: `on_score`, `shatter_one_in`, `held_at_fight_end`.
 - `WardenDef`: `blank_suit`, `discard_rightmost_after_play`, `exact_play`, `stoke_surcharge`.
 
@@ -59,11 +59,11 @@ The vocabulary:
 
 ## Rulesets and v4
 
-`crates/embers-core/src/ruleset.rs` gathers what a version of the rules is: its page table, which pages the auction stocks as common and rare, their prices, and its Rates. `RULES_V3` is the deployed v0.3 (14 pages, one Rate). `RULES_V4` is the design in [docs/design/v4.md](../docs/design/v4.md): 23 pages and five Rates (R0–R4: Due ×1.1, ×1.3, ×1.5 with one discard fewer, ×1.8 with interest of a third, ×2.1 with Stoke costing 1 Ember more), and no Due raise for Ledger cards (`ledger_due_percent`: 5 in v0.3, 0 in v4). Its numbers, and how the audits settled them: [docs/design/v4-tuning.md](../docs/design/v4-tuning.md). `Run::with_rules(seed, loadout, events, rules, rate)` starts a run under either; `Run::new` is v0.3.
+`crates/embers-core/src/ruleset.rs` gathers what a version of the rules is: its page table, which pages the auction stocks as common and rare, their prices, and its Rates. `RULES_V3` is the deployed v0.3 (14 pages, one Rate). `RULES_V4` is the design in [docs/design/v4.md](../docs/design/v4.md): 23 pages and five Rates (R0–R4: Due ×1.1, ×1.3, ×1.5 with one discard fewer, ×1.8 with interest of a third, ×2.1 with Stoke costing 1 Fire more), and no Due raise for Ledger cards (`ledger_due_percent`: 5 in v0.3, 0 in v4). Its numbers, and how the audits settled them: [docs/design/v4-tuning.md](../docs/design/v4-tuning.md). `Run::with_rules(seed, loadout, events, rules, rate)` starts a run under either; `Run::new` is v0.3.
 
 A v4 tape carries its Rate (one byte after the loadout); a v0.3 tape has none, so its bytes do not change. `replay_any` replays a tape under the rules its version names, after checking its ruleset hash. `replay`, which the scripts call, still accepts only the deployed version.
 
-Scoring has one path: `Run::score_cards(cards)` returns the hand, the Settlement and what else the play does (Embers, Seals, banked Mult, discards), and `play` uses it. The builder bot keeps its own fast scorer for its searches, and two tests compare it with the engine on every play of 300 random runs, under v0.3 and under v4 at every Rate.
+Scoring has one path: `Run::score_cards(cards)` returns the hand, the Settlement and what else the play does (Fire, Seals, banked Mult, discards), and `play` uses it. The builder bot keeps its own fast scorer for its searches, and two tests compare it with the engine on every play of 300 random runs, under v0.3 and under v4 at every Rate.
 
 **The expansion** ([docs/design/v4-expansion.md](../docs/design/v4-expansion.md)) is in `RULES_V4` too:
 - pages that change the hand rules (`cards::evaluate_with` and its `RULE_*` bits);
@@ -119,8 +119,8 @@ The `embers-sim` CLI is kept, and its output is byte-identical before and after 
 ### The builder bot
 
 `builder` builds around its pages and Arcana, and sees only what a player sees: its Monte Carlo draws from the deck minus the hand, never from the draw order, and it uses `preview` only to read back the discard count a player knows.
-- **Plays.** A fast exact scorer, checked against the engine on every mask in 300 random runs; candidate plays that can win; Monte Carlo discards; Stoke, Rake and Extra hand weighed in Embers against the Shortfall cost.
-- **Plan.** Inferred from its pages through `defs.rs`: suit, hand types, five-card pages, discards, Stoke and Embers.
+- **Plays.** A fast exact scorer, checked against the engine on every mask in 300 random runs; candidate plays that can win; Monte Carlo discards; Stoke, Extra discard and Extra hand weighed in Fire against the Shortfall cost.
+- **Plan.** Inferred from its pages through `defs.rs`: suit, hand types, five-card pages, discards, Stoke and Fire.
 - **Arcana.** It uses every one: A1 levels the best hand type, A2 converts suits, A3 burns off-plan low cards, A4 copies sealed or on-plan cards, A5 seals, A6 when in debt.
 - **Auction.** It sells, reorders, rerolls, and keeps a reserve.
 

@@ -6,7 +6,7 @@
 
 | Crate | 内容 |
 | --- | --- |
-| `crates/embers-core` | 引擎本体：牌与牌型判定、对局状态机、随机流、磁带编码与重放；每张页卡、每种印封、每位首领做什么，写成数据（[`defs.rs`](#内容即数据)） |
+| `crates/embers-core` | 引擎本体：牌与牌型判定、对局状态机、随机流、磁带编码与重放；每张页卡、每种印封、每位守窗人做什么，写成数据（[`defs.rs`](#内容即数据)） |
 | `crates/embers-sim` | 机器人与批量模拟的库，用来调平衡：命令行工具 `embers-sim` 和组合审计 `embers-audit`（[见下文](#模拟器与机器人)） |
 | `crates/embers-wasm` | 给游戏用的绑定（WebAssembly），以及原生工具 `embers-defs`，它为页面写出一份 defs |
 
@@ -34,7 +34,7 @@ cargo run -p embers-sim --release --bin embers-audit -- audits/current-pages.tom
 
 ## 内容即数据
 
-`crates/embers-core/src/defs.rs` 用一套很小的词汇写出每张页卡、每种印封、每位首领做什么，由 `run.rs` 解释执行。全部 14 张页卡、4 种印封和 3 位首领现在都是数据。秘术仍然是代码：它们是带参数的操作。
+`crates/embers-core/src/defs.rs` 用一套很小的词汇写出每张页卡、每种印封、每位守窗人做什么，由 `run.rs` 解释执行。全部 14 张页卡、4 种印封和 3 位守窗人现在都是数据。秘术仍然是代码：它们是带参数的操作。
 
 词汇：
 - 一张页卡是一组 `Clause`（条款）：何时（`Timing`）、是否（`Cond`）、做什么（`then`，否则 `otherwise`），每次出牌最多 `limit` 次。
@@ -42,7 +42,7 @@ cargo run -p embers-sim --release --bin embers-audit -- audits/current-pages.tom
 - `Cond`：`Always`、`Suit`、`RankIn`（点数的位掩码）、`HandIn`（牌型的位掩码）、`CardsPlayed`；v4 新增 `Sealed`、`Unsealed`、`SuitSealed`、`SuitUnsealed`、`InDebt`。
 - `Effect`：`Chips(Amount)`、`Mult(Amount)`、`Times(百分之几)`，所以 ×1.3 倍率写作 `Times(130)`；v4 新增 `GainEmbers`、`SealCard`、`LevelPlayedHand`、`BankMult`（留给下一次出牌的倍率）和 `GainDiscard`。
 - `Amount`：基数 + `Var` × num ÷ den，`Var` 是 `StokesTotal`、`DiscardedThisFight`、`DiscardsLeft` 或 `EmbersHeld`；v4 新增 `Debt`、`SealedInDeck`、`PlayedHandLevel`、`DistinctCovenants`、`OtherCovenantPages`。
-- 每张页卡还有重触发（前 `retrigger_cards` 张计分牌多计 `retrigger_times` 次）和 `upkeep`（每场开始时支付的余烬）；v4 新增 `stoke_bonus`、规则改动（`mods`：拨火的费用和次数、债务上限、燃烧费用）、`covenant`（秘契）及其 `resonance`（共鸣），以及两种 `special`（`CopyRight`、`OverkillEmbers`）。
+- 每张页卡还有重触发（前 `retrigger_cards` 张计分牌多计 `retrigger_times` 次）和 `upkeep`（每场开始时支付的余火）；v4 新增 `stoke_bonus`、规则改动（`mods`：增弃的费用和次数、债务上限、添火费用）、`covenant`（秘契）及其 `resonance`（共鸣），以及两种 `special`（`CopyRight`、`OverkillEmbers`）。
 - `SealDef`：`on_score`、`shatter_one_in`、`held_at_fight_end`。
 - `WardenDef`：`blank_suit`、`discard_rightmost_after_play`、`exact_play`、`stoke_surcharge`。
 
@@ -59,11 +59,11 @@ cargo run -p embers-sim --release --bin embers-audit -- audits/current-pages.tom
 
 ## 规则集与 v4
 
-`crates/embers-core/src/ruleset.rs` 汇总一个规则版本由什么组成：页卡表、拍卖行把哪些页卡当普通和稀有来上架、它们的价格，以及这套规则的利率档位（Rate）。`RULES_V3` 是已部署的 v0.3（14 张页卡，一个利率档位）。`RULES_V4` 是 [docs/design/v4.zh-CN.md](../docs/design/v4.zh-CN.md) 里的设计：23 张页卡、五个利率档位（利率 0–4：账额 ×1.1、×1.3、×1.5 且少一次弃牌、×1.8 且利息为三分之一、×2.1 且每次燃烧多花 1 余烬），而且账本卡不再提高账额（`ledger_due_percent`：v0.3 为 5，v4 为 0）。它的数值以及组合审计怎样定下这些数值：[docs/design/v4-tuning.zh-CN.md](../docs/design/v4-tuning.zh-CN.md)。`Run::with_rules(seed, loadout, events, rules, rate)` 按任一套规则开局；`Run::new` 是 v0.3。
+`crates/embers-core/src/ruleset.rs` 汇总一个规则版本由什么组成：页卡表、拍卖行把哪些页卡当普通和稀有来上架、它们的价格，以及这套规则的利率档位（Rate）。`RULES_V3` 是已部署的 v0.3（14 张页卡，一个利率档位）。`RULES_V4` 是 [docs/design/v4.zh-CN.md](../docs/design/v4.zh-CN.md) 里的设计：23 张页卡、五个利率档位（利率 0–4：账额 ×1.1、×1.3、×1.5 且少一次弃牌、×1.8 且利息为三分之一、×2.1 且每次添火多花 1 余火），而且账本卡不再提高账额（`ledger_due_percent`：v0.3 为 5，v4 为 0）。它的数值以及组合审计怎样定下这些数值：[docs/design/v4-tuning.zh-CN.md](../docs/design/v4-tuning.zh-CN.md)。`Run::with_rules(seed, loadout, events, rules, rate)` 按任一套规则开局；`Run::new` 是 v0.3。
 
 v4 的录像带记着它的利率档位（装载之后的一个字节）；v0.3 的录像带没有这个字节，所以字节不变。`replay_any` 先核对规则集哈希，再按录像带版本所指的规则重放。脚本调用的 `replay` 仍只接受已部署的版本。
 
-计分只有一条路径：`Run::score_cards(cards)` 返回牌型、清算值，以及这次出牌的其他效果（余烬、印封、留存的倍率、弃牌次数），`play` 也用它。构筑机器人为了搜索保留自己的快速计分器，两项测试在 300 局随机对局的每一种出牌上把它和引擎对照，v0.3 一次，v4 每个利率档位都有。
+计分只有一条路径：`Run::score_cards(cards)` 返回牌型、清算值，以及这次出牌的其他效果（余火、印封、留存的倍率、弃牌次数），`play` 也用它。构筑机器人为了搜索保留自己的快速计分器，两项测试在 300 局随机对局的每一种出牌上把它和引擎对照，v0.3 一次，v4 每个利率档位都有。
 
 **扩展**（[docs/design/v4-expansion.zh-CN.md](../docs/design/v4-expansion.zh-CN.md)）也在 `RULES_V4` 里：
 - 改变牌型规则的页卡（`cards::evaluate_with` 和它的 `RULE_*` 位）；
@@ -119,8 +119,8 @@ v4 的录像带记着它的利率档位（装载之后的一个字节）；v0.3 
 ### 构筑机器人
 
 `builder` 会围绕自己的页卡和秘术构筑，而且只看玩家看得到的东西：它的蒙特卡洛抽样从「牌组减去手牌」里抽，从不看抽牌顺序；`preview` 只用来读回玩家本来就知道的弃牌数。
-- **出牌。** 一个快速的精确计分器，在 300 局随机对局里对每一种选牌掩码都和引擎核对过；列出能赢的候选出牌；用蒙特卡洛决定弃牌；燃烧、拨火和续手按余烬计价，与欠款清偿的代价相比较。
-- **方案。** 通过 `defs.rs` 从自己的页卡推断：花色、牌型、要求打 5 张的页卡、弃牌、燃烧和余烬。
+- **出牌。** 一个快速的精确计分器，在 300 局随机对局里对每一种选牌掩码都和引擎核对过；列出能赢的候选出牌；用蒙特卡洛决定弃牌；添火、增弃和续手按余火计价，与欠款清偿的代价相比较。
+- **方案。** 通过 `defs.rs` 从自己的页卡推断：花色、牌型、要求打 5 张的页卡、弃牌、添火和余火。
 - **秘术。** 每一种都会用：A1 给最好的牌型升级，A2 改花色，A3 烧掉不在方案里的小牌，A4 复制带印封或在方案里的牌，A5 加印封，A6 在有债务时用。
 - **拍卖行。** 会卖、会调整顺序、会刷新，并留一笔储备。
 
@@ -132,14 +132,14 @@ v4 的录像带记着它的利率档位（装载之后的一个字节）；v0.3 
 
 ## 平衡（规则 v0.3，每行 2,000 局）
 
-合格机器人：出最好的牌、牌差时弃牌、缺口大时燃烧，并且会在拍卖行买借页。
+合格机器人：出最好的牌、牌差时弃牌、缺口大时添火，并且会在拍卖行买借页。
 
 | 机器人 | 账本卡 | 通关率 |
 | --- | --- | --- |
 | 合格 | 无 | 52.0% |
 | 合格 | L1 L2 L3 | 77.6% |
 | 合格 | L4 L5 L6 | 79.8% |
-| 贪心（不燃烧、不逛拍卖行） | 无 | 0.0% |
+| 贪心（不添火、不逛拍卖行） | 无 | 0.0% |
 
 目标（规则第 15 节）：不带账本卡 40–60%，带 3 张提升 15–25 个百分点。单卡效果、每场的死亡率和勉强过关率，以及这些机器人的局限，见规则第 15 节；`SINGLE=1 cargo run -p embers-sim --release -- 2000` 会输出单卡表。
 

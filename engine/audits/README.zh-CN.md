@@ -76,7 +76,7 @@ fail_on = ["broken"]              # "broken"、"dead"；[] 表示从不报错
 - **三张的超出量：** 同时含这三张的组合的平均通关率，减去由三张单卡和它们三对两两组合推算出的预期。
 - **机器人**（engine/crates/embers-sim/src）：
   - `greedy` 只打眼下最好的牌。
-  - `greedy+stoke` 还会拨火。
+  - `greedy+stoke` 还会添火。
   - `competent` 还会买书页，也就是 RULES §15 里的机器人。
   - `builder` 会围绕书页和秘术构筑：花色、牌型、重触发、印记。
 

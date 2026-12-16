@@ -45,13 +45,13 @@ The reports: [Rate 3](../../reports/audit-x-r3.md), [Rate 0](../../reports/audit
 | 1 | 130% | — |
 | 2 | 150% | one discard fewer each fight |
 | 3 | 172% | one discard fewer; interest a third of the debt |
-| 4 | 225% | one discard fewer; interest a third; each Stoke costs 1 Ember more |
+| 4 | 225% | one discard fewer; interest a third; each Stoke costs 1 Fire more |
 
 Rate 0 was 110% in v4; with the expansion the competent bot cleared 44.8% there, near the bottom of G1. Rate 3 is below v4's 180% because the auction now draws from 30 Borrowed pages, and a shopping player meets the best ones less often (step 11). Rate 4 is above v4's 210% because the expansion's best sets, once built, are much stronger than v4's (steps 11 and 13).
 
 ### The pages
 
-Resonance stays 25%. Prices are in Embers; a page sells for half.
+Resonance stays 25%. Prices are in Fire; a page sells for half.
 
 Changed from v4:
 
@@ -63,10 +63,10 @@ Changed from v4:
 | L4 Ledger of the Dead | +1 Mult per 4 discards | per 3 |
 | L6 The Nameless Leaf | ×1.45, ×1.85 in debt | ×1.5, ×1.8 |
 | B2 Railway Timetable | +20 Chips and a discard | +30 Chips |
-| B8 Midnight Deed | +1 Mult per 5 Embers held | per 4 |
+| B8 Midnight Deed | +1 Mult per 5 Fire held | per 4 |
 | B11 Bellows | a Copper Seal | also +1 Mult |
 | B12 Rivet Ledger | +3 Mult, and +1 per 3 sealed cards | +2, and per 4 |
-| B13 Ember Pump | at most 4 Embers a fight; Stokes +3 Mult more | at most 8; +5 |
+| B13 Fire Pump | at most 4 Fire a fight; Stokes +3 Mult more | at most 8; +5 |
 | B15 Gravedigger | +1 Chip per card discarded | also +3 Chips |
 
 The expansion's pages:
@@ -81,7 +81,7 @@ The expansion's pages:
 | B23 Candle Stub | Blood | +8 Mult; −1 at the start of each fight; burns out at 0 | 5 |
 | B24 Debtors' List | Epitaph | ×1 Mult, ×0.3 more for each Warden cleared while held | 8 |
 | B25 Borrowed Flame | Blood | ×2 Mult; 1 in 6 that it goes out after each fight | 7 |
-| B26 Promissory Note | Nameless | Sell value +2 Embers each fight; +2 Mult for every 3 fights held | 4 |
+| B26 Promissory Note | Nameless | Sell value +2 Fire each fight; +2 Mult for every 3 fights held | 4 |
 | B27 Sacrificial Knife | Epitaph | Each fight, destroys the Borrowed page to its right and gains Mult equal to 3× its sell value | 8 |
 | B28 Held Back | Mirror | Each Bishop or King held in hand: ×1.3 Mult | 7 |
 | B29 Final Notice | Nameless | The fight's last hand: ×3 Mult | 6 |
@@ -95,7 +95,7 @@ Legendary pages (from the Soul Fragment, price 10):
 | X2 Endless Night | The fight's first play scores every scoring card once more |
 | X3 Book Burning | Every scoring card +1 Chip for each 6 cards discarded this run |
 | X4 Old Creditor | ×(1 + debt ÷ 5) Mult; debt limit +5 |
-| X5 Stars Aligned | Every hand type counts 1 level higher; 1 Ember at the start of every fight |
+| X5 Stars Aligned | Every hand type counts 1 level higher; 1 Fire at the start of every fight |
 
 ### Ledgers, editions, the rest
 
@@ -104,13 +104,13 @@ Legendary pages (from the Soul Fragment, price 10):
 | Standard | 52 cards | 100% |
 | Two-Ink | Star and Cog only, every rank twice in each | 170% |
 | Copper-Bound | 40 cards (no 2–4), every Cog with a Copper Seal | 175% |
-| Red Ink | 5 debt and 22 Embers; debt limit +10 | 100% |
+| Red Ink | 5 debt and 22 Fire; debt limit +10 | 100% |
 | Astrolabe | Straight and Flush at level 2; Pair and High card cannot level | 125% |
 
-- **Editions:** Gilt +5 Chips, Holographic +1 Mult, Illuminated ×1.1 Mult, Blank +1 Page slot. They add 2, 3, 5 and 5 Embers to a page's price.
+- **Editions:** Gilt +5 Chips, Holographic +1 Mult, Illuminated ×1.1 Mult, Blank +1 Page slot. They add 2, 3, 5 and 5 Fire to a page's price.
 - **Endless nights:** each Due ×1.7 the last.
 - **Debt limit** 15, as in v4.
-- **A Rake** costs at least 1 Ember, however many pages lower it (new: step 17).
+- **A Extra discard** costs at least 1 Fire, however many pages lower it (new: step 17).
 
 ## Reading the gates
 
@@ -137,7 +137,7 @@ Each step gives the change, then what the next measurement showed. Gate runs wer
    - editions Gilt +15 Chips, Holographic +3 Mult, Illuminated ×1.2;
    - Full Folio +2 slots; Old Creditor's debt ÷ 3; Stars Aligned +1 level;
    - endless Dues ×1.7 a fight; Rate 3 186%;
-   - Copper-Bound seals only Cogs; Red Ink 4 debt and 25 Embers; Astrolabe raises only Straight and Flush; Two-Ink's Dues 130%.
+   - Copper-Bound seals only Cogs; Red Ink 4 debt and 25 Fire; Astrolabe raises only Straight and Flush; Two-Ink's Dues 130%.
 
    G7 was re-read here (see above): the competent bot, standing every time, won 28.9%.
 2. **Changes:**
@@ -147,7 +147,7 @@ Each step gives the change, then what the next measurement showed. Gate runs wer
    - a ledger raises the Dues by its own table: Two-Ink 155%, Copper-Bound 150%, Astrolabe 120%.
 3. **Editions** +5 Chips, +1 Mult, ×1.1; **Two-Ink and Copper-Bound** 175%; **Rate 0** 100%.
 4. **Changes:**
-   - Stars Aligned with 2 Embers upkeep: +7.1, too weak, so 1 Ember;
+   - Stars Aligned with 2 Fire upkeep: +7.1, too weak, so 1 Fire;
    - Two-Ink 185%;
    - the edition gate re-read (see above).
 
@@ -161,8 +161,8 @@ Each step gives the change, then what the next measurement showed. Gate runs wer
    - Borrowed Flame ×2;
    - Promissory Note also +1 Mult for each fight held;
    - Final Notice ×3; Broker +2 a reroll;
-   - Midnight Deed per 4 Embers; Ember Pump +4 per Stoke; Debtors' List ×0.5 per Warden.
-6. **L6** ×1.5, ×1.9 in debt; **Two-Ink** 170%; **Astrolabe** 125%; **Red Ink** 5 debt and 22 Embers.
+   - Midnight Deed per 4 Fire; Ember Pump +4 per Stoke; Debtors' List ×0.5 per Warden.
+6. **L6** ×1.5, ×1.9 in debt; **Two-Ink** 170%; **Astrolabe** 125%; **Red Ink** 5 debt and 22 Fire.
    - At 1,500 runs every gate with shopping passed.
    - The second audit (with the rival, 58 minutes): 3 broken sets, each with Twin Ledger and Astral flushes. Skipped Page +17.0, Twin Ledger +16.6, Candle Stub +16.1. Fifteen pages under +3.
 7. **Changes:**
@@ -181,7 +181,7 @@ Each step gives the change, then what the next measurement showed. Gate runs wer
    - **Candle Stub** +9 Mult; **Debtors' List** ×0.4 per Warden.
    - **Every Line Counts:** each scoring card also +1 Mult.
    - **Held Back:** each Bishop or King held ×1.4.
-   - **Railway Timetable** +30 Chips; **Bellows** seals up to 2 a play; **Ember Pump** at most 6 Embers a fight; **Gravedigger** +2 Chips per card discarded.
+   - **Railway Timetable** +30 Chips; **Bellows** seals up to 2 a play; **Ember Pump** at most 6 Fire a fight; **Gravedigger** +2 Chips per card discarded.
    - **The bot** rerolls while it holds Broker and a reroll is cheap.
 
    The fourth audit (76 minutes):
@@ -192,7 +192,7 @@ Each step gives the change, then what the next measurement showed. Gate runs wer
 9. **Changes:**
    - **Every Line Counts:** +1 Mult per scoring card, at most 3 a play.
    - **Bellows** back to one Seal a play, and +2 Mult; **Gravedigger** back to +1 Chip per discard, and +15 Chips. A flat number feeds no combination.
-   - **Ember Pump** at most 8 Embers a fight.
+   - **Ember Pump** at most 8 Fire a fight.
 
    The fifth audit (72 minutes):
    - 9 broken sets, down from 24. Every Line Counts fell to +13.2.
@@ -265,7 +265,7 @@ Each step gives the change, then what the next measurement showed. Gate runs wer
    - **Epitaph** each Stone card discarded banks +2 Mult (not +3).
 
    A check over the 13 pages of step 15's strongest sets (1,001 sets, about a minute): L2 B11 B12 B20 fell to 97.0%. L4 B14 B15 B16 stayed at 99.0% (96.4–99.7). It was not Epitaph.
-17. **A rule:** a Rake costs at least 1 Ember. Echo Glass copying Gravedigger lowers the Rake's cost twice, from 3 to 0, and allows four a fight: four free Rakes a fight was the engine. With one Gravedigger nothing changes (it costs 1). The same check: 0 broken sets, and L4 B14 B15 B16 is no longer among the ten strongest.
+17. **A rule:** an Extra discard costs at least 1 Fire. Echo Glass copying Gravedigger lowers the Extra discard's cost twice, from 3 to 0, and allows four a fight: four free Extra discards a fight was the engine. With one Gravedigger nothing changes (it costs 1). The same check: 0 broken sets, and L4 B14 B15 B16 is no longer among the ten strongest.
 
    Gates at 1,500 runs: every one passes. G1 41.8%; G6 +22.7 and +26.0.
 
@@ -288,7 +288,7 @@ For the expansion, the builder learned:
 - **The new hands.** Its list of plays worth trying follows the hand rules in the slots: 4-card Flushes and Straights, Candles as Stars, Straights with a skip, and five cards when every played card scores. It scores them with the engine's own evaluator (`evaluate_mask`), which allocates nothing; a gate run of 600 games went from 8 minutes to 1.
 - **Counters and editions.** Its scorer reads each slot's counter and edition, the held cards, the first play's retrigger and the extra levels, as the engine does.
 - **Choices.** It takes packs, picks from them, uses the Soul Fragment, and takes a Last Stand when its best play in hand meets the Due, or comes close and it can afford a doubled Shortfall.
-- **Broker.** It rerolls while it holds Broker and a reroll costs at most 3 Embers.
+- **Broker.** It rerolls while it holds Broker and a reroll costs at most 3 Fire.
 - **Sacrificial Knife.** It keeps the Knife in the last slot with nothing at its right. Once every slot is full, it puts the cheapest common page (price at most 5) there to be eaten. Before it learned this, the Knife ate whatever page the bot had bought last.
 
 Its scorer is still checked against the engine on every play of 300 random runs.

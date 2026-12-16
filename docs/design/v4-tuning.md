@@ -40,7 +40,7 @@ A stricter look at Rate 4: with all five pages in the slots from the first fight
 | 1 | 130% | — |
 | 2 | 150% | one discard fewer each fight |
 | 3 | 180% | one discard fewer; interest a third of the debt (not a fifth) |
-| 4 | 210% | one discard fewer; interest a third; each Stoke costs 1 Ember more |
+| 4 | 210% | one discard fewer; interest a third; each Stoke costs 1 Fire more |
 
 A Ledger card no longer raises the Due. v0.3 raises every Due 5% per Ledger card brought in; in v4 the Rates set the difficulty, and the tax only made Ledger cards worth less.
 
@@ -52,29 +52,29 @@ Resonance: each other page of a Ledger card's covenant raises its numbers by 25%
 |---|---|---|---|
 | L1 Star Chart Fragment | Astral | Straight, Flush or Straight flush +4 Mult; other hands +1 | — |
 | L2 Brass Gear | Forge | Cog cards +15 Chips; sealed Cog cards +8 more | — |
-| L3 Vigil Candle | Blood | Stokes cost 1 Ember less; each Stoke +4 Mult more (+7 in all) | — |
+| L3 Vigil Candle | Blood | Stokes cost 1 Fire less; each Stoke +4 Mult more (+7 in all) | — |
 | L4 Ledger of the Dead | Epitaph | +1 Mult per 4 cards discarded this fight | — |
 | L5 Mirrored Contract | Mirror | The first scoring card scores again; one card more for every 2 other Mirror pages | — |
-| L6 The Nameless Leaf | Nameless | ×1.45 Mult, ×1.85 in debt; 2 Embers at the start of every fight | — |
+| L6 The Nameless Leaf | Nameless | ×1.45 Mult, ×1.85 in debt; 2 Fire at the start of every fight | — |
 | B1 Soot-Stained Folio | bridge | +2 Mult per covenant in the slots | 5 |
 | B2 Railway Timetable | bridge | Two pair or Full house: +20 Chips and a discard | 5 |
 | B3 Pawn Ticket | Nameless | +3 Mult per discard left this fight | 5 |
 | B4 Fog City Star Chart | Astral | Star cards +3 Mult | 6 |
-| B5 Candle Tears | Blood | Candle cards +1 Ember (at most 2 a play) | 5 |
+| B5 Candle Tears | Blood | Candle cards +1 Fire (at most 2 a play) | 5 |
 | B6 Clockwork Eye | Mirror | Bishop or King +10 Chips, +2 Mult | 7 |
 | B7 Graveyard Bell | bridge | 5 cards played: ×1.3 Mult | 7 |
-| B8 Midnight Deed | Blood | +1 Mult per 5 Embers held | 7 |
+| B8 Midnight Deed | Blood | +1 Mult per 5 Fire held | 7 |
 | B9 Orrery | Astral | A Straight, Flush or Straight flush that clears the fight gains a level | 7 |
 | B10 Star Annotations | Astral | + Chips = the hand type's level × 15 | 6 |
 | B11 Bellows | Forge | The first unsealed Cog card to score in a play gets a Copper Seal | 5 |
 | B12 Rivet Ledger | Forge | +3 Mult; +1 Mult per 3 sealed cards in the deck | 7 |
-| B13 Ember Pump | Blood | Overkill: 2 Embers per 25% of the Due (at most 4 a fight); Stokes cost 1 less and give +3 Mult more | 7 |
+| B13 Fire Pump | Blood | Overkill: 2 Fire per 25% of the Due (at most 4 a fight); Stokes cost 1 less and give +3 Mult more | 7 |
 | B14 Epitaph | Epitaph | Each Stone card discarded: +3 Mult on the next play | 7 |
-| B15 Gravedigger | Epitaph | Rake costs 1 Ember, up to 3 a fight; +1 Chip per card discarded this fight | 5 |
+| B15 Gravedigger | Epitaph | Extra discard costs 1 Fire, up to 3 a fight; +1 Chip per card discarded this fight | 5 |
 | B16 Echo Glass | Mirror | Acts as the page to its right | 8 |
 | B17 Blank Deed | Nameless | Debt limit +5; +1 Mult per point of debt | 8 |
 
-A Stoke never costs less than 1 Ember.
+A Stoke never costs less than 1 Fire.
 
 ## Every change
 
@@ -91,13 +91,13 @@ Each step gives the change, then what the next measurement showed.
    - L2 16 + 16 → 12 + 12;
    - L3 each Stoke +2 → +4;
    - L4 per discard → per 2 discards;
-   - L5 1 Ember upkeep;
+   - L5 1 Fire upkeep;
    - L6 ×1.6/×2 → ×1.4/×1.8.
 
    Result: L1 +22.3, L2 +19.0, L3 −0.7, L4 +39.0, L5 +11.0, L6 +4.3.
 3. **L3** +3 per Stoke, and +1 Mult per 2 Stokes this run; **L4** per 3 discards; **L6** ×1.5/×1.9.
    - L3 +2.3, L4 +25.7, L6 +18.3.
-4. **A new rule word, `stoke_cost`.** L3: Stokes cost 1 Ember less, +3 per Stoke.
+4. **A new rule word, `stoke_cost`.** L3: Stokes cost 1 Fire less, +3 per Stoke.
    - L3 +4.7. A probe at +6 per Stoke gave +20.3.
 5. **L3 +4 per Stoke.**
    - L3 +11.0.
@@ -109,12 +109,12 @@ Each step gives the change, then what the next measurement showed.
    - Dead (under +3): B10, B3, B12, L5, B2, B13.
    - Strongest set: L2 L3 B16 at 95%. Echo Glass copying Vigil Candle made Stokes free.
 7. **Changes:**
-   - A Stoke never costs under 1 Ember.
+   - A Stoke never costs under 1 Fire.
    - B2 +20 Chips and a discard.
    - B3 +3 per discard left.
    - B10 level × 15.
    - B12 +2 base.
-   - B13 2 Embers per quarter, at most 4.
+   - B13 2 Fire per quarter, at most 4.
    - L5 without upkeep.
 
    Result: B13 still −2.9. One broken set, L2 B11 B12 at 98.5% (B11 + B12 interaction +64.5).
@@ -175,7 +175,7 @@ The builder bot plays and shops toward a plan read off its pages. For v4 it lear
 - **Epitaph:** discarding Stone cards banks Mult, and its discard search counts that.
 - **Debt:** with pages that pay in debt (L6, Blank Deed), it keeps 2 debt instead of repaying all of it.
 - **Echo Glass:** it places Echo Glass just before its last page, and values it there.
-- **Pages whose effect is not Settlement:** it gives a modest value to pages that make Embers, levels, Seals, discards or change a rule.
+- **Pages whose effect is not Settlement:** it gives a modest value to pages that make Fire, levels, Seals, discards or change a rule.
 
 Its fast scorer is checked against the engine on every play of 300 random v4 runs.
 

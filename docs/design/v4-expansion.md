@@ -79,7 +79,7 @@ New engine state: every slot keeps a counter, which moves with its page and is p
 | Code | Name | Covenant | Effect | Rarity, price |
 |---|---|---|---|---|
 | B25 | Borrowed Flame | Blood | ×3 Mult; at the end of each fight, 1 in 6 chance it goes out (removed) | rare, 7 |
-| B26 | Promissory Note | Nameless | Does nothing; its sell value rises by 2 Embers each fight | common, 4 |
+| B26 | Promissory Note | Nameless | Does nothing; its sell value rises by 2 Fire each fight | common, 4 |
 | B27 | Sacrificial Knife | Epitaph | At the start of each fight, destroys the page to its right and gains Mult equal to twice that page's sell value, for the rest of the run | rare, 8 |
 
 ### 3.4 D: new moments
@@ -97,7 +97,7 @@ New timings and conditions:
 
 ### 3.5 Legendary pages
 
-A new Arcana, **Soul Fragment** (rare at the auction, 10 Embers), offers 2 of the 5 legendary pages: take one or neither. A run sees each legendary page at most once.
+A new Arcana, **Soul Fragment** (rare at the auction, 10 Fire), offers 2 of the 5 legendary pages: take one or neither. A run sees each legendary page at most once.
 
 | Code | Name | Effect |
 |---|---|---|
@@ -145,7 +145,7 @@ From the start of each night, the board shows the Warden's base rule and every c
 When a fight would end with the Due unmet (no hands left), the player may take a Last Stand, once a fight:
 - one more hand and one more discard (the hand is already full, so new cards come by the discard);
 - if the Due is met, the fight is cleared and its reward doubled;
-- if not, the Shortfall is doubled (paid in Embers, borrowing up to the limit, or the run is Extinguished, as now).
+- if not, the Shortfall is doubled (paid in Fire, borrowing up to the limit, or the run is Extinguished, as now).
 
 Declining pays the normal Shortfall. Engine: a pending choice, actions `Stand` and `Settle`.
 
@@ -163,9 +163,9 @@ Curse vocabulary (6 words):
 | `Mute(cond)` | Matching cards score no Chips of their own |
 | `Halve(cond)` | Matching plays score half their Settlement |
 | `DueUp(p)` | The Warden's Due +p% |
-| `Tax(what, n)` | Stoke, Rake or reroll costs n Embers more |
+| `Tax(what, n)` | Stoke, Extra discard or reroll costs n Fire more |
 | `Fewer(what)` | One hand or one discard fewer |
-| `Drain(n)` | Lose n Embers when the fight starts |
+| `Drain(n)` | Lose n Fire when the fight starts |
 
 Curses follow what the page gives (first proposals):
 
@@ -183,9 +183,9 @@ Curses follow what the page gives (first proposals):
 | B10 Star Annotations | DueUp 10% |
 | B11 Bellows | Mute(Cog) |
 | B12 Rivet Ledger | Mute(sealed cards) |
-| B13 Ember Pump | Tax(Stoke, 1) |
+| B13 Fire Pump | Tax(Stoke, 1) |
 | B14 Epitaph | Mute(Stone) |
-| B15 Gravedigger | Tax(Rake, 2) |
+| B15 Gravedigger | Tax(Extra discard, 2) |
 | B16 Echo Glass | Repeats the night's strongest other curse (else DueUp 15%) |
 | B17 Blank Deed | Drain 2 |
 | B18 Torn Star Atlas | Halve(Flush, Straight) |
@@ -217,7 +217,7 @@ A run starts with a chosen deck, as it does with a Rate. The deck is one byte on
 | Standard | As now |
 | Two-Ink | Only Star and Cog: 52 cards, every rank twice in each |
 | Copper-Bound | 40 cards (no 2–4), every card with a Copper Seal |
-| Red Ink | Starts with 10 debt and 20 Embers; debt limit +10 |
+| Red Ink | Starts with 10 debt and 20 Fire; debt limit +10 |
 | Astrolabe | Straight, Flush and Straight flush start at level 2; Pair and High card cannot level |
 
 ## 6. Engine summary
@@ -317,7 +317,7 @@ All of sections 3–6 run in the engine and the simulator; v0.3 is unchanged (go
   - Full Folio gives a hand as well as a slot (a new rule word, `hands`).
   - Each ledger raises the Dues by its own amount.
   - The Rates moved: 100/130/150/172/225%.
-  - A Rake costs at least 1 Ember, however many pages lower its cost.
+  - An Extra discard costs at least 1 Fire, however many pages lower its cost.
   - Ledger cards L2, L3 and L4 are stronger, L6 weaker, so that three Ledger cards are still worth their slots next to the stronger expansion pages.
 
 Cost so far, not deployed: the expansion's interpreter is compiled into the v0.3 scripts too (`embers-run` 52,352 → 67,904 B, `embers-duel` 68,712 → 84,080 B). Phase 5 either ships it with v4, which needs it, or builds v0.3 without it. The page's WebAssembly is 168,236 B (55.9 KB compressed, within its 64 KB budget).
