@@ -184,6 +184,10 @@ LSP 模块用 `lsp/lsp.key` 支付认领 Cell 的费用。一笔走路径 B 的 
 2. 其他文件按上面的目录结构放好。
 3. 在 `operator` 容器里用 `fnn-cli` 开通从运营方节点到 LSP 节点的通道。
 
+## 交给 agent 操作
+
+[handoff/](handoff/HANDOFF.zh-CN.md) 把同样的流程写成了分步脚本，给能通过 SSH 登录服务器的本机 agent 使用，包括：生成密钥、恢复数据、配置 Coolify、检查、让网站连上运营方。
+
 ## 文件
 
 | 文件 | 作用 |

@@ -168,6 +168,10 @@ Top up the shop the same way: its address is `--address-of /data/shop.key` in th
 
 Running a separate operator, with its own coin, cosmetics and channels, is not scripted here yet. The steps are in [DEPLOY.md](../DEPLOY.md) §2–§7. This compose file can run the result: put the new node keys at `operator/node/ckb/key` and `lsp/node/ckb/key` (raw hex; fnn encrypts them on first start with `FIBER_SECRET_KEY_PASSWORD`). Put the other files where the layout above shows them. Then open the channels from the operator node to the LSP node with `fnn-cli` inside the `operator` container.
 
+## Handing it to an agent
+
+[handoff/](handoff/HANDOFF.md) is the same procedure as step scripts for an agent on the owner's machine that reaches the server over SSH: keys, restore, Coolify, checks, and pointing the site.
+
 ## Files
 
 | File | What it does |
