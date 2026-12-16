@@ -54,6 +54,89 @@ const vfx=(()=>{
    list.push({kind:'spark',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t0:now,life:rnd(380,720),size:rnd(1,2.4),g:.06})
   }
  }
+ // ---- moments of the run: a fight cleared, a page bought, sold, the lots rerolled ----
+ const FIRE=[1120,98]
+ const bez=(a,c,b,u)=>[(1-u)*(1-u)*a[0]+2*u*(1-u)*c[0]+u*u*b[0],(1-u)*(1-u)*a[1]+2*u*(1-u)*c[1]+u*u*b[1]]
+ // Ember orbs along a curve from a to b; each flares where it lands. Returns when the last lands.
+ function orbs(a,b,n,{delay=0,stagger=55,dur=620,tint='#ffb35c',lift=-160}={}){
+  let last=0
+  for(let i=0;i<n;i++){
+   const t0=now+delay+i*stagger,c=[(a[0]+b[0])/2+rnd(-140,140),Math.min(a[1],b[1])+lift+rnd(-60,40)]
+   list.push({kind:'orb',a:[a[0]+rnd(-18,18),a[1]+rnd(-10,10)],b,c,t0,life:dur,tint})
+   list.push({kind:'flash',x:b[0],y:b[1],t0:t0+dur,life:420,power:.16,tint})
+   last=t0+dur
+  }
+  return last-now
+ }
+ function cleared({title,sub,fire=0,delay=0}){
+  const t0=now+delay
+  list.push({kind:'wash',t0,life:2600})
+  list.push({kind:'banner',title,sub,t0:t0+120,life:2400})
+  list.push({kind:'flash',x:640,y:300,t0:t0+120,life:1100,power:.9,tint:'#ffd27a'})
+  if(low)return
+  for(let i=0;i<70;i++)list.push({kind:'dust',x:rnd(0,1280),y:rnd(-200,-10),vy:rnd(.6,1.6),vx:rnd(-.2,.2),t0:t0+rnd(0,900),life:rnd(1800,3000),size:rnd(1,2.6),w:rnd(0,6)})
+  const n=Math.max(3,Math.min(14,fire))
+  const land=orbs([640,300],FIRE,n,{delay:delay+650,stagger:70,dur:700})
+  if(fire>0)list.push({kind:'float',text:'+'+fire+' E',x:FIRE[0]-30,y:FIRE[1]+138,t0:now+land-200,life:1500})
+ }
+ function bought({img,from,to,price=0}){
+  const pay=low?0:orbs(FIRE,from,Math.max(2,Math.min(8,Math.round(price/2))),{stagger:40,dur:420,lift:-60,tint:'#ffcf86'})
+  list.push({kind:'flash',x:from[0],y:from[1],t0:now+pay,life:520,power:.45,tint:'#ffd99a'})
+  if(img&&!low)list.push({kind:'card',img,a:from,b:to,c:[(from[0]+to[0])/2+(to[0]<from[0]?90:-90),Math.min(from[1],to[1])-150],t0:now+pay+60,life:760,w0:141,w1:74})
+  list.push({kind:'flash',x:to[0],y:to[1],t0:now+pay+(low?0:820),life:700,power:.55,tint:'#ffd27a'})
+  if(!low)for(let i=0;i<22;i++){const a=rnd(0,Math.PI*2),v=rnd(1.5,5.5);list.push({kind:'spark',x:to[0],y:to[1],vx:Math.cos(a)*v,vy:Math.sin(a)*v,t0:now+pay+820,life:rnd(420,820),size:rnd(1.2,2.6),g:.06})}
+ }
+ function sold({from,fire=0}){
+  list.push({kind:'flash',x:from[0],y:from[1],t0:now,life:600,power:.5,tint:'#ff9a52'})
+  if(low)return
+  for(let i=0;i<30;i++){const a=-Math.PI/2+rnd(-1.4,1.4),v=rnd(1,4.5);list.push({kind:'spark',x:from[0]+rnd(-30,30),y:from[1]+rnd(-40,40),vx:Math.cos(a)*v,vy:Math.sin(a)*v,t0:now+rnd(0,120),life:rnd(500,1000),size:rnd(1.2,2.8),g:-.01})}
+  const land=orbs(from,FIRE,Math.max(2,Math.min(8,fire)),{delay:220,stagger:50,dur:560,lift:-80})
+  if(fire>0)list.push({kind:'float',text:'+'+fire+' E',x:FIRE[0]-30,y:FIRE[1]+138,t0:now+land-150,life:1300})
+ }
+ function swept(y){
+  list.push({kind:'sweep',y,t0:now,life:low?300:720})
+  if(!low)for(let j=0;j<5;j++)list.push({kind:'flash',x:222+j*209,y,t0:now+120+j*70,life:480,power:.3,tint:'#ffd99a'})
+ }
+ // A gilded title: gradient letters, a band of light that sweeps across them, a jewelled rule.
+ function banner(m,u,age){
+  const fadeIn=Math.min(1,age/260),fadeOut=Math.min(1,(m.life-age)/420),a=Math.min(fadeIn,fadeOut)
+  const scale=.9+.1*ease(age/520)
+  g.save();g.globalCompositeOperation='source-over';g.globalAlpha=a
+  // Dim the table, then lay a dark band with gilded edges so nothing behind reads through.
+  g.fillStyle='rgba(2,3,8,.42)';g.fillRect(0,0,1280,720)
+  g.translate(640,262)
+  const back=g.createLinearGradient(-640,0,640,0)
+  back.addColorStop(0,'rgba(4,3,9,0)');back.addColorStop(.22,'rgba(4,3,9,.9)');back.addColorStop(.78,'rgba(4,3,9,.9)');back.addColorStop(1,'rgba(4,3,9,0)')
+  const bw=640*ease(age/380)
+  g.fillStyle=back;g.fillRect(-640,-92,1280,214)
+  const edge=g.createLinearGradient(-bw,0,bw,0)
+  edge.addColorStop(0,'rgba(201,164,106,0)');edge.addColorStop(.5,'rgba(232,196,132,.7)');edge.addColorStop(1,'rgba(201,164,106,0)')
+  g.fillStyle=edge;g.fillRect(-bw,-92,bw*2,1);g.fillRect(-bw,121,bw*2,1)
+  g.scale(scale,scale)
+  g.font='72px Georgia, "Songti SC", "Noto Serif CJK SC", serif';g.textAlign='center';g.textBaseline='middle'
+  const w=Math.min(900,g.measureText(m.title).width)
+  const gold=g.createLinearGradient(0,-40,0,40)
+  gold.addColorStop(0,'#fff4d2');gold.addColorStop(.45,'#ffd27a');gold.addColorStop(.55,'#d9963f');gold.addColorStop(1,'#ffe3a3')
+  g.shadowColor='rgba(255,160,60,.55)';g.shadowBlur=28;g.fillStyle=gold;g.fillText(m.title,0,0,900)
+  g.shadowBlur=0
+  // The light band, clipped to the letters.
+  const sweep=((age-180)/900)*2-1
+  if(sweep>-1&&sweep<1.4&&!low){
+   g.save();g.globalCompositeOperation='lighter'
+   const x=sweep*w*.7,band=g.createLinearGradient(x-90,0,x+90,0)
+   band.addColorStop(0,'rgba(255,240,200,0)');band.addColorStop(.5,'rgba(255,250,235,.85)');band.addColorStop(1,'rgba(255,240,200,0)')
+   g.fillStyle=band;g.fillText(m.title,0,0,900);g.restore()
+  }
+  // The rule with its jewel.
+  const rw=Math.min(420,w*.6+120)*ease(age/600)
+  const rule=g.createLinearGradient(-rw,0,rw,0)
+  rule.addColorStop(0,'rgba(201,164,106,0)');rule.addColorStop(.5,'rgba(255,226,170,.95)');rule.addColorStop(1,'rgba(201,164,106,0)')
+  g.fillStyle=rule;g.fillRect(-rw,52,rw*2,1.4)
+  g.save();g.translate(0,52.7);g.rotate(Math.PI/4);g.fillStyle='#ffe1a3';g.shadowColor='#f0a04b';g.shadowBlur=14;g.fillRect(-5,-5,10,10);g.restore()
+  g.font='24px Georgia, "Songti SC", "Noto Serif CJK SC", serif';g.fillStyle='#ecd6ae';g.globalAlpha=a*Math.min(1,Math.max(0,(age-260)/300))
+  g.fillText(m.sub||'',0,88,900)
+  g.restore()
+ }
  function draw(){
   if(!list.length)return
   const s=sprites()
@@ -87,6 +170,34 @@ const vfx=(()=>{
     const len=Math.min(36,4+sp*4.2),ang=Math.atan2(vy,vx)
     g.save();g.translate(x,y);g.rotate(ang);g.drawImage(s.streak,-len,-m.size*1.2,len*1.4,m.size*2.4);g.restore()
     const h=m.size*7;g.globalAlpha=a;g.drawImage(s.spark,x-h/2,y-h/2,h,h)
+   }else if(m.kind==='orb'){
+    const e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,[x,y]=bez(m.a,m.c,m.b,e)
+    for(let k=1;k<=5;k++){const [tx,ty]=bez(m.a,m.c,m.b,Math.max(0,e-k*.035));const h=10-k*1.4;g.globalAlpha=.5*(1-k/6);g.drawImage(s.spark,tx-h,ty-h,h*2,h*2)}
+    g.globalAlpha=1;g.drawImage(s.core,x-14,y-14,28,28);g.drawImage(s.spark,x-9,y-9,18,18)
+   }else if(m.kind==='card'){
+    const e=ease(u),[x,y]=bez(m.a,m.c,m.b,e),w=m.w0+(m.w1-m.w0)*e,h=w*1.5
+    for(let k=1;k<=6;k++){const [tx,ty]=bez(m.a,m.c,m.b,Math.max(0,e-k*.03));g.globalAlpha=.35*(1-k/7);const hh=w*.7;g.drawImage(s.bloom,tx-hh,ty-hh,hh*2,hh*2)}
+    g.save();g.globalCompositeOperation='source-over';g.globalAlpha=1;g.translate(x,y);g.rotate(Math.sin(e*Math.PI)*.35*(m.b[0]<m.a[0]?-1:1))
+    g.shadowColor='rgba(255,180,90,.8)';g.shadowBlur=26;g.drawImage(m.img,-w/2,-h/2,w,h);g.restore()
+   }else if(m.kind==='wash'){
+    const a=Math.sin(Math.PI*Math.min(1,u*1.25))*.55
+    g.globalAlpha=a;const b=900;g.drawImage(s.bloom,640-b,-b*.55,b*2,b*1.3)
+   }else if(m.kind==='banner'){
+    banner(m,u,age)
+   }else if(m.kind==='dust'){
+    const t=age/16.7,x=m.x+m.vx*t+Math.sin(m.w+t*.04)*10,y=m.y+m.vy*t
+    const h=m.size*7;g.globalAlpha=Math.sin(Math.PI*u)*(.55+.45*Math.sin(t*.25+m.w));g.drawImage(s.spark,x-h/2,y-h/2,h,h)
+   }else if(m.kind==='float'){
+    g.save();g.globalCompositeOperation='source-over';g.globalAlpha=Math.min(1,u*5)*Math.min(1,(1-u)*3)
+    g.font='bold 26px Georgia, "Songti SC", serif';g.textAlign='center';g.textBaseline='middle'
+    const y=m.y-22*ease(u),w=g.measureText(m.text).width+34
+    // A dark pill under the number keeps it clear of whatever it floats over.
+    g.fillStyle='rgba(6,5,12,.78)';g.beginPath();g.roundRect(m.x-w/2,y-19,w,38,19);g.fill()
+    g.strokeStyle='rgba(232,196,132,.55)';g.lineWidth=1;g.stroke()
+    g.fillStyle='#ffe09a';g.shadowColor='rgba(255,150,50,.9)';g.shadowBlur=14
+    g.fillText(m.text,m.x,y+1);g.restore()
+   }else if(m.kind==='sweep'){
+    const x=-200+1680*ease(u);g.globalAlpha=.75*Math.sin(Math.PI*u);g.drawImage(s.streak,x-260,m.y-150,520,300)
    }else if(m.kind==='ember'){
     const t=age/16.7
     const x=m.x+m.vx*t+Math.sin(m.w+t*.05)*6,y=m.y+m.vy*t
@@ -95,5 +206,5 @@ const vfx=(()=>{
   }
   g.restore()
  }
- return {impact,pulse,draw,get busy(){return list.length>0}}
+ return {impact,pulse,cleared,bought,sold,swept,draw,get busy(){return list.length>0}}
 })()

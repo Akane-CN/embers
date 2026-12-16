@@ -146,6 +146,19 @@ const night=(()=>{
   hover='';toast='';sheet='';down='';turnMap.clear()
   if(op===21||was.phase!==r.phase||was.pending!==r.pending||op===18)dawn=now+time
   src=next.events.filter(e=>e[0]===2).flatMap(e=>e.slice(1));sinceDeal=now+time
+  // The run's moments in light (src/vfx.js).
+  if(was.phase===0&&r.phase===1&&!r.status){
+   const gained=(next.events.find(e=>e[0]===8)||[])[2]||0,night=Math.floor(was.fight/3)+1,boss=was.fight%3===2
+   const sub=t('第 ','Fight ')+(was.fight+1)+t(' 场','')+(gained?t('   ·   余火 +','   ·   Fire +')+gained+' E':'')
+   vfx.cleared({title:boss?t('第 ','Night ')+night+t(' 夜已过',' survived'):t('过  关','Cleared'),sub,fire:gained,delay:time})
+  }
+  if(op===16&&was.offers[bytes[1]]){
+   const id=was.offers[bytes[1]][0],slot=r.pages.findIndex((p,i)=>p===id&&was.pages[i]!==id)
+   let img=null;try{img=foil(id,was.offers[bytes[1]][1])}catch{}
+   vfx.bought({img,from:[222+bytes[1]*209,422],to:[slot>=0?slotPos(slot,r):640,144],price:was.offers[bytes[1]][2]})
+  }
+  if(op===17&&was.pages[bytes[1]]!=null)vfx.sold({from:[slotPos(bytes[1],was),144],fire:Math.max(0,r.cash-was.cash)})
+  if(op===18)vfx.swept(422)
   if(op===1)audio('cast'+(playVariant++%3))
   else if(op===2)audio('sweep')
   else if(op===21)audio('deal')
