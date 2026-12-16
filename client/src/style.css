@@ -18,7 +18,8 @@
 }
 
 /* Keep the card at the same sight line on load as it is in the main hall. */
-body{background:radial-gradient(ellipse at 47% 43%,#132329 2%,#060b11 59%,#010408)}
+html{height:100%;background:#010408}
+body{background:radial-gradient(ellipse at 47% 43%,#132329 2%,#060b11 59%,#010408) #010408}
 main{box-shadow:0 20px 80px #0009,0 0 0 1px #94774c29}
 #boot{display:grid;place-content:stretch;gap:0;background-position:53% 45%;isolation:isolate}
 #boot::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#040b12a6,transparent 58%),linear-gradient(0deg,#04080f8c,transparent 50%);z-index:-1}

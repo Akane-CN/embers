@@ -1,6 +1,11 @@
 // Japanese, keyed by the English text (main.js `t` and `tr`). Card titles by card id. Regenerate the list of keys
 // with every t(…) pair in the client when text changes; a missing key shows the English.
 const JA={
+" files":" ファイル",
+"Files":"ファイル",
+"Index":"索引",
+" + ":" ほか ",
+"The loader reads the hall's files first and the rest from CKB as the game asks for them, each checked against its SHA-256, without this site's server.":"ローダーはまず大広間のファイルを読み、残りはゲームが必要とするたびに CKB から読みます。どのファイルも SHA-256 で照合し、このサイトのサーバーを通しません。",
 "Every page checked against its fingerprint":"すべての頁を指紋で照合した",
 "The night is long; the fire is not out":"夜は長い、火はまだ消えていない",
 "The rose window remembers every guest":"薔薇窓はすべての客を覚えている",

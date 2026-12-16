@@ -81,13 +81,16 @@ const pilgrim=(()=>{
   if(!m){
    prose(t('这个页面整站可以从 CKB 测试网上的 CKBFS 文件读出并校验后运行。网页版打开 ckbfs/ 加载页。','This whole site can be read from a CKBFS file on CKB testnet, checked, and run. The hosted page opens the ckbfs/ loader.'),640,280,690,20,bone,30,4)
   }else{
-   row(t('文件','File'),m.filename+'  ·  '+(m.size/1e6).toFixed(2)+' MB',250)
-   row('Type ID',m.typeId.slice(0,18)+'…'+m.typeId.slice(-6),298)
-   row('SHA-256',m.sha256.slice(0,18)+'…'+m.sha256.slice(-6),346)
-   row(t('交易','Transactions'),m.txs.length+t(' 笔　·　',' on ')+m.network,394)
+   // Site format 2 (one index naming every file); format 1 was one archive.
+   const short=h=>String(h||'').slice(0,18)+'…'+String(h||'').slice(-6)
+   const files=m.v===2?m.files+t(' 个文件',' files'):m.filename,bytes=m.v===2?m.bytes:m.size
+   row(t('文件','Files'),files+'  ·  '+(bytes/1e6).toFixed(1)+' MB',250)
+   row('Type ID',short(m.typeId)+(m.lanes?.length>1?t('　等 ',' + ')+(m.lanes.length-1):''),298)
+   row(t('索引','Index'),m.v===2?short(m.index.tx):short(m.sha256),346)
+   row('SHA-256',short(m.v===2?m.index.sha256:m.sha256),394)
    row(t('发布','Published'),String(m.publishedAt).slice(0,10)+'  ·  '+String(m.commit).slice(0,10),442)
   }
-  prose(t('加载页从 CKB 读出整站，校验 SHA-256 后在浏览器里运行，不经过本站服务器。','The loader reads the whole site from CKB, checks its SHA-256 and runs it in your browser, without this site\'s server.'),640,492,690,17,pale,26,2)
+  prose(t('加载页先读出大厅要用的文件，其余文件在游戏用到时从 CKB 读取；每个文件都校验 SHA-256，不经过本站服务器。','The loader reads the hall\'s files first and the rest from CKB as the game asks for them, each checked against its SHA-256, without this site\'s server.'),640,492,690,17,pale,26,2)
   if(HOSTED)btn('p:ckbfs',t('从 CKB 读取并运行','Load from CKB'),760,580,300,'red',70,20)
   link('p:sheetclose',t('返回','Back'),HOSTED?452:640,580,198,70,20)
  }
@@ -354,5 +357,5 @@ const pilgrim=(()=>{
  const owns=k=>typeof k==='string'&&k.startsWith('p:')
  return {coinText,buySet,readSets,load,ready,chip,startPanel,openRun,resumeRun,mirror,endPanel,record,open,draw,overlay,act,owns,owned,hex,
   get api(){return api},get failed(){return failed},get busy(){return !!S()?.op},get sheet(){return sheet},
-  sheetOpen(name){sheet=name;load().catch(()=>{})},drawSheet(){if(sheet==='wallet')walletSheet();else if(sheet==='fs')fsSheet()}}
+  sheetOpen(name){sheet=name;load().catch(()=>{})},closeSheet(){sheet=''},drawSheet(){if(sheet==='wallet')walletSheet();else if(sheet==='fs')fsSheet()}}
 })()

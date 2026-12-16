@@ -225,6 +225,9 @@ function modal(){
 }
 function draw(time){
  now=time;tick();hits=[];spoken=[]
+ // Each frame starts from the canvas's own coordinates: a drawing that failed half way (and so never
+ // restored its scale) must not leave the next frame scaled again.
+ g.setTransform(1,0,0,1,0,0)
  g.save();g.scale(g.canvas.width/1280,g.canvas.height/720)
  if(screen==='night')night.draw();else if(screen==='chain')pilgrim.draw();else if(screen==='board'&&dialog==='inspect'){chamber()}else if(screen=='hall')hall();else if(screen=='board')board();else other()
  // The wallet and CKBFS sheets, and a transaction's progress, over any screen.

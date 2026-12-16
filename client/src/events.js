@@ -181,6 +181,8 @@ function hotkey(e){
  let k=e.key.toLowerCase()
  if(k=='tab'){keyboard=true;return}
  if(e.repeat){e.preventDefault();return}
+ // An open wallet or CKBFS sheet closes first.
+ if(k=='escape'&&pilgrim.sheet){e.preventDefault();pilgrim.closeSheet();return}
  if(dialog){
  if(k=='escape'){e.preventDefault();press('cancel');return}
  if(dialog==='inspect'&&['f','arrowleft','arrowright'].includes(k)){e.preventDefault();keyAction(k==='f'?'flip':k==='arrowleft'?'inspectPrev':'inspectNext');return}
