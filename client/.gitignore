@@ -1,0 +1,4 @@
+# Build output: bun build.mjs (output/) and bun build.mjs --web (web/).
+output/
+web/
+node_modules/

@@ -1,0 +1,8 @@
+EMBERS · 灰烬圣堂 4.6
+Original Embers scene illustrations and materials (keeper, dusk, meridian, tallow, metal) made with OpenAI image generation.
+Game engine based on Akane-CN/embers (Apache-2.0). Local preview with adapted artwork, UI, sound and music transitions. No live blockchain transactions.
+Card sounds adapted from Kenney Casino Audio, CC0 https://kenney.nl/assets/casino-audio
+Music based on Fantasy Choir 2 by César da Rocha (CC0) https://opengameart.org/node/53447
+Arrangements 12A–12E use sampled and edited portions of the original recording, as well as orchestration with VSCO 2 Community Edition https://github.com/sgossner/VSCO-2-CE and VCSL https://github.com/sgossner/VCSL (CC0).
+Choir samples from FluidR3 GM by Frank Wen via https://github.com/gleitz/midi-js-soundfonts (CC BY 3.0 https://creativecommons.org/licenses/by/3.0/), transposed, looped, orchestrated, layered and mixed for Embers.
+12E soprano by mooncubedesign https://freesound.org/people/mooncubedesign/sounds/442571/ (CC0), cut and retuned.

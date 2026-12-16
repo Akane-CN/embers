@@ -1,0 +1,30 @@
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}body,main,aside{position:absolute;inset:0;margin:auto;overflow:hidden;background:#04050b}main{width:min(100vw,177.77778vh);height:min(100vh,56.25vw)}aside{display:none;text-align:center;color:#efcf92;font:20px/2 Georgia,serif;padding-top:30vh}canvas{width:100%;height:100%;display:block}#hits{position:absolute;inset:0}button{position:absolute;padding:0;border:0;opacity:0;cursor:pointer;touch-action:manipulation}#sr{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}main{overflow:clip} @media(orientation:portrait){aside{display:block}main{display:none}}
+.nightcode{background:#101323;color:#f7ddaa;max-width:min(560px,78vw);border:1px solid #d39a57;padding:26px;text-align:center;box-shadow:0 24px 90px #020412}
+.nightcode::backdrop{background:#030413cd}
+.nightcode textarea{width:100%;height:120px;user-select:text;background:#060814;color:#faedc2;resize:none;border:1px solid #ad8757;padding:10px}
+.nightcode button{position:static;opacity:1;background:#342536;border:1px solid #ad8757;padding:10px 22px;color:#f8db9a;margin:18px 7px 0;font:17px Georgia,serif}
+
+#boot{position:fixed;inset:0;z-index:30;color:#fdd99d;display:grid;place-content:center;background-color:#080913;background-size:cover;background-position:65% center;text-align:center;gap:24px}
+#boot img{width:min(59vw,480px);display:block;margin:auto;filter:drop-shadow(0 15px 22px #000b)}
+#boot span{font:16px Georgia,'Songti SC',serif;letter-spacing:.36em}
+#boot .rail{margin:auto;width:80%;height:2px;background:#a78c5f55}
+#loadingFill{height:100%;width:7%;background:linear-gradient(90deg,#8b532c,#fed99f);box-shadow:0 0 8px #fab76975;transition:width .28s}
+@media(orientation:portrait){
+ body{background:radial-gradient(ellipse at 16% 37%,#201722,transparent 58%),#0a0b14}
+ main{display:block;box-shadow:0 0 0 1px #c390554d,0 10px 45px #0008;z-index:1}
+ aside{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:calc(56.25vw + clamp(32px,7svh,100px));padding:0;background:none;pointer-events:none}
+ aside span{font:18px Georgia;letter-spacing:.4em;color:#e2bc7c}
+ aside small{font:13px 'Songti SC',serif;color:#bdae9a;letter-spacing:.1em}
+}
+
+/* Keep the card at the same sight line on load as it is in the main hall. */
+body{background:radial-gradient(ellipse at 47% 43%,#132329 2%,#060b11 59%,#010408)}
+main{box-shadow:0 20px 80px #0009,0 0 0 1px #94774c29}
+#boot{display:grid;place-content:stretch;gap:0;background-position:53% 45%;isolation:isolate}
+#boot::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#040b12a6,transparent 58%),linear-gradient(0deg,#04080f8c,transparent 50%);z-index:-1}
+#boot .foyer{align-self:center;width:min(39vw,75vh);margin-left:max(3vw,calc(48vw - 83vh));display:grid;justify-items:center;gap:clamp(12px,2.8vh,34px)}
+#boot img{width:89%}
+#boot .rail{height:2px;background:#aa926333;width:66%}
+#boot span{font-size:clamp(14px,1.32vw,21px);color:#f7dfb5;letter-spacing:.17em}
+#boot #bootSound:hover{cursor:pointer}
+@media(orientation:portrait){#boot .foyer{margin:auto;width:min(80vw,430px)}#boot::before{background:#03060898}}

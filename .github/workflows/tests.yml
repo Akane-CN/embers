@@ -26,15 +26,20 @@ jobs:
           targets: wasm32-unknown-unknown
       - name: Engine, defs and simulator tests (property tests, golden runs, the bots)
         working-directory: engine
-        run: cargo test --release -p embers-core -p embers-wasm -p embers-sim
+        run: cargo test --release -p embers-core -p embers-wasm -p embers-sim -p embers-bridge
       - name: Engine → WebAssembly
         working-directory: engine
-        run: cargo build -p embers-wasm --release --target wasm32-unknown-unknown
+        run: cargo build -p embers-wasm -p embers-bridge --release --target wasm32-unknown-unknown
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Operator tests
         run: npm ci && npm run test:operator
+      - name: Game page (client): build and QA scripts
+        working-directory: client
+        run: |
+          npm install -g bun@1.4.4
+          bun install && bun run test && bun build.mjs --web
       - name: Page unit tests, build, first-load budget
         working-directory: game
         run: npm ci && npm test && npm run build && npm run budget

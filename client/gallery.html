@@ -1,0 +1,34 @@
+<div id="collection" hidden lang="zh-CN" aria-label="卡面工坊">
+ <div class="book">
+  <header>
+   <div class="wordmark"><svg width="40" height="44" viewBox="0 0 40 44" fill="none" stroke="currentColor" aria-hidden="true"><path d="M20 1L35 22L20 43L5 22Z M2 22H38M20 4V40"/><circle cx="20" cy="22" r="12" fill="#0b101b"/><circle cx="20" cy="22" r="7" fill="currentColor"/><path d="M5 7L35 37M5 37L35 7"/></svg><span>EMBERS</span><i></i>卡面工坊</div>
+   <div class="funds"><span id="credit"></span><button class="play" id="playGame">进入圣堂 <span>→</span></button></div>
+  </header>
+  <div class="spread">
+   <article class="exhibit">
+    <div class="showcase">
+     <button id="previous" aria-label="上一张">‹</button>
+     <div id="tilt"><canvas id="face" width="432" height="648" aria-label="大图"></canvas></div>
+     <button id="following" aria-label="下一张">›</button>
+    </div>
+    <div class="identity"><div id="seal"></div><h1 aria-live="polite" id="cardName">海上灯塔</h1></div>
+    <div class="editions" aria-label="材质"><button>普通</button><button>闪箔</button><button>视差全息</button></div>
+   </article>
+   <section class="pages">
+    <nav id="books" aria-label="卡面系列"></nav>
+    <div class="suits" aria-label="选择花色"></div>
+    <div id="leaves"></div>
+    <div class="applyRow"><div id="license" aria-live="polite"></div><button id="applySet"></button></div>
+    <div class="controls"><span id="where"></span><div><label id="depthLabel"><span id="depthTitle">视差强度</span> <input id="distance" type="range" min="0" max="100" value="85" aria-label="视差强度"><output>85%</output></label>
+     <button id="corner" type="button" title="依次查看四个最大倾角">极限倾角</button>
+     <button id="spin" type="button">暂停转动</button></div></div>
+   </section>
+  </div>
+  <footer><span>移动指针或滑动大图查看材质　·　← → 切换卡牌</span><span id="carry">当前材质将应用于整副手牌</span></footer>
+ </div>
+ <dialog id="order" aria-labelledby="orderName">
+  <div id="purchaseArt"></div><h2 id="orderName"></h2>
+  <p id="orderPrice"></p><p>仅使用本机体验币，不涉及现金或链上交易。</p>
+  <div><button id="reject">取消</button><button id="buy">购买并装备</button></div>
+ </dialog>
+</div>

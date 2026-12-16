@@ -1,0 +1,14 @@
+[package]
+name = "embers-bridge"
+description = "The art client's view of a run: replays an opening and its tape, returns the state as JSON"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+embers-core = { path = "../embers-core" }

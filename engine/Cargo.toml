@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/embers-core", "crates/embers-sim", "crates/embers-wasm"]
+members = ["crates/embers-core", "crates/embers-sim", "crates/embers-wasm", "crates/embers-bridge"]
 resolver = "2"
 
 [workspace.package]
@@ -13,3 +13,7 @@ overflow-checks = true
 
 [profile.release.package.embers-wasm]
 opt-level = "s"
+
+[profile.release.package.embers-bridge]
+opt-level = "s"
+strip = true
