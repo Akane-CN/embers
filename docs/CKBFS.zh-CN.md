@@ -2,62 +2,104 @@
 
 # 链上的网站（CKBFS）
 
-整个余烬网站也作为一个 [CKBFS](https://talk.nervos.org/t/ckbfs-protocol-a-standard-for-witnesses-based-content-storage-system/8342) 文件存在 CKB 测试网上。一个小加载页从链上读出它，校验后在浏览器里运行。
+整个余烬网站（4.6 版页面：代码、全部图片、配乐和音效）也存放在 CKB 测试网的 [CKBFS](https://talk.nervos.org/t/ckbfs-protocol-a-standard-for-witnesses-based-content-storage-system/8342) 文件里。一个小加载页先从链上读出大厅需要的文件，校验后进入游戏；其余每个文件在游戏第一次用到时再从链上读取。
 
 **打开：** https://akane-cn.github.io/embers/ckbfs/
 
-![加载页从测试网读完网站之后](devlog/img/2026-12-12-ckbfs-loader.png)
+![加载页正在从测试网读取大厅的文件](devlog/img/2026-12-16-ckbfs-loader-v2.png)
 
 ## 链上有什么
 
 | | |
 | --- | --- |
-| 内容 | commit `005e4fa`（对决版本）的游戏构建：141 个文件、5.80 MB，打包并 gzip 成一个 2.33 MB 的归档 |
-| CKBFS 文件 | Type id `0x189729646a474e1a59aabb6773fcab2e002743dd0f7f939d76c30b045b1befab`（CKBFS v3，使用协议方自己的测试网部署） |
-| 交易 | 共 12 笔：1 笔[发布](https://testnet.explorer.nervos.org/transaction/0x55dd042e2e72e4b2903ca63f39c322ecd30b4b0f77d7b88f450be73113f4dc7c)，11 笔追加，[最后一笔](https://testnet.explorer.nervos.org/transaction/0x32b59b44f5794cdf69f6e5f4a175df8dc01fb3c44297801b51dd2ef11652cb23) |
-| 成本 | 索引 Cell 占用 193 CKB，另付 0.028 CKB 手续费 |
-| 校验 | Adler-32 `93089c5f`（CKBFS 存在 Cell 里），SHA-256 `0x6705479c…7c01`（记在 [mirror.json](../game/public/ckbfs/mirror.json) 里） |
-| 记录 | [reports/ckbfs-mirror.json](../reports/ckbfs-mirror.json) |
+| 内容 | commit `96ea3cb` 构建出的 4.6 页面：274 个文件，链上共 37.5 MB（代码和音效 gzip 压缩，图片和音乐保持原样） |
+| CKBFS 文件 | 8 个，并行写入（见[发布](#发布)）；第一个是 `0x79256146…0347`。全部 type id 都在 [mirror.json](../game/public/ckbfs/mirror.json) 里（CKBFS v3，使用协议方自己的测试网部署） |
+| 交易 | 186 笔承载内容，每次发布另有 1 笔索引交易；当前索引是 [`0xdd103dca…1e4e`](https://testnet.explorer.nervos.org/transaction/0xdd103dcae206687e04ba4f6debfe4267b94ce76bd483945e6cf4a8c7d2201e4e) |
+| 成本 | 8 个 CKBFS Cell 各占用 193 CKB；整站手续费约 0.45 CKB |
+| 校验 | 每个文件的 sha256 都记在索引里，索引本身的 sha256 记在 mirror.json 里 |
+| 记录 | [reports/ckbfs-site.json](../reports/ckbfs-site.json) |
 
-同样的字节如果存进 Cell 数据，要占约 580 万 CKB（每字节 1 CKB）。CKBFS 把内容放在交易的 witness 里，witness 只花手续费；只有很小的索引 Cell 占用容量。
+同样的字节如果存进 Cell 数据，要占约 3,750 万 CKB（每字节 1 CKB）。CKBFS 把内容放在交易的 witness 里，只花手续费。
+
+之前的镜像（2026-12-12：4.6 之前的页面，2.3 MB，一个归档）仍然在链上，记录保留在 [reports/ckbfs-mirror.json](../reports/ckbfs-mirror.json)。现在的加载页只读新格式。
+
+## 怎么排布（站点格式 2）
+
+整个网站是一条字节流：所有文件首尾相接。字节流按最多 200 KB 切片，每一片是一笔 CKBFS 交易的内容。文件按玩家用到的先后排列，顺序来自一次真实浏览器会话中各阶段请求文件的记录（[scripts/ckbfs/order.json](../scripts/ckbfs/order.json)）：
+
+| 分组 | 内容 | 大小 |
+| --- | --- | --- |
+| `critical` | 页面、游戏脚本和大厅图片：大厅揭幕前必须有的文件 | 2.3 MB |
+| `hall` | 大厅音乐、音效，以及大厅显示后展示的卡面套装样张 | 6.6 MB |
+| `table` | 规则引擎、第一张牌桌的图片和它的音乐 | 4.3 MB |
+| `rest` | 其他全部：所有卡面、所有卡面套装、其余音乐 | 23.5 MB |
+
+每次发布最后再加一笔交易，只装**索引**：`"EMBIDX2\0"` 加 gzip 压缩的 JSON，大小约 23 KB。索引列出：
+- 每笔内容交易：哈希、内容从第几个 witness 开始、承载哪段字节；
+- 每个文件：字节范围、类型、编码、分组、sha256。
+
+这样做的结果：
+- 读一个文件，只需取覆盖它那段范围的几笔交易；
+- 这些交易事先就知道，可以一起取：一个 JSON-RPC 批量请求带几笔，同时发几个请求；
+- 交易在链上的先后顺序、放在哪个 CKBFS 文件里，都无所谓。
 
 ## 加载页怎么工作
 
-加载页是 [game/public/ckbfs/](../game/public/ckbfs/) 里的五个静态文件，约 14 KB，没有依赖：
+加载页是 [game/public/ckbfs/](../game/public/ckbfs/) 里的四个静态文件，约 30 KB，没有依赖：
 
-1. `loader.js` 从 `mirror.json` 读取 type id 和 RPC 地址。`?id=` 和 `?rpc=` 可以覆盖这两项，所以能加载任何 CKBFS 网站归档，也能换用任何 CKB 节点。
-2. `reader.js` 用 `get_cells` 找到当前的 CKBFS Cell，再用 `get_transaction` 沿链往回读：每笔交易的首个 witness 写着上一笔交易，一直追到发布交易。它只用 `fetch` 发普通的 JSON-RPC 请求，Node 端的校验脚本用的也是这个文件。
-3. 把各段拼起来，用 Cell 里的 Adler-32 校验，再算出 SHA-256。
-4. 用 `DecompressionStream` 解包，存进 Cache Storage。归档格式依次是：`"EMBSITE1"`、清单长度（u32）、JSON 清单（列出每个文件的路径、类型、偏移和大小）、文件内容。
-5. Service worker `sw.js` 用这份缓存应答 `ckbfs/app/` 下的所有请求。游戏构建本来就用相对路径，所以不用改就能运行。测试中 94 个请求全部由缓存应答，没有一个走网络。
+1. [core.js](../game/public/ckbfs/core.js) 是读取器：用 `fetch` 发普通 JSON-RPC 请求。它是一个经典脚本，在页面、Service Worker（`importScripts`）和 Node 22（校验脚本）里都能运行。
+2. [loader.js](../game/public/ckbfs/loader.js) 读取 `mirror.json`，再读出它指定的索引交易，用记录的 sha256 校验索引。也可以换用两个参数：
+   - `?id=<type id>`：只凭链上数据，读出某个站点第一个 CKBFS 文件的最新索引；
+   - `?rpc=`：换用别的 CKB 节点。
+3. 把索引交给 Service Worker（[sw.js](../game/public/ckbfs/sw.js)），自己读出 `critical` 组的文件（这样才能逐笔显示读到的交易），放进 worker 的缓存。
+4. 进入 `ckbfs/app/`。那里的每个请求都由 worker 应答：有缓存就用缓存，没有就从链上读，即取出文件所在的交易、校验 sha256、写入缓存后返回。同时它会逐个预读 `hall` 和 `table` 两组文件。
 
-新标签页直接打开 `ckbfs/app/` 也能从缓存加载；缓存被清空时，会跳回加载页。
+实测（云端服务器，经公共节点 `testnet.ckb.dev`）：
+- 加载页读完索引和 13 笔交易（2.6 MB）用了 3–5 秒，打开页面后 6–8 秒进入大厅。
+- 用同一个读取器读完整个网站约 3 秒。
+- 浏览器测试中，游戏没有任何文件来自网页服务器。
+
+节点用 brotli 压缩响应，所以 witness 的十六进制编码在传输中几乎不增加体积。
+
+## 等待
+
+在链上，一个场景的图片可能要一两秒才到。游戏不显示画到一半的场景，而是把等待本身做成画面（[client/src/veil.js](../client/src/veil.js)，只在网页版里）：
+- **开场幕布**：加上升起的余烬和轮换的短句。游戏从链上运行时，还会逐笔显示正在读取的交易（区块、哈希、大小）。
+- **遮幕**：刚进入的场景，图片在片刻内还没到时盖上遮幕，有余烬、旋转的印记和同样的短句，图片一到就揭开。场景内某张图片来得慢，只在角落显示一个小印记。
+- **后台预取从不触发遮幕**，例如大厅的扇形牌，在图片到齐前显示卡背。第一个场景（大厅）也不盖遮幕。
+
+在 GitHub Pages 上，图片通常在遮幕出现前就到了，所以很少看到它。
 
 ## 信任什么
 
-- **字节来自 CKB。** 每一段都在已上链交易的 witness 里；对不上 Cell 中 Adler-32 的内容，加载页一律拒绝。
-- **你用的 RPC 节点。** Adler-32 能发现数据损坏，挡不住伪造；加载页相信它所询问的节点。默认节点是公共测试网节点 `testnet.ckb.dev`，和游戏用的是同一个。可以用 `?rpc=` 换成自己的节点。
-- **mirror.json 里的 SHA-256。** 加载页拿归档和它比对。`mirror.json` 和加载页一起由 GitHub Pages 提供，所以这项检查防的是出错或作假的 RPC 节点，防不了 Pages 上的内容被改。想完全独立，就自己提供这五个加载页文件：任何 `localhost` 上的静态服务器都可以，因为 service worker 只要求 `https` 或 `localhost`。
-- **存档是共用的。** 镜像和常规网站在同一个源（`akane-cn.github.io`）下，看到的本地存档和磁带是同一份。
+- **字节来自 CKB。** 每个文件交给游戏之前，都要和索引里的 sha256 比对。
+- **你最初拿到的那份索引。** 加载页使用 `mirror.json` 指定的索引，并校验它的 sha256。`mirror.json` 和加载页一起由 GitHub Pages 提供，所以这项检查防的是出错或作假的 RPC 节点，防不了 Pages 上的内容被改。想完全不依赖 Pages，有两个办法：
+  - 自己提供这四个加载页文件：任何 `localhost` 上的静态服务器都可以，因为 Service Worker 只要求 `https` 或 `localhost`；
+  - 打开 `?id=<type id>`，直接从链上取最新索引。
+- **存档是共用的。** 链上版本和常规网站在同一个源（`akane-cn.github.io`）下，看到的本地存档和磁带是同一份。
 
-## 发布你自己的
+## 发布
 
 ```bash
 cd client && bun install && bun build.mjs --web && cd ../scripts/ckbfs && npm ci
-npx tsx pack.mts                                       # client/web → site.bin
-TESTNET_KEY_FILE=… npx tsx publish.mts                 # 写入 game/public/ckbfs/mirror.json
-npx tsx verify.mts                                     # 用两种方式读回
+node order.mjs                                         # 可选：重新记录文件顺序（需要 Playwright）
+DRY=1 npx tsx publish-site.mts                         # 只规划：哪些是新文件、要多少笔交易
+TESTNET_KEY_FILE=… npx tsx publish-site.mts            # 发送；写入 game/public/ckbfs/mirror.json
+npx tsx verify-site.mts                                # 读回每个文件，与 client/web 比对
 ```
 
-4.6 版页面的图像、音效和配乐约 36 MB（每个都是单独文件，场景用到时才请求）；2026-12-12 发布的镜像装的是此前 2.3 MB 的页面。新镜像的 CKB 花费与归档大小成正比：放进哪些内容、加载页何时取哪一部分，由发布者决定。
+- **增量发布。** 发布脚本先从链上读出当前索引，只追加链上还没有的文件。文件名带内容哈希，所以新构建通常只追加代码。这个页面第二次发布只追加了 0.77 MB、5 笔交易，花费 0.01 CKB。
+- **并行发布。** 一个 CKBFS Cell 一次只能追加一笔，因为每次追加都要花掉上一次生成的 Cell，而一笔追加要等几个区块才能上链。所以发布脚本同时往 `LANES` 个 CKBFS 文件里写（默认 8 个），都用同一把私钥签名：
+  - 每条通道锁定自己要花的输入，避免两条通道选中同一个；
+  - 私钥名下可用的 Cell 太少时，先从自己名下拆出几个 500 CKB 的 Cell；
+  - 首次发布 184 片用了约 25 分钟。
+- **可以中断续传。** 进度记在 `.site-state.json`。中断后重新运行会接着传；已经发出但没来得及记录的交易，会从每条通道的活 Cell 往回追溯找到。
 
-`publish.mts` 把进度记在 `.publish-state.json`，中断后可以接着传。`verify.mts` 分别用加载页自己的读取器和 CKBFS SDK（`@ckbfs/api`）读回文件，都和本地归档比对，并统计手续费。
-
-浏览器测试在 `game/tests/e2e/ckbfs-mirror.cjs`：它驱动加载页，在镜像出来的游戏里开一局练习，再在新标签页里直接打开游戏地址。
+浏览器测试在 [game/tests/e2e/ckbfs-site.cjs](../game/tests/e2e/ckbfs-site.cjs)。它自己提供 `client/web`（或打开 `SITE_URL`），通过加载页从链上加载游戏并进入牌桌；游戏只要有一个文件来自网页服务器，测试就判为失败。
 
 ## 发布时发现的问题
 
-- **CKBFS v3 类型脚本一笔交易能接受 200 KB 内容，250 KB 就会拒绝**（退出码 −1）。所以归档按 200 KB 一笔上传，每笔里再切成 30 KB 的 witness。witness 再大，默认 lock 也会报错（退出码 −22）。
-- **`@ckbfs/api` 2.0.19 的追加功能**：不传 `witnessStartIndex` 时，它在 Cell 里记的内容位置是 0，而内容实际从 witness 1 开始，脚本会拒绝（退出码 112）。`publish.mts` 调用 SDK 的 `createAppendV3Transaction` 时显式传 `witnessStartIndex: 1`。
-- **SDK 在签名写进 witness 0 之前就算好了手续费**，所以交易的手续费比最低费率少约 120 shannon。`publish.mts` 改用 1,200 shannons/KB。
-- **本地构建和 Pages 构建只差在分块文件名。** 每个分块的差别只在它引用的其他分块的哈希文件名上，代码完全一样。
+- **CKBFS v3 类型脚本一笔交易能接受 200 KB 内容，250 KB 就会拒绝**（退出码 −1）。所以内容按 200 KB 一片，每片再切成 30 KB 的 witness。witness 再大，默认 lock 会报错（退出码 −22）。
+- **`@ckbfs/api` 2.0.19 的追加功能**：不传 `witnessStartIndex` 时，Cell 里记的内容位置是 0，而内容实际从 witness 1 开始，脚本会拒绝（退出码 112）。发布脚本显式传 `witnessStartIndex: 1`。
+- **SDK 在签名写进 witness 0 之前就算好了手续费**，所以手续费比最低费率少约 120 shannon。发布脚本改用 1,200 shannons/KB。
+- **单通道太慢。** 每次追加都要等上一笔上链，在测试网上每笔约 75 秒，184 片需要四个小时。改成 8 条通道后约 25 分钟。

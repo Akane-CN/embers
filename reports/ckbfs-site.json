@@ -1,0 +1,105 @@
+{
+  "v": 2,
+  "network": "testnet",
+  "rpc": "https://testnet.ckb.dev/",
+  "typeId": "0x79256146d86cc81b4d6843ab47a2e1f4692d08fa19004df87fa9051610580347",
+  "lanes": [
+    "0x79256146d86cc81b4d6843ab47a2e1f4692d08fa19004df87fa9051610580347",
+    "0x2b2168302a7bd89c6b5924862ee77e71b059f0b36c8fed109187a3d23b2e4326",
+    "0xb20bbbdd64cd2c189e44dc682f1ed525acdbec4d586c3a13f893ee06b8b9ec27",
+    "0xe22ac271d32f5808a07ba1b42ce436dd26d8b79812b0612a908e1b333e0f9c14",
+    "0x24b52829914b333686cfeb46f45cb4be8d3e61044d111f53db3af248e710b42e",
+    "0xfd2cb0164ca93f6c914452e25621a831486d48d3890b2cf460fd29b25b099451",
+    "0xbb99a91de3a1da4e3e468d0e01d9d782222dd4dc548c9682e6f9289d22b93bb1",
+    "0xdb10dac5a85fefaf64be94a23b55e63bae86912b6a32c2df44fbbf1d05673825"
+  ],
+  "ckbfs": {
+    "codeHash": "0xb5d13ffe0547c78021c01fe24dce2e959a1ed8edbca3cb93dd2e9f57fb56d695",
+    "hashType": "data1",
+    "depGroup": "0x47cfa8d554cccffe7796f93b58437269de1f98f029d0a52b6b146381f3e95e61"
+  },
+  "index": {
+    "tx": "0xdd103dcae206687e04ba4f6debfe4267b94ce76bd483945e6cf4a8c7d2201e4e",
+    "witness": 1,
+    "sha256": "0x92e66b201f5f08abf180f6a4a70b93e3db110500864d439bd550ef4d7e025505",
+    "size": 23380
+  },
+  "files": 274,
+  "bytes": 37504231,
+  "commit": "96ea3cb0a0d9f028ec9f7b1f126fdf03ea7566c8f480b9e1ed5811aeda94b90e",
+  "publishedAt": "2026-12-16T11:02:44.831Z",
+  "capacityPerLane": "193",
+  "groups": {
+    "critical": {
+      "files": 18,
+      "bytes": 2310681
+    },
+    "hall": {
+      "files": 16,
+      "bytes": 6632899
+    },
+    "table": {
+      "files": 20,
+      "bytes": 4340406
+    },
+    "rest": {
+      "files": 220,
+      "bytes": 23514580
+    }
+  },
+  "publishes": [
+    {
+      "at": "2026-12-16T10:30:49.541Z",
+      "commit": "2b06a045d28eabf9476c6a7ec5f0dad323953f0ee3543e03cd4a095b13dde169",
+      "index": "0x0482be8a68a2e553008b94a2a09d00a519220afdff169ac0fa52ca7de0879099",
+      "newBytes": 36732304,
+      "transactions": 185,
+      "reusedFiles": 1,
+      "feesCkb": "0.442644"
+    },
+    {
+      "at": "2026-12-16T11:02:44.831Z",
+      "commit": "96ea3cb0a0d9f028ec9f7b1f126fdf03ea7566c8f480b9e1ed5811aeda94b90e",
+      "index": "0xdd103dcae206687e04ba4f6debfe4267b94ce76bd483945e6cf4a8c7d2201e4e",
+      "newBytes": 771927,
+      "transactions": 5,
+      "reusedFiles": 271,
+      "feesCkb": "0.00958543"
+    }
+  ],
+  "verified": {
+    "checkedAt": "2026-12-16T11:03:39.695Z",
+    "index": "0xdd103dcae206687e04ba4f6debfe4267b94ce76bd483945e6cf4a8c7d2201e4e",
+    "indexSha256": "0x92e66b201f5f08abf180f6a4a70b93e3db110500864d439bd550ef4d7e025505",
+    "indexBlock": 23405334,
+    "indexMs": 385,
+    "files": 274,
+    "transactionsRead": 186,
+    "bytesRead": 37104231,
+    "groups": {
+      "critical": {
+        "files": 18,
+        "bytes": 3007827,
+        "ms": 571
+      },
+      "hall": {
+        "files": 16,
+        "bytes": 6665801,
+        "ms": 511
+      },
+      "table": {
+        "files": 20,
+        "bytes": 4416272,
+        "ms": 382
+      },
+      "rest": {
+        "files": 220,
+        "bytes": 25030276,
+        "ms": 1525
+      }
+    },
+    "sameAsLocalBuild": 274,
+    "differFromLocalBuild": [],
+    "notInLocalBuild": 0
+  }
+}

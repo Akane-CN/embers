@@ -6,7 +6,7 @@
 
 **试玩：** https://akane-cn.github.io/embers/ （CKB 测试网；没有 CKB 的钱包可以先领新手赞助）
 
-**或者从链上加载：** https://akane-cn.github.io/embers/ckbfs/ 从测试网上的一个 CKBFS 文件读出整个网站（[原理](docs/CKBFS.zh-CN.md)）
+**或者从链上加载：** https://akane-cn.github.io/embers/ckbfs/ 从测试网上的 CKBFS 文件读出整个 4.6 页面，游戏要哪个文件就读哪个（[原理](docs/CKBFS.zh-CN.md)）
 
 **让 Agent 部署一套自己的：** 把这一行粘贴给你的编程 Agent：
 
@@ -29,7 +29,7 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 - **卡牌交易，谁也不用信任；EMB 在哪儿就从哪儿付。** 挂出的账本卡放在 L1 上一个由 `embers-offer` 锁住的挂单 Cell 里。EMB 在 L1 上的买家，一笔交易付给卖家就拿走卡：签名一次，不需要通道，卖家也不必在线。EMB 在通道里的买家经 Fiber 付款：卖家点 **锁卡给买家**，页面把卡锁给这个买家，卖家收到钱的那一刻，买家就拿到领卡的钥匙，领卡不用签名。两种方式下，卡和钱都是要么一起完成，要么都不发生。运营方的市场只负责传话（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#卡牌交易在-l1-或经-fiber-购买)；Fiber 方式的视频：[操作演示](reports/demo/embers-trade-demo.mp4)、[原理](reports/demo/embers-trade-explainer.mp4)）。
 - **运营方的商店不造卡。** 任何挂单只要不高于它的回收价，它就买下，再按自己的价格卖出。它和所有人用同样的挂单 Cell，所以不付钱就拿不走卡。它的库存只来自回收，或者运营方自己打出来的卡；运营方要是能铸卡，玩家的卡就卖不出去了（[原理](docs/FIBER.zh-CN.md#运营方的商店)）。
 - **外观：EMB 的去处。** 余烬颜色、牌桌色调和牌框，每件都是运营方发行的代币，由商店卖 EMB。它们只改变外观，绝不改变规则：局内物品（借页和秘术）在一局里用余烬买，能带进下一局的只有账本卡。赏金发出的 EMB，靠商店的差价和外观收回来（[原理](docs/FIBER.zh-CN.md#外观)）。
-- **游玩不需要服务器。** 网站是纯静态的：直接连公共测试网 RPC，并通过 CCC 连接器连接玩家的钱包（JoyID、MetaMask、UniSat、OKX 等）。整个网站另有一份作为一个 CKBFS 文件存在测试网上，由一个 14 KB 的加载页读出、校验并运行（[docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)）。
+- **游玩不需要服务器。** 网站是纯静态的：直接连公共测试网 RPC，并通过 CCC 连接器连接玩家的钱包（JoyID、MetaMask、UniSat、OKX 等）。整个网站另有一份存在测试网的 CKBFS 文件里：一个 30 KB 的加载页先读出大厅的文件，其余文件在游戏用到时由 Service Worker 从链上读取，每个都校验 sha256（[docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)）。
 
 ## 三分钟上手
 
@@ -76,7 +76,7 @@ cell dep、对局 type 的 args、代币 type hash、赞助池都在 [contracts/
 | 一局通关，铸出它的 L1 卡；下一局带着这张 L1 开局 | [开局](https://testnet.explorer.nervos.org/transaction/0x5e55e8f866b110705490433e25c126d2e177833d64dad05ac7e2838e54bda2ee) · [结束](https://testnet.explorer.nervos.org/transaction/0x6c5a7b0ec5446758f4b875ab153e1cecbbf07a552d5baeb6c4c59b2c10447616) · [领奖](https://testnet.explorer.nervos.org/transaction/0x5ae5b6ef15454b1c8bb61f930ce90f746339752926fe304464a80a84bed8b65b) · [带 L1 开局](https://testnet.explorer.nervos.org/transaction/0xe46e5f034c941fb7123750df1a425fcc44636827f089609f6c30aba59d547246) |
 | 一个 0 CKB 的全新钱包：领赞助，再领一次被拒，然后打一局拿奖励，自己一分 CKB 没出 | [赞助](https://testnet.explorer.nervos.org/transaction/0x87aab7b00d928fe957e4dcba4c73c6b8003c3cb77ae739ff71d46f97e9d415c6) · 第二次领取被页面和 lock 拒绝（52） · [开局](https://testnet.explorer.nervos.org/transaction/0x9ff9b1abc873d79d6f07645c68c8479689e471201ac855bc607ab58f7badfc88) · [记录](https://testnet.explorer.nervos.org/transaction/0xd2e961b4c323ab026cc7269a6acb654025cb6f19f38b7b626ab30ae5d2806193) · [免签名领到 3 片碎片](https://testnet.explorer.nervos.org/transaction/0xa169a166987c56b05caa3fb00ca8c058d67af71e4df1df94dc93af5958e9b054) · [记录文件](reports/newcomer-grant.json) |
 | 一场对决：A 押一张 L2，B 押 2 枚碎片，打同一个种子；脚本重放双方揭示的磁带，赢家拿走两份押注 | [发起](https://testnet.explorer.nervos.org/transaction/0xe2bc64e533a38fbdfcd32f47aaaf984c59a1aefe342af8a8a7303471a82a52de) · [接受](https://testnet.explorer.nervos.org/transaction/0xdec63a00d2ed48038ad8773c7b16bf16cef2e0c3719744507369f5bef407ab92) · [A 揭示](https://testnet.explorer.nervos.org/transaction/0x6dac7a57cf0c8d23aaf1867f21085b3acd696f97fb3fa29e3b823f180d83455c) · [B 揭示](https://testnet.explorer.nervos.org/transaction/0xd65e7e13a7c321191cc43504079a2fa47b0d015b41c9fe02191ba10580d0a10f) · [结算](https://testnet.explorer.nervos.org/transaction/0xf793aaf2db61b1d539caba5817406ad07d1b9cc60c36d21546f3e82486c81d5d) · [对决的各种结局](reports/chain-duel-paths.json) · [另一场 B 赢的](https://testnet.explorer.nervos.org/transaction/0x02e05afbc423b465ef930461afae18b0155e1f505b9effd61ea7235cdc345c14) |
-| 整个网站（141 个文件，gzip 后 2.33 MB）作为一个 CKBFS 文件上链，逐字节读回一致 | [发布](https://testnet.explorer.nervos.org/transaction/0x55dd042e2e72e4b2903ca63f39c322ecd30b4b0f77d7b88f450be73113f4dc7c) · 10 笔追加 · [最后一笔追加](https://testnet.explorer.nervos.org/transaction/0x32b59b44f5794cdf69f6e5f4a175df8dc01fb3c44297801b51dd2ef11652cb23) · [记录](reports/ckbfs-mirror.json) |
+| 整个 4.6 页面（274 个文件，37.5 MB）存进 CKBFS 文件，逐个文件读回并校验 sha256 | [索引](https://testnet.explorer.nervos.org/transaction/0xdd103dcae206687e04ba4f6debfe4267b94ce76bd483945e6cf4a8c7d2201e4e) · 186 笔内容交易，分布在 8 个 CKBFS 文件 · [记录](reports/ckbfs-site.json)（之前 2.3 MB 的镜像：[记录](reports/ckbfs-mirror.json)） |
 | 经真实页面：一笔 EMB 赏金，以及用 EMB 卖出一张卡 | 赏金 B 路：[claim Cell](https://testnet.explorer.nervos.org/transaction/0x1274274e1aaa83e91936a144cfd58ad862754f6e222b2b5d13a864d2673438df) → [免签名领到 856 EMB](https://testnet.explorer.nervos.org/transaction/0xc5cc1cb1a1bcc39dcf409905ebb2b1712148446b29697d4573ff174fb0ab4396) · 交易：[锁卡](https://testnet.explorer.nervos.org/transaction/0x9385758d710c5eef2a3603bdb0328966f3acdef4c2880db8b305e90a214c222e) → [卖家收款](https://testnet.explorer.nervos.org/transaction/0x4002df28881071ed4099c5fa84ae2d2714ee2ec44affa0da7a18feed0f6a9a43) → [买家领卡](https://testnet.explorer.nervos.org/transaction/0x908a91973095576e2b729f2ba395b91f8296cefed98f9f22c82c77264ed04310) · [全部记录](docs/FIBER.zh-CN.md#测试网结果) |
 | 用 L1 上的 EMB 买卡：一笔交易，卖家一次名都没签，买家签一次 | L1 卡，250 EMB：[挂单 Cell](https://testnet.explorer.nervos.org/transaction/0xe8139c19ee1917e8b525d9f7f976064ce208676163116f2ee9a9b9a04588c520) → [买下](https://testnet.explorer.nervos.org/transaction/0x6cde4de04a5f2d5a2949aae71150730b0d64229647a7d05abb0b7e5a0e145306) · 另一张挂单被撤回（[挂单 Cell](https://testnet.explorer.nervos.org/transaction/0x0cb8ec609dba8453612e914bb9e5e71894cc1447b211a8c00d0da94d951aeee3)） · [记录](reports/market-l1.json) |
 | 从挂单 Cell 经 Fiber 买卡 | L2，250 EMB：[挂单 Cell](https://testnet.explorer.nervos.org/transaction/0x41994474dd07a624ade6251b36d14c49a3bd56a91bdeec7b3e2a1b58d29bc86c) → [锁给买家](https://testnet.explorer.nervos.org/transaction/0x20675f64d90b858a42b493b177bc37e3fb43b94778cb0cfd34ea72bd2dab4d1c) → 经 Fiber 付款 → [用原像领卡](https://testnet.explorer.nervos.org/transaction/0x40d73285d8b7112887c1e5712fef553aef8013f2d17fa5b9d0eddcd9e06ccdd8) · [记录](reports/market-fiber.json) |
@@ -127,7 +127,7 @@ cell dep、对局 type 的 args、代币 type hash、赞助池都在 [contracts/
 | [scripts/chain/](scripts/chain/) | 测试网部署与端到端脚本 |
 | [operator/](operator/) | 运营方 API（Fiber 赏金、卡牌市场公告板、商店）和 LSP 启动程序（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)） |
 | [scripts/fiber/](scripts/fiber/) | 连测试网的本地 Fiber 节点，供测试和演示；发行游戏币和外观；视频拼接脚本和原理动画 |
-| [scripts/ckbfs/](scripts/ckbfs/) | 把网站打包、发布为 CKBFS 文件并校验（[docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)） |
+| [scripts/ckbfs/](scripts/ckbfs/) | 把网站按文件增量发布到 CKBFS，并读回校验（[docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)） |
 | [docs/](docs/) | [规则](docs/RULES.zh-CN.md)、[产品需求](docs/PRD.zh-CN.md)、[开发日志](docs/devlog/) |
 | [DEPLOY.zh-CN.md](DEPLOY.zh-CN.md) | 完整部署说明，写给 AI Agent |
 | [SECURITY.zh-CN.md](SECURITY.zh-CN.md) | 信任模型、已知限制、依赖审计 |

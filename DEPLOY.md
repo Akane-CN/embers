@@ -240,13 +240,13 @@ The workflow clones with plain `git`, because `actions/checkout` cannot fetch a 
   bounties, the market and the card-set shop say the operator is not set.
 - With no network at all, `VITE_MOCK_CHAIN=1` builds a simulated wallet and chain for a demo.
 
-**Optional: put the site on chain too.** This stores the build as one CKBFS file and serves it through the loader at `ckbfs/`. The earlier 2.3 MB page needed about 200 CKB; the 4.6 page is about 36 MB, and the cost grows with the archive, so decide what goes in first. Every step is described in [docs/CKBFS.md](docs/CKBFS.md):
+**Optional: put the site on chain too.** This stores the build in CKBFS files, a file at a time, and serves it through the loader at `ckbfs/`. The whole 4.6 page (37.5 MB) took 8 CKBFS cells of 193 CKB each and about 0.45 CKB of fees; a later build appends only the files that changed. Every step is described in [docs/CKBFS.md](docs/CKBFS.md):
 
 ```bash
-(cd scripts/ckbfs && npm ci && npx tsx pack.mts && TESTNET_KEY_FILE=$TESTNET_KEY_FILE npx tsx publish.mts && npx tsx verify.mts)
+(cd scripts/ckbfs && npm ci && TESTNET_KEY_FILE=$TESTNET_KEY_FILE npx tsx publish-site.mts && npx tsx verify-site.mts)
 ```
 
-`publish.mts` writes `game/public/ckbfs/mirror.json`. Commit it and the Pages workflow publishes the loader. Without it, the loader still serves your copy's file when given `?id=<type id>`.
+`publish-site.mts` writes `game/public/ckbfs/mirror.json`. Commit it and the Pages workflow publishes the loader. Without it, the loader still serves your copy when given `?id=<type id of its first CKBFS file>`.
 
 ## 6. Browser tests (optional)
 
@@ -290,10 +290,10 @@ A duel, one page per wallet: offer, accept, both play, commit, reveal, settle (t
 (cd game && DUEL_URL=http://localhost:4174/ KEY_A=$TESTNET_KEY_FILE KEY_B=~/.embers/testnet-b.key node tests/e2e/duel-ui.cjs)
 ```
 
-The site loaded from CKBFS, after `npm run build` and `npx vite preview --port 4180` in `game/`:
+The site loaded from CKBFS, after `bun build.mjs --web` in `client/` (the test serves `client/web` itself; `SITE_URL=https://…/` tests a deployed site):
 
 ```bash
-(cd game && MIRROR_URL=http://localhost:4180/ckbfs/ node tests/e2e/ckbfs-mirror.cjs)
+(cd game && node tests/e2e/ckbfs-site.cjs)
 ```
 
 The JoyID popup itself cannot be automated: JoyID rejects a virtual authenticator by its AAGUID. `tests/e2e/joyid-canary.cjs` checks everything up to that gate.

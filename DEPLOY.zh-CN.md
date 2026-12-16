@@ -235,13 +235,13 @@ JOYID_TEST_KEY_FILE=~/.embers/joyid-test.pem NODE_USE_ENV_PROXY=1 npx tsx script
 - 不接运营方时（`VITE_OPERATOR_URL` 留空），链上开局、记录、领取和对决照常；Fiber 赏金、交易所和卡面套装商店会提示未配置运营方。
 - 完全没有网络时，用 `VITE_MOCK_CHAIN=1` 构建模拟钱包和链来演示。
 
-**可选：把网站也放上链。** 这会把构建结果存成一个 CKBFS 文件，并通过 `ckbfs/` 下的加载页提供。此前 2.3 MB 的页面约需 200 CKB；4.6 版页面约 36 MB，花费随归档大小增长，先决定放进哪些内容。每一步的说明见 [docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)：
+**可选：把网站也放上链。** 这会把构建结果按文件存进 CKBFS 文件，并通过 `ckbfs/` 下的加载页提供。整个 4.6 页面（37.5 MB）用了 8 个 CKBFS Cell（各 193 CKB）和约 0.45 CKB 手续费；之后的构建只追加有改动的文件。每一步的说明见 [docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)：
 
 ```bash
-(cd scripts/ckbfs && npm ci && npx tsx pack.mts && TESTNET_KEY_FILE=$TESTNET_KEY_FILE npx tsx publish.mts && npx tsx verify.mts)
+(cd scripts/ckbfs && npm ci && TESTNET_KEY_FILE=$TESTNET_KEY_FILE npx tsx publish-site.mts && npx tsx verify-site.mts)
 ```
 
-`publish.mts` 会写入 `game/public/ckbfs/mirror.json`，提交它，Pages 工作流就会发布加载页。即使没有它，给加载页加上 `?id=<type id>` 也能加载你那份文件。
+`publish-site.mts` 会写入 `game/public/ckbfs/mirror.json`，提交它，Pages 工作流就会发布加载页。即使没有它，给加载页加上 `?id=<第一个 CKBFS 文件的 type id>` 也能加载你那一份。
 
 ## 6. 浏览器测试（可选）
 
@@ -285,10 +285,10 @@ NEWCOMER_KEY_FILE=~/.embers/newcomer.key REPORT=reports/newcomer-grant.json NODE
 (cd game && DUEL_URL=http://localhost:4174/ KEY_A=$TESTNET_KEY_FILE KEY_B=~/.embers/testnet-b.key node tests/e2e/duel-ui.cjs)
 ```
 
-从 CKBFS 加载网站（先在 `game/` 里执行 `npm run build` 和 `npx vite preview --port 4180`）：
+从 CKBFS 加载网站（先在 `client/` 里执行 `bun build.mjs --web`；测试会自己提供 `client/web`，用 `SITE_URL=https://…/` 可以测已部署的网站）：
 
 ```bash
-(cd game && MIRROR_URL=http://localhost:4180/ckbfs/ node tests/e2e/ckbfs-mirror.cjs)
+(cd game && node tests/e2e/ckbfs-site.cjs)
 ```
 
 JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。`tests/e2e/joyid-canary.cjs` 检查到这道门为止的所有环节。

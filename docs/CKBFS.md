@@ -2,62 +2,94 @@ English | [中文](CKBFS.zh-CN.md)
 
 # The site on chain (CKBFS)
 
-The whole Embers site is also stored on CKB testnet, as one [CKBFS](https://talk.nervos.org/t/ckbfs-protocol-a-standard-for-witnesses-based-content-storage-system/8342) file. A small loader page reads it from the chain, checks it, and runs it in the browser.
+The whole Embers site (the 4.6 page: code, every picture, the music and the sound effects) is also stored on CKB testnet, in [CKBFS](https://talk.nervos.org/t/ckbfs-protocol-a-standard-for-witnesses-based-content-storage-system/8342) files. A small loader page reads what the hall needs from the chain, checks it, and enters the game. Every other file is read from the chain when the game first asks for it.
 
 **Open it:** https://akane-cn.github.io/embers/ckbfs/
 
-![The loader after reading the site from testnet](devlog/img/2026-12-12-ckbfs-loader.png)
+![The loader while it reads the hall's files from testnet](devlog/img/2026-12-16-ckbfs-loader-v2.png)
 
 ## What is on chain
 
 | | |
 | --- | --- |
-| Content | The built game at commit `005e4fa` (the duel release): 141 files, 5.80 MB, packed and gzipped into one 2.33 MB archive |
-| CKBFS file | Type id `0x189729646a474e1a59aabb6773fcab2e002743dd0f7f939d76c30b045b1befab` (CKBFS v3, the protocol's own testnet deployment) |
-| Transactions | 12: one [publish](https://testnet.explorer.nervos.org/transaction/0x55dd042e2e72e4b2903ca63f39c322ecd30b4b0f77d7b88f450be73113f4dc7c) and 11 appends, the last one [here](https://testnet.explorer.nervos.org/transaction/0x32b59b44f5794cdf69f6e5f4a175df8dc01fb3c44297801b51dd2ef11652cb23) |
-| Cost | 193 CKB held by the index cell, plus 0.028 CKB in fees |
-| Checks | Adler-32 `93089c5f` (kept in the cell by CKBFS), SHA-256 `0x6705479c…7c01` (kept in [mirror.json](../game/public/ckbfs/mirror.json)) |
-| Record | [reports/ckbfs-mirror.json](../reports/ckbfs-mirror.json) |
+| Content | The 4.6 page as built from commit `96ea3cb`: 274 files, 37.5 MB on chain (code and sound effects gzipped, pictures and music as they are) |
+| CKBFS files | 8, written side by side (see [Publishing](#publishing)); the first is `0x79256146…0347`. All type ids are in [mirror.json](../game/public/ckbfs/mirror.json) (CKBFS v3, the protocol's own testnet deployment) |
+| Transactions | 186 carrying content, plus one index transaction per publish; the current index is [`0xdd103dca…1e4e`](https://testnet.explorer.nervos.org/transaction/0xdd103dcae206687e04ba4f6debfe4267b94ce76bd483945e6cf4a8c7d2201e4e) |
+| Cost | 8 × 193 CKB held by the CKBFS cells, plus about 0.45 CKB of fees for the whole site |
+| Checks | Every file's sha256 is in the index; the index's sha256 is pinned in mirror.json |
+| Record | [reports/ckbfs-site.json](../reports/ckbfs-site.json) |
 
-Storing the same bytes in cell data would hold about 5.8 million CKB (1 CKB per byte). CKBFS keeps the content in transaction witnesses, which cost only fees; only the small index cell holds capacity.
+Stored in cell data, the same bytes would hold about 37.5 million CKB (one CKB a byte). CKBFS puts content in transaction witnesses, which cost only fees.
+
+The earlier mirror (2026-12-12: the page before 4.6, 2.3 MB, one archive) is still on chain; its record stays in [reports/ckbfs-mirror.json](../reports/ckbfs-mirror.json). The loader now reads only the new format.
+
+## How it is laid out (site format 2)
+
+The site is one stream of bytes: its files end to end. The stream is cut into slices of up to 200 KB, and each slice is the content of one CKBFS transaction. The files are in the order players need them, found by recording which files each stage of a real browser session asks for ([scripts/ckbfs/order.json](../scripts/ckbfs/order.json)):
+
+| Group | What | Size |
+| --- | --- | --- |
+| `critical` | The page, the game scripts and the hall's pictures: what the hall needs before its curtain lifts | 2.3 MB |
+| `hall` | The hall's music, the sound effects, and the card-set samples the hall shows once it is up | 6.6 MB |
+| `table` | The rules engine, the first table's pictures and its music | 4.3 MB |
+| `rest` | Everything else: every card face, every card set, the other music | 23.5 MB |
+
+Each publish ends with one more transaction that holds only the **index**: `"EMBIDX2\0"` and gzipped JSON. It lists every content transaction (hash, the witness its content starts at, the byte range it carries) and every file (range, type, encoding, group, sha256). The index is about 23 KB. So:
+
+- a file is read by fetching only the transactions that cover its range;
+- those transactions are known in advance, so they are fetched together: several per JSON-RPC batch request, several requests at once;
+- the order of the transactions on chain does not matter, nor which CKBFS file holds them.
 
 ## How the loader works
 
-The loader is five static files in [game/public/ckbfs/](../game/public/ckbfs/), about 14 KB, with no dependencies:
+The loader is four static files in [game/public/ckbfs/](../game/public/ckbfs/), about 30 KB, with no dependencies:
 
-1. `loader.js` reads `mirror.json` for the type id and the RPC address. `?id=` and `?rpc=` override them, so any CKBFS site archive and any CKB node can be used.
-2. `reader.js` finds the live CKBFS cell with `get_cells`, then follows the file back through the chain with `get_transaction`. Each transaction's head witness names the transaction before it, as far back as the publishing transaction. Plain JSON-RPC over `fetch`; the same file is used by the Node verification script.
-3. It joins the pieces, checks the Adler-32 against the cell, and computes the SHA-256.
-4. It unpacks the archive (`DecompressionStream`) into the Cache Storage. The archive format is `"EMBSITE1"`, then the manifest length (u32), then a JSON manifest listing each file's path, type, offset and size, then the file bytes.
-5. `sw.js`, a service worker, answers every request under `ckbfs/app/` from that cache. The game runs unchanged, because its build uses relative paths. During testing, all 94 requests were answered from the cache and none went to the network.
+1. [core.js](../game/public/ckbfs/core.js) is the reader: plain JSON-RPC over `fetch`, a classic script that runs in the page, in the service worker (`importScripts`) and in Node 22 (the verify script).
+2. [loader.js](../game/public/ckbfs/loader.js) reads `mirror.json`, then the index transaction it names, and checks the index against the pinned sha256. `?id=<type id>` reads the newest index of any site's first CKBFS file instead, from the chain alone; `?rpc=` uses another CKB node.
+3. It hands the index to the service worker ([sw.js](../game/public/ckbfs/sw.js)), reads the `critical` files itself, so as to show each transaction as it lands, and puts them in the worker's cache.
+4. It enters `ckbfs/app/`. The worker serves every request there: from its cache, or else from the chain. It reads the file's transactions, checks the file's sha256, caches it and serves it. Meanwhile it reads the `hall` and `table` groups ahead, a file at a time.
 
-A new tab opened straight on `ckbfs/app/` is served from the cache. If the cache is empty, it sends you back to the loader.
+Measured from a server in the cloud through the public node `testnet.ckb.dev`:
+- The loader read the index and 13 transactions (2.6 MB) and was ready in 3–5 s, and the hall was up 6–8 s after opening the page.
+- Reading the whole site with the same reader takes about 3 s.
+- In the browser test, no file of the game came from the web server.
 
-## What you are trusting
+The node answers with brotli, so the hex of the witnesses costs little on the wire.
 
-- **The bytes come from CKB.** Each piece sits in a committed transaction's witness, and the loader rejects anything that fails the cell's Adler-32.
-- **Your RPC node.** Adler-32 detects corruption, not forgery, and the loader believes the node it asks. The default is the public testnet node `testnet.ckb.dev`, the same one the game uses. Pass `?rpc=` to use your own node.
-- **The SHA-256 in mirror.json.** The loader compares the archive against it. `mirror.json` is served from GitHub Pages together with the loader, so this check guards against a wrong or lying RPC node, not against a changed Pages site. For full independence, serve the five loader files yourself: any static server on `localhost` works, since a service worker needs `https` or `localhost`.
-- **Saves are shared.** The mirror runs on the same origin as the usual site (`akane-cn.github.io`), so it sees the same local saves and tapes.
+## Waiting
 
-## Publish your own
+On chain, a scene's pictures can take a second or two. The game shows the wait instead of half-drawn scenes ([client/src/veil.js](../client/src/veil.js), web build only):
+- **The boot curtain** gets rising embers and changing lines of lore. When the game runs from the chain, it also shows each transaction being read (block, hash, size).
+- **A veil** covers a newly entered scene whose pictures have not arrived within a moment: embers, a turning sigil, the same lines. It lifts as soon as they arrive. A picture that takes long inside a scene gets only a small sigil in the corner.
+- **Background prefetches never veil anything.** That includes the hall's fan, which shows card backs until its sheets arrive. The first scene, the hall, is never veiled either.
+
+On GitHub Pages the pictures usually arrive before the veil's delay, so it seldom shows.
+
+## What to trust
+
+- **The bytes come from CKB.** Every file is checked against the sha256 in the index before the game sees it.
+- **The index you start from.** The loader takes the index that `mirror.json` names and checks its sha256. `mirror.json` is served by GitHub Pages with the loader, so this guards against a wrong or lying RPC node, not against a changed Pages site. To be independent of Pages, serve the four loader files yourself; any static server on `localhost` will do, since service workers need `https` or `localhost`. Or open `?id=<type id>` to take the newest index from the chain itself.
+- **The saves are shared.** The chain copy runs on the same origin as the usual site (`akane-cn.github.io`), and sees the same saves and tapes.
+
+## Publishing
 
 ```bash
 cd client && bun install && bun build.mjs --web && cd ../scripts/ckbfs && npm ci
-npx tsx pack.mts                                       # client/web → site.bin
-TESTNET_KEY_FILE=… npx tsx publish.mts                 # writes game/public/ckbfs/mirror.json
-npx tsx verify.mts                                     # reads it back two ways
+node order.mjs                                         # optional: record the order again (needs Playwright)
+DRY=1 npx tsx publish-site.mts                         # plan: what is new, how many transactions
+TESTNET_KEY_FILE=… npx tsx publish-site.mts            # send; writes game/public/ckbfs/mirror.json
+npx tsx verify-site.mts                                # read every file back and compare with client/web
 ```
 
-The 4.6 page is about 36 MB of artwork, sound and music (each a file fetched only when a scene needs it); the mirror published on 2026-12-12 holds the earlier 2.3 MB page. A new mirror costs CKB in proportion to the archive: what goes into it, and when the loader fetches each part, is the publisher's choice.
+- **Incremental.** The publisher reads the current index from the chain and appends only files whose bytes are not on chain yet. File names carry content hashes, so a new build usually appends only its code. The second publish of this page appended 0.77 MB in 5 transactions, for 0.01 CKB.
+- **Parallel.** One CKBFS cell takes one append at a time (each append spends the cell the last one made), and an append needs a couple of blocks to commit. So the publisher writes over `LANES` CKBFS files at once (default 8), all signed by the same key. Each lane holds the inputs it spends, so that no two pick the same, and the publisher first splits off a few 500 CKB cells to the same key if it has too few. The first publish (184 slices) took about 25 minutes.
+- **Resumable.** Progress is kept in `.site-state.json`. A stopped run carries on, and finds any transaction it sent but did not record by walking each lane back from its live cell.
 
-`publish.mts` resumes after an interruption: it keeps its progress in `.publish-state.json`. `verify.mts` reads the file back with the loader's own reader and with the CKBFS SDK (`@ckbfs/api`). It checks both against the local archive and records the fees.
-
-The browser test is `game/tests/e2e/ckbfs-mirror.cjs`. It drives the loader, starts a practice run in the mirrored game, and opens the app address in a fresh tab.
+The browser test is [game/tests/e2e/ckbfs-site.cjs](../game/tests/e2e/ckbfs-site.cjs). It serves `client/web` itself (or opens `SITE_URL`), loads the game from the chain through the loader, enters a table, and fails if any file of the game came from the web server.
 
 ## Found while publishing
 
-- **The CKBFS v3 type script took 200 KB of content in one transaction, but not 250 KB** (exit −1). The archive went up in 200 KB slices, cut into 30 KB witnesses. Witnesses larger than that also tripped the default lock (exit −22).
-- **`@ckbfs/api` 2.0.19 append:** when `witnessStartIndex` is not passed, it records content index 0 in the cell, while the content starts at witness 1. The script refuses this (exit 112). `publish.mts` calls the SDK's `createAppendV3Transaction` with `witnessStartIndex: 1`.
-- **The SDK sizes the fee before the signature is in witness 0,** so its transactions fell about 120 shannons short of the minimum fee rate. `publish.mts` uses 1,200 shannons/KB.
-- **A local build differs from the Pages build only in chunk file names.** Every chunk differs only in the hashed names of the other chunks it imports; the code is the same.
+- **The CKBFS v3 type script takes 200 KB of content in one transaction, and refuses 250 KB** (exit −1). So content goes in 200 KB slices, cut into 30 KB witnesses; with bigger witnesses the default lock fails (exit −22).
+- **`@ckbfs/api` 2.0.19's append**, without `witnessStartIndex`, records content position 0 in the cell, while the content starts at witness 1. The script refuses that (exit 112). The publisher passes `witnessStartIndex: 1`.
+- **The SDK sizes the fee before the signature is in witness 0**, so the fee falls short of the minimum rate by about 120 shannons. The publisher pays 1,200 shannons/KB.
+- **One lane was too slow.** Each append waits for the previous one, about 75 s apiece on testnet, so 184 slices would have taken four hours. Eight lanes brought it to about 25 minutes.
