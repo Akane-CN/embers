@@ -2551,7 +2551,7 @@
 [G0507]　位置：src/pilgrim.js:329
 中：卡面套装 · 链上
 英：Card sets · on chain
-日：カードセット · オンチェーン
+日：カードセット · CKB
 
 [G0508]　位置：src/pilgrim.js:343
 中：网页版才有链上功能

@@ -1015,7 +1015,7 @@ const JA={
 "A run on chain draws its commission from the seed: clear all nine fights to earn that Ledger card. The recorded tape is replayed by the contract.":"オンチェーン対局はシードから委託を引く：九戦すべてクリアでその本命契頁を得る。記録した残巻はコントラクトが再生して検証する。",
 "Classic notes":"ク ラ シ ッ ク 手 記",
 "Three nights, nine fights. The run ends after the ninth.":"三夜九戦   ·   第九戦で終局",
-"Card sets · on chain":"カードセット · オンチェーン",
+"Card sets · on chain":"カードセット · CKB",
 "Reaching the shop on chain…":"オンチェーンの店に接続中…",
 "  ·  the operator's shop, one L1 transaction":"　·　運営の店、L1 の取引一つ",
 "The set is a token in your wallet. It changes how the cards look, never the rules.":"セットはウォレット内のトークンです。カードの見た目だけを変え、ルールには影響しません。",
