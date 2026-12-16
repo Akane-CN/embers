@@ -10,7 +10,7 @@ const currentProgress=()=>{
 }
 const updateSound=()=>{
  if(!bootSound.isConnected){clearInterval(introPulse);return}
- let msg=mute||!musicOn?t('音乐已关闭','Music off'):orchestra.disabled?t('重试音乐','Retry music'):orchestra.locked?t('点此开启音乐','Enable music'):orchestra.pending?t('正在载入','Loading'):t('正在播放','Playing')
+ let msg=mute||!musicOn?t('圣咏已寂','Music off'):orchestra.disabled?t('重唤回响','Retry music'):orchestra.locked?t('轻触奏响圣咏','Enable music'):orchestra.pending?t('正在唤起','Loading'):t('正在奏响','Playing')
  const title=msg+'　·　'+orchestra.label()
  if(bootSound.textContent!==title)bootSound.textContent=title
  bootSound.setAttribute('aria-pressed',String(!mute&&musicOn&&!orchestra.locked&&!orchestra.disabled))
@@ -37,6 +37,6 @@ let bootDone=0
 for(const k of assets.boot)assets.image(k).then(()=>{bootShare=++bootDone/assets.boot.length;currentProgress()})
 window.addEventListener('error',event=>{
  if(event.target?.tagName==='SCRIPT'&&bootTitle.isConnected){
-  bootTitle.textContent=t('载入中断，请刷新重试','Please reload to retry')
+  bootTitle.textContent=t('仪式中断，请刷新重来','Please reload to retry')
  }
 },true)

@@ -14,7 +14,7 @@
  {
   "id": "G0003",
   "where": "src/atelier.js:51",
-  "zh": "续玩旧局",
+  "zh": "再续残局",
   "en": "Resume classic"
  },
  {
@@ -38,7 +38,7 @@
  {
   "id": "G0007",
   "where": "src/atelier.js:51",
-  "zh": "新手教学",
+  "zh": "入夜指引",
   "en": "Tutorial"
  },
  {
@@ -68,7 +68,7 @@
  {
   "id": "G0012",
   "where": "src/atelier.js:78",
-  "zh": "卡面工坊 · 预览、解锁与装备",
+  "zh": "卡面工坊 · 鉴赏、解锁与披挂",
   "en": "Card Atelier"
  },
  {
@@ -86,85 +86,85 @@
  {
   "id": "G0015",
   "where": "src/atelier.js:88",
-  "zh": "奖励",
+  "zh": "封赏",
   "en": "Rewards"
  },
  {
   "id": "G0016",
   "where": "src/atelier.js:88",
-  "zh": "彩窗回忆",
+  "zh": "彩窗追忆",
   "en": "Memories"
  },
  {
   "id": "G0017",
   "where": "src/atelier.js:92",
-  "zh": "播放  ",
+  "zh": "奏响  ",
   "en": "Play  "
  },
  {
   "id": "G0018",
   "where": "src/atelier.js:92",
-  "zh": "正在载入音乐",
+  "zh": "正在唤起圣堂回响",
   "en": "Loading music"
  },
  {
   "id": "G0019",
   "where": "src/atelier.js:102",
-  "zh": "音乐设置 · ",
+  "zh": "圣咏设置 · ",
   "en": "Music settings · "
  },
  {
   "id": "G0020",
   "where": "src/events.js:28",
-  "zh": "已弃牌",
+  "zh": "已弃置",
   "en": "Discarded"
  },
  {
   "id": "G0021",
   "where": "src/events.js:28",
-  "zh": "已焚毁",
+  "zh": "已焚尽",
   "en": "Removed"
  },
  {
   "id": "G0022",
   "where": "src/events.js:33",
-  "zh": "结算中…",
+  "zh": "定算中…",
   "en": "Resolving…"
  },
  {
   "id": "G0023",
   "where": "src/events.js:68",
-  "zh": "已燃烧　/　倍率 +",
+  "zh": "已燃火　/　倍率 +",
   "en": "Burned  /  mult +"
  },
  {
   "id": "G0024",
   "where": "src/events.js:97",
-  "zh": "残卷复算不符，不能重放",
+  "zh": "残卷复算不符，无法重演",
   "en": "Local tape mismatch"
  },
  {
   "id": "G0025",
   "where": "src/events.js:114",
-  "zh": "最近二十卷未保留此局",
+  "zh": "近二十卷残卷中未见此局",
   "en": "No matching tape in recent history"
  },
  {
   "id": "G0026",
   "where": "src/events.js:124",
-  "zh": "已立誓或栏位已满",
+  "zh": "已立誓约，或誓位已满",
   "en": "Already bound or slots full"
  },
  {
   "id": "G0027",
   "where": "src/events.js:147",
-  "zh": "最多选择五张",
+  "zh": "至多择取五张",
   "en": "Up to five cards"
  },
  {
   "id": "G0028",
   "where": "src/events.js:156",
-  "zh": "本场次数已用完",
+  "zh": "本场次数已尽",
   "en": "Limit reached"
  },
  {
@@ -176,25 +176,25 @@
  {
   "id": "G0030",
   "where": "src/events.js:160",
-  "zh": "没有剩余弃牌次数",
+  "zh": "已无弃牌之机",
   "en": "No discards left"
  },
  {
   "id": "G0031",
   "where": "src/events.js:161",
-  "zh": "请先选牌",
+  "zh": "请先择牌",
   "en": "Select cards first"
  },
  {
   "id": "G0032",
   "where": "src/events.js:163",
-  "zh": "选择一至两张明牌",
+  "zh": "择取一至两张明牌",
   "en": "Choose one or two visible cards"
  },
  {
   "id": "G0033",
   "where": "src/events.js:167",
-  "zh": "本手已燃烧三次",
+  "zh": "此手已三度燃火",
   "en": "Burn limit reached"
  },
  {
@@ -434,307 +434,307 @@
  {
   "id": "G0073",
   "where": "src/intro.js:13",
-  "zh": "音乐已关闭",
+  "zh": "圣咏已寂",
   "en": "Music off"
  },
  {
   "id": "G0074",
   "where": "src/intro.js:13",
-  "zh": "重试音乐",
+  "zh": "重唤回响",
   "en": "Retry music"
  },
  {
   "id": "G0075",
   "where": "src/intro.js:13",
-  "zh": "点此开启音乐",
+  "zh": "轻触奏响圣咏",
   "en": "Enable music"
  },
  {
   "id": "G0076",
   "where": "src/intro.js:13",
-  "zh": "正在载入",
+  "zh": "正在唤起",
   "en": "Loading"
  },
  {
   "id": "G0077",
   "where": "src/intro.js:13",
-  "zh": "正在播放",
+  "zh": "正在奏响",
   "en": "Playing"
  },
  {
   "id": "G0078",
   "where": "src/intro.js:40",
-  "zh": "载入中断，请刷新重试",
+  "zh": "仪式中断，请刷新重来",
   "en": "Please reload to retry"
  },
  {
   "id": "G0079",
-  "where": "src/main.js:16",
+  "where": "src/main.js:17",
   "zh": "初晨灯盏",
   "en": "Dawn Lamp"
  },
  {
   "id": "G0080",
-  "where": "src/main.js:16",
+  "where": "src/main.js:17",
   "zh": "双生镜",
   "en": "Twin Mirror"
  },
  {
   "id": "G0081",
-  "where": "src/main.js:16",
+  "where": "src/main.js:17",
   "zh": "荆棘冠",
   "en": "Thorn Crown"
  },
  {
   "id": "G0082",
-  "where": "src/main.js:16",
+  "where": "src/main.js:17",
   "zh": "暮祷",
   "en": "Vespers"
  },
  {
   "id": "G0083",
-  "where": "src/main.js:16",
+  "where": "src/main.js:17",
   "zh": "焚页",
   "en": "Burn a Page"
  },
  {
   "id": "G0084",
-  "where": "src/main.js:16",
+  "where": "src/main.js:17",
   "zh": "蒙眼礼",
   "en": "Blind Vow"
  },
  {
   "id": "G0085",
-  "where": "src/main.js:16",
+  "where": "src/main.js:17",
   "zh": "离开祭坛",
   "en": "Pass"
  },
  {
   "id": "G0086",
-  "where": "src/main.js:17",
-  "zh": "每手计分日轮至少两张，灯盏叠一层。本场每层 +1 倍率，最多三层。",
+  "where": "src/main.js:18",
+  "zh": "每手计分日轮至少两张，灯盏叠一层。本场每层 +1 倍率，至多三层。",
   "en": "Score two Suns to gain a stack. +1 mult per stack this room, up to three."
  },
  {
   "id": "G0087",
-  "where": "src/main.js:17",
-  "zh": "第一张计分牌的面值再计一次。每手一次，按选牌顺序。",
+  "where": "src/main.js:18",
+  "zh": "首张计分牌的面值再计一次。每手一次，依择牌顺序而定。",
   "en": "Count the first scoring value twice, once per hand, in pick order."
  },
  {
   "id": "G0088",
-  "where": "src/main.js:17",
-  "zh": "本手已燃烧且出牌时余火 ≤ 3 E，倍率再乘 1.5。",
+  "where": "src/main.js:18",
+  "zh": "本手已然燃火，且出牌时余火 ≤ 3 E，倍率再乘 1.5。",
   "en": "After burning, multiply mult by 1.5 if you play with 3 E or less."
  },
  {
   "id": "G0089",
-  "where": "src/main.js:17",
-  "zh": "本局每打出恰好五张，倍率 +2。占一格祝福位。",
+  "where": "src/main.js:18",
+  "zh": "本局每打出恰好五张，倍率 +2。占去一格祝福位。",
   "en": "Play exactly five cards for +2 mult this run. Uses a blessing slot."
  },
  {
   "id": "G0090",
-  "where": "src/main.js:17",
-  "zh": "一次奇迹。移除一至两张明牌，本局不再抽到，当下不补牌。",
+  "where": "src/main.js:18",
+  "zh": "一次性神迹。将一至两张明牌焚出本局，此后不再抽到，当下亦不补牌。",
   "en": "Once, remove 1–2 visible cards for this run. No immediate draw."
  },
  {
   "id": "G0091",
-  "where": "src/main.js:17",
-  "zh": "普通同花光值翻倍。同花顺除外。每次发牌和补牌遮住最右新牌。",
+  "where": "src/main.js:18",
+  "zh": "普通同花光值翻倍（同花顺除外）。每次发牌与补牌时，遮蔽最右新牌。",
   "en": "Double flushes, except straight flushes. Hide the last card of each deal and draw."
  },
  {
   "id": "G0092",
-  "where": "src/main.js:18",
+  "where": "src/main.js:19",
   "zh": "高牌",
   "en": "High card"
  },
  {
   "id": "G0093",
-  "where": "src/main.js:18",
+  "where": "src/main.js:19",
   "zh": "对子",
   "en": "Pair"
  },
  {
   "id": "G0094",
-  "where": "src/main.js:18",
+  "where": "src/main.js:19",
   "zh": "两对",
   "en": "Two pair"
  },
  {
   "id": "G0095",
-  "where": "src/main.js:18",
+  "where": "src/main.js:19",
   "zh": "三条",
   "en": "Three of a kind"
  },
  {
   "id": "G0096",
-  "where": "src/main.js:18",
+  "where": "src/main.js:19",
   "zh": "顺子",
   "en": "Straight"
  },
  {
   "id": "G0097",
-  "where": "src/main.js:18",
+  "where": "src/main.js:19",
   "zh": "同花",
   "en": "Flush"
  },
  {
   "id": "G0098",
-  "where": "src/main.js:18",
+  "where": "src/main.js:19",
   "zh": "葫芦",
   "en": "Full house"
  },
  {
   "id": "G0099",
-  "where": "src/main.js:18",
+  "where": "src/main.js:19",
   "zh": "四条",
   "en": "Four of a kind"
  },
  {
   "id": "G0100",
-  "where": "src/main.js:18",
+  "where": "src/main.js:19",
   "zh": "同花顺",
   "en": "Straight flush"
  },
  {
   "id": "G0101",
-  "where": "src/main.js:19",
+  "where": "src/main.js:20",
   "zh": "守门人",
   "en": "The Gatekeeper"
  },
  {
   "id": "G0102",
-  "where": "src/main.js:19",
+  "where": "src/main.js:20",
   "zh": "失声修士",
   "en": "The Mute Monk"
  },
  {
   "id": "G0103",
-  "where": "src/main.js:19",
+  "where": "src/main.js:20",
   "zh": "无眼圣女",
   "en": "The Eyeless Saint"
  },
  {
   "id": "G0104",
-  "where": "src/main.js:20",
+  "where": "src/main.js:21",
   "zh": "日轮",
   "en": "Sol"
  },
  {
   "id": "G0105",
-  "where": "src/main.js:20",
+  "where": "src/main.js:21",
   "zh": "新月",
   "en": "Luna"
  },
  {
   "id": "G0106",
-  "where": "src/main.js:20",
+  "where": "src/main.js:21",
   "zh": "荆棘",
   "en": "Spina"
  },
  {
   "id": "G0107",
-  "where": "src/main.js:20",
+  "where": "src/main.js:21",
   "zh": "圣骸",
   "en": "Ossa"
  },
  {
   "id": "G0108",
-  "where": "src/main.js:23",
+  "where": "src/main.js:24",
   "zh": "模拟",
   "en": "SIM"
  },
  {
   "id": "G0109",
-  "where": "src/main.js:23",
+  "where": "src/main.js:24",
   "zh": "无钱包练习",
   "en": "Practice"
  },
  {
   "id": "G0110",
-  "where": "src/main.js:51",
-  "zh": "暂停",
+  "where": "src/main.js:52",
+  "zh": "歇息",
   "en": "Pause"
  },
  {
   "id": "G0111",
-  "where": "src/main.js:51",
+  "where": "src/main.js:52",
   "zh": "残卷",
   "en": "Tape"
  },
  {
   "id": "G0112",
-  "where": "src/main.js:51",
+  "where": "src/main.js:52",
   "zh": "主厅",
   "en": "Hall"
  },
  {
   "id": "G0113",
-  "where": "src/main.js:54",
+  "where": "src/main.js:55",
   "zh": "视角",
   "en": "View"
  },
  {
   "id": "G0114",
-  "where": "src/main.js:54",
+  "where": "src/main.js:55",
   "zh": "自由",
   "en": "Free"
  },
  {
   "id": "G0115",
-  "where": "src/main.js:54",
+  "where": "src/main.js:55",
   "zh": "斜俯",
   "en": "High"
  },
  {
   "id": "G0116",
-  "where": "src/main.js:54",
+  "where": "src/main.js:55",
   "zh": "侧席",
   "en": "Side"
  },
  {
   "id": "G0117",
-  "where": "src/main.js:54",
+  "where": "src/main.js:55",
   "zh": "俯视",
   "en": "Top"
  },
  {
   "id": "G0118",
-  "where": "src/main.js:55",
-  "zh": "看牌  ◇",
+  "where": "src/main.js:56",
+  "zh": "鉴牌  ◇",
   "en": "Inspect"
  },
  {
   "id": "G0119",
-  "where": "src/main.js:57",
+  "where": "src/main.js:58",
   "zh": "卡面工坊",
   "en": "Atelier"
  },
  {
   "id": "G0120",
-  "where": "src/main.js:59",
-  "zh": "静音",
+  "where": "src/main.js:60",
+  "zh": "静默",
   "en": "Muted"
  },
  {
   "id": "G0121",
-  "where": "src/main.js:59",
-  "zh": "声音",
+  "where": "src/main.js:60",
+  "zh": "回响",
   "en": "Sound"
  },
  {
   "id": "G0122",
-  "where": "src/main.js:60",
+  "where": "src/main.js:61",
   "zh": "设置",
   "en": "Options"
  },
  {
   "id": "G0123",
   "where": "src/night.js:29",
-  "zh": "   咒减后  ",
+  "zh": "   咒蚀后  ",
   "en": "   Cursed  "
  },
  {
@@ -770,3817 +770,3817 @@
  {
   "id": "G0129",
   "where": "src/night.js:117",
-  "zh": "残卷不可读",
+  "zh": "残卷字迹不可辨",
   "en": "Unreadable tape"
  },
  {
   "id": "G0130",
   "where": "src/night.js:123",
-  "zh": "本步无法复算，仍保留上一步。",
+  "zh": "此步无法复算，仍守住上一步。",
   "en": "Cannot compute. Prior state kept."
  },
  {
   "id": "G0131",
   "where": "src/night.js:125",
-  "zh": "检查选牌数量和守窗人的限制",
+  "zh": "审视择牌张数与守窗人的戒律",
   "en": "Check card count and Warden rule"
  },
  {
   "id": "G0132",
   "where": "src/night.js:125",
-  "zh": "暂时没有可用的目标",
+  "zh": "眼下无可用之目标",
   "en": "No valid target"
  },
  {
   "id": "G0133",
   "where": "src/night.js:125",
-  "zh": "余火不足，烬痕会超出上限",
+  "zh": "余火不济，烬痕将破上限",
   "en": "Too little fire. Mark limit exceeded"
  },
  {
   "id": "G0134",
   "where": "src/night.js:125",
-  "zh": "次数已用完或没有空位",
+  "zh": "次数已尽，或已无空位",
   "en": "Limit reached or no room"
  },
  {
   "id": "G0135",
   "where": "src/night.js:125",
-  "zh": "当前不能执行这一步",
+  "zh": "此刻尚不能行此一步",
   "en": "Unavailable right now"
  },
  {
   "id": "G0136",
   "where": "src/night.js:126",
-  "zh": "当前无法使用",
+  "zh": "此刻不可施用",
   "en": "Unavailable"
  },
  {
   "id": "G0137",
-  "where": "src/night.js:159",
-  "zh": "烬痕将超过上限",
-  "en": "Too many Cinder Marks"
- },
- {
-  "id": "G0138",
-  "where": "src/night.js:167",
-  "zh": "最多选择五张",
-  "en": "Choose up to five"
- },
- {
-  "id": "G0139",
-  "where": "src/night.js:322",
-  "zh": "设置",
-  "en": "Settings"
- },
- {
-  "id": "G0140",
-  "where": "src/night.js:322",
-  "zh": "声音",
-  "en": "Audio"
- },
- {
-  "id": "G0141",
-  "where": "src/night.js:326",
-  "zh": "长 夜 契 约",
-  "en": "N O C T U R N E"
- },
- {
-  "id": "G0142",
-  "where": "src/night.js:329",
-  "zh": "起手秘卷",
-  "en": "Opening tome"
- },
- {
-  "id": "G0143",
-  "where": "src/night.js:346",
-  "zh": "本命契页",
-  "en": "Choose your pages"
- },
- {
-  "id": "G0144",
-  "where": "src/night.js:347",
-  "zh": "依次生效",
-  "en": "In slot order"
- },
- {
-  "id": "G0145",
-  "where": "src/night.js:357",
-  "zh": "可空手，也可提前选好三张本命契页",
-  "en": "Take up to three starting pages"
- },
- {
-  "id": "G0146",
-  "where": "src/night.js:359",
-  "zh": "难度",
-  "en": "Difficulty"
- },
- {
-  "id": "G0147",
-  "where": "src/night.js:362",
-  "zh": "目标 ",
-  "en": "Target "
- },
- {
-  "id": "G0148",
-  "where": "src/night.js:362",
-  "zh": "弃牌 ",
-  "en": "Discards "
- },
- {
-  "id": "G0149",
-  "where": "src/night.js:362",
-  "zh": "烬痕蔓延 ",
-  "en": "Mark growth "
- },
- {
-  "id": "G0150",
-  "where": "src/night.js:362",
-  "zh": "    ·    添火 +1",
-  "en": "    ·    Stoke +1"
- },
- {
-  "id": "G0151",
-  "where": "src/night.js:363",
-  "zh": "本夜守窗人   ·   ",
-  "en": "Warden   ·   "
- },
- {
-  "id": "G0152",
-  "where": "src/night.js:364",
-  "zh": "残卷",
-  "en": "Tapes"
- },
- {
-  "id": "G0153",
-  "where": "src/night.js:364",
-  "zh": "每日同局",
-  "en": "Daily"
- },
- {
-  "id": "G0154",
-  "where": "src/night.js:364",
-  "zh": "玩法",
-  "en": "Guide"
- },
- {
-  "id": "G0155",
-  "where": "src/night.js:367",
-  "zh": "新旅程",
-  "en": "New run"
- },
- {
-  "id": "G0156",
-  "where": "src/night.js:368",
-  "zh": "继续  ·  第 ",
-  "en": "Continue  ·  "
- },
- {
-  "id": "G0157",
-  "where": "src/night.js:369",
-  "zh": "点燃长夜",
-  "en": "Start the night"
- },
- {
-  "id": "G0158",
-  "where": "src/night.js:370",
-  "zh": "  UTC   ·   同种子，同起手，本机纪录",
-  "en": "  UTC   ·   Same opening, local score"
- },
- {
-  "id": "G0159",
-  "where": "src/night.js:377",
-  "zh": "朝 圣 · C K B",
-  "en": "P I L G R I M A G E"
- },
- {
-  "id": "G0160",
-  "where": "src/night.js:377",
-  "zh": "经 典 快 局",
-  "en": "C L A S S I C"
- },
- {
-  "id": "G0161",
-  "where": "src/night.js:379",
-  "zh": "已部署的规则",
-  "en": "The deployed rules"
- },
- {
-  "id": "G0162",
-  "where": "src/night.js:384",
-  "zh": "CKB 测试网",
-  "en": "CKB testnet"
- },
- {
-  "id": "G0163",
-  "where": "src/night.js:384",
-  "zh": "本地练习　·　不上链",
-  "en": "Local practice  ·  off chain"
- },
- {
-  "id": "G0164",
-  "where": "src/night.js:385",
-  "zh": "钱包签名创建对局 Cell，区块稳定后由区块哈希派生种子。结束后把残卷记上链，由合约重放验证，通关领取委托奖励。",
-  "en": "Your wallet signs a run cell; once its block settles, the block hash gives the seed. At the end the tape goes on chain, the contract replays it, and a clear claims the commission."
- },
- {
-  "id": "G0165",
-  "where": "src/night.js:385",
-  "zh": "九场，三位守窗人，午夜拍卖行。与链上对局相同的规则和计分。",
-  "en": "Nine fights, three Wardens, the midnight auction. The same rules and scoring as a run on chain."
- },
- {
-  "id": "G0166",
-  "where": "src/night.js:398",
-  "zh": "只能带钱包里持有的本命契页",
-  "en": "Only Ledger cards this wallet holds"
- },
- {
-  "id": "G0167",
-  "where": "src/night.js:403",
-  "zh": "目标 100%    ·    弃牌 3    ·    烬痕上限 15",
-  "en": "Target 100%    ·    Discards 3    ·    Mark limit 15"
- },
- {
-  "id": "G0168",
-  "where": "src/night.js:409",
-  "zh": "新的链上对局",
-  "en": "New run on chain"
- },
- {
-  "id": "G0169",
-  "where": "src/night.js:411",
-  "zh": "签名开局",
-  "en": "Sign and open"
- },
- {
-  "id": "G0170",
-  "where": "src/night.js:411",
-  "zh": "先完成上面的检查",
-  "en": "Complete the checks above"
- },
- {
-  "id": "G0171",
-  "where": "src/night.js:411",
-  "zh": "开始",
-  "en": "Start"
- },
- {
-  "id": "G0172",
-  "where": "src/night.js:414",
-  "zh": "契 页 图 鉴",
-  "en": "C O D E X"
- },
- {
-  "id": "G0173",
-  "where": "src/night.js:415",
-  "zh": "契页 Ⅰ",
-  "en": "Pages I"
- },
- {
-  "id": "G0174",
-  "where": "src/night.js:415",
-  "zh": "契页 Ⅱ",
-  "en": "Pages II"
- },
- {
-  "id": "G0175",
-  "where": "src/night.js:415",
-  "zh": "契页 Ⅲ",
-  "en": "Pages III"
- },
- {
-  "id": "G0176",
-  "where": "src/night.js:415",
-  "zh": "传说",
-  "en": "Legends"
- },
- {
-  "id": "G0177",
-  "where": "src/night.js:415",
-  "zh": "秘卷与封包",
-  "en": "Tomes"
- },
- {
-  "id": "G0178",
-  "where": "src/night.js:415",
-  "zh": "夜幕",
-  "en": "Nightfall"
- },
- {
-  "id": "G0179",
-  "where": "src/night.js:439",
-  "zh": "藏家咒印   ",
-  "en": "Curse   "
- },
- {
-  "id": "G0180",
-  "where": "src/night.js:441",
-  "zh": "见过的最高品相  ",
-  "en": "Best edition  "
- },
- {
-  "id": "G0181",
-  "where": "src/night.js:441",
-  "zh": "    通关难度 ",
-  "en": "   Cleared difficulty "
- },
- {
-  "id": "G0182",
-  "where": "src/night.js:441",
-  "zh": "尚未持有",
-  "en": "Not collected"
- },
- {
-  "id": "G0183",
-  "where": "src/night.js:442",
-  "zh": "已收集 ",
-  "en": "Collected "
- },
- {
-  "id": "G0184",
-  "where": "src/night.js:442",
-  "zh": "秘卷通关 ",
-  "en": "Tomes cleared "
- },
- {
-  "id": "G0185",
-  "where": "src/night.js:443",
-  "zh": "鉴赏",
-  "en": "Inspect"
- },
- {
-  "id": "G0186",
-  "where": "src/night.js:447",
-  "zh": "休息",
-  "en": "Pause"
- },
- {
-  "id": "G0187",
-  "where": "src/night.js:448",
-  "zh": "难度 ",
-  "en": "Difficulty "
- },
- {
-  "id": "G0188",
-  "where": "src/night.js:449",
-  "zh": "牌组 ",
-  "en": "Deck "
- },
- {
-  "id": "G0189",
-  "where": "src/night.js:450",
-  "zh": "牌型",
-  "en": "Hands"
- },
- {
-  "id": "G0190",
-  "where": "src/night.js:451",
-  "zh": "守窗人",
-  "en": "Warden"
- },
- {
-  "id": "G0191",
-  "where": "src/night.js:456",
-  "zh": "玩法",
-  "en": "Help"
- },
- {
-  "id": "G0192",
-  "where": "src/night.js:504",
-  "zh": "   ·   诅咒 ",
-  "en": "   ·   Curses "
- },
- {
-  "id": "G0193",
-  "where": "src/night.js:507",
-  "zh": "契页共鸣  ·  ",
-  "en": "Resonance  ·  "
- },
- {
-  "id": "G0194",
-  "where": "src/night.js:507",
-  "zh": "契页 ",
-  "en": "Pages "
- },
- {
-  "id": "G0195",
-  "where": "src/night.js:507",
-  "zh": "本夜  ",
-  "en": "Warden  "
- },
- {
-  "id": "G0196",
-  "where": "src/night.js:521",
-  "zh": "下一场",
-  "en": "Next"
- },
- {
-  "id": "G0197",
-  "where": "src/night.js:522",
-  "zh": "还差 ",
-  "en": "Need "
- },
- {
-  "id": "G0198",
-  "where": "src/night.js:532",
-  "zh": "余火",
-  "en": "Fire"
- },
- {
-  "id": "G0199",
-  "where": "src/night.js:534",
-  "zh": "烬痕",
-  "en": "Marks"
- },
- {
-  "id": "G0200",
-  "where": "src/night.js:537",
-  "zh": "秘术 ",
-  "en": "Arcana "
- },
- {
-  "id": "G0201",
-  "where": "src/night.js:537",
-  "zh": "刷新 ",
-  "en": "Reroll "
- },
- {
-  "id": "G0202",
-  "where": "src/night.js:539",
-  "zh": "出牌",
-  "en": "Play"
- },
- {
-  "id": "G0203",
-  "where": "src/night.js:539",
-  "zh": "弃牌",
-  "en": "Drop"
- },
- {
-  "id": "G0204",
-  "where": "src/night.js:539",
-  "zh": "牌堆",
-  "en": "Deck"
- },
- {
-  "id": "G0205",
-  "where": "src/night.js:548",
-  "zh": "余火与烬痕",
-  "en": "Fire and Cinder Marks"
- },
- {
-  "id": "G0206",
-  "where": "src/night.js:559",
-  "zh": "  ·  基础光值 0",
-  "en": "  ·  0 base light"
- },
- {
-  "id": "G0207",
-  "where": "src/night.js:559",
-  "zh": "基础光值  ",
-  "en": "Base light  "
- },
- {
-  "id": "G0208",
-  "where": "src/night.js:562",
-  "zh": "无印记",
-  "en": "Unsealed"
- },
- {
-  "id": "G0209",
-  "where": "src/night.js:564",
-  "zh": "摸入顺序 ",
-  "en": "Dealt "
- },
- {
-  "id": "G0210",
-  "where": "src/night.js:567",
-  "zh": "  ·  计分",
-  "en": "  ·  Scores"
- },
- {
-  "id": "G0211",
-  "where": "src/night.js:567",
-  "zh": "  ·  陪牌",
-  "en": "  ·  Kicker"
- },
- {
-  "id": "G0212",
-  "where": "src/night.js:571",
-  "zh": "单张 ",
-  "en": "Alone "
- },
- {
-  "id": "G0213",
-  "where": "src/night.js:571",
-  "zh": "加入后 ",
-  "en": "With card "
- },
- {
-  "id": "G0214",
-  "where": "src/night.js:607",
-  "zh": " 已选",
-  "en": " Selected"
- },
- {
-  "id": "G0215",
-  "where": "src/night.js:626",
-  "zh": "将失去",
-  "en": "Lost"
- },
- {
-  "id": "G0216",
-  "where": "src/night.js:677",
-  "zh": "光值 ",
-  "en": "Light "
- },
- {
-  "id": "G0217",
-  "where": "src/night.js:682",
-  "zh": "跳过",
-  "en": "Skip"
- },
- {
-  "id": "G0218",
-  "where": "src/night.js:691",
-  "zh": "琉璃碎裂",
-  "en": "Shattered"
- },
- {
-  "id": "G0219",
-  "where": "src/night.js:692",
-  "zh": "达标",
-  "en": "Cleared"
- },
- {
-  "id": "G0220",
-  "where": "src/night.js:692",
-  "zh": "补足差额",
-  "en": "Settled"
- },
- {
-  "id": "G0221",
-  "where": "src/night.js:695",
-  "zh": "暂存倍率 ",
-  "en": "Banked "
- },
- {
-  "id": "G0222",
-  "where": "src/night.js:696",
-  "zh": "弃牌次数 ",
-  "en": "Discards "
- },
- {
-  "id": "G0223",
-  "where": "src/night.js:697",
-  "zh": " 消逝",
-  "en": " lost"
- },
- {
-  "id": "G0224",
-  "where": "src/night.js:699",
-  "zh": "藏家收走 ",
-  "en": "Raven took "
- },
- {
-  "id": "G0225",
-  "where": "src/night.js:738",
-  "zh": "强化下一手   ·   本手已添火 ",
-  "en": "Boost the next play   ·   Stokes "
- },
- {
-  "id": "G0226",
-  "where": "src/night.js:738",
-  "zh": "出牌次数 +1   ·   每场一次",
-  "en": "One extra hand per fight"
- },
- {
-  "id": "G0227",
-  "where": "src/night.js:738",
-  "zh": "本场增手机会已用完",
-  "en": "Already used"
- },
- {
-  "id": "G0228",
-  "where": "src/night.js:738",
-  "zh": "弃牌次数 +1   ·   还能增弃 ",
-  "en": "Extra discard   ·   Purchases left "
- },
- {
-  "id": "G0229",
-  "where": "src/night.js:740",
-  "zh": "余火剩余 ",
-  "en": "Fire after "
- },
- {
-  "id": "G0230",
-  "where": "src/night.js:741",
-  "zh": "烬痕 +",
-  "en": "Marks +"
- },
- {
-  "id": "G0231",
-  "where": "src/night.js:744",
-  "zh": "添火后 ",
-  "en": "After stoke "
- },
- {
-  "id": "G0232",
-  "where": "src/night.js:750",
-  "zh": "孤注一掷   ·   奖励与差额翻倍",
-  "en": "Last stand   ·   Double base and shortfall"
- },
- {
-  "id": "G0233",
-  "where": "src/night.js:751",
-  "zh": "已蓄倍率 +",
-  "en": "Banked +"
- },
- {
-  "id": "G0234",
-  "where": "src/night.js:751",
-  "zh": "已添火 ",
-  "en": "Stoked "
- },
- {
-  "id": "G0235",
-  "where": "src/night.js:751",
-  "zh": "已选 ",
-  "en": "Selected "
- },
- {
-  "id": "G0236",
-  "where": "src/night.js:751",
-  "zh": "选 1 至 5 张手牌",
-  "en": "Select 1–5 cards"
- },
- {
-  "id": "G0237",
-  "where": "src/night.js:753",
-  "zh": "按牌面",
-  "en": "Rank"
- },
- {
-  "id": "G0238",
-  "where": "src/night.js:754",
-  "zh": "按花色",
-  "en": "Suit"
- },
- {
-  "id": "G0239",
-  "where": "src/night.js:755",
-  "zh": "看牌",
-  "en": "Inspect"
- },
- {
-  "id": "G0240",
-  "where": "src/night.js:756",
-  "zh": "须选满规定张数",
-  "en": "More cards needed"
- },
- {
-  "id": "G0241",
-  "where": "src/night.js:756",
-  "zh": "已结算  ",
-  "en": "Scored  "
- },
- {
-  "id": "G0242",
-  "where": "src/night.js:756",
-  "zh": "目标  ",
-  "en": "Target  "
- },
- {
-  "id": "G0243",
-  "where": "src/night.js:762",
-  "zh": "增弃",
-  "en": "Discard +1"
- },
- {
-  "id": "G0244",
-  "where": "src/night.js:763",
-  "zh": "增手",
-  "en": "Hand +1"
- },
- {
-  "id": "G0245",
-  "where": "src/night.js:764",
-  "zh": "出  牌",
-  "en": "Play"
- },
- {
-  "id": "G0246",
-  "where": "src/night.js:765",
-  "zh": "弃牌",
-  "en": "Discard"
- },
- {
-  "id": "G0247",
-  "where": "src/night.js:766",
-  "zh": "添火",
-  "en": "Stoke"
- },
- {
-  "id": "G0248",
-  "where": "src/night.js:767",
-  "zh": "清空",
-  "en": "Clear"
- },
- {
-  "id": "G0249",
-  "where": "src/night.js:779",
-  "zh": "烬 金 拍 卖 行",
-  "en": "A S H   A U C T I O N"
- },
- {
-  "id": "G0250",
-  "where": "src/night.js:780",
-  "zh": "点契页可换位或出售，离场时藏家取走余下最贵的契页。",
-  "en": "Tap owned pages to reorder or sell. The Raven claims the priciest remaining page."
- },
- {
-  "id": "G0251",
-  "where": "src/night.js:784",
-  "zh": "已售",
-  "en": "Sold"
- },
- {
-  "id": "G0252",
-  "where": "src/night.js:796",
-  "zh": "藏家瞩目",
-  "en": "Raven’s pick"
- },
- {
-  "id": "G0253",
-  "where": "src/night.js:798",
-  "zh": "   烬痕 +",
-  "en": "   Marks +"
- },
- {
-  "id": "G0254",
-  "where": "src/night.js:801",
-  "zh": "离场咒印   ·   ",
-  "en": "Curse   ·   "
- },
- {
-  "id": "G0255",
-  "where": "src/night.js:802",
-  "zh": "藏家将空手离场",
-  "en": "No page left for the Raven"
- },
- {
-  "id": "G0256",
-  "where": "src/night.js:804",
-  "zh": "消痕",
-  "en": "Cleanse"
- },
- {
-  "id": "G0257",
-  "where": "src/night.js:805",
-  "zh": "刷新",
-  "en": "Reroll"
- },
- {
-  "id": "G0258",
-  "where": "src/night.js:806",
-  "zh": "图鉴",
-  "en": "Codex"
- },
- {
-  "id": "G0259",
-  "where": "src/night.js:807",
-  "zh": "进入下一场",
-  "en": "Next fight"
- },
- {
-  "id": "G0260",
-  "where": "src/night.js:820",
-  "zh": "长 夜 已 尽",
-  "en": "Nightfall Clear"
- },
- {
-  "id": "G0261",
-  "where": "src/night.js:820",
-  "zh": "封 存 残 卷",
-  "en": "Tome sealed"
- },
- {
-  "id": "G0262",
-  "where": "src/night.js:820",
-  "zh": "余 火 熄 灭",
-  "en": "Extinguished"
- },
- {
-  "id": "G0263",
-  "where": "src/night.js:822",
-  "zh": "通过场次",
-  "en": "Fights cleared"
- },
- {
-  "id": "G0264",
-  "where": "src/night.js:822",
-  "zh": "总清算",
-  "en": "Total score"
- },
- {
-  "id": "G0265",
-  "where": "src/night.js:827",
-  "zh": "最强一手   ",
-  "en": "Best hand   "
- },
- {
-  "id": "G0266",
-  "where": "src/night.js:828",
-  "zh": "返回主厅",
-  "en": "Hall"
- },
- {
-  "id": "G0267",
-  "where": "src/night.js:828",
-  "zh": "再开一局",
-  "en": "New run"
- },
- {
-  "id": "G0268",
-  "where": "src/night.js:830",
-  "zh": "对决：同一种子，对手各打一局",
-  "en": "Duel: your rival plays the same seed"
- },
- {
-  "id": "G0269",
-  "where": "src/night.js:831",
-  "zh": "提交承诺",
-  "en": "Commit"
- },
- {
-  "id": "G0270",
-  "where": "src/night.js:834",
-  "zh": "再 次 出 发",
-  "en": "Play again"
- },
- {
-  "id": "G0271",
-  "where": "src/night.js:837",
-  "zh": "重放码",
-  "en": "Replay code"
- },
- {
-  "id": "G0272",
-  "where": "src/night.js:867",
-  "zh": " · 翻看",
-  "en": " · Turn"
- },
- {
-  "id": "G0273",
-  "where": "src/night.js:883",
-  "zh": "购入后剩余 ",
-  "en": "After purchase "
- },
- {
-  "id": "G0274",
-  "where": "src/night.js:884",
-  "zh": "落入藏家手中   ·   ",
-  "en": "Raven curse   ·   "
- },
- {
-  "id": "G0275",
-  "where": "src/night.js:885",
-  "zh": "注意右邻契页",
-  "en": "Check the page on the right"
- },
- {
-  "id": "G0276",
-  "where": "src/night.js:886",
-  "zh": "没有空位，请先腾出位置。",
-  "en": "No free slot. Make room first."
- },
- {
-  "id": "G0277",
-  "where": "src/night.js:887",
-  "zh": "开包",
-  "en": "Open pack"
- },
- {
-  "id": "G0278",
-  "where": "src/night.js:887",
-  "zh": "买下",
-  "en": "Buy"
- },
- {
-  "id": "G0279",
-  "where": "src/night.js:888",
-  "zh": "返回拍卖行",
-  "en": "Return to auction"
- },
- {
-  "id": "G0280",
-  "where": "src/night.js:891",
-  "zh": "第 ",
-  "en": "Slot "
- },
- {
-  "id": "G0281",
-  "where": "src/night.js:892",
-  "zh": "   ·   复写 ",
-  "en": "   ·   Copies "
- },
- {
-  "id": "G0282",
-  "where": "src/night.js:894",
-  "zh": "   ·   同契 ",
-  "en": "   ·   Kin "
- },
- {
-  "id": "G0283",
-  "where": "src/night.js:897",
-  "zh": "下场将献祭 ",
-  "en": "Will consume "
- },
- {
-  "id": "G0284",
-  "where": "src/night.js:897",
-  "zh": "  ·  倍率 +",
-  "en": "  ·  Mult +"
- },
- {
-  "id": "G0285",
-  "where": "src/night.js:898",
-  "zh": "藏家咒印  ·  ",
-  "en": "Curse  ·  "
- },
- {
-  "id": "G0286",
-  "where": "src/night.js:900",
-  "zh": "左移",
-  "en": "Left"
- },
- {
-  "id": "G0287",
-  "where": "src/night.js:901",
-  "zh": "右移",
-  "en": "Right"
- },
- {
-  "id": "G0288",
-  "where": "src/night.js:902",
-  "zh": "出售",
-  "en": "Sell"
- },
- {
-  "id": "G0289",
-  "where": "src/night.js:903",
-  "zh": "本命契页不可出售",
-  "en": "Core pages cannot be sold"
- },
- {
-  "id": "G0290",
-  "where": "src/night.js:904",
-  "zh": "可在拍卖行调整顺序",
-  "en": "Reorder at auction"
- },
- {
-  "id": "G0291",
-  "where": "src/night.js:914",
-  "zh": "到拍卖行再使用",
-  "en": "Use at auction"
- },
- {
-  "id": "G0292",
-  "where": "src/night.js:914",
-  "zh": "进入战斗，选牌后再使用",
-  "en": "Select cards in a fight first"
- },
- {
-  "id": "G0293",
-  "where": "src/night.js:916",
-  "zh": "请先空出一个契页位",
-  "en": "Free a page slot first"
- },
- {
-  "id": "G0294",
-  "where": "src/night.js:916",
-  "zh": "当前没有烬痕",
-  "en": "No marks to clear"
- },
- {
-  "id": "G0295",
-  "where": "src/night.js:918",
-  "zh": "请先选 1 至 2 张手牌",
-  "en": "Select 1–2 cards first"
- },
- {
-  "id": "G0296",
-  "where": "src/night.js:918",
-  "zh": "请先选择 1 张手牌",
-  "en": "Select one card first"
- },
- {
-  "id": "G0297",
-  "where": "src/night.js:919",
-  "zh": "返回选牌",
-  "en": "Choose cards"
- },
- {
-  "id": "G0298",
-  "where": "src/night.js:922",
-  "zh": "施放秘术",
-  "en": "Invoke"
- },
- {
-  "id": "G0299",
-  "where": "src/night.js:926",
-  "zh": "返回图鉴",
-  "en": "Back to codex"
- },
- {
-  "id": "G0300",
-  "where": "src/night.js:928",
-  "zh": "      点击翻看  ·  F",
-  "en": "      Turn  ·  F"
- },
- {
-  "id": "G0301",
-  "where": "src/night.js:933",
-  "zh": "灵魂碎晶",
-  "en": "Soul Shard"
- },
- {
-  "id": "G0302",
-  "where": "src/night.js:933",
-  "zh": "揭 开 封 印",
-  "en": "Unseal the pack"
- },
- {
-  "id": "G0303",
-  "where": "src/night.js:933",
-  "zh": "还可以选择 ",
-  "en": "Picks left  "
- },
- {
-  "id": "G0304",
-  "where": "src/night.js:949",
-  "zh": "放弃余下选项",
-  "en": "Pass"
- },
- {
-  "id": "G0305",
-  "where": "src/night.js:950",
-  "zh": "没有空位",
-  "en": "No free slot"
- },
- {
-  "id": "G0306",
-  "where": "src/night.js:951",
-  "zh": "收下 ",
-  "en": "Take "
- },
- {
-  "id": "G0307",
-  "where": "src/night.js:956",
-  "zh": "第 九 场  ·  夜 之 尽 头",
-  "en": "Beyond the ninth"
- },
- {
-  "id": "G0308",
-  "where": "src/night.js:956",
-  "zh": "孤 注 一 掷",
-  "en": "Last Stand"
- },
- {
-  "id": "G0309",
-  "where": "src/night.js:958",
-  "zh": "九场已过。之后即使熄灭，也保留通关记录。",
-  "en": "Nine fights cleared. Your victory is secure."
- },
- {
-  "id": "G0310",
-  "where": "src/night.js:958",
-  "zh": "加打一手，另加一次弃牌。达标时基础奖励翻倍。",
-  "en": "Gain a hand and a discard. Double base reward on success."
- },
- {
-  "id": "G0311",
-  "where": "src/night.js:960",
-  "zh": "留在拍卖行，迎接目标逐场增长的永夜。",
-  "en": "Stay for the auction and face rising targets."
- },
- {
-  "id": "G0312",
-  "where": "src/night.js:960",
-  "zh": "若仍未达标，补差费用也会翻倍。现在结算需 ",
-  "en": "Missing again doubles the shortfall. Settle now for "
- },
- {
-  "id": "G0313",
-  "where": "src/night.js:961",
-  "zh": "余火不足，烬痕将超过上限。此时结算会熄灭。",
-  "en": "Settling now will extinguish this run."
- },
- {
-  "id": "G0314",
-  "where": "src/night.js:962",
-  "zh": "封卷通关",
-  "en": "Cash out"
- },
- {
-  "id": "G0315",
-  "where": "src/night.js:962",
-  "zh": "立即结算",
-  "en": "Settle now"
- },
- {
-  "id": "G0316",
-  "where": "src/night.js:963",
-  "zh": "踏入永夜",
-  "en": "Continue"
- },
- {
-  "id": "G0317",
-  "where": "src/night.js:963",
-  "zh": "再打一手",
-  "en": "Take the risk"
- },
- {
-  "id": "G0318",
-  "where": "src/night.js:966",
-  "zh": "整副牌组",
-  "en": "Full deck"
- },
- {
-  "id": "G0319",
-  "where": "src/night.js:966",
-  "zh": " 张   /   待摸 ",
-  "en": " cards   /   Draw "
- },
- {
-  "id": "G0320",
-  "where": "src/night.js:986",
-  "zh": "在手中",
-  "en": "Held"
- },
- {
-  "id": "G0321",
-  "where": "src/night.js:990",
-  "zh": "牌 型  ·  光 值 与 倍 率",
-  "en": "Hands  ·  Light and multiplier"
- },
- {
-  "id": "G0322",
-  "where": "src/night.js:990",
-  "zh": "按当前契页和起手秘卷计算",
-  "en": "Current tome and active page bonuses"
- },
- {
-  "id": "G0323",
-  "where": "src/night.js:996",
-  "zh": "基础规则   ·   同花、顺子需要五张",
-  "en": "Five cards for ordinary straights and flushes"
- },
- {
-  "id": "G0324",
-  "where": "src/night.js:1001",
-  "zh": "选 1 至 5 张。光值乘倍率，再计入守窗人的限制。结算前可直接看到本手得分。",
-  "en": "Choose 1–5 cards. Preview light × mult under the Warden's rule before playing."
- },
- {
-  "id": "G0325",
-  "where": "src/night.js:1002",
-  "zh": "添火每次本手倍率 +3，每手至多三次（2、3、4 余火）。增弃 3 余火每场两次，增手 5 余火每场一次。",
-  "en": "Stoke for +3 mult this play, up to three times (2, 3, 4 fire). An extra discard costs 3, twice a fight; an extra hand 5, once a fight."
- },
- {
-  "id": "G0326",
-  "where": "src/night.js:1003",
-  "zh": "利息",
-  "en": "Interest"
- },
- {
-  "id": "G0327",
-  "where": "src/night.js:1003",
-  "zh": "过关后，每持有 10 余火再得 1 点，最多 3 点。",
-  "en": "After a clear, 1 more fire per 10 held, at most 3."
- },
- {
-  "id": "G0328",
-  "where": "src/night.js:1004",
-  "zh": "余火不够时借火，差额记为烬痕，上限 15。每场开局增加 ⌈烬痕 ÷ 5⌉。5 层起目标 +10%，10 层起 +25% 且一张牌失光。拍卖行里 1 余火消 1 层。",
-  "en": "Short of fire, you borrow: the gap becomes marks, at most 15. Each fight adds ⌈marks ÷ 5⌉. From 5 marks targets rise 10%; from 10, 25% and a card is tainted. At auction, 1 fire clears 1 mark."
- },
- {
-  "id": "G0329",
-  "where": "src/night.js:1005",
-  "zh": "本命契页",
-  "en": "Ledger cards"
- },
- {
-  "id": "G0330",
-  "where": "src/night.js:1005",
-  "zh": "最多带三张；每带一张，所有目标 +5%。带着烬痕通关，奖励降一档。",
-  "en": "Bring up to three; each raises every target by 5%. A clear with marks left drops the reward one tier."
- },
- {
-  "id": "G0331",
-  "where": "src/night.js:1006",
-  "zh": "链上",
-  "en": "On chain"
- },
- {
-  "id": "G0332",
-  "where": "src/night.js:1006",
-  "zh": "链上对局由种子抽出本局委托：九场全过即得这张本命契页。残卷记上链后，由合约重放验证。",
-  "en": "A run on chain draws its commission from the seed: clear all nine fights to earn that Ledger card. The recorded tape is replayed by the contract."
- },
- {
-  "id": "G0333",
-  "where": "src/night.js:1007",
-  "zh": "快捷键",
-  "en": "Keys"
- },
- {
-  "id": "G0334",
-  "where": "src/night.js:1007",
-  "zh": "1–8 选牌，Enter 出牌，D 弃牌，S 添火，R / T 排序，I 看牌，Esc 返回。",
-  "en": "1–8 pick, Enter play, D discard, S stoke, R / T sort, I inspect, Esc back."
- },
- {
-  "id": "G0335",
-  "where": "src/night.js:1009",
-  "zh": "经 典 手 记",
-  "en": "Classic notes"
- },
- {
-  "id": "G0336",
-  "where": "src/night.js:1009",
-  "zh": "三夜九场   ·   第九场后结束",
-  "en": "Three nights, nine fights. The run ends after the ninth."
- },
- {
-  "id": "G0337",
-  "where": "src/night.js:1011",
-  "zh": "选 1 至 5 张。光值乘倍率，再计入诅咒。结算前可直接看到本手得分。",
-  "en": "Choose 1–5 cards. Preview light × mult after curses before playing."
- },
- {
-  "id": "G0338",
-  "where": "src/night.js:1012",
-  "zh": "添火给下一手加 3 倍率，最多三次。增弃买一次弃牌，增手每场限一次。",
-  "en": "Stoke up to 3 times for +3 mult each. Buy discards, or one extra hand per fight."
- },
- {
-  "id": "G0339",
-  "where": "src/night.js:1013",
-  "zh": "余火每少 1 点，留下 1 层烬痕。下场蔓延后，5 层或 10 层使目标提高 10% 或 25%。",
-  "en": "Each missing fire leaves a mark. After growth, 5 or 10 marks raise targets by 10% or 25%."
- },
- {
-  "id": "G0340",
-  "where": "src/night.js:1014",
-  "zh": "失光",
-  "en": "Taint"
- },
- {
-  "id": "G0341",
-  "where": "src/night.js:1014",
-  "zh": "开场烬痕达到 10 层，一张手牌失去基础光值。失光不影响印记和契页。",
-  "en": "Starting with 10+ marks taints a card. Only base light is lost. Seals and pages still work."
- },
- {
-  "id": "G0342",
-  "where": "src/night.js:1015",
-  "zh": "共鸣",
-  "en": "Resonance"
- },
- {
-  "id": "G0343",
-  "where": "src/night.js:1015",
-  "zh": "同契页可加强本命契页。契页从左至右生效，拍卖时可调整顺序。",
-  "en": "Related pages strengthen cores. Resolve left to right. Rearrange at auction."
- },
- {
-  "id": "G0344",
-  "where": "src/night.js:1016",
-  "zh": "鸦面藏家",
-  "en": "Raven"
- },
- {
-  "id": "G0345",
-  "where": "src/night.js:1016",
-  "zh": "藏家拿走未售最贵的契页。在守窗人战中，收走的每张契页都会施加诅咒。",
-  "en": "The Raven takes the priciest unsold page each auction. Each curses the next Warden fight."
- },
- {
-  "id": "G0346",
-  "where": "src/night.js:1018",
-  "zh": "长 夜 手 记",
-  "en": "Field notes"
- },
- {
-  "id": "G0347",
-  "where": "src/night.js:1018",
-  "zh": "三夜九场   ·   第九场结算或继续永夜",
-  "en": "Three nights, nine fights. Cash out or go endless."
- },
- {
-  "id": "G0348",
-  "where": "src/night.js:1032",
-  "zh": "本夜的守窗人",
-  "en": "Warden of this night"
- },
- {
-  "id": "G0349",
-  "where": "src/night.js:1036",
-  "zh": "鸦面藏家的书架还是空的",
-  "en": "The Raven’s shelves are empty."
- },
- {
-  "id": "G0350",
-  "where": "src/night.js:1039",
-  "zh": " · 将收走",
-  "en": " · Next"
- },
- {
-  "id": "G0351",
-  "where": "src/night.js:1044",
-  "zh": "余火与烬痕",
-  "en": "Fire & Cinder Marks"
- },
- {
-  "id": "G0352",
-  "where": "src/night.js:1044",
-  "zh": "烬痕 ",
-  "en": "Marks "
- },
- {
-  "id": "G0353",
-  "where": "src/night.js:1046",
-  "zh": "下场开局，烬痕将增加 ",
-  "en": "At the next fight, marks grow by "
- },
- {
-  "id": "G0354",
-  "where": "src/night.js:1046",
-  "zh": "余火安稳，暂无烬痕",
-  "en": "No Cinder Marks"
- },
- {
-  "id": "G0355",
-  "where": "src/night.js:1047",
-  "zh": "烬痕达到 5 层，目标 +10%。达到 10 层，目标 +25%，一张牌失去基础光值。",
-  "en": "5 marks raise the target by 10%. 10 marks raise it by 25% and taint a card."
- },
- {
-  "id": "G0356",
-  "where": "src/night.js:1048",
-  "zh": "结算未达标时按差额比例支付余火，最多 30。孤注一掷时翻倍。",
-  "en": "A shortfall costs up to 30 fire. Double after taking a last stand."
- },
- {
-  "id": "G0357",
-  "where": "src/night.js:1049",
-  "zh": "余火不足时，每少 1 点留下 1 层烬痕。每场蔓延 ",
-  "en": "One mark per missing fire. Growth each fight "
- },
- {
-  "id": "G0358",
-  "where": "src/night.js:1049",
-  "zh": "，向上取整。",
-  "en": " rounded up."
- },
- {
-  "id": "G0359",
-  "where": "src/night.js:1051",
-  "zh": "1 点余火可消去 1 层烬痕",
-  "en": "Spend 1 fire per mark"
- },
- {
-  "id": "G0360",
-  "where": "src/night.js:1052",
-  "zh": "消去 1 层",
-  "en": "Clear 1"
- },
- {
-  "id": "G0361",
-  "where": "src/night.js:1053",
-  "zh": "消去 ",
-  "en": "Clear "
- },
- {
-  "id": "G0362",
-  "where": "src/night.js:1054",
-  "zh": "拍卖行里，1 点余火可消去 1 层烬痕",
-  "en": "At auction, spend 1 fire per mark"
- },
- {
-  "id": "G0363",
-  "where": "src/night.js:1054",
-  "zh": "没有烬痕",
-  "en": "No marks"
- },
- {
-  "id": "G0364",
-  "where": "src/night.js:1058",
-  "zh": "开启新旅程",
-  "en": "Start again"
- },
- {
-  "id": "G0365",
-  "where": "src/night.js:1058",
-  "zh": "封存残卷",
-  "en": "Concede"
- },
- {
-  "id": "G0366",
-  "where": "src/night.js:1058",
-  "zh": "燃尽余火",
-  "en": "Burn the last fire"
- },
- {
-  "id": "G0367",
-  "where": "src/night.js:1060",
-  "zh": "新旅程会替换未完成的长夜存档。经典快局不受影响。",
-  "en": "Replace your ongoing Nocturne save? Classic practice stays intact."
- },
- {
-  "id": "G0368",
-  "where": "src/night.js:1060",
-  "zh": "封存后可以重放，无法继续本局。",
-  "en": "The run will become a read-only tape."
- },
- {
-  "id": "G0369",
-  "where": "src/night.js:1060",
-  "zh": "本次花费 ",
-  "en": "Cost "
- },
- {
-  "id": "G0370",
-  "where": "src/night.js:1062",
-  "zh": "消耗后烬痕  ",
-  "en": "Marks after use "
- },
- {
-  "id": "G0371",
-  "where": "src/night.js:1063",
-  "zh": "取消",
-  "en": "Cancel"
- },
- {
-  "id": "G0372",
-  "where": "src/night.js:1063",
-  "zh": "确认",
-  "en": "Confirm"
- },
- {
-  "id": "G0373",
-  "where": "src/night.js:1066",
-  "zh": "长夜契约",
-  "en": "Nocturne"
- },
- {
-  "id": "G0374",
-  "where": "src/night.js:1067",
-  "zh": "本局最强一手   ",
-  "en": "Best hand   "
- },
- {
-  "id": "G0375",
-  "where": "src/night.js:1068",
-  "zh": "若浏览器允许，进度会自动保存在此设备。",
-  "en": "Saved locally when browser storage is available."
- },
- {
-  "id": "G0376",
-  "where": "src/night.js:1069",
-  "zh": "继续",
-  "en": "Continue"
- },
- {
-  "id": "G0377",
-  "where": "src/night.js:1070",
-  "zh": "返回主厅",
-  "en": "Return to hall"
- },
- {
-  "id": "G0378",
-  "where": "src/night.js:1071",
-  "zh": "导出重放码",
-  "en": "Replay code"
- },
- {
-  "id": "G0379",
-  "where": "src/night.js:1072",
-  "zh": "结束本局",
-  "en": "Concede"
- },
- {
-  "id": "G0380",
-  "where": "src/night.js:1076",
-  "zh": "命 运 残 卷",
-  "en": "Fate tapes"
- },
- {
-  "id": "G0381",
-  "where": "src/night.js:1077",
-  "zh": "本机最佳一手 ",
-  "en": "Local best hand "
- },
- {
-  "id": "G0382",
-  "where": "src/night.js:1077",
-  "zh": "最远 ",
-  "en": "Farthest "
- },
- {
-  "id": "G0383",
-  "where": "src/night.js:1077",
-  "zh": " 场    /    今日最高 ",
-  "en": " fights    /    Daily best "
- },
- {
-  "id": "G0384",
-  "where": "src/night.js:1078",
-  "zh": "完成第一局后，来这里重温每一步。",
-  "en": "Finish a run to revisit it here."
- },
- {
-  "id": "G0385",
-  "where": "src/night.js:1084",
+  "where": "src/night.js:152",
   "zh": "第 ",
   "en": "Fight "
  },
  {
-  "id": "G0386",
-  "where": "src/night.js:1084",
-  "zh": " 场   /   最高 ",
-  "en": "   /   Peak "
+  "id": "G0138",
+  "where": "src/night.js:152",
+  "zh": "   ·   余火 +",
+  "en": "   ·   Fire +"
  },
  {
-  "id": "G0387",
-  "where": "src/night.js:1085",
-  "zh": "回放",
-  "en": "Replay"
+  "id": "G0139",
+  "where": "src/night.js:153",
+  "zh": "第 ",
+  "en": "Night "
  },
  {
-  "id": "G0388",
-  "where": "src/night.js:1087",
-  "zh": "导入重放码",
-  "en": "Import replay code"
+  "id": "G0140",
+  "where": "src/night.js:153",
+  "zh": " 夜已渡",
+  "en": " survived"
  },
  {
-  "id": "G0389",
-  "where": "src/night.js:1097",
-  "zh": "重放码不完整或结算哈希不一致。",
-  "en": "Invalid replay or mismatched hash."
+  "id": "G0141",
+  "where": "src/night.js:153",
+  "zh": "渡  过",
+  "en": "Cleared"
  },
  {
-  "id": "G0390",
-  "where": "src/night.js:1108",
-  "zh": "开局",
+  "id": "G0142",
+  "where": "src/night.js:172",
+  "zh": "烬痕将突破上限",
+  "en": "Too many Cinder Marks"
+ },
+ {
+  "id": "G0143",
+  "where": "src/night.js:180",
+  "zh": "至多择取五张",
+  "en": "Choose up to five"
+ },
+ {
+  "id": "G0144",
+  "where": "src/night.js:335",
+  "zh": "设置",
+  "en": "Settings"
+ },
+ {
+  "id": "G0145",
+  "where": "src/night.js:335",
+  "zh": "回响",
+  "en": "Audio"
+ },
+ {
+  "id": "G0146",
+  "where": "src/night.js:339",
+  "zh": "长 夜 契 约",
+  "en": "N O C T U R N E"
+ },
+ {
+  "id": "G0147",
+  "where": "src/night.js:342",
+  "zh": "起手秘卷",
+  "en": "Opening tome"
+ },
+ {
+  "id": "G0148",
+  "where": "src/night.js:359",
+  "zh": "本命契页",
+  "en": "Choose your pages"
+ },
+ {
+  "id": "G0149",
+  "where": "src/night.js:360",
+  "zh": "依序显效",
+  "en": "In slot order"
+ },
+ {
+  "id": "G0150",
+  "where": "src/night.js:370",
+  "zh": "可空手入局，亦可预先携三页本命契页",
+  "en": "Take up to three starting pages"
+ },
+ {
+  "id": "G0151",
+  "where": "src/night.js:372",
+  "zh": "试炼重度",
+  "en": "Difficulty"
+ },
+ {
+  "id": "G0152",
+  "where": "src/night.js:375",
+  "zh": "目标 ",
+  "en": "Target "
+ },
+ {
+  "id": "G0153",
+  "where": "src/night.js:375",
+  "zh": "弃牌 ",
+  "en": "Discards "
+ },
+ {
+  "id": "G0154",
+  "where": "src/night.js:375",
+  "zh": "烬痕蔓延 ",
+  "en": "Mark growth "
+ },
+ {
+  "id": "G0155",
+  "where": "src/night.js:375",
+  "zh": "    ·    添火 +1",
+  "en": "    ·    Stoke +1"
+ },
+ {
+  "id": "G0156",
+  "where": "src/night.js:376",
+  "zh": "本夜守窗人   ·   ",
+  "en": "Warden   ·   "
+ },
+ {
+  "id": "G0157",
+  "where": "src/night.js:377",
+  "zh": "残卷",
+  "en": "Tapes"
+ },
+ {
+  "id": "G0158",
+  "where": "src/night.js:377",
+  "zh": "每日同局",
+  "en": "Daily"
+ },
+ {
+  "id": "G0159",
+  "where": "src/night.js:377",
+  "zh": "戒律",
+  "en": "Guide"
+ },
+ {
+  "id": "G0160",
+  "where": "src/night.js:380",
+  "zh": "再启长夜",
+  "en": "New run"
+ },
+ {
+  "id": "G0161",
+  "where": "src/night.js:381",
+  "zh": "续行  ·  第 ",
+  "en": "Continue  ·  "
+ },
+ {
+  "id": "G0162",
+  "where": "src/night.js:382",
+  "zh": "点燃长夜",
+  "en": "Start the night"
+ },
+ {
+  "id": "G0163",
+  "where": "src/night.js:383",
+  "zh": "  UTC   ·   同种子，同起手，本机纪录",
+  "en": "  UTC   ·   Same opening, local score"
+ },
+ {
+  "id": "G0164",
+  "where": "src/night.js:390",
+  "zh": "朝 圣 · C K B",
+  "en": "P I L G R I M A G E"
+ },
+ {
+  "id": "G0165",
+  "where": "src/night.js:390",
+  "zh": "经 典 快 局",
+  "en": "C L A S S I C"
+ },
+ {
+  "id": "G0166",
+  "where": "src/night.js:392",
+  "zh": "已部署的规则",
+  "en": "The deployed rules"
+ },
+ {
+  "id": "G0167",
+  "where": "src/night.js:397",
+  "zh": "CKB 测试网",
+  "en": "CKB testnet"
+ },
+ {
+  "id": "G0168",
+  "where": "src/night.js:397",
+  "zh": "本地练习　·　不上链",
+  "en": "Local practice  ·  off chain"
+ },
+ {
+  "id": "G0169",
+  "where": "src/night.js:398",
+  "zh": "钱包签名创建对局 Cell，区块稳定后由区块哈希派生种子。结束后把残卷记上链，由合约重放验证，通关领取委托奖励。",
+  "en": "Your wallet signs a run cell; once its block settles, the block hash gives the seed. At the end the tape goes on chain, the contract replays it, and a clear claims the commission."
+ },
+ {
+  "id": "G0170",
+  "where": "src/night.js:398",
+  "zh": "三夜九场，三位守窗人，午夜拍卖行。规则与计分皆与链上对局无异。",
+  "en": "Nine fights, three Wardens, the midnight auction. The same rules and scoring as a run on chain."
+ },
+ {
+  "id": "G0171",
+  "where": "src/night.js:411",
+  "zh": "仅可携入钱包持有的本命契页",
+  "en": "Only Ledger cards this wallet holds"
+ },
+ {
+  "id": "G0172",
+  "where": "src/night.js:416",
+  "zh": "目标 100%    ·    弃牌 3    ·    烬痕上限 15",
+  "en": "Target 100%    ·    Discards 3    ·    Mark limit 15"
+ },
+ {
+  "id": "G0173",
+  "where": "src/night.js:422",
+  "zh": "新的链上对局",
+  "en": "New run on chain"
+ },
+ {
+  "id": "G0174",
+  "where": "src/night.js:424",
+  "zh": "签名开局",
+  "en": "Sign and open"
+ },
+ {
+  "id": "G0175",
+  "where": "src/night.js:424",
+  "zh": "请先完成上方检查",
+  "en": "Complete the checks above"
+ },
+ {
+  "id": "G0176",
+  "where": "src/night.js:424",
+  "zh": "起行",
   "en": "Start"
  },
  {
+  "id": "G0177",
+  "where": "src/night.js:427",
+  "zh": "契 页 图 鉴",
+  "en": "C O D E X"
+ },
+ {
+  "id": "G0178",
+  "where": "src/night.js:428",
+  "zh": "契页 Ⅰ",
+  "en": "Pages I"
+ },
+ {
+  "id": "G0179",
+  "where": "src/night.js:428",
+  "zh": "契页 Ⅱ",
+  "en": "Pages II"
+ },
+ {
+  "id": "G0180",
+  "where": "src/night.js:428",
+  "zh": "契页 Ⅲ",
+  "en": "Pages III"
+ },
+ {
+  "id": "G0181",
+  "where": "src/night.js:428",
+  "zh": "传说",
+  "en": "Legends"
+ },
+ {
+  "id": "G0182",
+  "where": "src/night.js:428",
+  "zh": "秘卷与封包",
+  "en": "Tomes"
+ },
+ {
+  "id": "G0183",
+  "where": "src/night.js:428",
+  "zh": "夜幕",
+  "en": "Nightfall"
+ },
+ {
+  "id": "G0184",
+  "where": "src/night.js:452",
+  "zh": "藏家咒印   ",
+  "en": "Curse   "
+ },
+ {
+  "id": "G0185",
+  "where": "src/night.js:454",
+  "zh": "曾见最高品相  ",
+  "en": "Best edition  "
+ },
+ {
+  "id": "G0186",
+  "where": "src/night.js:454",
+  "zh": "    破局重度 ",
+  "en": "   Cleared difficulty "
+ },
+ {
+  "id": "G0187",
+  "where": "src/night.js:454",
+  "zh": "尚未入囊",
+  "en": "Not collected"
+ },
+ {
+  "id": "G0188",
+  "where": "src/night.js:455",
+  "zh": "已收录 ",
+  "en": "Collected "
+ },
+ {
+  "id": "G0189",
+  "where": "src/night.js:455",
+  "zh": "秘卷破局 ",
+  "en": "Tomes cleared "
+ },
+ {
+  "id": "G0190",
+  "where": "src/night.js:456",
+  "zh": "细察",
+  "en": "Inspect"
+ },
+ {
+  "id": "G0191",
+  "where": "src/night.js:460",
+  "zh": "小憩",
+  "en": "Pause"
+ },
+ {
+  "id": "G0192",
+  "where": "src/night.js:461",
+  "zh": "重度 ",
+  "en": "Difficulty "
+ },
+ {
+  "id": "G0193",
+  "where": "src/night.js:462",
+  "zh": "牌组 ",
+  "en": "Deck "
+ },
+ {
+  "id": "G0194",
+  "where": "src/night.js:463",
+  "zh": "牌型",
+  "en": "Hands"
+ },
+ {
+  "id": "G0195",
+  "where": "src/night.js:464",
+  "zh": "守窗人",
+  "en": "Warden"
+ },
+ {
+  "id": "G0196",
+  "where": "src/night.js:469",
+  "zh": "戒律",
+  "en": "Help"
+ },
+ {
+  "id": "G0197",
+  "where": "src/night.js:517",
+  "zh": "   ·   咒印 ",
+  "en": "   ·   Curses "
+ },
+ {
+  "id": "G0198",
+  "where": "src/night.js:520",
+  "zh": "契页共鸣  ·  ",
+  "en": "Resonance  ·  "
+ },
+ {
+  "id": "G0199",
+  "where": "src/night.js:520",
+  "zh": "契页 ",
+  "en": "Pages "
+ },
+ {
+  "id": "G0200",
+  "where": "src/night.js:520",
+  "zh": "本夜  ",
+  "en": "Warden  "
+ },
+ {
+  "id": "G0201",
+  "where": "src/night.js:534",
+  "zh": "下一场",
+  "en": "Next"
+ },
+ {
+  "id": "G0202",
+  "where": "src/night.js:535",
+  "zh": "尚欠 ",
+  "en": "Need "
+ },
+ {
+  "id": "G0203",
+  "where": "src/night.js:545",
+  "zh": "余火",
+  "en": "Fire"
+ },
+ {
+  "id": "G0204",
+  "where": "src/night.js:547",
+  "zh": "烬痕",
+  "en": "Marks"
+ },
+ {
+  "id": "G0205",
+  "where": "src/night.js:550",
+  "zh": "秘术 ",
+  "en": "Arcana "
+ },
+ {
+  "id": "G0206",
+  "where": "src/night.js:550",
+  "zh": "更易 ",
+  "en": "Reroll "
+ },
+ {
+  "id": "G0207",
+  "where": "src/night.js:552",
+  "zh": "出牌",
+  "en": "Play"
+ },
+ {
+  "id": "G0208",
+  "where": "src/night.js:552",
+  "zh": "弃置",
+  "en": "Drop"
+ },
+ {
+  "id": "G0209",
+  "where": "src/night.js:552",
+  "zh": "牌库",
+  "en": "Deck"
+ },
+ {
+  "id": "G0210",
+  "where": "src/night.js:561",
+  "zh": "余火与烬痕",
+  "en": "Fire and Cinder Marks"
+ },
+ {
+  "id": "G0211",
+  "where": "src/night.js:572",
+  "zh": "  ·  基础光值 0",
+  "en": "  ·  0 base light"
+ },
+ {
+  "id": "G0212",
+  "where": "src/night.js:572",
+  "zh": "基础光值  ",
+  "en": "Base light  "
+ },
+ {
+  "id": "G0213",
+  "where": "src/night.js:575",
+  "zh": "素面无印",
+  "en": "Unsealed"
+ },
+ {
+  "id": "G0214",
+  "where": "src/night.js:577",
+  "zh": "入掌顺序 ",
+  "en": "Dealt "
+ },
+ {
+  "id": "G0215",
+  "where": "src/night.js:580",
+  "zh": "  ·  计分",
+  "en": "  ·  Scores"
+ },
+ {
+  "id": "G0216",
+  "where": "src/night.js:580",
+  "zh": "  ·  陪牌",
+  "en": "  ·  Kicker"
+ },
+ {
+  "id": "G0217",
+  "where": "src/night.js:584",
+  "zh": "单张 ",
+  "en": "Alone "
+ },
+ {
+  "id": "G0218",
+  "where": "src/night.js:584",
+  "zh": "并入后 ",
+  "en": "With card "
+ },
+ {
+  "id": "G0219",
+  "where": "src/night.js:620",
+  "zh": " 已择",
+  "en": " Selected"
+ },
+ {
+  "id": "G0220",
+  "where": "src/night.js:639",
+  "zh": "将吞没",
+  "en": "Lost"
+ },
+ {
+  "id": "G0221",
+  "where": "src/night.js:690",
+  "zh": "光值 ",
+  "en": "Light "
+ },
+ {
+  "id": "G0222",
+  "where": "src/night.js:695",
+  "zh": "略过",
+  "en": "Skip"
+ },
+ {
+  "id": "G0223",
+  "where": "src/night.js:704",
+  "zh": "琉璃崩碎",
+  "en": "Shattered"
+ },
+ {
+  "id": "G0224",
+  "where": "src/night.js:705",
+  "zh": "偿清",
+  "en": "Cleared"
+ },
+ {
+  "id": "G0225",
+  "where": "src/night.js:705",
+  "zh": "抵偿差额",
+  "en": "Settled"
+ },
+ {
+  "id": "G0226",
+  "where": "src/night.js:708",
+  "zh": "蓄存倍率 ",
+  "en": "Banked "
+ },
+ {
+  "id": "G0227",
+  "where": "src/night.js:709",
+  "zh": "弃牌次数 ",
+  "en": "Discards "
+ },
+ {
+  "id": "G0228",
+  "where": "src/night.js:710",
+  "zh": " 化灰消逝",
+  "en": " lost"
+ },
+ {
+  "id": "G0229",
+  "where": "src/night.js:712",
+  "zh": "藏家攫走 ",
+  "en": "Raven took "
+ },
+ {
+  "id": "G0230",
+  "where": "src/night.js:751",
+  "zh": "烈火淬炼下一手   ·   本手已添火 ",
+  "en": "Boost the next play   ·   Stokes "
+ },
+ {
+  "id": "G0231",
+  "where": "src/night.js:751",
+  "zh": "出牌次数 +1   ·   每场限一次",
+  "en": "One extra hand per fight"
+ },
+ {
+  "id": "G0232",
+  "where": "src/night.js:751",
+  "zh": "本场增手机会已尽",
+  "en": "Already used"
+ },
+ {
+  "id": "G0233",
+  "where": "src/night.js:751",
+  "zh": "弃牌次数 +1   ·   尚可增弃 ",
+  "en": "Extra discard   ·   Purchases left "
+ },
+ {
+  "id": "G0234",
+  "where": "src/night.js:753",
+  "zh": "余火尚余 ",
+  "en": "Fire after "
+ },
+ {
+  "id": "G0235",
+  "where": "src/night.js:754",
+  "zh": "烬痕 +",
+  "en": "Marks +"
+ },
+ {
+  "id": "G0236",
+  "where": "src/night.js:757",
+  "zh": "添火之后 ",
+  "en": "After stoke "
+ },
+ {
+  "id": "G0237",
+  "where": "src/night.js:763",
+  "zh": "燃魂一搏   ·   赏赐与欠债皆倍",
+  "en": "Last stand   ·   Double base and shortfall"
+ },
+ {
+  "id": "G0238",
+  "where": "src/night.js:764",
+  "zh": "已蓄倍率 +",
+  "en": "Banked +"
+ },
+ {
+  "id": "G0239",
+  "where": "src/night.js:764",
+  "zh": "已添火 ",
+  "en": "Stoked "
+ },
+ {
+  "id": "G0240",
+  "where": "src/night.js:764",
+  "zh": "已择 ",
+  "en": "Selected "
+ },
+ {
+  "id": "G0241",
+  "where": "src/night.js:764",
+  "zh": "择取 1 至 5 张手牌",
+  "en": "Select 1–5 cards"
+ },
+ {
+  "id": "G0242",
+  "where": "src/night.js:766",
+  "zh": "依点数",
+  "en": "Rank"
+ },
+ {
+  "id": "G0243",
+  "where": "src/night.js:767",
+  "zh": "依花色",
+  "en": "Suit"
+ },
+ {
+  "id": "G0244",
+  "where": "src/night.js:768",
+  "zh": "鉴牌",
+  "en": "Inspect"
+ },
+ {
+  "id": "G0245",
+  "where": "src/night.js:769",
+  "zh": "须择满戒律张数",
+  "en": "More cards needed"
+ },
+ {
+  "id": "G0246",
+  "where": "src/night.js:769",
+  "zh": "已定算  ",
+  "en": "Scored  "
+ },
+ {
+  "id": "G0247",
+  "where": "src/night.js:769",
+  "zh": "目标  ",
+  "en": "Target  "
+ },
+ {
+  "id": "G0248",
+  "where": "src/night.js:775",
+  "zh": "增弃",
+  "en": "Discard +1"
+ },
+ {
+  "id": "G0249",
+  "where": "src/night.js:776",
+  "zh": "续手",
+  "en": "Hand +1"
+ },
+ {
+  "id": "G0250",
+  "where": "src/night.js:777",
+  "zh": "出  牌",
+  "en": "Play"
+ },
+ {
+  "id": "G0251",
+  "where": "src/night.js:778",
+  "zh": "弃置",
+  "en": "Discard"
+ },
+ {
+  "id": "G0252",
+  "where": "src/night.js:779",
+  "zh": "添火",
+  "en": "Stoke"
+ },
+ {
+  "id": "G0253",
+  "where": "src/night.js:780",
+  "zh": "撤选",
+  "en": "Clear"
+ },
+ {
+  "id": "G0254",
+  "where": "src/night.js:792",
+  "zh": "烬 金 拍 卖 行",
+  "en": "A S H   A U C T I O N"
+ },
+ {
+  "id": "G0255",
+  "where": "src/night.js:793",
+  "zh": "轻触契页以调序或典当；当你离去时，藏家将攫走余下最贵重的一页。",
+  "en": "Tap owned pages to reorder or sell. The Raven claims the priciest remaining page."
+ },
+ {
+  "id": "G0256",
+  "where": "src/night.js:797",
+  "zh": "已典当",
+  "en": "Sold"
+ },
+ {
+  "id": "G0257",
+  "where": "src/night.js:809",
+  "zh": "藏家觊觎",
+  "en": "Raven’s pick"
+ },
+ {
+  "id": "G0258",
+  "where": "src/night.js:811",
+  "zh": "   烬痕 +",
+  "en": "   Marks +"
+ },
+ {
+  "id": "G0259",
+  "where": "src/night.js:814",
+  "zh": "离场咒印   ·   ",
+  "en": "Curse   ·   "
+ },
+ {
+  "id": "G0260",
+  "where": "src/night.js:815",
+  "zh": "藏家只得空手离去",
+  "en": "No page left for the Raven"
+ },
+ {
+  "id": "G0261",
+  "where": "src/night.js:817",
+  "zh": "涤痕",
+  "en": "Cleanse"
+ },
+ {
+  "id": "G0262",
+  "where": "src/night.js:818",
+  "zh": "更易",
+  "en": "Reroll"
+ },
+ {
+  "id": "G0263",
+  "where": "src/night.js:819",
+  "zh": "图鉴",
+  "en": "Codex"
+ },
+ {
+  "id": "G0264",
+  "where": "src/night.js:820",
+  "zh": "踏入下一场",
+  "en": "Next fight"
+ },
+ {
+  "id": "G0265",
+  "where": "src/night.js:833",
+  "zh": "长 夜 已 尽",
+  "en": "Nightfall Clear"
+ },
+ {
+  "id": "G0266",
+  "where": "src/night.js:833",
+  "zh": "封 存 残 卷",
+  "en": "Tome sealed"
+ },
+ {
+  "id": "G0267",
+  "where": "src/night.js:833",
+  "zh": "余 火 归 灰",
+  "en": "Extinguished"
+ },
+ {
+  "id": "G0268",
+  "where": "src/night.js:835",
+  "zh": "渡过场次",
+  "en": "Fights cleared"
+ },
+ {
+  "id": "G0269",
+  "where": "src/night.js:835",
+  "zh": "总清算",
+  "en": "Total score"
+ },
+ {
+  "id": "G0270",
+  "where": "src/night.js:840",
+  "zh": "至强一手   ",
+  "en": "Best hand   "
+ },
+ {
+  "id": "G0271",
+  "where": "src/night.js:841",
+  "zh": "重返主厅",
+  "en": "Hall"
+ },
+ {
+  "id": "G0272",
+  "where": "src/night.js:841",
+  "zh": "再启一局",
+  "en": "New run"
+ },
+ {
+  "id": "G0273",
+  "where": "src/night.js:843",
+  "zh": "对决：同一种子，双方各执一局",
+  "en": "Duel: your rival plays the same seed"
+ },
+ {
+  "id": "G0274",
+  "where": "src/night.js:844",
+  "zh": "提交承诺",
+  "en": "Commit"
+ },
+ {
+  "id": "G0275",
+  "where": "src/night.js:847",
+  "zh": "再 赴 长 夜",
+  "en": "Play again"
+ },
+ {
+  "id": "G0276",
+  "where": "src/night.js:850",
+  "zh": "重放码",
+  "en": "Replay code"
+ },
+ {
+  "id": "G0277",
+  "where": "src/night.js:880",
+  "zh": " · 翻阅",
+  "en": " · Turn"
+ },
+ {
+  "id": "G0278",
+  "where": "src/night.js:896",
+  "zh": "购入后尚余 ",
+  "en": "After purchase "
+ },
+ {
+  "id": "G0279",
+  "where": "src/night.js:897",
+  "zh": "落入藏家之手   ·   ",
+  "en": "Raven curse   ·   "
+ },
+ {
+  "id": "G0280",
+  "where": "src/night.js:898",
+  "zh": "留意右邻契页",
+  "en": "Check the page on the right"
+ },
+ {
+  "id": "G0281",
+  "where": "src/night.js:899",
+  "zh": "誓位已满，请先腾出空位。",
+  "en": "No free slot. Make room first."
+ },
+ {
+  "id": "G0282",
+  "where": "src/night.js:900",
+  "zh": "启封",
+  "en": "Open pack"
+ },
+ {
+  "id": "G0283",
+  "where": "src/night.js:900",
+  "zh": "买下",
+  "en": "Buy"
+ },
+ {
+  "id": "G0284",
+  "where": "src/night.js:901",
+  "zh": "重返拍卖行",
+  "en": "Return to auction"
+ },
+ {
+  "id": "G0285",
+  "where": "src/night.js:904",
+  "zh": "第 ",
+  "en": "Slot "
+ },
+ {
+  "id": "G0286",
+  "where": "src/night.js:905",
+  "zh": "   ·   复写 ",
+  "en": "   ·   Copies "
+ },
+ {
+  "id": "G0287",
+  "where": "src/night.js:907",
+  "zh": "   ·   同契 ",
+  "en": "   ·   Kin "
+ },
+ {
+  "id": "G0288",
+  "where": "src/night.js:910",
+  "zh": "下场将献祭 ",
+  "en": "Will consume "
+ },
+ {
+  "id": "G0289",
+  "where": "src/night.js:910",
+  "zh": "  ·  倍率 +",
+  "en": "  ·  Mult +"
+ },
+ {
+  "id": "G0290",
+  "where": "src/night.js:911",
+  "zh": "藏家咒印  ·  ",
+  "en": "Curse  ·  "
+ },
+ {
+  "id": "G0291",
+  "where": "src/night.js:913",
+  "zh": "左移",
+  "en": "Left"
+ },
+ {
+  "id": "G0292",
+  "where": "src/night.js:914",
+  "zh": "右移",
+  "en": "Right"
+ },
+ {
+  "id": "G0293",
+  "where": "src/night.js:915",
+  "zh": "典当",
+  "en": "Sell"
+ },
+ {
+  "id": "G0294",
+  "where": "src/night.js:916",
+  "zh": "本命契页不可典当",
+  "en": "Core pages cannot be sold"
+ },
+ {
+  "id": "G0295",
+  "where": "src/night.js:917",
+  "zh": "可在拍卖行中调整次序",
+  "en": "Reorder at auction"
+ },
+ {
+  "id": "G0296",
+  "where": "src/night.js:927",
+  "zh": "须于拍卖行中施用",
+  "en": "Use at auction"
+ },
+ {
+  "id": "G0297",
+  "where": "src/night.js:927",
+  "zh": "踏入战局并择牌后再施用",
+  "en": "Select cards in a fight first"
+ },
+ {
+  "id": "G0298",
+  "where": "src/night.js:929",
+  "zh": "请先腾出一个契页位",
+  "en": "Free a page slot first"
+ },
+ {
+  "id": "G0299",
+  "where": "src/night.js:929",
+  "zh": "此刻身无烬痕",
+  "en": "No marks to clear"
+ },
+ {
+  "id": "G0300",
+  "where": "src/night.js:931",
+  "zh": "请先择取 1 至 2 张手牌",
+  "en": "Select 1–2 cards first"
+ },
+ {
+  "id": "G0301",
+  "where": "src/night.js:931",
+  "zh": "请先择取 1 张手牌",
+  "en": "Select one card first"
+ },
+ {
+  "id": "G0302",
+  "where": "src/night.js:932",
+  "zh": "返回择牌",
+  "en": "Choose cards"
+ },
+ {
+  "id": "G0303",
+  "where": "src/night.js:935",
+  "zh": "咏唱秘术",
+  "en": "Invoke"
+ },
+ {
+  "id": "G0304",
+  "where": "src/night.js:939",
+  "zh": "重返图鉴",
+  "en": "Back to codex"
+ },
+ {
+  "id": "G0305",
+  "where": "src/night.js:941",
+  "zh": "      轻触翻阅  ·  F",
+  "en": "      Turn  ·  F"
+ },
+ {
+  "id": "G0306",
+  "where": "src/night.js:946",
+  "zh": "灵魂碎晶",
+  "en": "Soul Shard"
+ },
+ {
+  "id": "G0307",
+  "where": "src/night.js:946",
+  "zh": "揭 开 封 印",
+  "en": "Unseal the pack"
+ },
+ {
+  "id": "G0308",
+  "where": "src/night.js:946",
+  "zh": "尚可择取 ",
+  "en": "Picks left  "
+ },
+ {
+  "id": "G0309",
+  "where": "src/night.js:962",
+  "zh": "舍弃余下",
+  "en": "Pass"
+ },
+ {
+  "id": "G0310",
+  "where": "src/night.js:963",
+  "zh": "已无空位",
+  "en": "No free slot"
+ },
+ {
+  "id": "G0311",
+  "where": "src/night.js:964",
+  "zh": "纳入 ",
+  "en": "Take "
+ },
+ {
+  "id": "G0312",
+  "where": "src/night.js:969",
+  "zh": "第 九 场  ·  长 夜 尽 头",
+  "en": "Beyond the ninth"
+ },
+ {
+  "id": "G0313",
+  "where": "src/night.js:969",
+  "zh": "燃 魂 一 搏",
+  "en": "Last Stand"
+ },
+ {
+  "id": "G0314",
+  "where": "src/night.js:971",
+  "zh": "九场已渡，夙愿已成。此后纵使余火燃尽，破局之名亦永存卷中。",
+  "en": "Nine fights cleared. Your victory is secure."
+ },
+ {
+  "id": "G0315",
+  "where": "src/night.js:971",
+  "zh": "强续一手，再添一次弃牌；若能偿清，基础赏赐尽数翻倍。",
+  "en": "Gain a hand and a discard. Double base reward on success."
+ },
+ {
+  "id": "G0316",
+  "where": "src/night.js:973",
+  "zh": "留步拍卖行，直面账额无休止攀升的永夜。",
+  "en": "Stay for the auction and face rising targets."
+ },
+ {
+  "id": "G0317",
+  "where": "src/night.js:973",
+  "zh": "若仍未能偿清，抵偿的代价亦将翻倍。此刻定算需付 ",
+  "en": "Missing again doubles the shortfall. Settle now for "
+ },
+ {
+  "id": "G0318",
+  "where": "src/night.js:974",
+  "zh": "余火不济，烬痕将破上限。此刻定算，唯余灰烬。",
+  "en": "Settling now will extinguish this run."
+ },
+ {
+  "id": "G0319",
+  "where": "src/night.js:975",
+  "zh": "封卷破局",
+  "en": "Cash out"
+ },
+ {
+  "id": "G0320",
+  "where": "src/night.js:975",
+  "zh": "即刻定算",
+  "en": "Settle now"
+ },
+ {
+  "id": "G0321",
+  "where": "src/night.js:976",
+  "zh": "踏入永夜",
+  "en": "Continue"
+ },
+ {
+  "id": "G0322",
+  "where": "src/night.js:976",
+  "zh": "再搏一手",
+  "en": "Take the risk"
+ },
+ {
+  "id": "G0323",
+  "where": "src/night.js:979",
+  "zh": "整副牌组",
+  "en": "Full deck"
+ },
+ {
+  "id": "G0324",
+  "where": "src/night.js:979",
+  "zh": " 张   /   待摸 ",
+  "en": " cards   /   Draw "
+ },
+ {
+  "id": "G0325",
+  "where": "src/night.js:999",
+  "zh": "执于掌中",
+  "en": "Held"
+ },
+ {
+  "id": "G0326",
+  "where": "src/night.js:1003",
+  "zh": "牌 型  ·  光 值 与 倍 率",
+  "en": "Hands  ·  Light and multiplier"
+ },
+ {
+  "id": "G0327",
+  "where": "src/night.js:1003",
+  "zh": "依当前契页与起手秘卷算定",
+  "en": "Current tome and active page bonuses"
+ },
+ {
+  "id": "G0328",
+  "where": "src/night.js:1009",
+  "zh": "基本戒律   ·   同花、顺子须凑足五张",
+  "en": "Five cards for ordinary straights and flushes"
+ },
+ {
+  "id": "G0329",
+  "where": "src/night.js:1014",
+  "zh": "择取 1 至 5 张。光值乘倍率，再受守窗人戒律约束。定算前即可窥见本手得分。",
+  "en": "Choose 1–5 cards. Preview light × mult under the Warden's rule before playing."
+ },
+ {
+  "id": "G0330",
+  "where": "src/night.js:1015",
+  "zh": "添火每次使本手倍率 +3，每手至多三次（耗 2、3、4 余火）。增弃耗 3 余火每场两次，续手耗 5 余火每场一次。",
+  "en": "Stoke for +3 mult this play, up to three times (2, 3, 4 fire). An extra discard costs 3, twice a fight; an extra hand 5, once a fight."
+ },
+ {
+  "id": "G0331",
+  "where": "src/night.js:1016",
+  "zh": "火息",
+  "en": "Interest"
+ },
+ {
+  "id": "G0332",
+  "where": "src/night.js:1016",
+  "zh": "渡过一关后，每存有 10 余火再得 1 点，至多 3 点。",
+  "en": "After a clear, 1 more fire per 10 held, at most 3."
+ },
+ {
+  "id": "G0333",
+  "where": "src/night.js:1017",
+  "zh": "余火不济时可向长夜借火，差额烙为烬痕，上限 15。每场启幕增加 ⌈烬痕 ÷ 5⌉。5 层起目标 +10%，10 层起 +25% 且一张牌失光。拍卖行中 1 余火可涤去 1 层。",
+  "en": "Short of fire, you borrow: the gap becomes marks, at most 15. Each fight adds ⌈marks ÷ 5⌉. From 5 marks targets rise 10%; from 10, 25% and a card is tainted. At auction, 1 fire clears 1 mark."
+ },
+ {
+  "id": "G0334",
+  "where": "src/night.js:1018",
+  "zh": "本命契页",
+  "en": "Ledger cards"
+ },
+ {
+  "id": "G0335",
+  "where": "src/night.js:1018",
+  "zh": "至多携三张入局；每带一张，所有目标 +5%。若身负烬痕破局，封赏将降一档。",
+  "en": "Bring up to three; each raises every target by 5%. A clear with marks left drops the reward one tier."
+ },
+ {
+  "id": "G0336",
+  "where": "src/night.js:1019",
+  "zh": "链上",
+  "en": "On chain"
+ },
+ {
+  "id": "G0337",
+  "where": "src/night.js:1019",
+  "zh": "链上对局由种子抽出本局委托：九场全过即得这张本命契页。残卷记上链后，由合约重放验证。",
+  "en": "A run on chain draws its commission from the seed: clear all nine fights to earn that Ledger card. The recorded tape is replayed by the contract."
+ },
+ {
+  "id": "G0338",
+  "where": "src/night.js:1020",
+  "zh": "键位",
+  "en": "Keys"
+ },
+ {
+  "id": "G0339",
+  "where": "src/night.js:1020",
+  "zh": "1–8 择牌，Enter 出牌，D 弃牌，S 添火，R / T 理牌，I 鉴牌，Esc 返回。",
+  "en": "1–8 pick, Enter play, D discard, S stoke, R / T sort, I inspect, Esc back."
+ },
+ {
+  "id": "G0340",
+  "where": "src/night.js:1022",
+  "zh": "经 典 手 记",
+  "en": "Classic notes"
+ },
+ {
+  "id": "G0341",
+  "where": "src/night.js:1022",
+  "zh": "三夜九场   ·   第九场后终局",
+  "en": "Three nights, nine fights. The run ends after the ninth."
+ },
+ {
+  "id": "G0342",
+  "where": "src/night.js:1024",
+  "zh": "择取 1 至 5 张。光值乘倍率，再计入咒印。定算前即可窥见本手得分。",
+  "en": "Choose 1–5 cards. Preview light × mult after curses before playing."
+ },
+ {
+  "id": "G0343",
+  "where": "src/night.js:1025",
+  "zh": "添火为下一手加 3 倍率，至多三次。增弃可买一次弃牌，续手每场限一次。",
+  "en": "Stoke up to 3 times for +3 mult each. Buy discards, or one extra hand per fight."
+ },
+ {
+  "id": "G0344",
+  "where": "src/night.js:1026",
+  "zh": "余火每欠 1 点，便烙下 1 层烬痕。下场蔓延后，5 层或 10 层使目标提高 10% 或 25%。",
+  "en": "Each missing fire leaves a mark. After growth, 5 or 10 marks raise targets by 10% or 25%."
+ },
+ {
+  "id": "G0345",
+  "where": "src/night.js:1027",
+  "zh": "失光",
+  "en": "Taint"
+ },
+ {
+  "id": "G0346",
+  "where": "src/night.js:1027",
+  "zh": "启幕时烬痕满 10 层，一张手牌将失去基础光值。失光不损印记与契页之力。",
+  "en": "Starting with 10+ marks taints a card. Only base light is lost. Seals and pages still work."
+ },
+ {
+  "id": "G0347",
+  "where": "src/night.js:1028",
+  "zh": "共鸣",
+  "en": "Resonance"
+ },
+ {
+  "id": "G0348",
+  "where": "src/night.js:1028",
+  "zh": "同契之页可增幅本命契页。契页自左向右依序显效，拍卖行中可调换次序。",
+  "en": "Related pages strengthen cores. Resolve left to right. Rearrange at auction."
+ },
+ {
+  "id": "G0349",
+  "where": "src/night.js:1029",
+  "zh": "鸦面藏家",
+  "en": "Raven"
+ },
+ {
+  "id": "G0350",
+  "where": "src/night.js:1029",
+  "zh": "藏家必攫走未售最贵重的契页。在守窗人战中，其收走的每页皆化作一道咒印。",
+  "en": "The Raven takes the priciest unsold page each auction. Each curses the next Warden fight."
+ },
+ {
+  "id": "G0351",
+  "where": "src/night.js:1031",
+  "zh": "长 夜 手 记",
+  "en": "Field notes"
+ },
+ {
+  "id": "G0352",
+  "where": "src/night.js:1031",
+  "zh": "三夜九场   ·   第九场封卷或步入永夜",
+  "en": "Three nights, nine fights. Cash out or go endless."
+ },
+ {
+  "id": "G0353",
+  "where": "src/night.js:1045",
+  "zh": "今夜的守窗人",
+  "en": "Warden of this night"
+ },
+ {
+  "id": "G0354",
+  "where": "src/night.js:1049",
+  "zh": "鸦面藏家的书架尚且空空如也",
+  "en": "The Raven’s shelves are empty."
+ },
+ {
+  "id": "G0355",
+  "where": "src/night.js:1052",
+  "zh": " · 即将攫走",
+  "en": " · Next"
+ },
+ {
+  "id": "G0356",
+  "where": "src/night.js:1057",
+  "zh": "余火与烬痕",
+  "en": "Fire & Cinder Marks"
+ },
+ {
+  "id": "G0357",
+  "where": "src/night.js:1057",
+  "zh": "烬痕 ",
+  "en": "Marks "
+ },
+ {
+  "id": "G0358",
+  "where": "src/night.js:1059",
+  "zh": "下场启幕，烬痕将蔓延 ",
+  "en": "At the next fight, marks grow by "
+ },
+ {
+  "id": "G0359",
+  "where": "src/night.js:1059",
+  "zh": "余火安稳，身无烬痕",
+  "en": "No Cinder Marks"
+ },
+ {
+  "id": "G0360",
+  "where": "src/night.js:1060",
+  "zh": "烬痕满 5 层，目标 +10%；满 10 层，目标 +25%，且一张牌失去基础光值。",
+  "en": "5 marks raise the target by 10%. 10 marks raise it by 25% and taint a card."
+ },
+ {
+  "id": "G0361",
+  "where": "src/night.js:1061",
+  "zh": "定算未达标时须依差额比例支付余火，至多 30。燃魂一搏后翻倍。",
+  "en": "A shortfall costs up to 30 fire. Double after taking a last stand."
+ },
+ {
+  "id": "G0362",
+  "where": "src/night.js:1062",
+  "zh": "余火不济时，每欠 1 点便烙下 1 层烬痕。每场蔓延 ",
+  "en": "One mark per missing fire. Growth each fight "
+ },
+ {
+  "id": "G0363",
+  "where": "src/night.js:1062",
+  "zh": "，向上取整。",
+  "en": " rounded up."
+ },
+ {
+  "id": "G0364",
+  "where": "src/night.js:1064",
+  "zh": "1 点余火可涤去 1 层烬痕",
+  "en": "Spend 1 fire per mark"
+ },
+ {
+  "id": "G0365",
+  "where": "src/night.js:1065",
+  "zh": "涤去 1 层",
+  "en": "Clear 1"
+ },
+ {
+  "id": "G0366",
+  "where": "src/night.js:1066",
+  "zh": "涤去 ",
+  "en": "Clear "
+ },
+ {
+  "id": "G0367",
+  "where": "src/night.js:1067",
+  "zh": "拍卖行中，1 点余火可涤去 1 层烬痕",
+  "en": "At auction, spend 1 fire per mark"
+ },
+ {
+  "id": "G0368",
+  "where": "src/night.js:1067",
+  "zh": "身无烬痕",
+  "en": "No marks"
+ },
+ {
+  "id": "G0369",
+  "where": "src/night.js:1071",
+  "zh": "另启长夜",
+  "en": "Start again"
+ },
+ {
+  "id": "G0370",
+  "where": "src/night.js:1071",
+  "zh": "封存残卷",
+  "en": "Concede"
+ },
+ {
+  "id": "G0371",
+  "where": "src/night.js:1071",
+  "zh": "燃尽余火",
+  "en": "Burn the last fire"
+ },
+ {
+  "id": "G0372",
+  "where": "src/night.js:1073",
+  "zh": "另启长夜将覆写未尽的长夜存档，经典快局不受波及。",
+  "en": "Replace your ongoing Nocturne save? Classic practice stays intact."
+ },
+ {
+  "id": "G0373",
+  "where": "src/night.js:1073",
+  "zh": "封存后唯可重演，再难续写此局。",
+  "en": "The run will become a read-only tape."
+ },
+ {
+  "id": "G0374",
+  "where": "src/night.js:1073",
+  "zh": "此番耗费 ",
+  "en": "Cost "
+ },
+ {
+  "id": "G0375",
+  "where": "src/night.js:1075",
+  "zh": "耗后烬痕  ",
+  "en": "Marks after use "
+ },
+ {
+  "id": "G0376",
+  "where": "src/night.js:1076",
+  "zh": "罢手",
+  "en": "Cancel"
+ },
+ {
+  "id": "G0377",
+  "where": "src/night.js:1076",
+  "zh": "决意",
+  "en": "Confirm"
+ },
+ {
+  "id": "G0378",
+  "where": "src/night.js:1079",
+  "zh": "长夜契约",
+  "en": "Nocturne"
+ },
+ {
+  "id": "G0379",
+  "where": "src/night.js:1080",
+  "zh": "本局至强一手   ",
+  "en": "Best hand   "
+ },
+ {
+  "id": "G0380",
+  "where": "src/night.js:1081",
+  "zh": "若浏览器允许，行迹将自动铭刻于此设备。",
+  "en": "Saved locally when browser storage is available."
+ },
+ {
+  "id": "G0381",
+  "where": "src/night.js:1082",
+  "zh": "续行",
+  "en": "Continue"
+ },
+ {
+  "id": "G0382",
+  "where": "src/night.js:1083",
+  "zh": "重返主厅",
+  "en": "Return to hall"
+ },
+ {
+  "id": "G0383",
+  "where": "src/night.js:1084",
+  "zh": "拓印重放码",
+  "en": "Replay code"
+ },
+ {
+  "id": "G0384",
+  "where": "src/night.js:1085",
+  "zh": "终结此局",
+  "en": "Concede"
+ },
+ {
+  "id": "G0385",
+  "where": "src/night.js:1089",
+  "zh": "命 运 残 卷",
+  "en": "Fate tapes"
+ },
+ {
+  "id": "G0386",
+  "where": "src/night.js:1090",
+  "zh": "本机至强一手 ",
+  "en": "Local best hand "
+ },
+ {
+  "id": "G0387",
+  "where": "src/night.js:1090",
+  "zh": "最远行至 ",
+  "en": "Farthest "
+ },
+ {
+  "id": "G0388",
+  "where": "src/night.js:1090",
+  "zh": " 场    /    今日之最 ",
+  "en": " fights    /    Daily best "
+ },
+ {
+  "id": "G0389",
+  "where": "src/night.js:1091",
+  "zh": "渡尽第一局后，可来此重温每一步行迹。",
+  "en": "Finish a run to revisit it here."
+ },
+ {
+  "id": "G0390",
+  "where": "src/night.js:1097",
+  "zh": " 场   /   峰值 ",
+  "en": "   /   Peak "
+ },
+ {
   "id": "G0391",
-  "where": "src/night.js:1108",
+  "where": "src/night.js:1098",
+  "zh": "重演",
+  "en": "Replay"
+ },
+ {
+  "id": "G0392",
+  "where": "src/night.js:1100",
+  "zh": "纳入重放码",
+  "en": "Import replay code"
+ },
+ {
+  "id": "G0393",
+  "where": "src/night.js:1110",
+  "zh": "重放码残缺，或定算哈希不符。",
+  "en": "Invalid replay or mismatched hash."
+ },
+ {
+  "id": "G0394",
+  "where": "src/night.js:1121",
+  "zh": "启幕",
+  "en": "Start"
+ },
+ {
+  "id": "G0395",
+  "where": "src/night.js:1121",
   "zh": "增弃",
   "en": "Rake"
  },
  {
-  "id": "G0392",
-  "where": "src/night.js:1108",
-  "zh": "增手",
+  "id": "G0396",
+  "where": "src/night.js:1121",
+  "zh": "续手",
   "en": "Hand"
  },
  {
-  "id": "G0393",
-  "where": "src/night.js:1108",
-  "zh": "孤注一掷",
+  "id": "G0397",
+  "where": "src/night.js:1121",
+  "zh": "燃魂一搏",
   "en": "Stand"
  },
  {
-  "id": "G0394",
-  "where": "src/night.js:1108",
-  "zh": "结算",
+  "id": "G0398",
+  "where": "src/night.js:1121",
+  "zh": "定算",
   "en": "Settle"
  },
  {
-  "id": "G0395",
-  "where": "src/night.js:1108",
-  "zh": "买入",
+  "id": "G0399",
+  "where": "src/night.js:1121",
+  "zh": "购入",
   "en": "Buy"
  },
  {
-  "id": "G0396",
-  "where": "src/night.js:1108",
-  "zh": "换位",
+  "id": "G0400",
+  "where": "src/night.js:1121",
+  "zh": "易位",
   "en": "Move"
  },
  {
-  "id": "G0397",
-  "where": "src/night.js:1108",
+  "id": "G0401",
+  "where": "src/night.js:1121",
   "zh": "下一场",
   "en": "Advance"
  },
  {
-  "id": "G0398",
-  "where": "src/night.js:1108",
-  "zh": "选取",
+  "id": "G0402",
+  "where": "src/night.js:1121",
+  "zh": "择取",
   "en": "Pick"
  },
  {
-  "id": "G0399",
-  "where": "src/night.js:1108",
-  "zh": "放弃",
+  "id": "G0403",
+  "where": "src/night.js:1121",
+  "zh": "舍弃",
   "en": "Pass"
  },
  {
-  "id": "G0400",
-  "where": "src/night.js:1108",
+  "id": "G0404",
+  "where": "src/night.js:1121",
   "zh": "永夜",
   "en": "Endless"
  },
  {
-  "id": "G0401",
-  "where": "src/night.js:1108",
+  "id": "G0405",
+  "where": "src/night.js:1121",
   "zh": "封卷",
   "en": "Cash out"
  },
  {
-  "id": "G0402",
-  "where": "src/night.js:1108",
-  "zh": "结束",
+  "id": "G0406",
+  "where": "src/night.js:1121",
+  "zh": "终局",
   "en": "End"
  },
  {
-  "id": "G0403",
-  "where": "src/night.js:1115",
+  "id": "G0407",
+  "where": "src/night.js:1128",
   "zh": "末步",
   "en": "Last"
  },
  {
-  "id": "G0404",
-  "where": "src/night.js:1120",
-  "zh": "复制本局重放码",
+  "id": "G0408",
+  "where": "src/night.js:1133",
+  "zh": "拓印本局重放码",
   "en": "Copy replay code"
  },
  {
-  "id": "G0405",
-  "where": "src/night.js:1120",
-  "zh": "粘贴重放码",
+  "id": "G0409",
+  "where": "src/night.js:1133",
+  "zh": "贴入重放码",
   "en": "Paste replay code"
  },
  {
-  "id": "G0406",
-  "where": "src/night.js:1123",
-  "zh": "复制",
+  "id": "G0410",
+  "where": "src/night.js:1136",
+  "zh": "拓印",
   "en": "Copy"
  },
  {
-  "id": "G0407",
-  "where": "src/night.js:1123",
-  "zh": "重放",
-  "en": "Replay"
- },
- {
-  "id": "G0408",
-  "where": "src/night.js:1123",
-  "zh": "关闭",
+  "id": "G0411",
+  "where": "src/night.js:1136",
+  "zh": "掩卷",
   "en": "Close"
  },
  {
-  "id": "G0409",
-  "where": "src/night.js:1127",
-  "zh": "已复制",
+  "id": "G0412",
+  "where": "src/night.js:1140",
+  "zh": "已拓印",
   "en": "Copied"
  },
  {
-  "id": "G0410",
-  "where": "src/night.js:1128",
-  "zh": "请手动复制",
+  "id": "G0413",
+  "where": "src/night.js:1141",
+  "zh": "请手动拓印",
   "en": "Copy selection"
  },
  {
-  "id": "G0411",
-  "where": "src/night.js:1194",
+  "id": "G0414",
+  "where": "src/night.js:1207",
   "zh": "先连接钱包，并备好开局所需的 CKB",
   "en": "Connect a wallet with the CKB a run needs first"
  },
  {
-  "id": "G0412",
-  "where": "src/night.js:1213",
+  "id": "G0415",
+  "where": "src/night.js:1226",
   "zh": "钱包里没有这张本命契页",
   "en": "This wallet holds no copy of that page"
  },
  {
-  "id": "G0413",
-  "where": "src/night.js:1216",
-  "zh": "已选三张，先取消一张再更换。",
+  "id": "G0416",
+  "where": "src/night.js:1229",
+  "zh": "已择三张，请先卸下一张再行更换。",
   "en": "Deselect one of the three first."
  },
  {
-  "id": "G0414",
-  "where": "src/night.js:1243",
-  "zh": "请先选牌",
+  "id": "G0417",
+  "where": "src/night.js:1256",
+  "zh": "请先择牌",
   "en": "Choose cards first"
  },
  {
-  "id": "G0415",
-  "where": "src/night.js:1247",
-  "zh": "本手已添火三次",
+  "id": "G0418",
+  "where": "src/night.js:1260",
+  "zh": "此手已三度添火",
   "en": "Stoke limit reached"
  },
  {
-  "id": "G0416",
-  "where": "src/night.js:1248",
-  "zh": "本场已用完增弃次数",
+  "id": "G0419",
+  "where": "src/night.js:1261",
+  "zh": "本场增弃次数已尽",
   "en": "No extra discards left"
  },
  {
-  "id": "G0417",
-  "where": "src/night.js:1249",
-  "zh": "本场已增手",
+  "id": "G0420",
+  "where": "src/night.js:1262",
+  "zh": "本场已然续手",
   "en": "Extra hand already taken"
  },
  {
-  "id": "G0418",
+  "id": "G0421",
   "where": "src/pilgrim.js:43",
   "zh": "返回",
   "en": "Back"
  },
  {
-  "id": "G0419",
+  "id": "G0422",
   "where": "src/pilgrim.js:50",
   "zh": "链上功能离线",
   "en": "Chain offline"
  },
  {
-  "id": "G0420",
+  "id": "G0423",
   "where": "src/pilgrim.js:50",
   "zh": "连接钱包",
   "en": "Connect wallet"
  },
  {
-  "id": "G0421",
+  "id": "G0424",
   "where": "src/pilgrim.js:51",
   "zh": "读取钱包…",
   "en": "Reading wallet…"
  },
  {
-  "id": "G0422",
+  "id": "G0425",
   "where": "src/pilgrim.js:57",
   "zh": "钱包　·　CKB 测试网",
   "en": "Wallet · CKB testnet"
  },
  {
-  "id": "G0423",
+  "id": "G0426",
   "where": "src/pilgrim.js:60",
   "zh": "连接钱包后，可以在 CKB 上开局、记录结果、领取奖励、交易圣物和发起对决。支持 JoyID、UniSat、OKX、MetaMask 等。",
   "en": "Connect a wallet to open runs on CKB, record results, claim rewards, trade relics and duel. JoyID, UniSat, OKX, MetaMask and more."
  },
  {
-  "id": "G0424",
+  "id": "G0427",
   "where": "src/pilgrim.js:65",
   "zh": "地址",
   "en": "Address"
  },
  {
-  "id": "G0425",
+  "id": "G0428",
   "where": "src/pilgrim.js:66",
   "zh": "　·　开局需 ",
   "en": "  ·  a run needs "
  },
  {
-  "id": "G0426",
+  "id": "G0429",
   "where": "src/pilgrim.js:69",
   "zh": "未领取的结果",
   "en": "Unclaimed results"
  },
  {
-  "id": "G0427",
+  "id": "G0430",
   "where": "src/pilgrim.js:70",
   "zh": "刷新",
   "en": "Refresh"
  },
  {
-  "id": "G0428",
+  "id": "G0431",
   "where": "src/pilgrim.js:71",
   "zh": "新手赞助 ",
   "en": "Starter grant "
  },
  {
-  "id": "G0429",
+  "id": "G0432",
   "where": "src/pilgrim.js:72",
   "zh": "测试网水龙头",
   "en": "Testnet faucet"
  },
  {
-  "id": "G0430",
+  "id": "G0433",
   "where": "src/pilgrim.js:73",
   "zh": "断开",
   "en": "Disconnect"
  },
  {
-  "id": "G0431",
+  "id": "G0434",
   "where": "src/pilgrim.js:82",
   "zh": "这个页面整站可以从 CKB 测试网上的 CKBFS 文件读出并校验后运行。网页版打开 ckbfs/ 加载页。",
   "en": "This whole site can be read from a CKBFS file on CKB testnet, checked, and run. The hosted page opens the ckbfs/ loader."
  },
  {
-  "id": "G0432",
+  "id": "G0435",
   "where": "src/pilgrim.js:86",
   "zh": " 个文件",
   "en": " files"
  },
  {
-  "id": "G0433",
+  "id": "G0436",
   "where": "src/pilgrim.js:87",
   "zh": "文件",
   "en": "Files"
  },
  {
-  "id": "G0434",
+  "id": "G0437",
   "where": "src/pilgrim.js:88",
   "zh": "　等 ",
   "en": " + "
  },
  {
-  "id": "G0435",
+  "id": "G0438",
   "where": "src/pilgrim.js:89",
   "zh": "索引",
   "en": "Index"
  },
  {
-  "id": "G0436",
+  "id": "G0439",
   "where": "src/pilgrim.js:91",
   "zh": "发布",
   "en": "Published"
  },
  {
-  "id": "G0437",
+  "id": "G0440",
   "where": "src/pilgrim.js:93",
   "zh": "加载页先读出大厅要用的文件，其余文件在游戏用到时从 CKB 读取；每个文件都校验 SHA-256，不经过本站服务器。",
   "en": "The loader reads the hall's files first and the rest from CKB as the game asks for them, each checked against its SHA-256, without this site's server."
  },
  {
-  "id": "G0438",
+  "id": "G0441",
   "where": "src/pilgrim.js:96",
   "zh": "从 CKB 读取并运行",
   "en": "Load from CKB"
  },
  {
-  "id": "G0439",
+  "id": "G0442",
   "where": "src/pilgrim.js:109",
   "zh": "交易",
   "en": "Tx"
  },
  {
-  "id": "G0440",
+  "id": "G0443",
   "where": "src/pilgrim.js:114",
   "zh": "完成",
   "en": "Done"
  },
  {
-  "id": "G0441",
+  "id": "G0444",
   "where": "src/pilgrim.js:115",
   "zh": "请在钱包中确认，并保持此页打开。",
   "en": "Confirm in your wallet and keep this page open."
  },
  {
-  "id": "G0442",
+  "id": "G0445",
   "where": "src/pilgrim.js:123",
   "zh": "链上功能载入失败，请刷新重试",
   "en": "The chain code did not load. Please reload."
  },
  {
-  "id": "G0443",
+  "id": "G0446",
   "where": "src/pilgrim.js:123",
   "zh": "正在载入链上功能…",
   "en": "Loading the chain…"
  },
  {
-  "id": "G0444",
+  "id": "G0447",
   "where": "src/pilgrim.js:126",
   "zh": "钱包",
   "en": "Wallet"
  },
  {
-  "id": "G0445",
+  "id": "G0448",
   "where": "src/pilgrim.js:126",
   "zh": "未连接",
   "en": "Not connected"
  },
  {
-  "id": "G0446",
+  "id": "G0449",
   "where": "src/pilgrim.js:126",
   "zh": "连接",
   "en": "Connect"
  },
  {
-  "id": "G0447",
+  "id": "G0450",
   "where": "src/pilgrim.js:127",
   "zh": "赞助",
   "en": "Grant"
  },
  {
-  "id": "G0448",
+  "id": "G0451",
   "where": "src/pilgrim.js:127",
   "zh": "水龙头",
   "en": "Faucet"
  },
  {
-  "id": "G0449",
+  "id": "G0452",
   "where": "src/pilgrim.js:128",
   "zh": "规则",
   "en": "Rules"
  },
  {
-  "id": "G0450",
+  "id": "G0453",
   "where": "src/pilgrim.js:128",
   "zh": "　·　对局合约校验",
   "en": "  ·  checked by the run contract"
  },
  {
-  "id": "G0451",
+  "id": "G0454",
   "where": "src/pilgrim.js:129",
   "zh": "未完成的对局",
   "en": "Open runs"
  },
  {
-  "id": "G0452",
+  "id": "G0455",
   "where": "src/pilgrim.js:130",
   "zh": "领取",
   "en": "Claim"
  },
  {
-  "id": "G0453",
+  "id": "G0456",
   "where": "src/pilgrim.js:158",
   "zh": "本局委托　",
   "en": "Commission  "
  },
  {
-  "id": "G0454",
+  "id": "G0457",
   "where": "src/pilgrim.js:159",
   "zh": "链上副本与牌桌不一致，请联系维护者。",
   "en": "The chain copy differs from the table. Please report this."
  },
  {
-  "id": "G0455",
+  "id": "G0458",
   "where": "src/pilgrim.js:160",
   "zh": "正在生成结果…",
   "en": "Preparing the result…"
  },
  {
-  "id": "G0456",
+  "id": "G0459",
   "where": "src/pilgrim.js:162",
   "zh": "链上副本与牌桌不一致，未记录。",
   "en": "The chain copy differs from the table; nothing recorded."
  },
  {
-  "id": "G0457",
+  "id": "G0460",
   "where": "src/pilgrim.js:164",
   "zh": "已记录并领取",
   "en": "Recorded and claimed"
  },
  {
-  "id": "G0458",
+  "id": "G0461",
   "where": "src/pilgrim.js:164",
   "zh": "已记录　·　待领取",
   "en": "Recorded  ·  claim pending"
  },
  {
-  "id": "G0459",
+  "id": "G0462",
   "where": "src/pilgrim.js:164",
   "zh": "尚未上链",
   "en": "Not yet recorded"
  },
  {
-  "id": "G0460",
+  "id": "G0463",
   "where": "src/pilgrim.js:166",
   "zh": "记录中…",
   "en": "Recording…"
  },
  {
-  "id": "G0461",
+  "id": "G0464",
   "where": "src/pilgrim.js:166",
   "zh": "领取奖励",
   "en": "Claim reward"
  },
  {
-  "id": "G0462",
+  "id": "G0465",
   "where": "src/pilgrim.js:166",
   "zh": "记上链并领取",
   "en": "Record & claim"
  },
  {
-  "id": "G0463",
+  "id": "G0466",
   "where": "src/pilgrim.js:167",
   "zh": "领取 Fiber 赏金",
   "en": "Collect Fiber bounty"
  },
  {
-  "id": "G0464",
+  "id": "G0467",
   "where": "src/pilgrim.js:168",
   "zh": "查看交易",
   "en": "View transaction"
  },
  {
-  "id": "G0465",
+  "id": "G0468",
   "where": "src/pilgrim.js:190",
   "zh": "模拟链",
   "en": "Simulated chain"
  },
  {
-  "id": "G0466",
+  "id": "G0469",
   "where": "src/pilgrim.js:190",
   "zh": "测试网",
   "en": "Testnet"
  },
  {
-  "id": "G0467",
+  "id": "G0470",
   "where": "src/pilgrim.js:195",
   "zh": "圣堂封赏",
   "en": "Cathedral rewards"
  },
  {
-  "id": "G0468",
+  "id": "G0471",
   "where": "src/pilgrim.js:195",
   "zh": "链上对局的记录、委托奖励与 Fiber 赏金",
   "en": "Runs recorded on CKB, commissions and Fiber bounties"
  },
  {
-  "id": "G0469",
+  "id": "G0472",
   "where": "src/pilgrim.js:196",
   "zh": "链上功能载入失败。离线版不含链上功能。",
   "en": "The chain code did not load. The offline page has no chain features."
  },
  {
-  "id": "G0470",
+  "id": "G0473",
   "where": "src/pilgrim.js:196",
   "zh": "正在载入…",
   "en": "Loading…"
  },
  {
-  "id": "G0471",
+  "id": "G0474",
   "where": "src/pilgrim.js:200",
   "zh": "还没有链上对局。从「朝圣 · CKB」开局。",
   "en": "No runs on chain yet. Start one from Pilgrimage · CKB."
  },
  {
-  "id": "G0472",
+  "id": "G0475",
   "where": "src/pilgrim.js:205",
   "zh": "通关",
   "en": "Cleared"
  },
  {
-  "id": "G0473",
+  "id": "G0476",
   "where": "src/pilgrim.js:205",
   "zh": "未通关",
   "en": "Not cleared"
  },
  {
-  "id": "G0474",
+  "id": "G0477",
   "where": "src/pilgrim.js:206",
   "zh": "已领取",
   "en": "Claimed"
  },
  {
-  "id": "G0475",
+  "id": "G0478",
   "where": "src/pilgrim.js:206",
   "zh": "已记录",
   "en": "Recorded"
  },
  {
-  "id": "G0476",
+  "id": "G0479",
   "where": "src/pilgrim.js:206",
   "zh": "未记录",
   "en": "Not recorded"
  },
  {
-  "id": "G0477",
+  "id": "G0480",
   "where": "src/pilgrim.js:209",
   "zh": "记录",
   "en": "Record"
  },
  {
-  "id": "G0478",
+  "id": "G0481",
   "where": "src/pilgrim.js:210",
   "zh": "赏金",
   "en": "Bounty"
  },
  {
-  "id": "G0479",
+  "id": "G0482",
   "where": "src/pilgrim.js:215",
   "zh": "领取钱包里的结果 ×",
   "en": "Claim results in wallet ×"
  },
  {
-  "id": "G0480",
+  "id": "G0483",
   "where": "src/pilgrim.js:216",
   "zh": "委托奖励以本命契页发放；Fiber 赏金需要运营方开启。",
   "en": "Commissions pay Ledger cards; Fiber bounties need the operator."
  },
  {
-  "id": "G0481",
+  "id": "G0484",
   "where": "src/pilgrim.js:219",
   "zh": "链上持有的本命契页，以及运营方的交易所",
   "en": "Ledger cards held on CKB, and the operator's market"
  },
  {
-  "id": "G0482",
+  "id": "G0485",
   "where": "src/pilgrim.js:220",
   "zh": "链上功能载入失败。",
   "en": "The chain code did not load."
  },
  {
-  "id": "G0483",
+  "id": "G0486",
   "where": "src/pilgrim.js:230",
   "zh": "交易所需要运营方服务（本站未配置）。持有数量来自 CKB 测试网。",
   "en": "The market needs the operator (not set for this site). Holdings are read from CKB testnet."
  },
  {
-  "id": "G0484",
+  "id": "G0487",
   "where": "src/pilgrim.js:233",
   "zh": "交易所　·　",
   "en": "Market  ·  "
  },
  {
-  "id": "G0485",
+  "id": "G0488",
   "where": "src/pilgrim.js:233",
   "zh": " 件挂单",
   "en": " listings"
  },
  {
-  "id": "G0486",
+  "id": "G0489",
   "where": "src/pilgrim.js:237",
   "zh": "撤回",
   "en": "Withdraw"
  },
  {
-  "id": "G0487",
+  "id": "G0490",
   "where": "src/pilgrim.js:237",
   "zh": "购买",
   "en": "Buy"
  },
  {
-  "id": "G0488",
+  "id": "G0491",
   "where": "src/pilgrim.js:241",
   "zh": "出售 ",
   "en": "Sell "
  },
  {
-  "id": "G0489",
+  "id": "G0492",
   "where": "src/pilgrim.js:246",
   "zh": "神选试炼",
   "en": "Trial"
  },
  {
-  "id": "G0490",
+  "id": "G0493",
   "where": "src/pilgrim.js:246",
   "zh": "同一种子各打一局：先比通关，再比清算值，再比余火。赢家拿走双方押的卡。",
   "en": "One seed, one run each: cleared first, then score, then fire. The winner takes both stakes."
  },
  {
-  "id": "G0491",
+  "id": "G0494",
   "where": "src/pilgrim.js:249",
   "zh": "对决合约尚未部署到这个网络。",
   "en": "The duel contract is not deployed on this network."
  },
  {
-  "id": "G0492",
+  "id": "G0495",
   "where": "src/pilgrim.js:252",
   "zh": "正在读取…",
   "en": "Reading…"
  },
  {
-  "id": "G0493",
+  "id": "G0496",
   "where": "src/pilgrim.js:252",
   "zh": "暂时没有对决。",
   "en": "No duels right now."
  },
  {
-  "id": "G0494",
+  "id": "G0497",
   "where": "src/pilgrim.js:257",
   "zh": "我：",
   "en": "Me: "
  },
  {
-  "id": "G0495",
+  "id": "G0498",
   "where": "src/pilgrim.js:257",
   "zh": "对手：",
   "en": "Rival: "
  },
  {
-  "id": "G0496",
+  "id": "G0499",
   "where": "src/pilgrim.js:257",
   "zh": "等待对手接受",
   "en": "Waiting for a taker"
  },
  {
-  "id": "G0497",
+  "id": "G0500",
   "where": "src/pilgrim.js:257",
   "zh": "承诺 ",
   "en": "Commit "
  },
  {
-  "id": "G0498",
+  "id": "G0501",
   "where": "src/pilgrim.js:257",
   "zh": "揭示 ",
   "en": "Reveal "
  },
  {
-  "id": "G0499",
+  "id": "G0502",
   "where": "src/pilgrim.js:262",
   "zh": "押上 ",
   "en": "Stake "
  },
  {
-  "id": "G0500",
+  "id": "G0503",
   "where": "src/pilgrim.js:262",
   "zh": "先在「圣物匣」选中一张持有的本命契页",
   "en": "Pick a Ledger card you hold in Relics first"
  },
  {
-  "id": "G0501",
+  "id": "G0504",
   "where": "src/pilgrim.js:263",
   "zh": "发起对决",
   "en": "Offer a duel"
  },
  {
-  "id": "G0502",
+  "id": "G0505",
   "where": "src/pilgrim.js:264",
   "zh": "承诺与揭示各 1 小时",
   "en": "1 hour to commit and to reveal"
  },
  {
-  "id": "G0503",
+  "id": "G0506",
   "where": "src/pilgrim.js:278",
   "zh": "链上功能不可用",
   "en": "Chain features unavailable"
  },
  {
-  "id": "G0504",
+  "id": "G0507",
   "where": "src/pilgrim.js:303",
   "zh": "先在圣物匣选中一张持有的本命契页",
   "en": "Pick a Ledger card you hold in Relics first"
  },
  {
-  "id": "G0505",
+  "id": "G0508",
   "where": "src/pilgrim.js:329",
   "zh": "卡面套装 · 链上",
   "en": "Card sets · on chain"
  },
  {
-  "id": "G0506",
+  "id": "G0509",
   "where": "src/pilgrim.js:343",
   "zh": "网页版才有链上功能",
   "en": "Chain features are on the hosted page"
  },
  {
-  "id": "G0507",
+  "id": "G0510",
   "where": "src/pilgrim.js:344",
   "zh": "请先连接钱包，再点购买",
   "en": "Connect a wallet, then press Buy again"
  },
  {
-  "id": "G0508",
+  "id": "G0511",
   "where": "src/pilgrim.js:348",
   "zh": "卡面套装由运营方商店出售，本站未配置运营方。",
   "en": "Card sets are sold by the operator's shop; this site has no operator set."
  },
  {
-  "id": "G0509",
+  "id": "G0512",
   "where": "src/pilgrim.js:349",
   "zh": "商店暂时没有这套卡面在售，稍后再试。",
   "en": "The shop has none of this set on sale right now; try later."
  },
  {
-  "id": "G0510",
+  "id": "G0513",
   "where": "src/pilgrim.js:350",
   "zh": "请先连接钱包",
   "en": "Connect a wallet first"
  },
  {
-  "id": "G0511",
+  "id": "G0514",
   "where": "src/pilgrim.js:356",
   "zh": "已买下并装备整套卡面。",
   "en": "Bought and equipped the full set."
  },
  {
-  "id": "G0512",
+  "id": "G0515",
   "where": "src/pilgrim.js:356",
   "zh": "交易已发出，确认后即可装备。",
   "en": "Sent; equip it once it confirms."
  },
  {
-  "id": "G0513",
+  "id": "G0516",
   "where": "src/replay.js:25",
-  "zh": "本地逐手重放   /   未上链",
+  "zh": "本地逐手重演   /   未上链",
   "en": "Local replay  /  Off chain"
  },
  {
-  "id": "G0514",
+  "id": "G0517",
   "where": "src/replay.js:26",
   "zh": "种子 ",
   "en": "Seed "
  },
  {
-  "id": "G0515",
+  "id": "G0518",
   "where": "src/replay.js:26",
   "zh": "本地复算一致",
   "en": "Local replay matched"
  },
  {
-  "id": "G0516",
+  "id": "G0519",
   "where": "src/replay.js:43",
   "zh": "过关回火 +",
   "en": "Clear +"
  },
  {
-  "id": "G0517",
+  "id": "G0520",
   "where": "src/replay.js:44",
   "zh": "余火 ",
   "en": "Fire "
  },
  {
-  "id": "G0518",
+  "id": "G0521",
   "where": "src/replay.js:44",
   "zh": "累计光值 ",
   "en": "Total "
  },
  {
-  "id": "G0519",
+  "id": "G0522",
   "where": "src/replay.js:45",
   "zh": "‹  上一步",
   "en": "‹  Previous"
  },
  {
-  "id": "G0520",
+  "id": "G0523",
   "where": "src/replay.js:46",
-  "zh": "返回残卷",
+  "zh": "重返残卷",
   "en": "Back to tape"
  },
  {
-  "id": "G0521",
+  "id": "G0524",
   "where": "src/replay.js:47",
-  "zh": "从头重放  ›",
+  "zh": "从头重演  ›",
   "en": "Restart  ›"
  },
  {
-  "id": "G0522",
+  "id": "G0525",
   "where": "src/replay.js:47",
   "zh": "下一步  ›",
   "en": "Next  ›"
  },
  {
-  "id": "G0523",
+  "id": "G0526",
   "where": "src/salon.js:35",
   "zh": "暗牌",
   "en": "Veiled"
  },
  {
-  "id": "G0524",
+  "id": "G0527",
   "where": "src/salon.js:35",
-  "zh": "花色与面值未知",
+  "zh": "花色与点数隐于幕后",
   "en": "Suit and value hidden"
  },
  {
-  "id": "G0525",
+  "id": "G0528",
   "where": "src/salon.js:35",
-  "zh": "出牌或弃牌时揭晓",
+  "zh": "打出或弃置方显真容",
   "en": "Play or discard to reveal"
  },
  {
-  "id": "G0526",
+  "id": "G0529",
   "where": "src/salon.js:39",
   "zh": "单张",
   "en": "Solo"
  },
  {
-  "id": "G0527",
+  "id": "G0530",
   "where": "src/salon.js:39",
-  "zh": "加入后",
+  "zh": "并入后",
   "en": "If picked"
  },
  {
-  "id": "G0528",
+  "id": "G0531",
   "where": "src/salon.js:40",
-  "zh": "有暗牌，结算时揭晓",
+  "zh": "内含暗牌，定算时方显",
   "en": "Veiled hand, score hidden"
  },
  {
-  "id": "G0529",
+  "id": "G0532",
   "where": "src/salon.js:41",
-  "zh": "已选满 5 张",
+  "zh": "已择满 5 张",
   "en": "Hand full"
  },
  {
-  "id": "G0530",
+  "id": "G0533",
   "where": "src/salon.js:41",
   "zh": "含暗牌",
   "en": "Veiled"
  },
  {
-  "id": "G0531",
+  "id": "G0534",
   "where": "src/salon.js:41",
   "zh": "计分牌",
   "en": "Scores"
  },
  {
-  "id": "G0532",
+  "id": "G0535",
   "where": "src/salon.js:41",
   "zh": "不计分",
   "en": "Not scoring"
  },
  {
-  "id": "G0533",
+  "id": "G0536",
   "where": "src/salon.js:42",
   "zh": "面值 ",
   "en": "Value "
  },
  {
-  "id": "G0534",
+  "id": "G0537",
   "where": "src/salon.js:42",
-  "zh": "右键看牌",
+  "zh": "右键鉴牌",
   "en": "Right-click to view"
  },
  {
-  "id": "G0535",
+  "id": "G0538",
   "where": "src/salon.js:60",
-  "zh": "打出保留的两张 9，凑成对子。",
+  "zh": "打出留下的两张 9，结成对子。",
   "en": "Play the two nines for a pair."
  },
  {
-  "id": "G0536",
+  "id": "G0539",
   "where": "src/salon.js:60",
-  "zh": "打出 4、5、6、7、8 的顺子，留下两张 9。",
+  "zh": "打出 4、5、6、7、8 之顺子，留存两张 9。",
   "en": "Play 4, 5, 6, 7, 8. Keep both nines."
  },
  {
-  "id": "G0537",
+  "id": "G0540",
   "where": "src/salon.js:60",
-  "zh": "选择 1 至 5 张牌，按选牌顺序结算",
+  "zh": "择取 1 至 5 张牌，依择牌顺序定算",
   "en": "Choose 1–5 cards. Pick order matters."
  },
  {
-  "id": "G0538",
+  "id": "G0541",
   "where": "src/salon.js:61",
-  "zh": "本手燃烧倍率 +",
+  "zh": "本手燃火倍率 +",
   "en": "Burn mult +"
  },
  {
-  "id": "G0539",
+  "id": "G0542",
   "where": "src/salon.js:63",
-  "zh": "暗牌在出牌或弃牌时揭晓",
+  "zh": "暗牌将于出牌或弃置时揭晓",
   "en": "Play or discard to reveal"
  },
  {
-  "id": "G0540",
+  "id": "G0543",
   "where": "src/salon.js:71",
-  "zh": "再次点击恢复发牌顺序",
+  "zh": "再次轻点可复原发牌次序",
   "en": "Click again to restore deal order"
  },
  {
-  "id": "G0541",
+  "id": "G0544",
   "where": "src/salon.js:71",
-  "zh": "A 到 2，保留选牌顺序",
+  "zh": "A 至 2，保留择牌次序",
   "en": "Ace to two · pick order stays the same"
  },
  {
-  "id": "G0542",
+  "id": "G0545",
   "where": "src/salon.js:71",
-  "zh": "日轮、新月、荆棘、圣骸 · 同花色按牌面排列",
+  "zh": "日轮、新月、荆棘、圣骸 · 同花色依点数排列",
   "en": "Sol, Luna, Spina, Ossa · by rank within each suit"
  },
  {
-  "id": "G0543",
+  "id": "G0546",
   "where": "src/salon.js:73",
-  "zh": "按住桌面拖动调整视角，按 V 切换机位",
+  "zh": "按住牌桌拖动可旋动视角，按 V 切换机位",
   "en": "Drag the table to orbit. Press V to switch views."
  },
  {
-  "id": "G0544",
+  "id": "G0547",
   "where": "src/salon.js:74",
-  "zh": "右键或长按任意手牌，也可按 I 看牌",
+  "zh": "右键或长按任意手牌，亦可按 I 细察牌面",
   "en": "Right-click or hold a card, or press I to inspect."
  },
  {
-  "id": "G0545",
+  "id": "G0548",
   "where": "src/salon.js:78",
-  "zh": "关卡",
+  "zh": "试炼幕",
   "en": "Stage"
  },
  {
-  "id": "G0546",
+  "id": "G0549",
   "where": "src/salon.js:103",
-  "zh": " 已选",
+  "zh": " 已择",
   "en": " selected"
  },
  {
-  "id": "G0547",
+  "id": "G0550",
   "where": "src/salon.js:128",
-  "zh": "跳过结算",
+  "zh": "略过定算",
   "en": "Skip"
  },
  {
-  "id": "G0548",
+  "id": "G0551",
   "where": "src/salon.js:132",
   "zh": "出　牌",
   "en": "Play"
  },
  {
-  "id": "G0549",
+  "id": "G0552",
   "where": "src/salon.js:133",
-  "zh": "燃烧",
+  "zh": "燃火",
   "en": "Burn"
  },
  {
-  "id": "G0550",
+  "id": "G0553",
   "where": "src/salon.js:134",
-  "zh": "重置教学",
+  "zh": "重设指引",
   "en": "Reset"
  },
  {
-  "id": "G0551",
-  "where": "src/salon.js:134",
-  "zh": "取消选牌",
-  "en": "Clear"
- },
- {
-  "id": "G0552",
+  "id": "G0554",
   "where": "src/salon.js:135",
-  "zh": "牌型表",
+  "zh": "牌型录",
   "en": "Hands"
  },
  {
-  "id": "G0553",
+  "id": "G0555",
   "where": "src/sculpt.js:115",
   "zh": "出牌  ",
   "en": "Play  "
  },
  {
-  "id": "G0554",
+  "id": "G0556",
   "where": "src/sculpt.js:116",
-  "zh": "弃牌  ",
+  "zh": "弃置  ",
   "en": "Draw  "
  },
  {
-  "id": "G0555",
+  "id": "G0557",
   "where": "src/sculpt.js:118",
   "zh": "续手 5E",
   "en": "Hand 5E"
  },
  {
-  "id": "G0556",
+  "id": "G0558",
   "where": "src/sculpt.js:119",
   "zh": "拨火 3E",
   "en": "Draw 3E"
  },
  {
-  "id": "G0557",
+  "id": "G0559",
   "where": "src/sculpt.js:120",
-  "zh": "教学限定资源",
+  "zh": "指引限定资材",
   "en": "Tutorial limits"
  },
  {
-  "id": "G0558",
+  "id": "G0560",
   "where": "src/sculpt.js:122",
   "zh": "本手预估",
   "en": "Preview"
  },
  {
-  "id": "G0559",
+  "id": "G0561",
   "where": "src/sculpt.js:126",
-  "zh": "出牌后揭晓",
+  "zh": "出牌后显容",
   "en": "Revealed on play"
  },
  {
-  "id": "G0560",
+  "id": "G0562",
   "where": "src/sculpt.js:126",
-  "zh": "本手可过关",
+  "zh": "此手可渡关",
   "en": "Will clear"
  },
  {
-  "id": "G0561",
+  "id": "G0563",
   "where": "src/sculpt.js:128",
-  "zh": "按牌面排序",
+  "zh": "依点数理牌",
   "en": "By rank"
  },
  {
-  "id": "G0562",
+  "id": "G0564",
   "where": "src/sculpt.js:129",
-  "zh": "按花色排序",
+  "zh": "依花色理牌",
   "en": "By suit"
  },
  {
-  "id": "G0563",
+  "id": "G0565",
   "where": "src/sculpt.js:133",
-  "zh": "已选  ",
+  "zh": "已择  ",
   "en": "Picked  "
  },
  {
-  "id": "G0564",
+  "id": "G0566",
   "where": "src/sculpt.js:136",
   "zh": "牌库  ",
   "en": "Deck  "
  },
  {
-  "id": "G0565",
+  "id": "G0567",
   "where": "src/sculpt.js:187",
   "zh": "手牌",
   "en": "Hand"
  },
  {
-  "id": "G0566",
+  "id": "G0568",
   "where": "src/sculpt.js:190",
-  "zh": "结算时揭晓",
+  "zh": "定算时显容",
   "en": "Reveal on play"
  },
  {
-  "id": "G0567",
+  "id": "G0569",
   "where": "src/sculpt.js:192",
   "zh": "上一张",
   "en": "Previous"
  },
  {
-  "id": "G0568",
+  "id": "G0570",
   "where": "src/sculpt.js:193",
   "zh": "牌背",
   "en": "Back"
  },
  {
-  "id": "G0569",
+  "id": "G0571",
   "where": "src/sculpt.js:193",
-  "zh": "正面",
+  "zh": "牌面",
   "en": "Face"
  },
  {
-  "id": "G0570",
+  "id": "G0572",
   "where": "src/sculpt.js:195",
-  "zh": "拖动卡牌旋转",
+  "zh": "拖动卡牌旋动鉴赏",
   "en": "Drag to rotate"
  },
  {
-  "id": "G0571",
+  "id": "G0573",
   "where": "src/sculpt.js:196",
-  "zh": "左右键换牌   ·   F 翻面",
+  "zh": "左右键易牌   ·   F 翻面",
   "en": "← →  Browse   ·   F  Flip"
  },
  {
-  "id": "G0572",
+  "id": "G0574",
   "where": "src/sculpt.js:197",
   "zh": "下一张",
   "en": "Next"
  },
  {
-  "id": "G0573",
+  "id": "G0575",
   "where": "src/sculpt.js:198",
-  "zh": "拖动旋转，点击翻面",
+  "zh": "拖动旋动，轻点翻面",
   "en": "Drag to orbit, click to flip"
  },
  {
-  "id": "G0574",
+  "id": "G0576",
   "where": "src/sculpt.js:199",
   "zh": "翻　面",
   "en": "Flip"
  },
  {
-  "id": "G0575",
+  "id": "G0577",
   "where": "src/sculpt.js:200",
-  "zh": "返回牌桌",
+  "zh": "重返牌桌",
   "en": "Back to table"
  },
  {
-  "id": "G0576",
+  "id": "G0578",
   "where": "src/soundtrack.js:259",
-  "zh": "战斗",
+  "zh": "对局",
   "en": "Battle"
  },
  {
-  "id": "G0577",
+  "id": "G0579",
   "where": "src/soundtrack.js:259",
-  "zh": "结算",
+  "zh": "终章",
   "en": "Ending"
  },
  {
-  "id": "G0578",
+  "id": "G0580",
   "where": "src/veil.js:12",
-  "zh": "守窗人点亮了第一盏灯",
+  "zh": "守窗人已点亮第一盏灯",
   "en": "The Warden lights the first lamp"
  },
  {
-  "id": "G0579",
+  "id": "G0581",
   "where": "src/veil.js:13",
-  "zh": "契页从灰里浮起",
+  "zh": "契页自灰烬深处浮起",
   "en": "Pages rise out of the ash"
  },
  {
-  "id": "G0580",
+  "id": "G0582",
   "where": "src/veil.js:14",
-  "zh": "讨债人还在来的路上",
+  "zh": "讨债人仍行在来时的长路上",
   "en": "The Collector is still on the road"
  },
  {
-  "id": "G0581",
+  "id": "G0583",
   "where": "src/veil.js:15",
-  "zh": "每一页都对过它的指纹",
+  "zh": "每一页皆已核验其古老指纹",
   "en": "Every page checked against its fingerprint"
  },
  {
-  "id": "G0582",
+  "id": "G0584",
   "where": "src/veil.js:16",
-  "zh": "长夜很长，火还没灭",
+  "zh": "长夜漫漫，余火未熄",
   "en": "The night is long; the fire is not out"
  },
  {
-  "id": "G0583",
+  "id": "G0585",
   "where": "src/veil.js:17",
-  "zh": "彩窗记得每一位来客",
+  "zh": "彩窗铭记着每一位踏入圣堂的来客",
   "en": "The rose window remembers every guest"
  },
  {
-  "id": "G0584",
+  "id": "G0586",
   "where": "src/veil.js:18",
-  "zh": "圣骸不语，烛火作答",
+  "zh": "圣骸缄默，唯有烛火作答",
   "en": "The relics keep silent; the candles answer"
  },
  {
-  "id": "G0585",
+  "id": "G0587",
   "where": "src/veil.js:19",
-  "zh": "余火在牌桌下等你",
+  "zh": "余火正于牌桌之下静候着你",
   "en": "The embers wait beneath the table"
  },
  {
-  "id": "G0586",
+  "id": "G0588",
   "where": "src/views.js:17",
   "zh": "第一夜　/　余火 ",
   "en": "Night I  /  "
  },
  {
-  "id": "G0587",
+  "id": "G0589",
   "where": "src/views.js:18",
   "zh": "赐福祭坛",
   "en": "Altar of Grace"
  },
  {
-  "id": "G0588",
+  "id": "G0590",
   "where": "src/views.js:18",
   "zh": "圣物匣",
   "en": "Reliquary"
  },
  {
-  "id": "G0589",
-  "where": "src/views.js:18",
-  "zh": "下一个守窗人　·　",
-  "en": "Next guardian  /  "
- },
- {
-  "id": "G0590",
-  "where": "src/views.js:18",
-  "zh": "补牌时遮住最右新牌",
-  "en": "Last new card veiled"
- },
- {
   "id": "G0591",
   "where": "src/views.js:18",
-  "zh": "善用弃牌",
-  "en": "Plan your discards"
+  "zh": "下一位守窗人　·　",
+  "en": "Next guardian  /  "
  },
  {
   "id": "G0592",
   "where": "src/views.js:18",
-  "zh": "按装备次序结算　·　最多三件，也可以空装出发",
-  "en": "Resolve in equip order  /  Bring up to three, or none"
+  "zh": "补牌时遮蔽最右新牌",
+  "en": "Last new card veiled"
  },
  {
   "id": "G0593",
-  "where": "src/views.js:25",
-  "zh": "接受祝福",
-  "en": "Blessing"
+  "where": "src/views.js:18",
+  "zh": "善用弃置之机",
+  "en": "Plan your discards"
  },
  {
   "id": "G0594",
-  "where": "src/views.js:25",
-  "zh": "收下奇迹",
-  "en": "Miracle"
+  "where": "src/views.js:18",
+  "zh": "依披挂次序定算　·　至多三件，亦可空手起行",
+  "en": "Resolve in equip order  /  Bring up to three, or none"
  },
  {
   "id": "G0595",
+  "where": "src/views.js:25",
+  "zh": "承接赐福",
+  "en": "Blessing"
+ },
+ {
+  "id": "G0596",
+  "where": "src/views.js:25",
+  "zh": "领受神迹",
+  "en": "Miracle"
+ },
+ {
+  "id": "G0597",
   "where": "src/views.js:25",
   "zh": "已立誓",
   "en": "Bound"
  },
  {
-  "id": "G0596",
+  "id": "G0598",
   "where": "src/views.js:25",
   "zh": "立下誓约",
   "en": "Swear vow"
  },
  {
-  "id": "G0597",
+  "id": "G0599",
   "where": "src/views.js:25",
-  "zh": "已装备　",
+  "zh": "已披挂　",
   "en": "Equipped  "
  },
  {
-  "id": "G0598",
+  "id": "G0600",
   "where": "src/views.js:25",
-  "zh": "装备",
+  "zh": "披挂",
   "en": "Equip"
  },
  {
-  "id": "G0599",
+  "id": "G0601",
   "where": "src/views.js:26",
-  "zh": "来源与交易",
+  "zh": "渊源与交易",
   "en": "Provenance"
  },
  {
-  "id": "G0600",
+  "id": "G0602",
   "where": "src/views.js:28",
-  "zh": "切换练习种子  ›",
+  "zh": "更易练习种子  ›",
   "en": "Change seed  ›"
  },
  {
-  "id": "G0601",
+  "id": "G0603",
   "where": "src/views.js:28",
   "zh": "种子  ",
   "en": "Seed  "
  },
  {
-  "id": "G0602",
+  "id": "G0604",
   "where": "src/views.js:29",
-  "zh": "不接受，直接离开",
+  "zh": "婉拒赐福，径直离去",
   "en": "Pass and continue"
  },
  {
-  "id": "G0603",
+  "id": "G0605",
   "where": "src/views.js:30",
   "zh": "CKB 开局 · 模拟",
   "en": "CKB start · SIM"
  },
  {
-  "id": "G0604",
+  "id": "G0606",
   "where": "src/views.js:30",
-  "zh": "出发",
+  "zh": "启程",
   "en": "Begin"
  },
  {
-  "id": "G0605",
+  "id": "G0607",
   "where": "src/views.js:38",
-  "zh": "彩窗已点亮",
+  "zh": "彩窗已复明",
   "en": "Window lit"
  },
  {
-  "id": "G0606",
+  "id": "G0608",
   "where": "src/views.js:38",
   "zh": "第一夜　破晓",
   "en": "Night I  /  Dawn"
  },
  {
-  "id": "G0607",
+  "id": "G0609",
   "where": "src/views.js:38",
-  "zh": "余火沉寂",
+  "zh": "余火归寂",
   "en": "Silence falls"
  },
  {
-  "id": "G0608",
+  "id": "G0610",
   "where": "src/views.js:39",
   "zh": "累计光值",
   "en": "Total light"
  },
  {
-  "id": "G0609",
+  "id": "G0611",
   "where": "src/views.js:39",
   "zh": "余火",
   "en": "Embers"
  },
  {
-  "id": "G0610",
+  "id": "G0612",
   "where": "src/views.js:41",
   "zh": "本地完成　·　过关回火 +",
   "en": "Local clear  /  Fire +"
  },
  {
-  "id": "G0611",
+  "id": "G0613",
   "where": "src/views.js:41",
-  "zh": "　·　还差 ",
+  "zh": "　·　尚欠 ",
   "en": "  /  Need "
  },
  {
-  "id": "G0612",
+  "id": "G0614",
   "where": "src/views.js:42",
-  "zh": "留住了火。下一间可以花 5 E 续手。",
+  "zh": "留住了火种。下一间尚可耗费 5 E 强续一手。",
   "en": "Fire saved. You can afford an extra hand for 5 E."
  },
  {
-  "id": "G0613",
+  "id": "G0615",
   "where": "src/views.js:42",
-  "zh": "点亮得更快。下一间暂时付不起 5 E 续手。",
+  "zh": "点亮得更为迅捷，然下一间尚不足以支付 5 E 续手。",
   "en": "A faster clear. Not enough for the next 5 E hand."
  },
  {
-  "id": "G0614",
+  "id": "G0616",
   "where": "src/views.js:43",
   "zh": "末手明牌参考　",
   "en": "Last visible option  "
  },
  {
-  "id": "G0615",
+  "id": "G0617",
   "where": "src/views.js:44",
   "zh": "等待 CKB 重放　·　模拟",
   "en": "Awaiting CKB replay · SIM"
  },
  {
-  "id": "G0616",
+  "id": "G0618",
   "where": "src/views.js:44",
   "zh": "练习投影　·　无链上奖励",
   "en": "Practice only · No rewards"
  },
  {
-  "id": "G0617",
+  "id": "G0619",
   "where": "src/views.js:45",
-  "zh": "再试一次",
+  "zh": "再试一局",
   "en": "Retry"
  },
  {
-  "id": "G0618",
+  "id": "G0620",
   "where": "src/views.js:46",
   "zh": "命运残卷",
   "en": "Fate tape"
  },
  {
-  "id": "G0619",
+  "id": "G0621",
   "where": "src/views.js:47",
   "zh": "CKB 验证与奖励　·　模拟",
   "en": "CKB verification & rewards · SIM"
  },
  {
-  "id": "G0620",
-  "where": "src/views.js:48",
-  "zh": "回到主厅",
-  "en": "Return to hall"
- },
- {
-  "id": "G0621",
+  "id": "G0622",
   "where": "src/views.js:52",
-  "zh": "余火决胜",
+  "zh": "余火定胜",
   "en": "Fire decides"
  },
  {
-  "id": "G0622",
+  "id": "G0623",
   "where": "src/views.js:52",
   "zh": "平局",
   "en": "Draw"
  },
  {
-  "id": "G0623",
+  "id": "G0624",
   "where": "src/views.js:52",
   "zh": "仅甲揭示",
   "en": "A only"
  },
  {
-  "id": "G0624",
+  "id": "G0625",
   "where": "src/views.js:52",
-  "zh": "双方超时",
+  "zh": "双方逾时",
   "en": "Both expire"
  },
  {
-  "id": "G0625",
+  "id": "G0626",
   "where": "src/views.js:52",
-  "zh": "乙未通关",
+  "zh": "乙未破局",
   "en": "B fails"
  },
  {
-  "id": "G0626",
+  "id": "G0627",
   "where": "src/views.js:56",
   "zh": "接受条件",
   "en": "Terms"
  },
  {
-  "id": "G0627",
+  "id": "G0628",
   "where": "src/views.js:56",
   "zh": "承诺",
   "en": "Commit"
  },
  {
-  "id": "G0628",
+  "id": "G0629",
   "where": "src/views.js:56",
   "zh": "揭示",
   "en": "Reveal"
  },
  {
-  "id": "G0629",
+  "id": "G0630",
   "where": "src/views.js:56",
   "zh": "CKB 重放",
   "en": "Replay"
  },
  {
-  "id": "G0630",
+  "id": "G0631",
   "where": "src/views.js:56",
-  "zh": "判胜",
+  "zh": "裁决",
   "en": "Verdict"
  },
  {
-  "id": "G0631",
+  "id": "G0632",
   "where": "src/views.js:57",
   "zh": "公平试炼　·　提案",
   "en": "Fair trial · Proposal"
  },
  {
-  "id": "G0632",
+  "id": "G0633",
   "where": "src/views.js:57",
   "zh": "神选试炼　·　自由决斗",
   "en": "Free duel"
  },
  {
-  "id": "G0633",
+  "id": "G0634",
   "where": "src/views.js:65",
   "zh": "公共空装",
   "en": "Empty"
  },
  {
-  "id": "G0634",
+  "id": "G0635",
   "where": "src/views.js:67",
-  "zh": "未通关",
+  "zh": "未破局",
   "en": "Failed"
  },
  {
-  "id": "G0635",
+  "id": "G0636",
   "where": "src/views.js:67",
-  "zh": "九场通关",
+  "zh": "九场全破",
   "en": "Nine cleared"
  },
  {
-  "id": "G0636",
+  "id": "G0637",
   "where": "src/views.js:69",
-  "zh": "查看残卷",
+  "zh": "检视残卷",
   "en": "View tape"
  },
  {
-  "id": "G0637",
+  "id": "G0638",
   "where": "src/views.js:71",
   "zh": "未揭示",
   "en": "No reveal"
  },
  {
-  "id": "G0638",
+  "id": "G0639",
   "where": "src/views.js:71",
   "zh": "双空装 · 无押卡",
   "en": "No stakes"
  },
  {
-  "id": "G0639",
+  "id": "G0640",
   "where": "src/views.js:71",
   "zh": "锁定上述卡 × 1",
   "en": "Lock this card × 1"
  },
  {
-  "id": "G0640",
+  "id": "G0641",
   "where": "src/views.js:71",
   "zh": "等待承诺",
   "en": "Awaiting commitment"
  },
  {
-  "id": "G0641",
+  "id": "G0642",
   "where": "src/views.js:71",
   "zh": "已承诺 · 内容封存",
   "en": "Committed · sealed"
  },
  {
-  "id": "G0642",
+  "id": "G0643",
   "where": "src/views.js:75",
   "zh": "乙胜　·　同为 30,600，余火 9 E 胜过 7 E",
   "en": "B wins on fire · 9 E beats 7 E"
  },
  {
-  "id": "G0643",
+  "id": "G0644",
   "where": "src/views.js:75",
-  "zh": "三项相同　·　各归原主",
+  "zh": "三项皆同　·　各归原主",
   "en": "Draw · cards returned"
  },
  {
-  "id": "G0644",
+  "id": "G0645",
   "where": "src/views.js:75",
   "zh": "仅甲有效揭示　·　甲胜",
   "en": "A wins by sole valid reveal"
  },
  {
-  "id": "G0645",
+  "id": "G0646",
   "where": "src/views.js:75",
   "zh": "双方未揭示　·　链上条件满足后各归原主",
   "en": "Neither revealed · return after L1 maturity"
  },
  {
-  "id": "G0646",
+  "id": "G0647",
   "where": "src/views.js:75",
-  "zh": "甲胜　·　通关优先",
+  "zh": "甲胜　·　破局为先",
   "en": "A wins · clear comes first"
  },
  {
-  "id": "G0647",
+  "id": "G0648",
   "where": "src/views.js:76",
   "zh": "双空装演示，公共池尚需脚本支持。",
   "en": "Empty loadouts only. Pool needs script support."
  },
  {
-  "id": "G0648",
+  "id": "G0649",
   "where": "src/views.js:76",
   "zh": "同种子独立作答。败者可能失去锁定卡。接受、承诺、揭示各 1 小时（示例）。",
   "en": "Async, same seed. Loser risks the locked card. 1 h per phase (sample)."
  },
  {
-  "id": "G0649",
+  "id": "G0650",
   "where": "src/views.js:76",
   "zh": "提交前备份盐与残卷。地址无法跨设备恢复私密材料。",
   "en": "Back up salt and tape first. An address alone cannot restore secrets."
  },
  {
-  "id": "G0650",
+  "id": "G0651",
   "where": "src/views.js:76",
   "zh": "双方独立挑战结束。揭示之前看不到对手出牌。",
   "en": "Both runs ended. Plays stay sealed until reveal."
  },
  {
-  "id": "G0651",
+  "id": "G0652",
   "where": "src/views.js:76",
   "zh": "CKB-VM 分别重放。依次比较通关、光值和含首领奖励的余火。",
   "en": "CKB-VM compares clear, light, then fire including boss reward."
  },
  {
-  "id": "G0652",
+  "id": "G0653",
   "where": "src/views.js:78",
   "zh": "自由决斗",
   "en": "Free duel"
  },
  {
-  "id": "G0653",
+  "id": "G0654",
   "where": "src/views.js:78",
   "zh": "公平试炼 · 提案",
   "en": "Fair trial · proposal"
  },
  {
-  "id": "G0654",
+  "id": "G0655",
   "where": "src/views.js:79",
   "zh": "接受并锁定",
   "en": "Accept"
  },
  {
-  "id": "G0655",
+  "id": "G0656",
   "where": "src/views.js:79",
   "zh": "备份并承诺",
   "en": "Back up & commit"
  },
  {
-  "id": "G0656",
+  "id": "G0657",
   "where": "src/views.js:79",
   "zh": "揭示残卷",
   "en": "Reveal"
  },
  {
-  "id": "G0657",
+  "id": "G0658",
   "where": "src/views.js:79",
   "zh": "L1 判胜",
   "en": "L1 verdict"
  },
  {
-  "id": "G0658",
+  "id": "G0659",
   "where": "src/views.js:79",
   "zh": "重新演示",
   "en": "Restart"
  },
  {
-  "id": "G0659",
+  "id": "G0660",
   "where": "src/views.js:81",
   "zh": "切换示例",
   "en": "Change case"
  },
  {
-  "id": "G0660",
+  "id": "G0661",
   "where": "src/views.js:83",
   "zh": "待确认",
   "en": "Pending"
  },
  {
-  "id": "G0661",
+  "id": "G0662",
   "where": "src/views.js:83",
   "zh": "重放已验证",
   "en": "Verified"
  },
  {
-  "id": "G0662",
+  "id": "G0663",
   "where": "src/views.js:83",
   "zh": "拒签",
   "en": "Rejected"
  },
  {
-  "id": "G0663",
+  "id": "G0664",
   "where": "src/views.js:83",
   "zh": "断网",
   "en": "Offline"
  },
  {
-  "id": "G0664",
+  "id": "G0665",
   "where": "src/views.js:83",
   "zh": "重组 · 重新检查",
   "en": "Reorg · recheck"
  },
  {
-  "id": "G0665",
+  "id": "G0666",
   "where": "src/views.js:83",
   "zh": "未知 · 查询原交易",
   "en": "Unknown · inspect"
  },
  {
-  "id": "G0666",
+  "id": "G0667",
   "where": "src/views.js:84",
   "zh": "通道到账",
   "en": "Channel paid"
  },
  {
-  "id": "G0667",
+  "id": "G0668",
   "where": "src/views.js:84",
   "zh": "L1 待领",
   "en": "L1 claimable"
  },
  {
-  "id": "G0668",
+  "id": "G0669",
   "where": "src/views.js:84",
   "zh": "L1 已领取",
   "en": "L1 claimed"
  },
  {
-  "id": "G0669",
+  "id": "G0670",
   "where": "src/views.js:84",
   "zh": "过期退回",
   "en": "Expired"
  },
  {
-  "id": "G0670",
+  "id": "G0671",
   "where": "src/views.js:84",
   "zh": "未知",
   "en": "Unknown"
  },
  {
-  "id": "G0671",
+  "id": "G0672",
   "where": "src/views.js:84",
   "zh": "服务不可用",
   "en": "Unavailable"
  },
  {
-  "id": "G0672",
+  "id": "G0673",
   "where": "src/views.js:87",
   "zh": "测试网流程模拟　·　不签名，不支付，不发放资产",
   "en": "Testnet simulation · No signatures, payments or transfers"
  },
  {
-  "id": "G0673",
+  "id": "G0674",
   "where": "src/views.js:89",
   "zh": "本地结果",
   "en": "Local result"
  },
  {
-  "id": "G0674",
+  "id": "G0675",
   "where": "src/views.js:89",
   "zh": " 光值  /  ",
   "en": " light  /  "
  },
  {
-  "id": "G0675",
+  "id": "G0676",
   "where": "src/views.js:89",
   "zh": "示例 · 已通关",
   "en": "Sample clear"
  },
  {
-  "id": "G0676",
+  "id": "G0677",
   "where": "src/views.js:89",
   "zh": "链上圣物",
   "en": "Relic"
  },
  {
-  "id": "G0677",
+  "id": "G0678",
   "where": "src/views.js:89",
   "zh": "可领取",
   "en": "Claimable"
  },
  {
-  "id": "G0678",
+  "id": "G0679",
   "where": "src/views.js:89",
   "zh": "待验证",
   "en": "Unverified"
  },
  {
-  "id": "G0679",
+  "id": "G0680",
   "where": "src/views.js:92",
   "zh": "重放证据",
   "en": "Evidence"
  },
  {
-  "id": "G0680",
+  "id": "G0681",
   "where": "src/views.js:93",
   "zh": "切换模拟状态",
   "en": "Next scenario"
  },
  {
-  "id": "G0681",
+  "id": "G0682",
   "where": "src/views.js:94",
   "zh": "查看来源",
   "en": "Provenance"
  },
  {
-  "id": "G0682",
+  "id": "G0683",
   "where": "src/views.js:94",
   "zh": "模拟领取",
   "en": "Simulate claim"
  },
  {
-  "id": "G0683",
+  "id": "G0684",
   "where": "src/views.js:98",
   "zh": "EMB 用于奖励与交易。局内余火 E 无法充值。",
   "en": "EMB is for rewards and trades. Run fire E cannot be bought."
  },
  {
-  "id": "G0684",
+  "id": "G0685",
   "where": "src/views.js:99",
   "zh": "查询原交易",
   "en": "Check original"
  },
  {
-  "id": "G0685",
+  "id": "G0686",
   "where": "src/views.js:99",
   "zh": "查看路径与费用",
   "en": "Route and fees"
  },
  {
-  "id": "G0686",
+  "id": "G0687",
   "where": "src/views.js:102",
-  "zh": "过关",
+  "zh": "渡过",
   "en": "Cleared"
  },
  {
-  "id": "G0687",
+  "id": "G0688",
   "where": "src/views.js:102",
   "zh": "续手",
   "en": "Extra hand"
  },
  {
-  "id": "G0688",
+  "id": "G0689",
   "where": "src/views.js:102",
   "zh": "拨火",
   "en": "Stoke"
  },
  {
-  "id": "G0689",
+  "id": "G0690",
   "where": "src/views.js:106",
   "zh": "本地记录　/　非正式战绩",
   "en": "Local only · Unranked"
  },
  {
-  "id": "G0690",
+  "id": "G0691",
   "where": "src/views.js:108",
   "zh": "固定种子 ",
   "en": "Fixed seed "
  },
  {
-  "id": "G0691",
+  "id": "G0692",
   "where": "src/views.js:108",
   "zh": "空装",
   "en": "No relics"
  },
  {
-  "id": "G0692",
+  "id": "G0693",
   "where": "src/views.js:108",
-  "zh": "完成一次试炼后，残卷将在此展开。",
+  "zh": "渡尽一次试炼后，残卷将于此缓缓展开。",
   "en": "Finish a run to record your first tape."
  },
  {
-  "id": "G0693",
+  "id": "G0694",
   "where": "src/views.js:110",
-  "zh": "逐手重放",
+  "zh": "逐手重演",
   "en": "Replay"
  },
  {
-  "id": "G0694",
+  "id": "G0695",
   "where": "src/views.js:118",
   "zh": "下一卷",
   "en": "Next tape"
  },
  {
-  "id": "G0695",
+  "id": "G0696",
   "where": "src/views.js:119",
   "zh": "同种子练习　·　提案",
   "en": "Seed challenge · proposal"
  },
  {
-  "id": "G0696",
+  "id": "G0697",
   "where": "src/views.js:119",
   "zh": "导出本地卷",
   "en": "Export JSON"
  },
  {
-  "id": "G0697",
+  "id": "G0698",
   "where": "src/views.js:129",
-  "zh": "故事窗",
+  "zh": "追忆彩窗",
   "en": "Story glass"
  },
  {
-  "id": "G0698",
+  "id": "G0699",
   "where": "src/views.js:131",
   "zh": "寂静修道院",
   "en": "Silent Abbey"
  },
  {
-  "id": "G0699",
+  "id": "G0700",
   "where": "src/views.js:131",
   "zh": "地下圣骸墓穴",
   "en": "Ossuary"
  },
  {
-  "id": "G0700",
+  "id": "G0701",
   "where": "src/views.js:131",
   "zh": "失落大圣堂",
   "en": "Lost Cathedral"
  },
  {
-  "id": "G0701",
+  "id": "G0702",
   "where": "src/views.js:132",
   "zh": "第一夜已复明 · 练习投影",
   "en": "Night I · Practice projection"
  },
  {
-  "id": "G0702",
+  "id": "G0703",
   "where": "src/views.js:132",
-  "zh": "完成第一夜，点亮这扇窗。",
+  "zh": "渡尽第一夜，以余火点亮此窗。",
   "en": "Clear Night I to restore the glass."
  },
  {
-  "id": "G0703",
+  "id": "G0704",
   "where": "src/views.js:132",
-  "zh": "氛围原画 · 章节未开放",
+  "zh": "幻象原画 · 章节未启",
   "en": "Concept art · Chapter locked"
  },
  {
-  "id": "G0704",
+  "id": "G0705",
   "where": "src/views.js:133",
   "zh": "上一夜",
   "en": "Previous"
  },
  {
-  "id": "G0705",
+  "id": "G0706",
   "where": "src/views.js:133",
   "zh": "下一夜",
   "en": "Next"
  },
  {
-  "id": "G0706",
+  "id": "G0707",
   "where": "src/views.js:134",
-  "zh": "回看残卷",
+  "zh": "回溯残卷",
   "en": "Tapes"
  },
  {
-  "id": "G0707",
+  "id": "G0708",
   "where": "src/views.js:138",
   "zh": "持有与版本检查通过",
   "en": "Holdings and version match"
  },
  {
-  "id": "G0708",
+  "id": "G0709",
   "where": "src/views.js:138",
   "zh": "已拒签",
   "en": "Signature rejected"
  },
  {
-  "id": "G0709",
+  "id": "G0710",
   "where": "src/views.js:138",
   "zh": "网络不符",
   "en": "Wrong network"
  },
  {
-  "id": "G0710",
+  "id": "G0711",
   "where": "src/views.js:138",
   "zh": "占用容量不足",
   "en": "Not enough capacity"
  },
  {
-  "id": "G0711",
+  "id": "G0712",
   "where": "src/views.js:138",
   "zh": "区块重组 · 需重查",
   "en": "Reorg · recheck"
  },
  {
-  "id": "G0712",
+  "id": "G0713",
   "where": "src/views.js:146",
-  "zh": "燃烧余火",
+  "zh": "焚烧余火",
   "en": "Burn embers"
  },
  {
-  "id": "G0713",
+  "id": "G0714",
   "where": "src/views.js:146",
-  "zh": "消耗 ",
+  "zh": "献出 ",
   "en": "Spend "
  },
  {
-  "id": "G0714",
+  "id": "G0715",
   "where": "src/views.js:146",
   "zh": "本手倍率 +3",
   "en": "Hand mult +3"
  },
  {
-  "id": "G0715",
+  "id": "G0716",
   "where": "src/views.js:150",
-  "zh": "确认后立即扣除。弃牌保留倍率，不退火。",
+  "zh": "决意后即刻燃尽。纵使弃牌亦留存倍率，余火不再归还。",
   "en": "Spent immediately. Discards keep the bonus without refund."
  },
  {
-  "id": "G0716",
-  "where": "src/views.js:151",
-  "zh": "确认燃烧",
-  "en": "Confirm burn"
- },
- {
   "id": "G0717",
-  "where": "src/views.js:154",
-  "zh": "开",
-  "en": "On"
+  "where": "src/views.js:151",
+  "zh": "决意燃火",
+  "en": "Confirm burn"
  },
  {
   "id": "G0718",
   "where": "src/views.js:154",
-  "zh": "关",
-  "en": "Off"
+  "zh": "启",
+  "en": "On"
  },
  {
   "id": "G0719",
-  "where": "src/views.js:155",
-  "zh": "语言",
-  "en": "Language"
+  "where": "src/views.js:154",
+  "zh": "寂",
+  "en": "Off"
  },
  {
   "id": "G0720",
-  "where": "src/views.js:157",
-  "zh": "总声音",
-  "en": "Master sound"
+  "where": "src/views.js:155",
+  "zh": "言语",
+  "en": "Language"
  },
  {
   "id": "G0721",
-  "where": "src/views.js:158",
-  "zh": "背景音乐",
-  "en": "Music"
+  "where": "src/views.js:157",
+  "zh": "圣堂总音",
+  "en": "Master sound"
  },
  {
   "id": "G0722",
-  "where": "src/views.js:160",
-  "zh": "加载失败，点此重试",
-  "en": "Retry music"
+  "where": "src/views.js:158",
+  "zh": "圣咏乐章",
+  "en": "Music"
  },
  {
   "id": "G0723",
   "where": "src/views.js:160",
-  "zh": "载入中…",
-  "en": "Loading…"
+  "zh": "回响中断，轻触重唤",
+  "en": "Retry music"
  },
  {
   "id": "G0724",
   "where": "src/views.js:160",
-  "zh": "临时试听  ·  恢复自动",
-  "en": "Preview  ·  Resume auto"
+  "zh": "唤起中…",
+  "en": "Loading…"
  },
  {
   "id": "G0725",
   "where": "src/views.js:160",
-  "zh": "随场景切换  ·  ",
-  "en": "Auto  ·  "
+  "zh": "暂聆此曲  ·  复归随境",
+  "en": "Preview  ·  Resume auto"
  },
  {
   "id": "G0726",
-  "where": "src/views.js:161",
-  "zh": "‹  上一首",
-  "en": "‹  Prev"
+  "where": "src/views.js:160",
+  "zh": "随境流转  ·  ",
+  "en": "Auto  ·  "
  },
  {
   "id": "G0727",
-  "where": "src/views.js:162",
-  "zh": "下一首  ›",
-  "en": "Next  ›"
+  "where": "src/views.js:161",
+  "zh": "‹  上一章",
+  "en": "‹  Prev"
  },
  {
   "id": "G0728",
-  "where": "src/views.js:166",
-  "zh": "牌桌音效",
-  "en": "Effects"
+  "where": "src/views.js:162",
+  "zh": "下一章  ›",
+  "en": "Next  ›"
  },
  {
   "id": "G0729",
-  "where": "src/views.js:169",
-  "zh": "轻柔",
-  "en": "Soft"
+  "where": "src/views.js:166",
+  "zh": "牌桌器物声",
+  "en": "Effects"
  },
  {
   "id": "G0730",
   "where": "src/views.js:169",
-  "zh": "仅出牌",
-  "en": "Play only"
+  "zh": "低回",
+  "en": "Soft"
  },
  {
   "id": "G0731",
   "where": "src/views.js:169",
-  "zh": "关闭",
-  "en": "Off"
+  "zh": "唯出牌时",
+  "en": "Play only"
  },
  {
   "id": "G0732",
-  "where": "src/views.js:171",
-  "zh": "总声音已关闭",
-  "en": "Master sound is muted"
+  "where": "src/views.js:169",
+  "zh": "静默",
+  "en": "Off"
  },
  {
   "id": "G0733",
   "where": "src/views.js:171",
-  "zh": "操作与结算静音",
-  "en": "All effects muted"
+  "zh": "圣堂总音已归静默",
+  "en": "Master sound is muted"
  },
  {
   "id": "G0734",
   "where": "src/views.js:171",
-  "zh": "只在出牌时响一次",
-  "en": "Only on play"
+  "zh": "落牌与定算皆归无声",
+  "en": "All effects muted"
  },
  {
   "id": "G0735",
   "where": "src/views.js:171",
-  "zh": "轻柔纸牌声，计分静音",
-  "en": "Soft paper sounds"
+  "zh": "唯在出牌一刻轻响",
+  "en": "Only on play"
  },
  {
   "id": "G0736",
-  "where": "src/views.js:173",
-  "zh": "减少动态效果",
-  "en": "Reduce motion"
+  "where": "src/views.js:171",
+  "zh": "唯闻纸页轻摩，定算无声",
+  "en": "Soft paper sounds"
  },
  {
   "id": "G0737",
-  "where": "src/views.js:175",
-  "zh": "1–8 选牌　Enter 出牌　D 弃牌　S 燃烧　Esc 取消",
-  "en": "1–8 pick   Enter play   D discard   S burn   Esc cancel"
+  "where": "src/views.js:173",
+  "zh": "收敛流光动态",
+  "en": "Reduce motion"
  },
  {
   "id": "G0738",
-  "where": "src/views.js:177",
-  "zh": "牌型表　/　基础光值 × 倍率",
-  "en": "Hands  /  base × mult"
+  "where": "src/views.js:175",
+  "zh": "1–8 择牌　Enter 出牌　D 弃牌　S 燃火　Esc 罢手",
+  "en": "1–8 pick   Enter play   D discard   S burn   Esc cancel"
  },
  {
   "id": "G0739",
-  "where": "src/views.js:179",
-  "zh": "计分牌面值加入基础值。J Q K 计 10，A 计 11，可接低端或高端。",
-  "en": "Add scoring ranks. J Q K count 10. A counts 11, high or low."
+  "where": "src/views.js:177",
+  "zh": "牌型录　/　基础光值 × 倍率",
+  "en": "Hands  /  base × mult"
  },
  {
   "id": "G0740",
+  "where": "src/views.js:179",
+  "zh": "计分牌面值并入基础值。J Q K 计 10，A 计 11，可接顺子首尾两端。",
+  "en": "Add scoring ranks. J Q K count 10. A counts 11, high or low."
+ },
+ {
+  "id": "G0741",
   "where": "src/views.js:181",
   "zh": "火种尚存",
   "en": "The fire lives"
  },
  {
-  "id": "G0741",
+  "id": "G0742",
   "where": "src/views.js:181",
-  "zh": "进度保存在当前设备。放弃后无法继续这一局。",
+  "zh": "行迹暂存于此设备。一旦弃局，便再难续写。",
   "en": "Progress stays on this device. Abandoning ends this run."
  },
  {
-  "id": "G0742",
+  "id": "G0743",
   "where": "src/views.js:183",
-  "zh": "继续当前局",
+  "zh": "续行此局",
   "en": "Keep playing"
  },
  {
-  "id": "G0743",
-  "where": "src/views.js:184",
-  "zh": "保存并回主厅",
-  "en": "Save & leave"
- },
- {
   "id": "G0744",
-  "where": "src/views.js:185",
-  "zh": "放弃此局",
-  "en": "Abandon"
+  "where": "src/views.js:184",
+  "zh": "封存并回主厅",
+  "en": "Save & leave"
  },
  {
   "id": "G0745",
   "where": "src/views.js:185",
-  "zh": "放弃旧局并开始",
-  "en": "Abandon & start"
+  "zh": "舍弃此局",
+  "en": "Abandon"
  },
  {
   "id": "G0746",
+  "where": "src/views.js:185",
+  "zh": "舍弃旧局并启程",
+  "en": "Abandon & start"
+ },
+ {
+  "id": "G0747",
   "where": "src/views.js:191",
   "zh": "示例持有 × 1  /  CKB 测试网  /  圣物 Cell · L1 铸造",
   "en": "Sample holding × 1 · Testnet · Minted L1 relic Cell"
  },
  {
-  "id": "G0747",
+  "id": "G0748",
   "where": "src/views.js:192",
   "zh": "交易路径 · 模拟",
   "en": "Trade route · SIM"
  },
  {
-  "id": "G0748",
+  "id": "G0749",
   "where": "src/views.js:194",
   "zh": "本场层数 ",
   "en": "Stacks "
  },
  {
-  "id": "G0749",
+  "id": "G0750",
   "where": "src/views.js:194",
-  "zh": "按携带顺序触发",
+  "zh": "依携入次序显效",
   "en": "Triggers in equip order"
  },
  {
-  "id": "G0750",
+  "id": "G0751",
   "where": "src/views.js:197",
   "zh": "CKB 朝圣　·　模拟",
   "en": "CKB pilgrimage · SIM"
  },
  {
-  "id": "G0751",
+  "id": "G0752",
   "where": "src/views.js:197",
   "zh": "测试网　/　对局 Cell　/　示例持有，无需真实钱包",
   "en": "Testnet · Run Cell · Sample holdings · No wallet"
  },
  {
-  "id": "G0752",
+  "id": "G0753",
   "where": "src/views.js:199",
   "zh": "正式流程需签名并占用 CKB 容量和网络费。等待区块稳定后，由区块哈希与 out point 派生种子。此处使用本地固定种子。",
   "en": "A real run requires a signature, CKB capacity and fees. A stable block hash and out point derive its seed. This demo uses a fixed seed."
  },
  {
-  "id": "G0753",
+  "id": "G0754",
   "where": "src/views.js:201",
   "zh": "重新检查",
   "en": "Recheck"
  },
  {
-  "id": "G0754",
+  "id": "G0755",
   "where": "src/views.js:201",
   "zh": "模拟签名",
   "en": "Simulate signature"
  },
  {
-  "id": "G0755",
+  "id": "G0756",
   "where": "src/views.js:203",
   "zh": "对局 Cell 待确认　·　模拟",
   "en": "Run Cell pending · SIM"
  },
  {
-  "id": "G0756",
+  "id": "G0757",
   "where": "src/views.js:203",
   "zh": "区块重组时暂停提交，重新检查开局所在区块。",
   "en": "Pause submissions on reorg. Recheck the opening block."
  },
  {
-  "id": "G0757",
+  "id": "G0758",
   "where": "src/views.js:205",
   "zh": "演示试排，不入卷　",
   "en": "Test hand only  "
  },
  {
-  "id": "G0758",
+  "id": "G0759",
   "where": "src/views.js:205",
   "zh": "模拟确认并出发",
   "en": "Confirm & begin"
  },
  {
-  "id": "G0759",
-  "where": "src/views.js:207",
-  "zh": "牌库",
-  "en": "Deck"
- },
- {
   "id": "G0760",
   "where": "src/views.js:207",
-  "zh": "为保护暗牌，仅显示数量，不列出牌序。",
+  "zh": "为护持暗牌之秘，唯示张数，不露牌序。",
   "en": "Counts only to protect veiled draws."
  },
  {
   "id": "G0761",
   "where": "src/views.js:208",
-  "zh": "剩余 ",
+  "zh": "尚余 ",
   "en": "Remaining "
  },
  {
   "id": "G0762",
   "where": "src/views.js:208",
-  "zh": "　·　焚毁 ",
+  "zh": "　·　灰烬 ",
   "en": "  /  Ashes "
  },
  {
   "id": "G0763",
   "where": "src/views.js:210",
-  "zh": "仅移除本局明牌，不影响钱包收藏。本次不补牌。",
+  "zh": "唯将本局明牌焚去，无损钱包藏品。此番亦不补牌。",
   "en": "Remove visible cards from this run only. No refill."
  },
  {
   "id": "G0764",
   "where": "src/views.js:211",
-  "zh": "确认焚页",
+  "zh": "决意焚页",
   "en": "Remove cards"
  },
  {
@@ -4592,13 +4592,13 @@
  {
   "id": "G0766",
   "where": "src/views.js:214",
-  "zh": "本场出牌 +1　/　消耗 5 E",
+  "zh": "本场出牌 +1　/　献出 5 E",
   "en": "+1 hand for 5 E"
  },
  {
   "id": "G0767",
   "where": "src/views.js:214",
-  "zh": "本场弃牌 +1　/　消耗 3 E",
+  "zh": "本场弃牌 +1　/　献出 3 E",
   "en": "+1 discard for 3 E"
  },
  {
@@ -4712,175 +4712,169 @@
  {
   "id": "G0786",
   "where": "gallery.js:9",
-  "zh": "光影强度",
+  "zh": "光影深浅",
   "en": "Relief depth"
  },
  {
   "id": "G0787",
   "where": "gallery.js:9",
-  "zh": "视差强度",
+  "zh": "视差深浅",
   "en": "Parallax depth"
  },
  {
   "id": "G0788",
   "where": "gallery.js:11",
-  "zh": "普通",
-  "en": "Plain"
- },
- {
-  "id": "G0789",
-  "where": "gallery.js:11",
-  "zh": "闪箔",
+  "zh": "鎏箔",
   "en": "Foil"
  },
  {
-  "id": "G0790",
+  "id": "G0789",
   "where": "gallery.js:11",
   "zh": "整副手牌",
   "en": "Whole hand"
  },
  {
-  "id": "G0791",
+  "id": "G0790",
   "where": "gallery.js:11",
-  "zh": "试穿预览",
+  "zh": "试披预览",
   "en": "Try-on preview"
+ },
+ {
+  "id": "G0791",
+  "where": "gallery.js:83",
+  "zh": "止旋",
+  "en": "Pause spin"
  },
  {
   "id": "G0792",
   "where": "gallery.js:83",
-  "zh": "暂停转动",
-  "en": "Pause spin"
+  "zh": "自旋",
+  "en": "Auto spin"
  },
  {
   "id": "G0793",
-  "where": "gallery.js:83",
-  "zh": "自动转动",
-  "en": "Auto spin"
+  "where": "gallery.js:85",
+  "zh": "重返牌桌 →",
+  "en": "Back to the table →"
  },
  {
   "id": "G0794",
   "where": "gallery.js:85",
-  "zh": "返回牌桌 →",
-  "en": "Back to the table →"
- },
- {
-  "id": "G0795",
-  "where": "gallery.js:85",
-  "zh": "返回主厅 →",
+  "zh": "重返主厅 →",
   "en": "Back to the hall →"
  },
  {
-  "id": "G0796",
+  "id": "G0795",
   "where": "gallery.js:136",
   "zh": " · 全套 52 张",
   "en": " · Full set of 52"
  },
  {
-  "id": "G0797",
+  "id": "G0796",
   "where": "gallery.js:137",
   "zh": "　·　运营方商店，L1 一笔交易",
   "en": "  ·  the operator's shop, one L1 transaction"
  },
  {
-  "id": "G0798",
+  "id": "G0797",
   "where": "gallery.js:146",
   "zh": "正在连接链上商店…",
   "en": "Reaching the shop on chain…"
  },
  {
+  "id": "G0798",
+  "where": "gallery.js:179",
+  "zh": "已披挂",
+  "en": "Equipped"
+ },
+ {
   "id": "G0799",
   "where": "gallery.js:179",
-  "zh": "已装备",
-  "en": "Equipped"
+  "zh": "已纳入",
+  "en": "Owned"
  },
  {
   "id": "G0800",
   "where": "gallery.js:179",
-  "zh": "已拥有",
-  "en": "Owned"
+  "zh": "试披中",
+  "en": "Trying on"
  },
  {
   "id": "G0801",
-  "where": "gallery.js:179",
-  "zh": "试穿中",
-  "en": "Trying on"
+  "where": "gallery.js:180",
+  "zh": "正使用",
+  "en": "In use"
  },
  {
   "id": "G0802",
   "where": "gallery.js:180",
-  "zh": "使用中",
-  "en": "In use"
+  "zh": "披挂整套",
+  "en": "Equip set"
  },
  {
   "id": "G0803",
   "where": "gallery.js:180",
-  "zh": "装备整套",
-  "en": "Equip set"
- },
- {
-  "id": "G0804",
-  "where": "gallery.js:180",
-  "zh": "购买整套  ",
+  "zh": "购入整套  ",
   "en": "Buy the set  "
  },
  {
-  "id": "G0805",
+  "id": "G0804",
   "where": "gallery.js:190",
   "zh": "卡面工坊",
   "en": "Card Atelier"
  },
  {
-  "id": "G0806",
+  "id": "G0805",
   "where": "gallery.js:194",
-  "zh": "移动指针或滑动大图查看材质　·　← → 切换卡牌",
+  "zh": "移动指针或滑动大图细察肌理　·　← → 切换牌面",
   "en": "Move the pointer or swipe the card to see its finish  ·  ← → to change cards"
  },
  {
-  "id": "G0807",
+  "id": "G0806",
   "where": "gallery.js:195",
   "zh": "卡面以代币形式存进你的钱包，只改变卡牌外观，不影响规则。",
   "en": "The set is a token in your wallet. It changes how the cards look, never the rules."
  },
  {
-  "id": "G0808",
+  "id": "G0807",
   "where": "gallery.js:196",
-  "zh": "用 EMB 购买",
+  "zh": "以 EMB 购入",
   "en": "Buy with EMB"
  },
  {
-  "id": "G0809",
+  "id": "G0808",
   "where": "gallery.js:198",
   "zh": "极限倾角",
   "en": "Extreme tilt"
  },
  {
-  "id": "G0810",
+  "id": "G0809",
   "where": "gallery.js:198",
-  "zh": "依次查看四个最大倾角",
+  "zh": "依序鉴赏四处极限倾角",
   "en": "Show the four largest tilts in turn"
  },
  {
-  "id": "G0811",
+  "id": "G0810",
   "where": "gallery.js:199",
   "zh": "大图",
   "en": "Large view"
  },
  {
-  "id": "G0812",
+  "id": "G0811",
   "where": "gallery.js:199",
   "zh": "卡面系列",
   "en": "Card sets"
  },
  {
-  "id": "G0813",
+  "id": "G0812",
   "where": "gallery.js:199",
-  "zh": "选择花色",
+  "zh": "择取花色",
   "en": "Choose a suit"
  },
  {
-  "id": "G0814",
+  "id": "G0813",
   "where": "gallery.js:199",
-  "zh": "材质",
+  "zh": "肌理",
   "en": "Finish"
  },
  {
@@ -4904,7 +4898,7 @@
  {
   "id": "P01-效",
   "where": "src/folio.js catalog 1",
-  "zh": "计分的新月牌光值 +16，有印记再 +8。",
+  "zh": "计分的新月牌光值 +16，若带印记再 +8。",
   "en": "Scoring Luna cards gain 16 light, plus 8 more if sealed."
  },
  {
@@ -4916,7 +4910,7 @@
  {
   "id": "P02-效",
   "where": "src/folio.js catalog 2",
-  "zh": "添火费用 −1，每次添火额外 +5 倍率。",
+  "zh": "添火耗费 −1，每次添火额外 +5 倍率。",
   "en": "Stoking costs 1 less and adds 5 extra mult."
  },
  {
@@ -4928,7 +4922,7 @@
  {
   "id": "P03-效",
   "where": "src/folio.js catalog 3",
-  "zh": "本场每弃掉 3 张牌，倍率 +1。",
+  "zh": "本场每弃置 3 张牌，倍率 +1。",
   "en": "+1 mult per 3 cards discarded this fight."
  },
  {
@@ -4940,19 +4934,19 @@
  {
   "id": "P04-效",
   "where": "src/folio.js catalog 4",
-  "zh": "首张计分牌再次计分。每有两张其他镜契，再多覆盖一张。",
+  "zh": "首张计分牌再计一次。每另持两张镜契，便多覆映一张。",
   "en": "Retrigger the first scoring card, and one more per two other Mirror pages."
  },
  {
   "id": "P05-名",
   "where": "src/folio.js catalog 5",
-  "zh": "无名之页",
+  "zh": "无名残卷",
   "en": "The Nameless"
  },
  {
   "id": "P05-效",
   "where": "src/folio.js catalog 5",
-  "zh": "倍率 ×1.5，有烬痕时 ×1.8。每场开始扣 2 余火。",
+  "zh": "倍率 ×1.5；若身负烬痕，则 ×1.8。每场启幕献出 2 余火。",
   "en": "×1.5 mult, or ×1.8 with Cinder Marks. Pay 2 fire at the start of each fight."
  },
  {
@@ -4964,14 +4958,14 @@
  {
   "id": "P06-效",
   "where": "src/folio.js catalog 6",
-  "zh": "每持有一种不同的契约，倍率 +2。",
+  "zh": "每持一种不同的契约，倍率 +2。",
   "en": "+2 mult per distinct covenant."
  },
  {
   "id": "P07-名",
   "where": "src/folio.js catalog 7",
-  "zh": "午夜时刻表",
-  "en": "Last Train"
+  "zh": "午夜星轨表",
+  "en": "Midnight Timetable"
  },
  {
   "id": "P07-效",
@@ -4988,7 +4982,7 @@
  {
   "id": "P08-效",
   "where": "src/folio.js catalog 8",
-  "zh": "每剩一次弃牌，倍率 +3。",
+  "zh": "每尚余一次弃牌，倍率 +3。",
   "en": "+3 mult for each remaining discard."
  },
  {
@@ -5012,7 +5006,7 @@
  {
   "id": "P10-效",
   "where": "src/folio.js catalog 10",
-  "zh": "每张计分的荆棘牌，余火 +1。每手最多 +2。",
+  "zh": "每张计分的荆棘牌，余火 +1。每手至多 +2。",
   "en": "Scoring Spina cards earn 1 fire each, up to 2 per play."
  },
  {
@@ -5036,7 +5030,7 @@
  {
   "id": "P12-效",
   "where": "src/folio.js catalog 12",
-  "zh": "一次打出 5 张时倍率 ×1.3。",
+  "zh": "一次打出 5 张时，倍率 ×1.3。",
   "en": "×1.3 mult when playing 5 cards."
  },
  {
@@ -5048,7 +5042,7 @@
  {
   "id": "P13-效",
   "where": "src/folio.js catalog 13",
-  "zh": "每持有 4 余火，倍率 +1。",
+  "zh": "每存有 4 余火，倍率 +1。",
   "en": "+1 mult per 4 fire held."
  },
  {
@@ -5060,7 +5054,7 @@
  {
   "id": "P14-效",
   "where": "src/folio.js catalog 14",
-  "zh": "以顺子、同花或同花顺达标，该牌型升一级。",
+  "zh": "以顺子、同花或同花顺偿清目标，该牌型晋升一级。",
   "en": "Clear with a straight, flush or straight flush to level that hand up."
  },
  {
@@ -5084,7 +5078,7 @@
  {
   "id": "P16-效",
   "where": "src/folio.js catalog 16",
-  "zh": "倍率 +1。每手首张参与计分且无印的新月牌，获得铜印。",
+  "zh": "倍率 +1。每手首张计分且无印的新月牌，烙上铜印。",
   "en": "+1 mult. Stamp the first unsealed scoring Luna each play with copper."
  },
  {
@@ -5096,19 +5090,19 @@
  {
   "id": "P17-效",
   "where": "src/folio.js catalog 17",
-  "zh": "倍率 +2，整副牌每有 4 张带印记的牌再 +1。",
+  "zh": "倍率 +2；整副牌组每有 4 张带印之牌，再 +1。",
   "en": "+2 mult and 1 more per 4 sealed cards in the deck."
  },
  {
   "id": "P18-名",
   "where": "src/folio.js catalog 18",
-  "zh": "引火泵",
-  "en": "Fire Pump"
+  "zh": "余烬风箱",
+  "en": "Ember Bellows"
  },
  {
   "id": "P18-效",
   "where": "src/folio.js catalog 18",
-  "zh": "添火费用 −1，额外 +5 倍率。超出目标每 25% 得 2 余火，每场最多 8。",
+  "zh": "添火耗费 −1，额外 +5 倍率。超出目标每 25% 获 2 余火，每场至多 8。",
   "en": "Stoke costs 1 less, gives 5 extra mult. Earn 2 fire per 25% over target, up to 8."
  },
  {
@@ -5120,7 +5114,7 @@
  {
   "id": "P19-效",
   "where": "src/folio.js catalog 19",
-  "zh": "每弃一张圣骸牌，下一手倍率 +3。",
+  "zh": "每弃置一张圣骸牌，下一手倍率 +3。",
   "en": "Discarding an Ossa card banks +3 mult for the next hand."
  },
  {
@@ -5132,7 +5126,7 @@
  {
   "id": "P20-效",
   "where": "src/folio.js catalog 20",
-  "zh": "增弃费用 −2，上限 +1。光值 +3，本场每弃一张再 +1。",
+  "zh": "增弃耗费 −2，上限 +1。光值 +3，本场每弃置一张再 +1。",
   "en": "An extra discard costs 2 less. Raise its limit by one. +3 light, and 1 more per card discarded this fight."
  },
  {
@@ -5144,7 +5138,7 @@
  {
   "id": "P21-效",
   "where": "src/folio.js catalog 21",
-  "zh": "复制右邻契页的能力，不能连续复制回声镜。保留本页品相。",
+  "zh": "复映右邻契页之力，不可连续复映回声镜。保留本页品相。",
   "en": "Copy the ability to the right, except another Echo. Keep this edition."
  },
  {
@@ -5168,7 +5162,7 @@
  {
   "id": "P23-效",
   "where": "src/folio.js catalog 23",
-  "zh": "顺子和同花只需 4 张，也适用于同花顺。",
+  "zh": "顺子与同花仅需 4 张，同花顺亦然。",
   "en": "Straights and flushes require just four cards, including straight flushes."
  },
  {
@@ -5180,7 +5174,7 @@
  {
   "id": "P24-效",
   "where": "src/folio.js catalog 24",
-  "zh": "同花判定时，荆棘牌视为日轮牌，其他契页仍按原花色。计分的日轮与荆棘牌倍率 +1，每手最多 2 张。",
+  "zh": "判定同花时，荆棘牌视作日轮牌（其余契页仍依原花色）。计分的日轮与荆棘牌倍率 +1，每手至多 2 张。",
   "en": "In flushes, Spina cards count as Sol. Other pages still read the printed suit. Scoring Sol and Spina cards gain +1 mult, up to 2 per play."
  },
  {
@@ -5192,7 +5186,7 @@
  {
   "id": "P25-效",
   "where": "src/folio.js catalog 25",
-  "zh": "打出的每一张牌都参与计分，包括副牌。每张计分牌倍率 +1，每手最多 2 张。",
+  "zh": "打出的每张牌皆纳入计分（陪牌亦然）。每张计分牌倍率 +1，每手至多 2 张。",
   "en": "Every card played scores, even kickers. Scoring cards gain +1 mult, up to 2 per play."
  },
  {
@@ -5204,19 +5198,19 @@
  {
   "id": "P26-效",
   "where": "src/folio.js catalog 26",
-  "zh": "顺子可以跳过一个点数，仅限一次。",
+  "zh": "顺子可越过一个点数，每手限一次。",
   "en": "A straight may skip one rank, once."
  },
  {
   "id": "P27-名",
   "where": "src/folio.js catalog 27",
-  "zh": "复利之树",
-  "en": "Money Tree"
+  "zh": "孳息枯木",
+  "en": "Grafting Tree"
  },
  {
   "id": "P27-效",
   "where": "src/folio.js catalog 27",
-  "zh": "每打出一次两对，此页永久累积 +1 倍率，持续到本局结束。",
+  "zh": "每打出一次两对，此页便永久铭刻 +1 倍率，直至本局终结。",
   "en": "Each two pair adds 1 mult to this page for the rest of this run."
  },
  {
@@ -5228,7 +5222,7 @@
  {
   "id": "P28-效",
   "where": "src/folio.js catalog 28",
-  "zh": "初持有 9 段烛芯，每段 +1 倍率。每场开始烧掉一段，耗尽消失。",
+  "zh": "初携 9 段烛芯，每段 +1 倍率。每场启幕燃尽一段，耗尽便化灰消逝。",
   "en": "9 wick segments, +1 mult each. Burns one as each fight begins. Lost at zero."
  },
  {
@@ -5240,7 +5234,7 @@
  {
   "id": "P29-效",
   "where": "src/folio.js catalog 29",
-  "zh": "每次持有此页并击败守窗人，乘数增加 0.3，初始 ×1。",
+  "zh": "每次携此页击溃守窗人，乘数便增 0.3，初始 ×1。",
   "en": "Starts at ×1 mult. Add 0.3 for each Warden cleared while held."
  },
  {
@@ -5252,7 +5246,7 @@
  {
   "id": "P30-效",
   "where": "src/folio.js catalog 30",
-  "zh": "倍率 ×2。每场结束有 1/6 的概率熄灭。",
+  "zh": "倍率 ×2。每场终了有 1/6 的概率彻底熄灭。",
   "en": "×2 mult. A 1 in 6 chance to go out after each fight."
  },
  {
@@ -5264,7 +5258,7 @@
  {
   "id": "P31-效",
   "where": "src/folio.js catalog 31",
-  "zh": "持有期间每过一场，此页售价增加 2 余火。每持有 3 场，倍率 +2。",
+  "zh": "携持期间每渡过一场，此页典当价增 2 余火。每携持 3 场，倍率 +2。",
   "en": "Resale value rises by 2 fire after each fight. +2 mult for every 3 fights held."
  },
  {
@@ -5276,7 +5270,7 @@
  {
   "id": "P32-效",
   "where": "src/folio.js catalog 32",
-  "zh": "开场摧毁右邻可出售的契页，将其售价的三倍永久累积为倍率。",
+  "zh": "启幕时吞噬右邻可典当的契页，将其典当价的三倍永久铭刻为倍率。",
   "en": "At fight start consume the sellable page on the right. Bank three times its sale value as mult for the rest of the run."
  },
  {
@@ -5288,13 +5282,13 @@
  {
   "id": "P33-效",
   "where": "src/folio.js catalog 33",
-  "zh": "每留一张 Q 或 K 在手中，倍率 ×1.3。",
+  "zh": "掌中每留存一张 Q 或 K，倍率 ×1.3。",
   "en": "Each queen or king held in hand gives ×1.3 mult."
  },
  {
   "id": "P34-名",
   "where": "src/folio.js catalog 34",
-  "zh": "终夜来函",
+  "zh": "终夜催命函",
   "en": "Final Notice"
  },
  {
@@ -5306,13 +5300,13 @@
  {
   "id": "P35-名",
   "where": "src/folio.js catalog 35",
-  "zh": "戴面具的经纪人",
+  "zh": "假面牙侩",
   "en": "The Broker"
  },
  {
   "id": "P35-效",
   "where": "src/folio.js catalog 35",
-  "zh": "持有期间每刷新一次拍卖行，此页累积 +1.5 倍率，向下取整。",
+  "zh": "携持期间每更易一次拍卖行，此页便铭刻 +1.5 倍率（向下取整）。",
   "en": "Gain 1.5 mult for each auction reroll while held, rounded down."
  },
  {
@@ -5336,7 +5330,7 @@
  {
   "id": "P37-效",
   "where": "src/folio.js catalog 37",
-  "zh": "每场首次出牌，所有计分牌额外计分一次。",
+  "zh": "每场首次出牌，所有计分牌皆再计一次。",
   "en": "Retrigger all scoring cards on the first play of each fight."
  },
  {
@@ -5348,7 +5342,7 @@
  {
   "id": "P38-效",
   "where": "src/folio.js catalog 38",
-  "zh": "本局每弃过 6 张牌，每张计分牌光值 +1。",
+  "zh": "本局每弃置过 6 张牌，每张计分牌光值 +1。",
   "en": "Scoring cards gain 1 light per 6 cards discarded this run."
  },
  {
@@ -5360,7 +5354,7 @@
  {
   "id": "P39-效",
   "where": "src/folio.js catalog 39",
-  "zh": "烬痕上限 +5。每层烬痕使本页乘数增加 0.2，初始 ×1。",
+  "zh": "烬痕上限 +5。每层烬痕使本页乘数增 0.2，初始 ×1。",
   "en": "Mark limit +5. Starts at ×1 mult. Add 0.2 per Cinder Mark."
  },
  {
@@ -5372,7 +5366,7 @@
  {
   "id": "P40-效",
   "where": "src/folio.js catalog 40",
-  "zh": "所有牌型以高一级的数值计分。每场开始扣 1 余火。",
+  "zh": "所有牌型皆依高一级的数值计分。每场启幕献出 1 余火。",
   "en": "All hand types count one level higher. Pay 1 fire at the start of each fight."
  },
  {
@@ -5384,7 +5378,7 @@
  {
   "id": "P41-效",
   "where": "src/folio.js catalog 41",
-  "zh": "指定一种牌型，升一级。",
+  "zh": "择定一种牌型，使其晋升一级。",
   "en": "Raise a chosen hand by one level."
  },
  {
@@ -5396,7 +5390,7 @@
  {
   "id": "P42-效",
   "where": "src/folio.js catalog 42",
-  "zh": "选 1 至 2 张手牌，改为指定花色。",
+  "zh": "择取 1 至 2 张手牌，改铸为指定花色。",
   "en": "Change the suit of 1 or 2 selected cards."
  },
  {
@@ -5408,7 +5402,7 @@
  {
   "id": "P43-效",
   "where": "src/folio.js catalog 43",
-  "zh": "将 1 至 2 张选中的手牌移出牌组，当下不补牌。",
+  "zh": "将 1 至 2 张择中的手牌焚出牌组，当下亦不补牌。",
   "en": "Remove 1 or 2 selected cards from the deck. No immediate draw."
  },
  {
@@ -5420,7 +5414,7 @@
  {
   "id": "P44-效",
   "where": "src/folio.js catalog 44",
-  "zh": "选一张牌，连同印记复制进牌组。",
+  "zh": "择取一张牌，连同印记复写进牌组。",
   "en": "Copy a selected card and its seal into your deck."
  },
  {
@@ -5432,7 +5426,7 @@
  {
   "id": "P45-效",
   "where": "src/folio.js catalog 45",
-  "zh": "选一张手牌，随机赋予一种印记，覆盖原印。",
+  "zh": "择取一张手牌，随机烙上一种印记，覆去原印。",
   "en": "Replace the seal on a selected card with a random one."
  },
  {
@@ -5444,7 +5438,7 @@
  {
   "id": "P46-效",
   "where": "src/folio.js catalog 46",
-  "zh": "消去最多 3 层烬痕。",
+  "zh": "涤去至多 3 层烬痕。",
   "en": "Clear up to 3 Cinder Marks."
  },
  {
@@ -5456,7 +5450,7 @@
  {
   "id": "P47-效",
   "where": "src/folio.js catalog 47",
-  "zh": "只在拍卖行使用。从尚未现身的传说页中选一张，须留有空位。",
+  "zh": "唯可于拍卖行中施用。自尚未现世的传说页中择取一张，须留有空位。",
   "en": "At auction, choose one unseen legendary page. Keep a slot free."
  },
  {
@@ -5480,7 +5474,7 @@
  {
   "id": "P49-效",
   "where": "src/folio.js catalog 49",
-  "zh": "只保留日轮和新月，每张两份，共 52 张。",
+  "zh": "唯留日轮与新月，每张两份，共 52 张。",
   "en": "Two copies each of Sol and Luna, 52 cards."
  },
  {
@@ -5492,7 +5486,7 @@
  {
   "id": "P50-效",
   "where": "src/folio.js catalog 50",
-  "zh": "移除所有 2、3、4，剩余 40 张全部带铜印。",
+  "zh": "剔除所有 2、3、4，余下 40 张皆烙有铜印。",
   "en": "No 2s, 3s or 4s. All 40 cards carry copper seals."
  },
  {
@@ -5504,7 +5498,7 @@
  {
   "id": "P51-效",
   "where": "src/folio.js catalog 51",
-  "zh": "初始携带 5 层烬痕和 22 余火，上限 +10。第二场起蔓延。",
+  "zh": "初入夜即携 5 层烬痕与 22 余火，上限 +10。第二场起开始蔓延。",
   "en": "Start with 5 Cinder Marks and 22 fire. Limit +10. Marks spread from fight two."
  },
  {
@@ -5516,7 +5510,7 @@
  {
   "id": "P52-效",
   "where": "src/folio.js catalog 52",
-  "zh": "顺子、同花、同花顺从 2 级开始。高牌和对子无法升级。",
+  "zh": "顺子、同花、同花顺皆自 2 级起算；高牌与对子永不晋升。",
   "en": "Straights, flushes and straight flushes start at level 2. High card and pair cannot level up."
  },
  {
@@ -5528,7 +5522,7 @@
  {
   "id": "P53-效",
   "where": "src/folio.js catalog 53",
-  "zh": "揭开 3 张契页，选择 1 张。需要契页空位。",
+  "zh": "启封 3 张契页，择取 1 张。须留有契页空位。",
   "en": "Choose one of three pages. Requires a free page slot."
  },
  {
@@ -5540,7 +5534,7 @@
  {
   "id": "P54-效",
   "where": "src/folio.js catalog 54",
-  "zh": "揭开 3 张秘术，选择 1 张。需要秘术空位。",
+  "zh": "启封 3 道秘术，择取 1 道。须留有秘术空位。",
   "en": "Choose one of three arcana. Requires a free arcana slot."
  },
  {
@@ -5552,7 +5546,7 @@
  {
   "id": "P55-效",
   "where": "src/folio.js catalog 55",
-  "zh": "从 4 张带印记的牌中挑选最多 2 张加入牌组。",
+  "zh": "自 4 张带印之牌中择取至多 2 张纳入牌组。",
   "en": "Add up to two of four sealed cards to your deck."
  },
  {
@@ -5564,7 +5558,7 @@
  {
   "id": "P56-效",
   "where": "src/folio.js catalog 56",
-  "zh": "达成目标，剩余出牌次数转为余火。",
+  "zh": "偿清目标后，尚余的出牌次数皆化作余火。",
   "en": "Reach the target to earn fire for unused hands."
  },
  {
@@ -5576,7 +5570,7 @@
  {
   "id": "P57-效",
   "where": "src/folio.js catalog 57",
-  "zh": "下一场将直面本夜的守窗人。",
+  "zh": "下一场便将直面今夜的守窗人。",
   "en": "A Warden awaits in the next fight."
  },
  {
@@ -5588,7 +5582,7 @@
  {
   "id": "P58-效",
   "where": "src/folio.js catalog 58",
-  "zh": "圣骸牌的基础光值归零，印记和契页依然生效。",
+  "zh": "圣骸牌的基础光值归零，印记与契页之力依然显效。",
   "en": "Ossa cards grant no base light. Seals and pages still work."
  },
  {
@@ -5600,7 +5594,7 @@
  {
   "id": "P59-效",
   "where": "src/folio.js catalog 59",
-  "zh": "出牌后额外丢失剩余手牌中最后摸入的一张。",
+  "zh": "每次出牌后，残存手牌中最后入掌的一张亦将随之消逝。",
   "en": "After each play, lose the last dealt card still held."
  },
  {
@@ -5612,7 +5606,7 @@
  {
   "id": "P60-效",
   "where": "src/folio.js catalog 60",
-  "zh": "必须出 5 张，手牌不足则全出。添火费用 +1。",
+  "zh": "每手须出满 5 张，手牌不足则尽数打出。添火耗费 +1。",
   "en": "Play five cards, or all if fewer remain. Stoking costs 1 more."
  },
  {
@@ -5624,7 +5618,7 @@
  {
   "id": "P61-效",
   "where": "src/folio.js catalog 61",
-  "zh": "离场时拿走余下最贵的契页，同价取左。守窗人将获得相应诅咒。",
+  "zh": "离场时攫走余下最贵重的契页（同价取左）。守窗人将因此背负相应咒印。",
   "en": "Takes the most expensive remaining page, leftmost on ties. It curses the next Warden fight."
  },
  {
@@ -5636,7 +5630,7 @@
  {
   "id": "P62-效",
   "where": "src/folio.js catalog 62",
-  "zh": "契页从左至右生效。可出售、换位，或用余火消去烬痕。",
+  "zh": "契页自左向右依序显效。可典当、易位，或以余火涤去烬痕。",
   "en": "Pages resolve left to right. Reorder, sell or spend fire to clear marks."
  },
  {
@@ -5648,7 +5642,7 @@
  {
   "id": "P63-效",
   "where": "src/folio.js catalog 63",
-  "zh": "第九场后，可以结算，也可以继续挑战。",
+  "zh": "渡尽第九场后，可即刻封卷，亦可踏入无尽永夜。",
   "en": "After nine fights, cash out or enter the endless nights."
  },
  {
@@ -5672,19 +5666,19 @@
  {
   "id": "D03",
   "where": "src/folio.js deployed 3",
-  "zh": "本场每弃掉 1 张牌，光值 +2。",
+  "zh": "本场每弃置 1 张牌，光值 +2。",
   "en": "+2 light per card discarded this fight."
  },
  {
   "id": "D04",
   "where": "src/folio.js deployed 4",
-  "zh": "首张计分牌再次计分。",
+  "zh": "首张计分牌再计一次。",
   "en": "Retrigger the first scoring card."
  },
  {
   "id": "D05",
   "where": "src/folio.js deployed 5",
-  "zh": "倍率 ×2。每场开始扣 2 余火。",
+  "zh": "倍率 ×2。每场启幕献出 2 余火。",
   "en": "×2 mult. Pay 2 fire at the start of each fight."
  },
  {
@@ -5702,7 +5696,7 @@
  {
   "id": "D08",
   "where": "src/folio.js deployed 8",
-  "zh": "每剩一次弃牌，倍率 +2。",
+  "zh": "每尚余一次弃牌，倍率 +2。",
   "en": "+2 mult for each remaining discard."
  },
  {
@@ -5726,13 +5720,13 @@
  {
   "id": "D12",
   "where": "src/folio.js deployed 12",
-  "zh": "一次打出 5 张时倍率 ×1.3。",
+  "zh": "一次打出 5 张时，倍率 ×1.3。",
   "en": "×1.3 mult when playing 5 cards."
  },
  {
   "id": "D13",
   "where": "src/folio.js deployed 13",
-  "zh": "每持有 8 余火，倍率 +1。",
+  "zh": "每存有 8 余火，倍率 +1。",
   "en": "+1 mult per 8 fire held."
  },
  {
@@ -5780,7 +5774,7 @@
  {
   "id": "C07",
   "where": "src/folio.js curses 7",
-  "zh": "开场 −3 余火",
+  "zh": "启幕 −3 余火",
   "en": "Pay 3 fire"
  },
  {
@@ -5828,13 +5822,13 @@
  {
   "id": "C15",
   "where": "src/folio.js curses 15",
-  "zh": "重复首项或目标 +15%",
+  "zh": "复映首咒或目标 +15%",
   "en": "Echo first or target +15%"
  },
  {
   "id": "C16",
   "where": "src/folio.js curses 16",
-  "zh": "开场 −2 余火",
+  "zh": "启幕 −2 余火",
   "en": "Pay 2 fire"
  },
  {
@@ -5870,7 +5864,7 @@
  {
   "id": "C22",
   "where": "src/folio.js curses 22",
-  "zh": "开场 −2 余火",
+  "zh": "启幕 −2 余火",
   "en": "Pay 2 fire"
  },
  {
@@ -5888,7 +5882,7 @@
  {
   "id": "C25",
   "where": "src/folio.js curses 25",
-  "zh": "开场 −4 余火",
+  "zh": "启幕 −4 余火",
   "en": "Pay 4 fire"
  },
  {
@@ -6308,7 +6302,7 @@
  {
   "id": "W-nav.play",
   "where": "site/index.html · site/site.js",
-  "zh": "玩法",
+  "zh": "戒律",
   "en": "How to play"
  },
  {
@@ -6332,19 +6326,19 @@
  {
   "id": "W-nav.music",
   "where": "site/index.html · site/site.js",
-  "zh": "原声",
+  "zh": "圣咏",
   "en": "Music"
  },
  {
   "id": "W-nav.faq",
   "where": "site/index.html · site/site.js",
-  "zh": "问答",
+  "zh": "问询",
   "en": "FAQ"
  },
  {
   "id": "W-cta.play",
   "where": "site/index.html · site/site.js",
-  "zh": "开始游戏",
+  "zh": "踏入圣堂",
   "en": "Play"
  },
  {
@@ -6356,19 +6350,19 @@
  {
   "id": "W-hero.tagline",
   "where": "site/index.html · site/site.js",
-  "zh": "在长夜尽头的圣堂里，一副牌，是你与讨债人之间唯一的东西。",
-  "en": "In a cathedral at the end of the night, a single deck is all that stands between you and the Collector."
+  "zh": "长夜尽头的灰烬圣堂中，唯有一副残牌、一缕余火，横亘于你与讨债人之间。",
+  "en": "In the Ashen Cathedral at night's end, a single deck and a dying ember are all that stand between you and the Collector."
  },
  {
   "id": "W-cta.trailer",
   "where": "site/index.html · site/site.js",
-  "zh": "观看预告",
+  "zh": "窥见预告",
   "en": "Watch the trailer"
  },
  {
   "id": "W-hero.fine",
   "where": "site/index.html · site/site.js",
-  "zh": "免费 · 浏览器即玩 · 游戏从 CKB 区块链上读取",
+  "zh": "免费 · 浏览器即玩 · 游戏自 CKB 区块链逐笔读取",
   "en": "Free · in your browser · the game is read from the CKB blockchain"
  },
  {
@@ -6404,25 +6398,25 @@
  {
   "id": "W-world.p1",
   "where": "site/index.html · site/site.js",
-  "zh": "灰烬圣堂建在长夜的尽头。守窗人看守着每一扇彩窗，讨债人记着每一笔账。",
+  "zh": "灰烬圣堂矗立于长夜的尽头。守窗人看守着每一扇彩窗，讨债人铭记着每一笔宿账。",
   "en": "The Ashen Cathedral stands at the end of the night. The Wardens keep every stained-glass window; the Collector keeps every account."
  },
  {
   "id": "W-world.p2",
   "where": "site/index.html · site/site.js",
-  "zh": "你手里只有一副五十二张的牌，和一点余火。打出牌型，点亮光值，在九场之内还清账额——否则，火就灭了。",
+  "zh": "你掌中所握，不过五十二张牌，与将熄的余火。结成牌型，燃起光值，在九场之内偿尽账额——否则，余火归灰。",
   "en": "All you hold is a deck of fifty-two cards and a little fire. Play hands, kindle light, and pay what you owe within nine fights. Or the fire goes out."
  },
  {
   "id": "W-world.quote",
   "where": "site/index.html · site/site.js",
-  "zh": "「长夜很长，火还没灭。」",
+  "zh": "「长夜漫漫，余火未熄。」",
   "en": "“The night is long; the fire is not out.”"
  },
  {
   "id": "W-play.kicker",
   "where": "site/index.html · site/site.js",
-  "zh": "玩法",
+  "zh": "戒律",
   "en": "How to play"
  },
  {
@@ -6434,13 +6428,13 @@
  {
   "id": "W-play.s1.t",
   "where": "site/index.html · site/site.js",
-  "zh": "组出牌型",
+  "zh": "结成牌型",
   "en": "Build a hand"
  },
  {
   "id": "W-play.s1.p",
   "where": "site/index.html · site/site.js",
-  "zh": "从八张手牌里选出最多五张：对子、顺子、同花……牌型决定这一手的基础光值与倍率。",
+  "zh": "自八张手牌中择取至多五张：对子、顺子、同花……牌型定下这一手的基础光值与倍率。",
   "en": "Pick up to five of your eight cards: a pair, a straight, a flush… The hand sets this play's base light and mult."
  },
  {
@@ -6452,19 +6446,19 @@
  {
   "id": "W-play.s2.p",
   "where": "site/index.html · site/site.js",
-  "zh": "每张牌、每页契页都会添上光值或倍率，两者相乘就是这一手的分数。达到守窗人的目标，这一场就过了。",
+  "zh": "每张牌、每页契页皆会添上光值或倍率，两者相乘便是这一手的得分。偿清守窗人的目标，方能渡过此场。",
   "en": "Every card and every page adds light or mult, and the two multiply into the hand's score. Reach the Warden's target and the fight is won."
  },
  {
   "id": "W-play.s3.t",
   "where": "site/index.html · site/site.js",
-  "zh": "契页改写规则",
+  "zh": "契页改写戒律",
   "en": "Pages bend the rules"
  },
  {
   "id": "W-play.s3.p",
   "where": "site/index.html · site/site.js",
-  "zh": "开局选三页本命契页，在拍卖行里再添。它们依次生效，组合起来会改写整局的算法。",
+  "zh": "启程择取三页本命契页，再于拍卖行中搜罗新页。它们依序显效，彼此共鸣，足以改写整局的算式。",
   "en": "Choose three pages to start, and buy more at auction. They take effect in order, and together they rewrite how a run adds up."
  },
  {
@@ -6476,7 +6470,7 @@
  {
   "id": "W-play.s4.p",
   "where": "site/index.html · site/site.js",
-  "zh": "过关后剩下的出牌次数化为余火。在拍卖行里用余火买契页、消烬痕，为下一场做准备。",
+  "zh": "渡过一关后，尚余的出牌次数皆化作余火。步入拍卖行，以余火购入契页、涤去烬痕，备战下一场试炼。",
   "en": "Plays you did not need become fire. At auction, spend it on pages and on clearing Cinder Marks before the next fight."
  },
  {
@@ -6488,7 +6482,7 @@
  {
   "id": "W-modes.title",
   "where": "site/index.html · site/site.js",
-  "zh": "六种入夜的方式",
+  "zh": "六种入夜之道",
   "en": "Six ways into the night"
  },
  {
@@ -6500,7 +6494,7 @@
  {
   "id": "W-modes.m1.p",
   "where": "site/index.html · site/site.js",
-  "zh": "三夜九场的完整旅程。藏家的咒印、守窗人的封印，过了第九场还有永夜。",
+  "zh": "三夜九场的完整朝圣。藏家的咒印、守窗人的封印，渡尽第九场后，更有无尽永夜相候。",
   "en": "The full journey: three nights, nine fights. Curses, the Raven Collector, the Wardens' seals, and past the ninth, the endless night."
  },
  {
@@ -6512,7 +6506,7 @@
  {
   "id": "W-modes.m2.p",
   "where": "site/index.html · site/site.js",
-  "zh": "九场、三位守窗人、午夜拍卖行。与链上对局相同的规则，随开随玩。",
+  "zh": "九场试炼、三位守窗人、午夜拍卖行。规则与链上对局无异，随时入局。",
   "en": "Nine fights, three Wardens, the midnight auction. The same rules as a run on chain, ready whenever you are."
  },
  {
@@ -6524,7 +6518,7 @@
  {
   "id": "W-modes.m3.p",
   "where": "site/index.html · site/site.js",
-  "zh": "把一局记在 CKB 上：种子来自区块，结果任何人都能复算。",
+  "zh": "将一局铭刻于 CKB 之上：种子生自区块，结果任谁皆可复算。",
   "en": "Record a run on CKB: its seed comes from a block, and anyone can replay the result."
  },
  {
@@ -6536,7 +6530,7 @@
  {
   "id": "W-modes.m4.p",
   "where": "site/index.html · site/site.js",
-  "zh": "两位玩家打同一个种子，在链上提交、揭示、结算，以卡牌为注。",
+  "zh": "两位旅人共赴同一种子，于链上承诺、揭示、定胜，以契页为注。",
   "en": "Two players play the same seed, commit, reveal and settle on chain, with cards at stake."
  },
  {
@@ -6548,19 +6542,19 @@
  {
   "id": "W-modes.m5.p",
   "where": "site/index.html · site/site.js",
-  "zh": "花庭绘卷、星轨仪、蚀夜绘卷、鎏金圣银——四套卡面，带视差全息与闪箔。",
+  "zh": "花庭绘卷、星轨仪、蚀夜绘卷、鎏金圣银——四套卡面，流转视差全息与鎏箔之光。",
   "en": "Garden Court, Orrery, Eclipse Ink, Gilded Silver: four card sets, with parallax holo and foil."
  },
  {
   "id": "W-modes.m6.t",
   "where": "site/index.html · site/site.js",
-  "zh": "新手教学",
+  "zh": "入夜指引",
   "en": "Tutorial"
  },
  {
   "id": "W-modes.m6.p",
   "where": "site/index.html · site/site.js",
-  "zh": "一步一步认识牌型、契页与守窗人，几分钟就能入局。",
+  "zh": "循序识得牌型、契页与守窗人，片刻便能入局。",
   "en": "Learn hands, pages and Wardens step by step, and be at the table in minutes."
  },
  {
@@ -6572,13 +6566,13 @@
  {
   "id": "W-chain.title",
   "where": "site/index.html · site/site.js",
-  "zh": "整个游戏，都在链上",
+  "zh": "整座圣堂，皆在链上",
   "en": "The whole game lives on chain"
  },
  {
   "id": "W-chain.p1.t",
   "where": "site/index.html · site/site.js",
-  "zh": "每一局都可验证",
+  "zh": "每一局皆可验证",
   "en": "Every run can be checked"
  },
  {
@@ -6590,7 +6584,7 @@
  {
   "id": "W-chain.p2.t",
   "where": "site/index.html · site/site.js",
-  "zh": "你的契页属于你",
+  "zh": "你的契页归属于你",
   "en": "Your pages are yours"
  },
  {
@@ -6602,25 +6596,25 @@
  {
   "id": "W-chain.p3.t",
   "where": "site/index.html · site/site.js",
-  "zh": "网站本身也在链上",
+  "zh": "网站本身亦在链上",
   "en": "The site itself is on chain"
  },
  {
   "id": "W-chain.p3.p",
   "where": "site/index.html · site/site.js",
-  "zh": "全部 274 个文件存于 CKBFS，点「开始游戏」后逐笔从区块读出、校验指纹再运行。",
+  "zh": "全部 274 个文件存于 CKBFS，点「踏入圣堂」后逐笔从区块读出、校验指纹再运行。",
   "en": "All 274 files live in CKBFS. Press Play and they are read block by block, checked against their fingerprints, and run."
  },
  {
   "id": "W-chain.p4.t",
   "where": "site/index.html · site/site.js",
-  "zh": "不想用钱包也能玩",
+  "zh": "不用钱包亦能入局",
   "en": "No wallet? Play anyway"
  },
  {
   "id": "W-chain.p4.p",
   "where": "site/index.html · site/site.js",
-  "zh": "本地练习、长夜契约、新手教学都不需要钱包。",
+  "zh": "本地练习、长夜契约、入夜指引都不需要钱包。",
   "en": "Practice, Nocturne and the tutorial need no wallet."
  },
  {
@@ -6638,7 +6632,7 @@
  {
   "id": "W-gallery.title",
   "where": "site/index.html · site/site.js",
-  "zh": "圣堂里的一夜",
+  "zh": "圣堂中的一夜",
   "en": "A night in the cathedral"
  },
  {
@@ -6650,7 +6644,7 @@
  {
   "id": "W-music.kicker",
   "where": "site/index.html · site/site.js",
-  "zh": "原声",
+  "zh": "圣咏",
   "en": "Soundtrack"
  },
  {
@@ -6662,13 +6656,13 @@
  {
   "id": "W-music.credit",
   "where": "site/index.html · site/site.js",
-  "zh": "基于 César da Rocha《Fantasy Choir 2》（CC0）编配，配乐随场景无缝切换。",
+  "zh": "基于 César da Rocha《Fantasy Choir 2》（CC0）编配，圣咏随场景无缝流转。",
   "en": "Arranged from “Fantasy Choir 2” by César da Rocha (CC0); the score moves with every scene."
  },
  {
   "id": "W-faq.kicker",
   "where": "site/index.html · site/site.js",
-  "zh": "问答",
+  "zh": "问询",
   "en": "FAQ"
  },
  {
@@ -6686,7 +6680,7 @@
  {
   "id": "W-faq.a1",
   "where": "site/index.html · site/site.js",
-  "zh": "本地练习、长夜契约、新手教学都不需要。上链对局、对决和卡面购买需要一个 CKB 钱包，例如 JoyID 或 MetaMask。",
+  "zh": "本地练习、长夜契约、入夜指引都不需要。上链对局、对决和卡面购买需要一个 CKB 钱包，例如 JoyID 或 MetaMask。",
   "en": "Not for practice, Nocturne or the tutorial. Runs on chain, duels and card sets need a CKB wallet such as JoyID or MetaMask."
  },
  {
@@ -6740,7 +6734,7 @@
  {
   "id": "W-final.title",
   "where": "site/index.html · site/site.js",
-  "zh": "火还没灭",
+  "zh": "余火未熄",
   "en": "The fire is not out"
  },
  {
@@ -6812,7 +6806,7 @@
  {
   "id": "L-find",
   "where": "game/public/ckbfs/loader.js",
-  "zh": "在链上寻找余烬",
+  "zh": "正于链上寻觅余烬",
   "en": "Seeking the embers on chain"
  },
  {
@@ -6830,55 +6824,55 @@
  {
   "id": "L-warm",
   "where": "game/public/ckbfs/loader.js",
-  "zh": "余温尚在",
+  "zh": "余温尚存",
   "en": "Still warm from last time"
  },
  {
   "id": "L-lore.0",
   "where": "game/public/ckbfs/loader.js",
-  "zh": "守窗人点亮了第一盏灯",
+  "zh": "守窗人已点亮第一盏灯",
   "en": "The Warden lights the first lamp"
  },
  {
   "id": "L-lore.1",
   "where": "game/public/ckbfs/loader.js",
-  "zh": "契页从灰里浮起",
+  "zh": "契页自灰烬深处浮起",
   "en": "Pages rise out of the ash"
  },
  {
   "id": "L-lore.2",
   "where": "game/public/ckbfs/loader.js",
-  "zh": "讨债人还在来的路上",
+  "zh": "讨债人仍行在来时的长路上",
   "en": "The Collector is still on the road"
  },
  {
   "id": "L-lore.3",
   "where": "game/public/ckbfs/loader.js",
-  "zh": "每一页都对过它的指纹",
+  "zh": "每一页皆已核验其古老指纹",
   "en": "Every page checked against its fingerprint"
  },
  {
   "id": "L-lore.4",
   "where": "game/public/ckbfs/loader.js",
-  "zh": "长夜很长，火还没灭",
+  "zh": "长夜漫漫，余火未熄",
   "en": "The night is long; the fire is not out"
  },
  {
   "id": "L-lore.5",
   "where": "game/public/ckbfs/loader.js",
-  "zh": "彩窗记得每一位来客",
+  "zh": "彩窗铭记着每一位踏入圣堂的来客",
   "en": "The rose window remembers every guest"
  },
  {
   "id": "L-lore.6",
   "where": "game/public/ckbfs/loader.js",
-  "zh": "圣骸不语，烛火作答",
+  "zh": "圣骸缄默，唯有烛火作答",
   "en": "The relics keep silent; the candles answer"
  },
  {
   "id": "L-lore.7",
   "where": "game/public/ckbfs/loader.js",
-  "zh": "不经人手，只经区块",
+  "zh": "不经人手，唯经区块",
   "en": "No hand between you and the blocks"
  },
  {

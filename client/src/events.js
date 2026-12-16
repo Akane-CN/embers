@@ -25,12 +25,12 @@ function tick(){
 }
 function perform(act){
  let v=score(s,s.pick,true),dark=s.pick.filter(c=>s.dark.includes(c))
- let result=act=='play'?type(v.t)+'   '+handScore(v):act=='discard'?t('已弃牌','Discarded'):t('已焚毁','Removed')
+ let result=act=='play'?type(v.t)+'   '+handScore(v):act=='discard'?t('已弃置','Discarded'):t('已焚尽','Removed')
  if(dark.length)result=dark.map(label).join(' · ')+'    /    '+result
  const play=act==='play',delay=low?0:play?56:45,travel=low?0:(play?316:375)+(dark.length?145:0)
  const countAt=travel+(s.pick.length-1)*delay+32,beat=108,heavy=play&&(v.t>=4||s.pts+v.pts>=goals[s.room]||s.burn>0)
  const impact=low?0:play?countAt+v.use.length*beat+164:countAt
- motion={act,start:now,countAt,beat,heavy,caption:t('结算中…','Resolving…'),result,score:v,delay,travel,impact,time:low?360:impact+(play?(heavy?820:655):45)}
+ motion={act,start:now,countAt,beat,heavy,caption:t('定算中…','Resolving…'),result,score:v,delay,travel,impact,time:low?360:impact+(play?(heavy?820:655):45)}
  // One gesture per hand, irrespective of its score, number of cards or motion settings.
  if(play)audio('cast'+(playVariant++%3))
  else audio(act==='page'?'burn':'sweep')
@@ -65,7 +65,7 @@ function keyAction(k){
   return
  }
  if(k=='low'){low=!low;save('low',low);return}
- if(k=='payBurn'){pop('');if(spend(s,'burn')){persist();burnAt=now;audio('burn');flash(t('已燃烧　/　倍率 +','Burned  /  mult +')+s.burn*3,920)}return}
+ if(k=='payBurn'){pop('');if(spend(s,'burn')){persist();burnAt=now;audio('burn');flash(t('已燃火　/　倍率 +','Burned  /  mult +')+s.burn*3,920)}return}
  if(k=='pay'){spend(s,choice);persist();audio('lower');pop('');return}
  if(k=='usePage'){pop('');perform('page');return}
  if(k=='trade'||k=='sign'){trial=[];pop(k=='sign'?'confirmCell':'trade');return}
@@ -94,7 +94,7 @@ function keyAction(k){
  if(k=='lang'){pop('settings');return}
  if(k.startsWith('lang-')){const l=k.slice(5);if(languages.some(([id])=>id===l)){lang=l;en=lang==='en';save('lang',lang);if(!native){document.documentElement.lang=htmlLang();bookText()}}return}
  if(k=='rewind'){
- try{rewind=reconstruct(recent());cursor=0;setScene('replay')}catch{flash(t('残卷复算不符，不能重放','Local tape mismatch'))}return
+ try{rewind=reconstruct(recent());cursor=0;setScene('replay')}catch{flash(t('残卷复算不符，无法重演','Local tape mismatch'))}return
  }
  if(k=='stepBack'||k=='stepNext'){cursor=(cursor+(k=='stepBack'?-1:1)+rewind.length)%rewind.length;audio('lower',.74);return}
  if(k=='backTape'){setScene('scroll');return}
@@ -111,7 +111,7 @@ function keyAction(k){
  if(k=='practice'||k=='relics'||k=='ckb'){seed=109;gear=[];mode=k=='ckb'?'ckb':'practice';setScene('gear');return}
  if(k=='duel'||k=='flag'){stage=k=='flag'?4:0;fair=false;duelCase=k=='flag'?(flag===4?4:2):0;setScene('duel');return}
  if(k=='fiber'||k=='settle'){chain=k=='fiber'?1:0;relic=payment=0;setScene(k);return}
- if(k=='memory'){let i=historyList.findIndex(v=>v.mode!='tutorial'&&v.phase=='won');if(i<0)return flash(t('最近二十卷未保留此局','No matching tape in recent history'));record=i;page=0;setScene('scroll');return}
+ if(k=='memory'){let i=historyList.findIndex(v=>v.mode!='tutorial'&&v.phase=='won');if(i<0)return flash(t('近二十卷残卷中未见此局','No matching tape in recent history'));record=i;page=0;setScene('scroll');return}
  if(k=='scroll'||k=='review'){record=page=0;setScene('scroll');return}
  if(k=='album'){album=0;setScene(k);return}
  if(k=='albumPrev'||k=='albumNext'){album=(album+(k=='albumPrev'?2:1))%3;return}
@@ -121,7 +121,7 @@ function keyAction(k){
  if(k=='begin'){ckb=0;if(mode=='ckb')pop('entry');else begin('practice');return}
  if(k=='retry'||k=='reset'){seed=s.seed;if(s.mode=='ckb'){gear=s.gear.slice();mode='ckb';ckb=0;setScene('gear');pop('entry')}else begin(s.mode,s.gear);return}
  if(k.startsWith('choose')||k=='skip'){
- if(!altar(s,k=='skip'?6:3+Number(k.slice(6))))return flash(t('已立誓或栏位已满','Already bound or slots full'))
+ if(!altar(s,k=='skip'?6:3+Number(k.slice(6))))return flash(t('已立誓约，或誓位已满','Already bound or slots full'))
  audio('deal');setScene('board');dealIn(s.hand);persist();revealAt=now;return
  }
  if(k=='advance'){stage=(stage+1)%5;if(stage==4){if(!fair&&[2,4].includes(duelCase)){flag=duelCase;save('flag',flag)}}return}
@@ -144,7 +144,7 @@ function keyAction(k){
  let c=shownHand()[+k.slice(4)];if(c==null)return
  toast='';if(s.pick.includes(c))s.pick=s.pick.filter(x=>x!=c)
  else if(s.pick.length<5){s.pick.push(c);lifts[c]={time:now}}
- else return flash(t('最多选择五张','Up to five cards'))
+ else return flash(t('至多择取五张','Up to five cards'))
  // A burst of taps is one action to the ear. No queued or trailing clicks.
  const time=native?now:performance.now()
  if(time-lastPick>380)audio(s.pick.includes(c)?'lift'+(pickVariant++%2):'lower')
@@ -153,18 +153,18 @@ function keyAction(k){
  }
  if(k=='clear'){s.pick=[];persist();return}
  if(k=='extra'||k=='stoke'){
- if(k=='extra'&&s.extra||k=='stoke'&&s.stoke>=2)return flash(t('本场次数已用完','Limit reached'))
+ if(k=='extra'&&s.extra||k=='stoke'&&s.stoke>=2)return flash(t('本场次数已尽','Limit reached'))
  if(s.e<(k=='extra'?5:3))return flash(t('余火不足','Insufficient fire'))
  choice=k;pop('spend');return
  }
- if(k=='discard'&&!s.dis)return flash(t('没有剩余弃牌次数','No discards left'))
- if(!s.pick.length)return flash(t('请先选牌','Select cards first'))
+ if(k=='discard'&&!s.dis)return flash(t('已无弃牌之机','No discards left'))
+ if(!s.pick.length)return flash(t('请先择牌','Select cards first'))
  if(k=='page'){
- if(s.pick.length>2||s.pick.some(c=>s.dark.includes(c)))return flash(t('选择一至两张明牌','Choose one or two visible cards'))
+ if(s.pick.length>2||s.pick.some(c=>s.dark.includes(c)))return flash(t('择取一至两张明牌','Choose one or two visible cards'))
  pop('page');return
  }
  if(k=='burn'){
- if(s.burn==3)return flash(t('本手已燃烧三次','Burn limit reached'))
+ if(s.burn==3)return flash(t('此手已三度燃火','Burn limit reached'))
  if(s.e<costs[s.burn])return flash(t('余火不足','Not enough fire'))
  pop(k);return
  }

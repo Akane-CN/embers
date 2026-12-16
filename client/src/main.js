@@ -7,20 +7,21 @@ function save(k,v){try{localStorage.setItem('embers.offline.'+k,JSON.stringify(v
 // the English. `en` stays the English switch the drawing code reads; Japanese lays out like Chinese.
 let lang=read('lang',null)??(read('en',false)?'en':'zh'),en=lang==='en',mute=read('mute',false),low=read('low',matchMedia('(prefers-reduced-motion:reduce)').matches),s=read('session',null),historyList=read('history',[]),light=read('light',false),flag=read('flag',false)
 let screen='hall',dialog='',gear=[],mode='practice',frozen=false,fast=false,notice,detail=-1,stage=0,duelCase=0,fair=false,record=0,chain=0,relic=0,payment=0,album=0,ckb=0,prev='',ac,seed=109
-const tr=z=>lang==='ja'&&typeof z==='string'?(JA[z]??z):z
-const t=(a,b)=>lang==='ja'?(Array.isArray(b)?b.map(tr):tr(b)):en?b:a
+// Japanese is keyed by the English; "English@Chinese" gives one context its own Japanese.
+const tr=(z,c)=>lang==='ja'&&typeof z==='string'?(JA[z+'@'+c]??JA[z]??z):z
+const t=(a,b)=>lang==='ja'?(Array.isArray(b)?b.map((x,i)=>tr(x,a[i])):tr(b,a)):en?b:a
 // Languages are chosen in Options (the top bar's language button opens it), each named in itself.
 const languages=[['zh','中文'],['en','English'],['ja','日本語']],langLabel=()=>Object.fromEntries(languages)[lang],htmlLang=()=>({zh:'zh-CN',en:'en',ja:'ja'})[lang]
 // A 52-card title: Chinese in 4.6, Japanese from the dictionary; in English the card is named by suit and rank.
 const cardTitle=c=>lang==='zh'?CATALOG[c].title:lang==='ja'?(JA_TITLES[c]||''):''
 const items=['lamp','mirror','crown','vespers','page','vow'],item=i=>t(['初晨灯盏','双生镜','荆棘冠','暮祷','焚页','蒙眼礼','离开祭坛'][i],['Dawn Lamp','Twin Mirror','Thorn Crown','Vespers','Burn a Page','Blind Vow','Pass'][i])
-const desc=i=>t(['每手计分日轮至少两张，灯盏叠一层。本场每层 +1 倍率，最多三层。','第一张计分牌的面值再计一次。每手一次，按选牌顺序。','本手已燃烧且出牌时余火 ≤ 3 E，倍率再乘 1.5。','本局每打出恰好五张，倍率 +2。占一格祝福位。','一次奇迹。移除一至两张明牌，本局不再抽到，当下不补牌。','普通同花光值翻倍。同花顺除外。每次发牌和补牌遮住最右新牌。'][i],['Score two Suns to gain a stack. +1 mult per stack this room, up to three.','Count the first scoring value twice, once per hand, in pick order.','After burning, multiply mult by 1.5 if you play with 3 E or less.','Play exactly five cards for +2 mult this run. Uses a blessing slot.','Once, remove 1–2 visible cards for this run. No immediate draw.','Double flushes, except straight flushes. Hide the last card of each deal and draw.'][i])
+const desc=i=>t(['每手计分日轮至少两张，灯盏叠一层。本场每层 +1 倍率，至多三层。','首张计分牌的面值再计一次。每手一次，依择牌顺序而定。','本手已然燃火，且出牌时余火 ≤ 3 E，倍率再乘 1.5。','本局每打出恰好五张，倍率 +2。占去一格祝福位。','一次性神迹。将一至两张明牌焚出本局，此后不再抽到，当下亦不补牌。','普通同花光值翻倍（同花顺除外）。每次发牌与补牌时，遮蔽最右新牌。'][i],['Score two Suns to gain a stack. +1 mult per stack this room, up to three.','Count the first scoring value twice, once per hand, in pick order.','After burning, multiply mult by 1.5 if you play with 3 E or less.','Play exactly five cards for +2 mult this run. Uses a blessing slot.','Once, remove 1–2 visible cards for this run. No immediate draw.','Double flushes, except straight flushes. Hide the last card of each deal and draw.'][i])
 const type=i=>t(['高牌','对子','两对','三条','顺子','同花','葫芦','四条','同花顺'][i],['High card','Pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush'][i])
 const boss=i=>t(['守门人','失声修士','无眼圣女'][i],['The Gatekeeper','The Mute Monk','The Eyeless Saint'][i])
 const label=c=>t(['日轮','新月','荆棘','圣骸'][U(c)],['Sol','Luna','Spina','Ossa'][U(c)])+' '+rank(c)
 const native=typeof document=='undefined',bone='#fff0ce',gold='#eed093',pale='#d5cabb',ice='#bfdbe4',red='#ff9275'
 let g,now=0,since=0,hover='',down='',toast='',until=0,hits=[],motion=null,lifts={},cardFocus=-1,mem={},revealAt=-2000,lastCue=0,loading=false,secret=false,modalAt=0,focusBack='',intro=0
-const recent=()=>historyList[record],sim=()=>t('模拟','SIM'),modeText=m=>m=='tutorial'?t('新手教学','Tutorial'):m=='ckb'?'CKB · '+sim():t('无钱包练习','Practice')
+const recent=()=>historyList[record],sim=()=>t('模拟','SIM'),modeText=m=>m=='tutorial'?t('入夜指引','Tutorial'):m=='ckb'?'CKB · '+sim():t('无钱包练习','Practice')
 const rune=()=>Math.sin(now/600),aura=(x,y,r,c)=>{let p=g.createRadialGradient(x,y,1,x,y,r);p.addColorStop(0,c);p.addColorStop(1,'transparent');rect(x-r,y-r,2*r,2*r,p)}
 function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
 function fade(x,y,w,h,colors,v=false){
@@ -48,15 +49,15 @@ function btn(...args){enamel.button(...args)}
 const link=(k,z,x,y,w=128,h=56,size=18)=>btn(k,z,x,y,w,'link',h,size)
 function bar(title,back='home'){
  fade(0,0,1280,85,['#040510e9','#07081185','transparent'],true)
- if(back)link(back,'‹  '+(back==='exit'?t('暂停','Pause'):back=='backTape'?t('残卷','Tape'):t('主厅','Hall')),74,36,125,68,20)
+ if(back)link(back,'‹  '+(back==='exit'?t('歇息','Pause'):back=='backTape'?t('残卷','Tape'):t('主厅','Hall')),74,36,125,68,20)
  if(title)txt(title,150,36,18,gold,screen==='board'?181:670,'left')
  if(screen==='board'){
   link('lens',t('视角','View')+' · '+(freeLens?t('自由','Free'):t(['斜俯','侧席','俯视'][tableAngle],['High','Side','Top'][tableAngle])),420,34,151,60,17)
-  link('inspect',t('看牌  ◇','Inspect'),804,34,105,60,18)
+  link('inspect',t('鉴牌  ◇','Inspect'),804,34,105,60,18)
  }
  if(screen==='board')link('collection',t('卡面工坊','Atelier'),935,36,139,60,19)
  link('lang',langLabel(),1064,36,72,69)
- link('sound',mute?t('静音','Muted'):t('声音','Sound'),1142,36,78,69)
+ link('sound',mute?t('静默','Muted'):t('回响','Sound'),1142,36,78,69)
  link('settings',t('设置','Options'),1225,36,84,69)
 }
 function setScene(a){screen=a;since=now;dialog='';toast='';hover='';cardFocus=-1;down='';intro=now}

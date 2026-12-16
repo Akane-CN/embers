@@ -32,14 +32,14 @@ function basePose(c,i,n){
  return next
 }
 function cardInfo(c){
- if(s.dark.includes(c))return [t('暗牌','Veiled'),t('花色与面值未知','Suit and value hidden'),t('出牌或弃牌时揭晓','Play or discard to reveal')]
+ if(s.dark.includes(c))return [t('暗牌','Veiled'),t('花色与点数隐于幕后','Suit and value hidden'),t('打出或弃置方显真容','Play or discard to reveal')]
  const j=s.pick.indexOf(c),full=j<0&&s.pick.length===5
  const list=j>=0?s.pick:full?[c]:[...s.pick,c],p=score(s,list)
  const title=label(c)+(en?'':'  ·  '+cardTitle(c))
- const caption=j>=0?t('第 '+(j+1)+' 张','Pick '+(j+1)):full?t('单张','Solo'):t('加入后','If picked')
- const sum=p.hidden?t('有暗牌，结算时揭晓','Veiled hand, score hidden'):type(p.t)+'   '+p.base+' × '+p.m+(p.factor===2?' × 2':'')+' = '+p.pts
- const status=full?t('已选满 5 张','Hand full'):p.hidden?t('含暗牌','Veiled'):p.use.includes(c)?t('计分牌','Scores'):t('不计分','Not scoring')
- return [title,caption+'   ·   '+sum,t('面值 ','Value ')+V(c)+'    /    '+status+'    /    '+t('右键看牌','Right-click to view')]
+ const caption=j>=0?t('第 '+(j+1)+' 张','Pick '+(j+1)):full?t('单张','Solo'):t('并入后','If picked')
+ const sum=p.hidden?t('内含暗牌，定算时方显','Veiled hand, score hidden'):type(p.t)+'   '+p.base+' × '+p.m+(p.factor===2?' × 2':'')+' = '+p.pts
+ const status=full?t('已择满 5 张','Hand full'):p.hidden?t('含暗牌','Veiled'):p.use.includes(c)?t('计分牌','Scores'):t('不计分','Not scoring')
+ return [title,caption+'   ·   '+sum,t('面值 ','Value ')+V(c)+'    /    '+status+'    /    '+t('右键鉴牌','Right-click to view')]
 }
 function cardTip(c){
  const [title,sum,meta]=cardInfo(c),hidden=s.dark.includes(c)
@@ -57,10 +57,10 @@ function board(){
  const q=resolving&&low?1:resolving?sat01((elapsed-motion.impact)/480):0,rolling=Math.round(total*easeOut(q))
  const strike=low?0:Math.sin(Math.PI*sat01(q*1.6))*(1-q)
  deskHUD(v,goal,rolling,r,tut,curse,ci,total,resolving,elapsed,strike)
- let hint=tut?s.pts?t('打出保留的两张 9，凑成对子。','Play the two nines for a pair.'):t('打出 4、5、6、7、8 的顺子，留下两张 9。','Play 4, 5, 6, 7, 8. Keep both nines.'):s.last?type(s.last.t)+'    '+handScore(s.last):t('选择 1 至 5 张牌，按选牌顺序结算','Choose 1–5 cards. Pick order matters.')
- if(s.burn)hint=t('本手燃烧倍率 +','Burn mult +')+s.burn*3
+ let hint=tut?s.pts?t('打出留下的两张 9，结成对子。','Play the two nines for a pair.'):t('打出 4、5、6、7、8 之顺子，留存两张 9。','Play 4, 5, 6, 7, 8. Keep both nines.'):s.last?type(s.last.t)+'    '+handScore(s.last):t('择取 1 至 5 张牌，依择牌顺序定算','Choose 1–5 cards. Pick order matters.')
+ if(s.burn)hint=t('本手燃火倍率 +','Burn mult +')+s.burn*3
  if(v?.fx?.length)hint=v.fx.map(([i,x])=>item(i)+' '+x).join('   /   ')
- if(v?.hidden)hint=t('暗牌在出牌或弃牌时揭晓','Play or discard to reveal')
+ if(v?.hidden)hint=t('暗牌将于出牌或弃置时揭晓','Play or discard to reveal')
  const hand=shownHand(),cc=hand[ci]
  if(cc!=null&&!motion){
   cardTip(cc)
@@ -68,14 +68,14 @@ function board(){
  }
  if(hover==='byRank'||hover==='bySuit'){
   const rank=hover==='byRank'
-  hint=sortMode===(rank?'rank':'suit')?t('再次点击恢复发牌顺序','Click again to restore deal order'):rank?t('A 到 2，保留选牌顺序','Ace to two · pick order stays the same'):t('日轮、新月、荆棘、圣骸 · 同花色按牌面排列','Sol, Luna, Spina, Ossa · by rank within each suit')
+  hint=sortMode===(rank?'rank':'suit')?t('再次轻点可复原发牌次序','Click again to restore deal order'):rank?t('A 至 2，保留择牌次序','Ace to two · pick order stays the same'):t('日轮、新月、荆棘、圣骸 · 同花色依点数排列','Sol, Luna, Spina, Ossa · by rank within each suit')
  }
- if(hover==='lens'||orbitDrag)hint=t('按住桌面拖动调整视角，按 V 切换机位','Drag the table to orbit. Press V to switch views.')
- if(hover==='inspect')hint=t('右键或长按任意手牌，也可按 I 看牌','Right-click or hold a card, or press I to inspect.')
+ if(hover==='lens'||orbitDrag)hint=t('按住牌桌拖动可旋动视角，按 V 切换机位','Drag the table to orbit. Press V to switch views.')
+ if(hover==='inspect')hint=t('右键或长按任意手牌，亦可按 I 细察牌面','Right-click or hold a card, or press I to inspect.')
  if(motion)hint=motion.caption
  if(resolving&&!low&&elapsed>=motion.countAt&&elapsed<motion.impact)hint=""
  if(hint)scoreRibbon(640,321,hint,gold,18)
- bar(modeText(s.mode)+'   /   '+t('关卡','Stage')+'   '+(r+1)+' / 3','exit')
+ bar(modeText(s.mode)+'   /   '+t('试炼幕','Stage')+'   '+(r+1)+' / 3','exit')
  const moving=[],rest=[],index=ci,kept=hand.filter(c=>!s.pick.includes(c))
  const focus=motion?-1:index
  for(let [i,c] of hand.entries()){
@@ -100,7 +100,7 @@ function board(){
   // Stable, non-overlapping hit bands. Raising a card never moves a neighbour's target.
   const center=fanPlace(i,s.hand.length).x
   const left=i===0?center-76:center-56,right=i===s.hand.length-1?center+76:center+56
-  hit('card'+i,(hidden?t('暗牌','Veiled'):label(c))+(sel?t(' 已选',' selected'):''),(left+right)/2,fanPlace(i,hand.length).y-23,right-left,248)
+  hit('card'+i,(hidden?t('暗牌','Veiled'):label(c))+(sel?t(' 已择',' selected'):''),(left+right)/2,fanPlace(i,hand.length).y-23,right-left,248)
  }
  const active=rest.filter(o=>o.sel&&o.u===1).sort((a,b)=>a.j-b.j)
  if(!motion&&!low&&active.length>1){
@@ -125,14 +125,14 @@ function board(){
   countStage(motion,elapsed)
   if(resolving&&elapsed>=motion.impact){g.save();g.translate(0,87);burst(motion,elapsed-motion.impact);g.restore();lightMeter(v,goal,rolling)}
   commandRail()
-  btn('fast',t('跳过结算','Skip'),640,666,220,'red',65);return
+  btn('fast',t('略过定算','Skip'),640,666,220,'red',65);return
  }
  commandRail()
- btn('discard',t('弃牌','Discard')+'   D',382,666,194,s.dis&&s.pick.length?'blue':'dim',68)
+ btn('discard',t('弃置','Discard')+'   D',382,666,194,s.dis&&s.pick.length?'blue':'dim',68)
  btn('play',t('出　牌','Play')+'   Enter',640,666,262,s.pick.length?'red':'dim',78,25)
- btn('burn',t('燃烧','Burn')+'   '+(fee?fee+' E / +3×':'MAX')+'   S',914,666,237,fee&&s.e>=fee?'plain':'dim',68,19)
- link(tut?'reset':s.pages?'page':'clear',tut?t('重置教学','Reset'):s.pages?item(4)+' ×'+s.pages:t('取消选牌','Clear'),127,666,177,79,19)
- link('help',t('牌型表','Hands')+'  ?',1160,666,153,79,19)
+ btn('burn',t('燃火','Burn')+'   '+(fee?fee+' E / +3×':'MAX')+'   S',914,666,237,fee&&s.e>=fee?'plain':'dim',68,19)
+ link(tut?'reset':s.pages?'page':'clear',tut?t('重设指引','Reset'):s.pages?item(4)+' ×'+s.pages:t('撤选','Clear'),127,666,177,79,19)
+ link('help',t('牌型录','Hands')+'  ?',1160,666,153,79,19)
 }
 let dealBatch=[],orderAt=-5000,dealStart=-5000,burnAt=-5000,oldFan=new Map()
 function fanPlace(i,n){

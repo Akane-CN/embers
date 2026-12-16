@@ -22,7 +22,7 @@ function reconstruct(a){
 function replayView(){
  let f=rewind[cursor],l=f.action
  backdrop('table',.47)
- bar(t('本地逐手重放   /   未上链','Local replay  /  Off chain'),'backTape')
+ bar(t('本地逐手重演   /   未上链','Local replay  /  Off chain'),'backTape')
  title(boss(f.room),t('种子 ','Seed ')+recent().seed+'    /    '+t('本地复算一致','Local replay matched')+'    /    '+(cursor+1)+'  /  '+rewind.length)
  const [name,effect]=describe(l)
  let showCards=['play','discard','page'].includes(l.act)
@@ -43,6 +43,6 @@ function replayView(){
  let gain=f.clear?t('过关回火 +','Clear +')+(f.room===2?5:3)+' E   /   ':''
  txt(gain+t('余火 ','Fire ')+f.before+' → '+f.e+' E     /     '+t('累计光值 ','Total ')+f.total,640,555,22)
  link('stepBack',t('‹  上一步','‹  Previous'),300,660,240,85,23)
- btn('backTape',t('返回残卷','Back to tape'),640,659,285,'red',82)
- link('stepNext',cursor===rewind.length-1?t('从头重放  ›','Restart  ›'):t('下一步  ›','Next  ›'),980,660,240,85,23)
+ btn('backTape',t('重返残卷','Back to tape'),640,659,285,'red',82)
+ link('stepNext',cursor===rewind.length-1?t('从头重演  ›','Restart  ›'):t('下一步  ›','Next  ›'),980,660,240,85,23)
 }

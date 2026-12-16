@@ -113,24 +113,24 @@ function deskHUD(v,goal,rolling,r,tut,curse,ci,total,resolving,elapsed,strike){
  art('fire',273,95,41,41,1,true);txt(t('余火','Fire'),318,95,17,pale);txt(s.e+' E',389,95,27,gold,86)
  rule(339,118,170,false)
  txt(t('出牌  ','Play  ')+s.hands,291,140,19,bone,84)
- txt(t('弃牌  ','Draw  ')+s.dis,386,140,19,ice,83)
+ txt(t('弃置  ','Draw  ')+s.dis,386,140,19,ice,83)
  if(!tut){
   link('extra',t('续手 5E','Hand 5E'),291,179,91,45,16)
   link('stoke',t('拨火 3E','Draw 3E'),387,179,91,45,16)
- }else txt(t('教学限定资源','Tutorial limits'),339,179,16,gold)
+ }else txt(t('指引限定资材','Tutorial limits'),339,179,16,gold)
  const preview=resolving&&(motion.shown||elapsed>=motion.countAt)?motion.score:v
  txt(preview?.hidden?t('暗牌','Veiled'):preview?type(preview.t):t('本手预估','Preview'),941,92,20,gold)
  txt(!preview?'—':preview.hidden?'?  ×  ?':preview.base+'  ×  '+preview.m+(preview.factor===2?'  ×  2':''),941,119,19,bone,184)
  txt(preview?.hidden?'?':preview?.pts??0,941,151,33,'#ffdc89',192,'center',true)
  let gap=goal-s.pts-(preview?.pts||0)
- txt(preview?.hidden?t('出牌后揭晓','Revealed on play'):gap>0?t('还差 ','Need ')+gap:t('本手可过关','Will clear'),941,185,16,gap<=0?'#95f7d6':pale)
+ txt(preview?.hidden?t('出牌后显容','Revealed on play'):gap>0?t('尚欠 ','Need ')+gap:t('此手可渡关','Will clear'),941,185,16,gap<=0?'#95f7d6':pale)
  if(!motion){
-  btn('byRank',t('按牌面排序','By rank'),884,245,119,sortMode==='rank'?'red':'plain',46,17)
-  btn('bySuit',t('按花色排序','By suit'),1005,245,119,sortMode==='suit'?'red':'plain',46,17)
+  btn('byRank',t('依点数理牌','By rank'),884,245,119,sortMode==='rank'?'red':'plain',46,17)
+  btn('bySuit',t('依花色理牌','By suit'),1005,245,119,sortMode==='suit'?'red':'plain',46,17)
  }
  const gs=[...s.gear,...Array(s.prayer).fill(3),...(s.vow?[5]:[])]
  gs.forEach((j,i)=>{let x=242+i*44;art(items[j],x,244,39,39,1,hover==='info'+i||v?.fx?.some(a=>a[0]===j));hit('info'+i,item(j),x,244,44,50)})
- if(!gs.length&&!resolving){fade(237,226,199,34,['transparent','#0a0e17c0','transparent']);txt(t('已选  ','Picked  ')+s.pick.length+'  /  5',338,244,17,bone)}
+ if(!gs.length&&!resolving){fade(237,226,199,34,['transparent','#0a0e17c0','transparent']);txt(t('已择  ','Picked  ')+s.pick.length+'  /  5',338,244,17,bone)}
  const ddx=Math.min(1200,pileSpot[0]),ddy=pileSpot[1]+(s.deck.length*.53)+83
  fade(ddx-71,ddy-19,142,38,['transparent','#09090ce0','#080811e0','transparent'])
  const caption=t('牌库  ','Deck  ')+s.deck.length
@@ -187,17 +187,17 @@ function inspection(){
  txt(t('手牌','Hand')+'   '+n+'  /  '+(q.total||s.hand.length),240,210,19,pale)
  rule(240,240,216)
  txt(title,240,289,38,bone,288,'center',true)
- txt(q.blind?t('结算时揭晓','Reveal on play'):label(q.c)+'   ·   '+skinName(wallet.active),240,345,19,col,279)
+ txt(q.blind?t('定算时显容','Reveal on play'):label(q.c)+'   ·   '+skinName(wallet.active),240,345,19,col,279)
  if(q.note)prose(q.note,240,387,315,17,gold,24,2)
  link('inspectPrev','‹   '+t('上一张','Previous'),240,455,180,70,22)
- txt(side?t('牌背','Back'):t('正面','Face'),1040,210,20,col)
+ txt(side?t('牌背','Back'):t('牌面','Face'),1040,210,20,col)
  rule(1040,240,216)
- txt(t('拖动卡牌旋转','Drag to rotate'),1040,289,27,bone,310)
- txt(t('左右键换牌   ·   F 翻面','← →  Browse   ·   F  Flip'),1040,340,18,pale,282)
+ txt(t('拖动卡牌旋动鉴赏','Drag to rotate'),1040,289,27,bone,310)
+ txt(t('左右键易牌   ·   F 翻面','← →  Browse   ·   F  Flip'),1040,340,18,pale,282)
  link('inspectNext',t('下一张','Next')+'   ›',1040,455,180,70,22)
- hit('turnSurface',t('拖动旋转，点击翻面','Drag to orbit, click to flip'),640,325,480,574)
+ hit('turnSurface',t('拖动旋动，轻点翻面','Drag to orbit, click to flip'),640,325,480,574)
  btn('flip',t('翻　面','Flip'),524,660,184,'blue',64)
- btn('cancel',t('返回牌桌','Back to table'),756,660,227,'red',64)
+ btn('cancel',t('重返牌桌','Back to table'),756,660,227,'red',64)
 }
 function inspectPoint(e){
  const r=e.currentTarget.getBoundingClientRect()

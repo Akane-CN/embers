@@ -34,7 +34,7 @@ for (const f of files) {
   }
 }
 const { JA, JA_TITLES } = Function(read('src/lang-ja.js') + ';return {JA,JA_TITLES}')()
-const ja = (e) => JA[e] ?? ''
+const ja = (e, z) => JA[e + '@' + z] ?? JA[e] ?? ''
 
 // ---- the pages (契页), the v0.3 pages, the curses ----
 const folio = read('src/folio.js')
@@ -62,7 +62,7 @@ const W = Function('roman', 'const W = ' + loaderSrc.slice(loaderSrc.indexOf('co
 const entries = []
 const add = (section, id, zh, en, jaText, where) => entries.push({ section, id, zh, en, ja: jaText, where })
 let n = 0
-for (const p of game.values()) add('一、游戏界面', 'G' + String(++n).padStart(4, '0'), p.zh, p.en, ja(p.en), p.where)
+for (const p of game.values()) add('一、游戏界面', 'G' + String(++n).padStart(4, '0'), p.zh, p.en, ja(p.en, p.zh), p.where)
 catalog.forEach((r, i) => { add('二、契页（长夜契约规则）', `P${String(i).padStart(2, '0')}-名`, r[0], r[1], ja(r[1]), `src/folio.js catalog ${i}`); if (r[2]) add('二、契页（长夜契约规则）', `P${String(i).padStart(2, '0')}-效`, r[2], r[3], ja(r[3]), `src/folio.js catalog ${i}`) })
 deployed.forEach((r, i) => add('三、契页效果（v0.3 已部署规则）', `D${String(i).padStart(2, '0')}`, r[0], r[1], ja(r[1]), `src/folio.js deployed ${i}`))
 curses.forEach((r, i) => add('四、诅咒', `C${String(i).padStart(2, '0')}`, r[0], r[1], ja(r[1]), `src/folio.js curses ${i}`))

@@ -15,19 +15,19 @@ function title(z,sub){txt(z,640,103,40,bone,900);rule(640,142,478);txt(sub,640,1
 function choices(alt){
  backdrop('altar',.35)
  bar(alt?t('第一夜　/　余火 ','Night I  /  ')+s.e+' E':modeText(mode),alt?'exit':'home')
- title(alt?t('赐福祭坛','Altar of Grace'):t('圣物匣','Reliquary'),alt?t('下一个守窗人　·　','Next guardian  /  ')+boss(s.room+1)+(s.room?'   700   /   '+t('补牌时遮住最右新牌','Last new card veiled'):'   500   /   '+t('善用弃牌','Plan your discards')):t('按装备次序结算　·　最多三件，也可以空装出发','Resolve in equip order  /  Bring up to three, or none'))
+ title(alt?t('赐福祭坛','Altar of Grace'):t('圣物匣','Reliquary'),alt?t('下一位守窗人　·　','Next guardian  /  ')+boss(s.room+1)+(s.room?'   700   /   '+t('补牌时遮蔽最右新牌','Last new card veiled'):'   500   /   '+t('善用弃置之机','Plan your discards')):t('依披挂次序定算　·　至多三件，亦可空手起行','Resolve in equip order  /  Bring up to three, or none'))
  for(let i=0;i<3;i++){
  let x=283+357*i,id=i+(alt?3:0),key=(alt?'choose':'gear')+i,active=!alt&&gear.includes(i),hot=hover==key
  rim(x,207,333,306,active||hot);aura(x,293,135,active||hot?'#fc9c3452':'#02020bbb')
  art(items[id],x,275+(low?0:Math.sin(now/870+i)*3),110,110,1,active||hot)
  txt(item(id),x,386,27,active||hot?gold:bone,284)
  prose(desc(id),x,428,285,18,'#efe4ce',26,4)
- btn(key,alt?[t('接受祝福','Blessing'),t('收下奇迹','Miracle'),s.vow?t('已立誓','Bound'):t('立下誓约','Swear vow')][i]:active?t('已装备　','Equipped  ')+(gear.indexOf(i)+1):t('装备','Equip'),x,567,235,active||hot?'red':'plain',71)
- if(!alt){hit('proof'+i,t('来源与交易','Provenance'),x,311,270,202);txt(t('来源与交易','Provenance')+'  ›',x,352,16,hover=='proof'+i?'white':gold,210)}
+ btn(key,alt?[t('承接赐福','Blessing'),t('领受神迹','Miracle'),s.vow?t('已立誓','Bound'):t('立下誓约','Swear vow')][i]:active?t('已披挂　','Equipped  ')+(gear.indexOf(i)+1):t('披挂','Equip'),x,567,235,active||hot?'red':'plain',71)
+ if(!alt){hit('proof'+i,t('渊源与交易','Provenance'),x,311,270,202);txt(t('渊源与交易','Provenance')+'  ›',x,352,16,hover=='proof'+i?'white':gold,210)}
  }
- if(!alt&&mode=='practice'){link('seedNext',t('切换练习种子  ›','Change seed  ›'),995,663,284,82,20);txt(t('种子  ','Seed  ')+seed,283,663,20,gold)}
- if(alt)link('skip',t('不接受，直接离开','Pass and continue'),640,654,290,80,22)
- else btn('begin',mode=='ckb'?t('CKB 开局 · 模拟','CKB start · SIM'):t('出发','Begin'),640,661,362,'red',82)
+ if(!alt&&mode=='practice'){link('seedNext',t('更易练习种子  ›','Change seed  ›'),995,663,284,82,20);txt(t('种子  ','Seed  ')+seed,283,663,20,gold)}
+ if(alt)link('skip',t('婉拒赐福，径直离去','Pass and continue'),640,654,290,80,22)
+ else btn('begin',mode=='ckb'?t('CKB 开局 · 模拟','CKB start · SIM'):t('启程','Begin'),640,661,362,'red',82)
 }
 function plate(...args){enamel.casing(...args)}
 function endView(){
@@ -35,25 +35,25 @@ function endView(){
  farewell(won)
  bar(modeText(s.mode))
  g.save();g.translate(-52,0);const prevButtons=hits.length
- txt(won?(tut?t('彩窗已点亮','Window lit'):t('第一夜　破晓','Night I  /  Dawn')):t('余火沉寂','Silence falls'),360,156,44,won?bone:red,630)
+ txt(won?(tut?t('彩窗已复明','Window lit'):t('第一夜　破晓','Night I  /  Dawn')):t('余火归寂','Silence falls'),360,156,44,won?bone:red,630)
  rule(360,206,483);txt(t('累计光值','Total light'),234,260,20,pale);txt(t('余火','Embers'),491,260,20,pale)
  txt(s.total,234,323,61,gold);txt(s.e+' E',491,323,61,gold)
- txt(won?t('本地完成　·　过关回火 +','Local clear  /  Fire +')+(s.room==2?5:3)+' E':boss(s.room)+t('　·　还差 ','  /  Need ')+gap,360,389,23,won?bone:red)
- if(tut&&won)prose(s.e>=5?t('留住了火。下一间可以花 5 E 续手。','Fire saved. You can afford an extra hand for 5 E.'):t('点亮得更快。下一间暂时付不起 5 E 续手。','A faster clear. Not enough for the next 5 E hand.'),360,447,595,20,gold)
+ txt(won?t('本地完成　·　过关回火 +','Local clear  /  Fire +')+(s.room==2?5:3)+' E':boss(s.room)+t('　·　尚欠 ','  /  Need ')+gap,360,389,23,won?bone:red)
+ if(tut&&won)prose(s.e>=5?t('留住了火种。下一间尚可耗费 5 E 强续一手。','Fire saved. You can afford an extra hand for 5 E.'):t('点亮得更为迅捷，然下一间尚不足以支付 5 E 续手。','A faster clear. Not enough for the next 5 E hand.'),360,447,595,20,gold)
  else if(!won&&s.advice)prose(t('末手明牌参考　','Last visible option  ')+s.advice.cards.map(label).join(' · ')+'   '+type(s.advice.t)+' '+s.advice.pts,358,444,590,19,gold)
  else txt(chainRun?t('等待 CKB 重放　·　模拟','Awaiting CKB replay · SIM'):t('练习投影　·　无链上奖励','Practice only · No rewards'),360,443,20)
- btn('retry',tut?t('重置教学','Reset'):t('再试一次','Retry'),232,546,220,'plain',74)
+ btn('retry',tut?t('重设指引','Reset'):t('再试一局','Retry'),232,546,220,'plain',74)
  btn('review',t('命运残卷','Fate tape'),484,546,222,'plain',74)
  if(chainRun&&won)btn('settle',t('CKB 验证与奖励　·　模拟','CKB verification & rewards · SIM'),355,637,483,'red',77)
- else btn('returnHall',t('回到主厅','Return to hall'),355,637,320,'red',77)
+ else btn('returnHall',t('重返主厅','Return to hall'),355,637,320,'red',77)
  for(const b of hits.slice(prevButtons))b.x-=52
  g.restore()
 }
-const duelOpts=()=>[t('余火决胜','Fire decides'),t('平局','Draw'),t('仅甲揭示','A only'),t('双方超时','Both expire'),t('乙未通关','B fails')]
+const duelOpts=()=>[t('余火定胜','Fire decides'),t('平局','Draw'),t('仅甲揭示','A only'),t('双方逾时','Both expire'),t('乙未破局','B fails')]
 function duel(){
  backdrop('table',.5);bar('CKB L1   /   PvP   ·   '+sim())
  let j=duelCase
- let phases=[t('接受条件','Terms'),t('承诺','Commit'),t('揭示','Reveal'),t('CKB 重放','Replay'),t('判胜','Verdict')]
+ let phases=[t('接受条件','Terms'),t('承诺','Commit'),t('揭示','Reveal'),t('CKB 重放','Replay'),t('裁决','Verdict')]
  txt(fair?t('公平试炼　·　提案','Fair trial · Proposal'):t('神选试炼　·　自由决斗','Free duel'),640,92,35)
  phases.forEach((z,i)=>{txt(z,302+i*169,151,19,i<=stage?gold:'#b0a8a2');if(i<4)gem(386+i*169,151,3)})
  for(let i=0;i<2;i++){
@@ -64,15 +64,15 @@ function duel(){
  art(fair?'duel':items[i],x,258,87,87,1,true)
  txt(name+'　/　'+(fair?t('公共空装','Empty'):item(i)),x,329,23,bone,360)
  if(has){
- txt(j==4&&i?t('未通关','Failed'):t('九场通关','Nine cleared'),x,373,20)
+ txt(j==4&&i?t('未破局','Failed'):t('九场全破','Nine cleared'),x,373,20)
  txt('30,600   /   '+(i&&j!=1?9:7)+' E',x,418,35,stage==4&&((i&&j==0)||(!i&&(j==2||j==4)))?gold:bone)
- link('tape'+i,t('查看残卷','View tape'),x,464,217,53,17)
+ link('tape'+i,t('检视残卷','View tape'),x,464,217,53,17)
  }else{
  txt(stage>=3?t('未揭示','No reveal'):[fair?t('双空装 · 无押卡','No stakes'):t('锁定上述卡 × 1','Lock this card × 1'),t('等待承诺','Awaiting commitment'),t('已承诺 · 内容封存','Committed · sealed')][stage],x,399,23,gold)
  }
  }
  art('duel',640,326,75)
- let verdict=[t('乙胜　·　同为 30,600，余火 9 E 胜过 7 E','B wins on fire · 9 E beats 7 E'),t('三项相同　·　各归原主','Draw · cards returned'),t('仅甲有效揭示　·　甲胜','A wins by sole valid reveal'),t('双方未揭示　·　链上条件满足后各归原主','Neither revealed · return after L1 maturity'),t('甲胜　·　通关优先','A wins · clear comes first')][j]
+ let verdict=[t('乙胜　·　同为 30,600，余火 9 E 胜过 7 E','B wins on fire · 9 E beats 7 E'),t('三项皆同　·　各归原主','Draw · cards returned'),t('仅甲有效揭示　·　甲胜','A wins by sole valid reveal'),t('双方未揭示　·　链上条件满足后各归原主','Neither revealed · return after L1 maturity'),t('甲胜　·　破局为先','A wins · clear comes first')][j]
  let note=[fair?t('双空装演示，公共池尚需脚本支持。','Empty loadouts only. Pool needs script support.'):t('同种子独立作答。败者可能失去锁定卡。接受、承诺、揭示各 1 小时（示例）。','Async, same seed. Loser risks the locked card. 1 h per phase (sample).'),t('提交前备份盐与残卷。地址无法跨设备恢复私密材料。','Back up salt and tape first. An address alone cannot restore secrets.'),t('双方独立挑战结束。揭示之前看不到对手出牌。','Both runs ended. Plays stay sealed until reveal.'),t('CKB-VM 分别重放。依次比较通关、光值和含首领奖励的余火。','CKB-VM compares clear, light, then fire including boss reward.'),verdict][stage]
  if(stage==4&&!low&&[0,2,4].includes(j))aura(j==0?911:369,417,128,'#fbc8791f');txt(note,640,534,21,gold,1130)
  link('fair',fair?t('自由决斗','Free duel'):t('公平试炼 · 提案','Fair trial · proposal'),201,626,245,83)
@@ -99,15 +99,15 @@ function settlement(){
  btn('query',chain==5||payment==5?t('查询原交易','Check original'):t('查看路径与费用','Route and fees'),640,665,314,'red',78)
 }
 function describe(l){
- let z=({altar:item(l.j),clear:t('过关','Cleared'),burn:t('燃烧','Burn'),play:l.score?type(l.score.t):'',discard:t('弃牌','Discard'),page:item(4),extra:t('续手','Extra hand'),stoke:t('拨火','Stoke')})[l.act]
+ let z=({altar:item(l.j),clear:t('渡过','Cleared'),burn:t('燃火','Burn'),play:l.score?type(l.score.t):'',discard:t('弃置','Discard'),page:item(4),extra:t('续手','Extra hand'),stoke:t('拨火','Stoke')})[l.act]
  return [z,l.score?handScore(l.score):l.cost?'−'+l.cost+' E':l.pts||'',l.cards?.map(label).join('   ')||'']
 }
 function scrolls(){
  backdrop('altar',.68);bar(t('本地记录　/　非正式战绩','Local only · Unranked'))
  let a=recent()
- title(t('命运残卷','Fate tapes'),a?'AC-P0.2  /  '+modeText(a.mode)+'  /  '+t('固定种子 ','Fixed seed ')+a.seed+'  /  '+(a.gear.map(item).join(' → ')||t('空装','No relics')):t('完成一次试炼后，残卷将在此展开。','Finish a run to record your first tape.'))
+ title(t('命运残卷','Fate tapes'),a?'AC-P0.2  /  '+modeText(a.mode)+'  /  '+t('固定种子 ','Fixed seed ')+a.seed+'  /  '+(a.gear.map(item).join(' → ')||t('空装','No relics')):t('渡尽一次试炼后，残卷将于此缓缓展开。','Finish a run to record your first tape.'))
  if(!a)return
- btn('rewind',t('逐手重放','Replay'),1079,116,221,'blue',79)
+ btn('rewind',t('逐手重演','Replay'),1079,116,221,'blue',79)
  plate(640,211,1038,347)
  a.log.slice(page*5,page*5+5).forEach((l,i)=>{
  let [z,v,c]=describe(l),y=256+i*64
@@ -126,12 +126,12 @@ function other(){
  if(screen=='scroll')scrolls()
  if(screen=='replay')replayView()
  if(screen=='album'){
- art(['hall','crypt','god'][album],640,360,1280,720);bar(t('故事窗','Story glass'))
+ art(['hall','crypt','god'][album],640,360,1280,720);bar(t('追忆彩窗','Story glass'))
  fade(0,478,1280,242,['transparent','#040511b3','#040511f9'],true)
  txt([t('寂静修道院','Silent Abbey'),t('地下圣骸墓穴','Ossuary'),t('失落大圣堂','Lost Cathedral')][album],640,567,34)
- txt(!album?(light?t('第一夜已复明 · 练习投影','Night I · Practice projection'):t('完成第一夜，点亮这扇窗。','Clear Night I to restore the glass.')):t('氛围原画 · 章节未开放','Concept art · Chapter locked'),640,616,18)
+ txt(!album?(light?t('第一夜已复明 · 练习投影','Night I · Practice projection'):t('渡尽第一夜，以余火点亮此窗。','Clear Night I to restore the glass.')):t('幻象原画 · 章节未启','Concept art · Chapter locked'),640,616,18)
  link('albumPrev','‹  '+t('上一夜','Previous'),223,649,210,88);link('albumNext',t('下一夜','Next')+'  ›',1057,649,210,88)
- if(!album&&light)link('memory',t('回看残卷','Tapes'),640,677,200,68)
+ if(!album&&light)link('memory',t('回溯残卷','Tapes'),640,677,200,68)
  }
 }
 let page=0,choice='',backRecord='',scenario=0,source=0
@@ -139,50 +139,50 @@ const entryStates=()=>[t('持有与版本检查通过','Holdings and version mat
 function modal(){
  hits=[];rect(0,0,1280,720,'#020410b8')
  let d=dialog,head=(z,sub='')=>{plate(640,94,811,540);txt(z,640,156,32,gold,735);rule(640,202,580);if(sub)txt(sub,640,243,20,bone,729)}
- let ok=(key='cancel',z=t('返回','Back'))=>{if(key!='cancel')link('cancel',t('取消','Cancel'),451,564,198,83,21);btn(key,z,key=='cancel'?640:758,565,313,'red',81)}
+ let ok=(key='cancel',z=t('返回','Back'))=>{if(key!='cancel')link('cancel',t('罢手','Cancel'),451,564,198,83,21);btn(key,z,key=='cancel'?640:758,565,313,'red',81)}
  if(d==='inspect'){inspection();return}
  if(d=='burn'){
  let fee=costs[s.burn],v=score({...s,e:s.e-fee,burn:s.burn+1},s.pick)
- head(t('燃烧余火','Burn embers'),t('消耗 ','Spend ')+fee+' E　 /　'+t('本手倍率 +3','Hand mult +3'))
+ head(t('焚烧余火','Burn embers'),t('献出 ','Spend ')+fee+' E　 /　'+t('本手倍率 +3','Hand mult +3'))
  art('fire',433,364,127,127,1,true)
  txt(handScore(v),759,328,43,gold,428)
  txt(t('余火 ','Fire ')+s.e+' E   →   '+(s.e-fee)+' E',757,398,26)
- txt(t('确认后立即扣除。弃牌保留倍率，不退火。','Spent immediately. Discards keep the bonus without refund.'),640,484,19,pale,745)
- ok('payBurn',t('确认燃烧','Confirm burn'))
+ txt(t('决意后即刻燃尽。纵使弃牌亦留存倍率，余火不再归还。','Spent immediately. Discards keep the bonus without refund.'),640,484,19,pale,745)
+ ok('payBurn',t('决意燃火','Confirm burn'))
  }else if(d=='settings'){
  head(t('设置','Options'))
- const flag=on=>on?t('开','On'):t('关','Off')
- txt(t('语言','Language'),381,240,21,bone,137)
+ const flag=on=>on?t('启','On'):t('寂','Off')
+ txt(t('言语','Language'),381,240,21,bone,137)
  languages.forEach(([id,name],i)=>btn('lang-'+id,name,546+170*i,240,160,id===lang?'red':'plain',48,20))
- btn('sound',t('总声音','Master sound')+'    '+flag(!mute),468,298,300,'blue',48)
- btn('musicToggle',t('背景音乐','Music')+'    '+flag(musicOn),812,298,300,'blue',48)
+ btn('sound',t('圣堂总音','Master sound')+'    '+flag(!mute),468,298,300,'blue',48)
+ btn('musicToggle',t('圣咏乐章','Music')+'    '+flag(musicOn),812,298,300,'blue',48)
  const preview=orchestra?.manual
- const status=orchestra?.disabled?t('加载失败，点此重试','Retry music'):orchestra?.pending?t('载入中…','Loading…'):preview?t('临时试听  ·  恢复自动','Preview  ·  Resume auto'):t('随场景切换  ·  ','Auto  ·  ')+(orchestra?.section||'')
- btn('tunePrev',t('‹  上一首','‹  Prev'),380,356,126,'plain',46,18)
- btn('tuneNext',t('下一首  ›','Next  ›'),900,356,126,'plain',46,18)
+ const status=orchestra?.disabled?t('回响中断，轻触重唤','Retry music'):orchestra?.pending?t('唤起中…','Loading…'):preview?t('暂聆此曲  ·  复归随境','Preview  ·  Resume auto'):t('随境流转  ·  ','Auto  ·  ')+(orchestra?.section||'')
+ btn('tunePrev',t('‹  上一章','‹  Prev'),380,356,126,'plain',46,18)
+ btn('tuneNext',t('下一章  ›','Next  ›'),900,356,126,'plain',46,18)
  txt(orchestra?.label()||tunes[0][1],640,343,23,gold,364)
  if(preview||orchestra?.disabled)link('tuneAuto',status,640,372,339,33,16)
  else txt(status,640,372,16,pale,362)
- txt(t('牌桌音效','Effects'),381,418,21,bone,137)
+ txt(t('牌桌器物声','Effects'),381,418,21,bone,137)
  fxModes.forEach((id,i)=>{
   const active=id===fxMode
-  btn('fx-'+id,t(['轻柔','仅出牌','关闭'][i],['Soft','Play only','Off'][i]),546+170*i,418,160,active?'red':'plain',46,20)
+  btn('fx-'+id,t(['低回','唯出牌时','静默'][i],['Soft','Play only','Off'][i]),546+170*i,418,160,active?'red':'plain',46,20)
  })
- const note=mute?t('总声音已关闭','Master sound is muted'):fxMode==='off'?t('操作与结算静音','All effects muted'):fxMode==='play'?t('只在出牌时响一次','Only on play'):t('轻柔纸牌声，计分静音','Soft paper sounds')
+ const note=mute?t('圣堂总音已归静默','Master sound is muted'):fxMode==='off'?t('落牌与定算皆归无声','All effects muted'):fxMode==='play'?t('唯在出牌一刻轻响','Only on play'):t('唯闻纸页轻摩，定算无声','Soft paper sounds')
  txt(note+'    ·    Kenney  CC0',640,455,16,pale,673)
- btn('low',t('减少动态效果','Reduce motion')+'    '+flag(low),640,494,364,'blue',44)
+ btn('low',t('收敛流光动态','Reduce motion')+'    '+flag(low),640,494,364,'blue',44)
  ok()
- txt(t('1–8 选牌　Enter 出牌　D 弃牌　S 燃烧　Esc 取消','1–8 pick   Enter play   D discard   S burn   Esc cancel'),640,668,17,pale)
+ txt(t('1–8 择牌　Enter 出牌　D 弃牌　S 燃火　Esc 罢手','1–8 pick   Enter play   D discard   S burn   Esc cancel'),640,668,17,pale)
  }else if(d=='help'){
- head(t('牌型表　/　基础光值 × 倍率','Hands  /  base × mult'))
+ head(t('牌型录　/　基础光值 × 倍率','Hands  /  base × mult'))
  types.forEach(([x,y],i)=>{let a=i%3,b=Math.floor(i/3);txt(type(i),405+235*a,252+b*91,21,bone,206);txt(x+' × '+y,405+235*a,287+b*91,21,gold)})
- txt(t('计分牌面值加入基础值。J Q K 计 10，A 计 11，可接低端或高端。','Add scoring ranks. J Q K count 10. A counts 11, high or low.'),640,506,18,pale,738);ok()
+ txt(t('计分牌面值并入基础值。J Q K 计 10，A 计 11，可接顺子首尾两端。','Add scoring ranks. J Q K count 10. A counts 11, high or low.'),640,506,18,pale,738);ok()
  }else if(d=='exit'||d=='replace'){
- head(t('火种尚存','The fire lives'),t('进度保存在当前设备。放弃后无法继续这一局。','Progress stays on this device. Abandoning ends this run.'))
+ head(t('火种尚存','The fire lives'),t('行迹暂存于此设备。一旦弃局，便再难续写。','Progress stays on this device. Abandoning ends this run.'))
  art('fire',640,334,118,118,1,true)
- btn('cancel',t('继续当前局','Keep playing'),640,465,354,'red',80)
- if(d=='exit')link('pause',t('保存并回主厅','Save & leave'),474,564,254,82)
- link('abandon',d=='exit'?t('放弃此局','Abandon'):t('放弃旧局并开始','Abandon & start'),d=='exit'?811:640,564,326,82)
+ btn('cancel',t('续行此局','Keep playing'),640,465,354,'red',80)
+ if(d=='exit')link('pause',t('封存并回主厅','Save & leave'),474,564,254,82)
+ link('abandon',d=='exit'?t('舍弃此局','Abandon'):t('舍弃旧局并启程','Abandon & start'),d=='exit'?811:640,564,326,82)
  }else if(d=='proof'||d=='info'){
  let i=source
  head(item(i)+(d=='proof'?'   /   '+sim():''));art(items[i],640,278,123,123)
@@ -191,7 +191,7 @@ function modal(){
  txt(t('示例持有 × 1  /  CKB 测试网  /  圣物 Cell · L1 铸造','Sample holding × 1 · Testnet · Minted L1 relic Cell'),640,461,19,gold,720)
  ok('trade',t('交易路径 · 模拟','Trade route · SIM'))
  }else{
- txt(i==0?t('本场层数 ','Stacks ')+s.lamp+' / 3':t('按携带顺序触发','Triggers in equip order'),640,475,20,gold);ok()
+ txt(i==0?t('本场层数 ','Stacks ')+s.lamp+' / 3':t('依携入次序显效','Triggers in equip order'),640,475,20,gold);ok()
  }
  }else if(d=='entry'){
  head(t('CKB 朝圣　·　模拟','CKB pilgrimage · SIM'),t('测试网　/　对局 Cell　/　示例持有，无需真实钱包','Testnet · Run Cell · Sample holdings · No wallet'))
@@ -204,15 +204,15 @@ function modal(){
  testHand.slice(0,5).forEach((c,i)=>{playingCard(c,420+i*110,360,80,false,trial.includes(c));hit('test'+i,label(c),420+i*110,360,102,150)})
  txt(t('演示试排，不入卷　','Test hand only  ')+handScore(score(fresh('tutorial'),trial)),640,467,21,gold);ok('ckbStart',t('模拟确认并出发','Confirm & begin'))
  }else if(d=='deck'){
- head(t('牌库','Deck'),t('为保护暗牌，仅显示数量，不列出牌序。','Counts only to protect veiled draws.'))
- art('back',640,368,117,176);txt(t('剩余 ','Remaining ')+s.deck.length+t('　·　焚毁 ','  /  Ashes ')+s.ashes.length,640,492,22);ok()
+ head(t('牌库','Deck'),t('为护持暗牌之秘，唯示张数，不露牌序。','Counts only to protect veiled draws.'))
+ art('back',640,368,117,176);txt(t('尚余 ','Remaining ')+s.deck.length+t('　·　灰烬 ','  /  Ashes ')+s.ashes.length,640,492,22);ok()
  }else if(d=='page'){
- head(item(4),t('仅移除本局明牌，不影响钱包收藏。本次不补牌。','Remove visible cards from this run only. No refill.'))
- s.pick.forEach((c,i)=>playingCard(c,640+156*(i-(s.pick.length-1)/2),369,115));txt(s.pick.map(label).join('   /   '),640,486,21);ok('usePage',t('确认焚页','Remove cards'))
+ head(item(4),t('唯将本局明牌焚去，无损钱包藏品。此番亦不补牌。','Remove visible cards from this run only. No refill.'))
+ s.pick.forEach((c,i)=>playingCard(c,640+156*(i-(s.pick.length-1)/2),369,115));txt(s.pick.map(label).join('   /   '),640,486,21);ok('usePage',t('决意焚页','Remove cards'))
  }else if(d=='spend'){
  head(choice=='extra'?t('续手','Extra hand'):t('拨火','Extra discard'))
- art('fire',640,301,122);txt(choice=='extra'?t('本场出牌 +1　/　消耗 5 E','+1 hand for 5 E'):t('本场弃牌 +1　/　消耗 3 E','+1 discard for 3 E'),640,411,25,gold)
- ok('pay',t('确认','Confirm'))
+ art('fire',640,301,122);txt(choice=='extra'?t('本场出牌 +1　/　献出 5 E','+1 hand for 5 E'):t('本场弃牌 +1　/　献出 3 E','+1 discard for 3 E'),640,411,25,gold)
+ ok('pay',t('决意','Confirm'))
  }else{
  let queryUnknown=chain==5||payment==5
  let data={

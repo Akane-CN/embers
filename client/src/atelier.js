@@ -48,7 +48,7 @@ function hall(){
  const h=mood('vlaunch')
  btn('vlaunch',t('长  夜  契  约','Nocturne'),cx,331,375, 'red',73,26)
  if(h>.04)glint(cx,365,156,h*.74)
- for(const [i,k,z] of [[0,resume?'continue':'quick',resume?t('续玩旧局','Resume classic'):t('经典快局','Quick play')],[1,'vcatalog',t('契页图鉴','Codex')],[2,'practice',t('圣物配置','Loadout')],[3,'tutorial',t('新手教学','Tutorial')]]){
+ for(const [i,k,z] of [[0,resume?'continue':'quick',resume?t('再续残局','Resume classic'):t('经典快局','Quick play')],[1,'vcatalog',t('契页图鉴','Codex')],[2,'practice',t('圣物配置','Loadout')],[3,'tutorial',t('入夜指引','Tutorial')]]){
   const x=cx+(i%2?94:-94),y=411+Math.floor(i/2)*57
   link(k,z,x,y,170,55,21)
   if(i%2===0)sun(cx,y,5,'#ac8351')
@@ -75,7 +75,7 @@ function hall(){
  engraving(x,578,314,false)
  txt(t('卡  面  工  坊','Card Atelier'),x,604,20,hFan>.2?bone:gold)
  g.restore()
- hit('collection',t('卡面工坊 · 预览、解锁与装备','Card Atelier'),x,548,312,166)
+ hit('collection',t('卡面工坊 · 鉴赏、解锁与披挂','Card Atelier'),x,548,312,166)
  bar('',null)
  art('fire',53,36,29,29)
  txt(pilgrim.coinText(),78,37,17,'#eed7ac',187,'left')
@@ -85,11 +85,11 @@ function hall(){
  for(let [j,k] of ['relics','scroll','fiber','fs','album'].entries()){
   const x=101+167*j
   art(['lamp','book','mirror','page','crown'][j],x-51,681,33,33,1,hover===k)
-  link(k,[t('圣物匣','Relics'),t('命运残卷','Fate tapes'),t('奖励','Rewards'),'CKBFS',t('彩窗回忆','Memories')][j],x+15,681,125,62,17)
+  link(k,[t('圣物匣','Relics'),t('命运残卷','Fate tapes'),t('封赏','Rewards'),'CKBFS',t('彩窗追忆','Memories')][j],x+15,681,125,62,17)
  }
  if(!native){
   const unlock=orchestra.locked||orchestra.disabled||mute||!musicOn
-  const text=unlock?t('播放  ','Play  ')+orchestra.label():orchestra.pending?t('正在载入音乐','Loading music'):orchestra.label()
+  const text=unlock?t('奏响  ','Play  ')+orchestra.label():orchestra.pending?t('正在唤起圣堂回响','Loading music'):orchestra.label()
   const key=unlock?'musicBadge':'settingsMusic',level=mood(key),c=level>.2?bone:'#e6cf9a'
   g.save();g.strokeStyle=c;g.lineWidth=1.5
   g.beginPath();g.arc(977,681,14,0,Math.PI*2);g.stroke()
@@ -99,7 +99,7 @@ function hall(){
     rect(968+i*4,681-h/2,1.65,h,c)
   }
   g.restore();txt(text,1007,681,17,c,239,'left')
-  hit(key,unlock?text:t('音乐设置 · ','Music settings · ')+text,1097,681,304,63)
+  hit(key,unlock?text:t('圣咏设置 · ','Music settings · ')+text,1097,681,304,63)
  }
 }
 function farewell(won,seal=false){

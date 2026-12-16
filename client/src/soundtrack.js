@@ -256,7 +256,7 @@ function createSoundtrack(){
   get disabled(){return failure},get pending(){return loading},
   get locked(){return !asleep&&ctx&&ctx.state!=='running'},
   get current(){return desired},get manual(){return override>=0},
-  get section(){return phase===3?t('战斗','Battle'):phase===4?t('结算','Ending'):t('主厅','Hall')}}
+  get section(){return phase===3?t('对局','Battle'):phase===4?t('终章','Ending'):t('主厅','Hall')}}
 }
 const orchestra=native?null:createSoundtrack()
 function startMusic(){orchestra?.wake()}

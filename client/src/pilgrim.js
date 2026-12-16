@@ -126,7 +126,7 @@ const pilgrim=(()=>{
   lines.push([t('钱包','Wallet'),wl?api.shortAddress(wl.address):t('未连接','Not connected'),!!wl,wl?null:['p:connect',t('连接','Connect')]])
   lines.push(['CKB',wl?api.ckbText(wl.ckb)+' / '+api.ckbText(k.MIN_CKB):'—',!!wl&&wl.ckb>=k.MIN_CKB,wl&&wl.ckb<k.MIN_CKB?(k.sponsor?['p:grant',t('赞助','Grant')]:['p:faucet',t('水龙头','Faucet')]):null])
   lines.push([t('规则','Rules'),'v0.'+k.RULES_VERSION+t('　·　对局合约校验','  ·  checked by the run contract'),true,null])
-  if(wl&&wl.openRuns.length)lines.push([t('未完成的对局','Open runs'),String(wl.openRuns.length),false,['p:resume',t('继续','Continue')]])
+  if(wl&&wl.openRuns.length)lines.push([t('未完成的对局','Open runs'),String(wl.openRuns.length),false,['p:resume',t('续行','Continue')]])
   if(wl&&wl.results.length)lines.push([t('未领取的结果','Unclaimed results'),String(wl.results.length),false,['p:claimall',t('领取','Claim')]])
   lines.slice(0,4).forEach(([a,b,ok,act],i)=>{
    const yy=y+i*42

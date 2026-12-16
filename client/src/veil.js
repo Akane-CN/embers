@@ -9,14 +9,14 @@ const veil=(()=>{
  const onChain=/\/ckbfs\/app\//.test(location.pathname)
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
  const lore=()=>[
-  t('守窗人点亮了第一盏灯','The Warden lights the first lamp'),
-  t('契页从灰里浮起','Pages rise out of the ash'),
-  t('讨债人还在来的路上','The Collector is still on the road'),
-  t('每一页都对过它的指纹','Every page checked against its fingerprint'),
-  t('长夜很长，火还没灭','The night is long; the fire is not out'),
-  t('彩窗记得每一位来客','The rose window remembers every guest'),
-  t('圣骸不语，烛火作答','The relics keep silent; the candles answer'),
-  t('余火在牌桌下等你','The embers wait beneath the table'),
+  t('守窗人已点亮第一盏灯','The Warden lights the first lamp'),
+  t('契页自灰烬深处浮起','Pages rise out of the ash'),
+  t('讨债人仍行在来时的长路上','The Collector is still on the road'),
+  t('每一页皆已核验其古老指纹','Every page checked against its fingerprint'),
+  t('长夜漫漫，余火未熄','The night is long; the fire is not out'),
+  t('彩窗铭记着每一位踏入圣堂的来客','The rose window remembers every guest'),
+  t('圣骸缄默，唯有烛火作答','The relics keep silent; the candles answer'),
+  t('余火正于牌桌之下静候着你','The embers wait beneath the table'),
  ]
  const roman=n=>{let s='';for(const [k,r] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=k){s+=r;n-=k}return s}
  const css=document.createElement('style')

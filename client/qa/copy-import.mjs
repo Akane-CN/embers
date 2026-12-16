@@ -1,0 +1,185 @@
+// Brings an edited copy file (from qa/copy-export.mjs) back into the sources. Each entry is matched by its id
+// against the export it was edited from (the base), so an entry that was not touched changes nothing, and every
+// changed text is written where that text lives: the t(zh, en) pairs, the Japanese dictionary, the pages and
+// curses, the card titles, the official site and the CKBFS loader. Numbers in a changed text must stay the same.
+//   cd client && node qa/copy-import.mjs edited.txt [../docs/copy/embers-copy.txt]  (then re-run copy-export)
+import fs from 'node:fs'
+import path from 'node:path'
+
+const [edited, baseFile = '../docs/copy/embers-copy.txt'] = process.argv.slice(2)
+if (!edited) { console.error('usage: node qa/copy-import.mjs edited.txt [base.txt]'); process.exit(2) }
+const parse = (f) => {
+  const d = new Map(); let cur = null
+  for (const line of fs.readFileSync(f, 'utf8').split('\n')) {
+    const m = line.match(/^\[([A-Z][^\]\s]*)\]/); if (m) { cur = { id: m[1] }; d.set(m[1], cur); continue }
+    const k = { '中：': 'zh', '英：': 'en', '日：': 'ja' }[line.slice(0, 2)]
+    if (cur && k) cur[k] = line.slice(2).replace(/\r$/, '')
+  }
+  return d
+}
+const base = parse(baseFile), next = parse(edited)
+const problems = []
+const nums = (s) => (s || '').match(/[+\-−×x]?\d+(?:\.\d+)?%?/g)?.sort().join(' ') || ''
+const changes = []
+for (const [id, b] of base) {
+  const e = next.get(id); if (!e) { problems.push(`${id}: missing from the edited file`); continue }
+  const c = { id, old: b, now: { zh: e.zh ?? b.zh, en: e.en ?? b.en, ja: e.ja ?? b.ja } }
+  if (['zh', 'en', 'ja'].every((f) => c.now[f] === b[f])) continue
+  for (const f of ['zh', 'en', 'ja']) if (c.now[f] !== b[f] && nums(c.now[f]) !== nums(b[f])) problems.push(`${id} ${f}: numbers changed (${b[f]} → ${c.now[f]})`)
+  changes.push(c)
+}
+for (const id of next.keys()) if (!base.has(id)) problems.push(`${id}: not in the base export`)
+if (problems.length) { console.error(problems.join('\n')); process.exit(1) }
+
+// ---- edits by position, applied per file from the end ----
+const edits = new Map()
+const src = (f) => fs.readFileSync(f, 'utf8')
+const edit = (f, start, end, text) => { if (!edits.has(f)) edits.set(f, []); edits.get(f).push([start, end, text]) }
+const quote = (q, s) => q + s.replace(/\\/g, '\\\\').replace(new RegExp(q, 'g'), '\\' + q).replace(/\n/g, '\\n') + q
+const done = new Set(), miss = (c, why) => problems.push(`${c.id}: ${why}`)
+
+// Literals with their positions (the reader of qa/copy-export.mjs, keeping where each string sits).
+function lit(s, i) {
+  const q = s[i]; if (q !== "'" && q !== '"' && q !== '`') return null
+  let j = i + 1, v = ''
+  while (j < s.length && s[j] !== q) { if (s[j] === '\\') { v += s[j] + s[j + 1]; j += 2; continue } if (q === '`' && s[j] === '$' && s[j + 1] === '{') return null; v += s[j]; j++ }
+  return { v: eval(q + v + q), q, start: i, end: j + 1 }
+}
+function vals(s, i) {
+  while (/\s/.test(s[i])) i++
+  const l = lit(s, i); if (l) return { list: [l], end: l.end }
+  if (s[i] !== '[') return null
+  let j = i + 1; const list = []
+  for (;;) {
+   while (/\s/.test(s[j])) j++
+   if (s[j] === ']') { j++; if (s[j] === '[') { let d = 0; for (; j < s.length; j++) { if (s[j] === '[') d++; else if (s[j] === ']' && !--d) { j++; break } } } return { list, end: j } }
+   const x = lit(s, j); if (!x) return null; list.push(x); j = x.end; while (/\s/.test(s[j])) j++; if (s[j] === ',') j++
+  }
+}
+
+// G: every t(zh, en) whose pair at some index is the entry's (zh, en). English is the Japanese key, so a G entry
+// keeps its English; a change of English there would need every caller renamed.
+const games = new Map(changes.filter((c) => c.id[0] === 'G').map((c) => [c.old.en + '\0' + c.old.zh, c]))
+for (const c of games.values()) if (c.now.en !== c.old.en) miss(c, 'English of an interface text is its Japanese key; change it in the source')
+const files = [...fs.readdirSync('src').map((f) => 'src/' + f), ...fs.readdirSync('.').filter((f) => f.endsWith('.js'))].filter((f) => f.endsWith('.js') && !f.endsWith('lang-ja.js'))
+for (const f of files) {
+  const s = src(f), re = /(?<![\w$.])t\(/g; let m
+  while ((m = re.exec(s))) {
+    const a = vals(s, m.index + 2); if (!a) continue
+    let k = a.end; while (/\s/.test(s[k])) k++; if (s[k] !== ',') continue
+    const b = vals(s, k + 1); if (!b) continue
+    a.list.forEach((z, i) => {
+      const e = b.list[i], c = e && games.get(e.v + '\0' + z.v); if (!c) return
+      if (c.now.zh !== c.old.zh) edit(f, z.start, z.end, quote(z.q, c.now.zh))
+      done.add(c.id)
+    })
+  }
+}
+
+// P, D, C: rows of the tables in folio.js, by index; a P row is [zh name, en name, zh effect, en effect, …].
+const folio = src('src/folio.js')
+const table = (name) => {
+  const i = folio.indexOf(`const ${name}=[`); let d = 0, j = folio.indexOf('[', i)
+  for (; j < folio.length; j++) { if (folio[j] === '[') d++; else if (folio[j] === ']' && !--d) break }
+  const from = folio.indexOf('[', i) + 1, body = folio.slice(from, j)
+  return [...body.matchAll(/\[((?:'(?:[^'\\]|\\.)*'\s*,?\s*)+)\]/g)].map((r) => [...r[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((x) => ({ v: x[1].replace(/\\'/g, "'"), start: from + r.index + 1 + x.index, end: from + r.index + 1 + x.index + x[0].length })))
+}
+const tables = { P: table('catalog'), D: table('deployed'), C: table('curses') }
+for (const c of changes.filter((c) => 'PDC'.includes(c.id[0]))) {
+  const [, n, part] = c.id.match(/^[PDC](\d+)(?:-(.))?/), row = tables[c.id[0]][+n]
+  const at = c.id[0] === 'P' && part === '效' ? 2 : 0
+  if (!row || row[at]?.v !== c.old.zh || row[at + 1]?.v !== c.old.en) { miss(c, 'row in src/folio.js no longer matches'); continue }
+  for (const [f, o] of [['zh', 0], ['en', 1]]) if (c.now[f] !== c.old[f]) edit('src/folio.js', row[at + o].start, row[at + o].end, quote("'", c.now[f]))
+  done.add(c.id)
+}
+
+// K, M, S: the card titles, music and card sets; none of their Chinese or English is edited here yet.
+for (const c of changes.filter((c) => 'KMS'.includes(c.id[0]))) {
+  if (c.now.zh !== c.old.zh || (c.id[0] !== 'K' && c.now.en !== c.old.en)) { miss(c, 'card titles, music and card sets are edited by hand'); continue }
+  if (c.id[0] !== 'K') done.add(c.id)
+}
+
+// Japanese: keyed by English, so it follows a renamed English text; card titles by card id.
+const ja = src('src/lang-ja.js'), jaLines = ja.split('\n'), keyAt = new Map()
+jaLines.forEach((l, i) => { const m = l.match(/^("(?:[^"\\]|\\.)*"):("(?:[^"\\]|\\.)*"),?$/); if (m) keyAt.set(JSON.parse(m[1]), i) })
+// Entries that share an English text share its Japanese; where the edit gives one of them its own, that one gets
+// an "English@Chinese" key (main.js looks that up first).
+const groups = new Map()
+for (const b of base.values()) {
+  if ('KWL'.includes(b.id[0])) continue
+  const c = changes.find((c) => c.id === b.id), now = c ? c.now : b
+  if (!groups.has(now.en)) groups.set(now.en, []); groups.get(now.en).push({ b, c, now })
+}
+const setKey = (key, value) => {
+  const line = JSON.stringify(key) + ':' + JSON.stringify(value) + ','
+  if (keyAt.has(key)) jaLines[keyAt.get(key)] = line
+  else { const i = jaLines.indexOf('const JA={') + 1; jaLines.splice(i, 0, line); for (const [k, at] of keyAt) if (at >= i) keyAt.set(k, at + 1); keyAt.set(key, i) }
+}
+for (const [en, list] of groups) {
+  if (!list.some((x) => x.c && (x.c.now.ja !== x.c.old.ja || x.c.now.en !== x.c.old.en || x.c.now.zh !== x.c.old.zh))) continue
+  const plain = list[0].now.ja
+  const renamed = list.find((x) => x.c && x.c.old.en !== en)
+  if (renamed && !keyAt.has(en) && keyAt.has(renamed.c.old.en) && !groups.has(renamed.c.old.en)) { const at = keyAt.get(renamed.c.old.en); keyAt.delete(renamed.c.old.en); keyAt.set(en, at) }
+  if (plain) setKey(en, plain)
+  for (const x of list) {
+    const ctx = en + '@' + x.now.zh, old = en + '@' + (x.c ? x.c.old.zh : x.now.zh)
+    if (old !== ctx && keyAt.has(old)) { const at = keyAt.get(old); keyAt.delete(old); keyAt.set(ctx, at) }
+    if (x.now.ja !== plain && x.now.ja) setKey(ctx, x.now.ja)
+    else if (keyAt.has(ctx)) { jaLines[keyAt.get(ctx)] = null; keyAt.delete(ctx) }
+  }
+}
+const titles = changes.filter((c) => c.id[0] === 'K' && c.now.ja !== c.old.ja)
+if (titles.length) {
+  const i = jaLines.findIndex((l) => l.startsWith('const JA_TITLES=')), list = JSON.parse(jaLines[i].slice('const JA_TITLES='.length))
+  for (const c of titles) list[+c.id.slice(1)] = c.now.ja
+  jaLines[i] = 'const JA_TITLES=' + JSON.stringify(list).replace(/","/g, '", "')
+}
+for (const c of changes.filter((c) => c.id[0] === 'K')) done.add(c.id)
+
+// W: the official site; Chinese in index.html (data-t), English and Japanese in site.js.
+const site = '../site/index.html', siteJs = '../site/site.js', html = src(site), sj = src(siteJs)
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const dictAt = (s, head) => { const i = s.indexOf(head); let d = 0, j = s.indexOf('{', i); const from = j; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && !--d) break } return [from, j] }
+const once = (s, [from, to], needle) => { const a = s.indexOf(needle, from); return a < 0 || a > to || (s.indexOf(needle, a + 1) >= 0 && s.indexOf(needle, a + 1) < to) ? -1 : a }
+const siteDicts = { en: dictAt(sj, 'const EN = {'), ja: dictAt(sj, 'const JA = {') }
+for (const c of changes.filter((c) => c.id[0] === 'W')) {
+  const k = c.id.slice(2)
+  if (c.now.zh !== c.old.zh) {
+    const re = new RegExp(`data-t="${k.replace(/\./g, '\\.')}"[^>]*>`, 'g'); let m, hits = 0
+    while ((m = re.exec(html))) { const at = m.index + m[0].length; if (html.startsWith(esc(c.old.zh) + '<', at)) { edit(site, at, at + esc(c.old.zh).length, esc(c.now.zh)); hits++ } }
+    if (!hits) { miss(c, 'Chinese not found in site/index.html'); continue }
+  }
+  let ok = true
+  for (const f of ['en', 'ja']) {
+    if (c.now[f] === c.old[f]) continue
+    const needle = JSON.stringify(k) + ': ' + JSON.stringify(c.old[f]), a = once(sj, siteDicts[f], needle)
+    if (a < 0) { miss(c, `${f} not found once in site/site.js`); ok = false; continue }
+    edit(siteJs, a, a + needle.length, JSON.stringify(k) + ': ' + JSON.stringify(c.now[f]))
+  }
+  if (ok) done.add(c.id)
+}
+
+// L: the CKBFS loader's words, one dictionary per language.
+const loader = '../game/public/ckbfs/loader.js', ls = src(loader), lw = dictAt(ls, 'const W = {')
+const langAt = (l) => { const i = ls.indexOf(`    ${l}: {`, lw[0]); return [i, ls.indexOf('\n    },', i)] }
+for (const c of changes.filter((c) => c.id[0] === 'L')) {
+  let ok = true
+  for (const f of ['zh', 'en', 'ja']) {
+    if (c.now[f] === c.old[f]) continue
+    const r = langAt(f), a = once(ls, r, JSON.stringify(c.old[f]))
+    if (a < 0) { miss(c, `${f} not found once in the loader`); ok = false; continue }
+    edit(loader, a, a + JSON.stringify(c.old[f]).length, JSON.stringify(c.now[f]))
+  }
+  if (ok) done.add(c.id)
+}
+
+for (const c of changes) if (!done.has(c.id) && !problems.some((p) => p.startsWith(c.id + ':'))) miss(c, 'not found in the sources')
+if (problems.length) { console.error(problems.join('\n')); process.exit(1) }
+for (const [f, list] of edits) {
+  let s = src(f)
+  list.sort((a, b) => b[0] - a[0]).forEach(([a, b, text], i) => { if (i && b > list[i - 1][0]) throw new Error('overlapping edits in ' + f); s = s.slice(0, a) + text + s.slice(b) })
+  fs.writeFileSync(f, s)
+}
+fs.writeFileSync('src/lang-ja.js', jaLines.filter((l) => l !== null).join('\n'))
+const by = {}; for (const c of changes) by[c.id[0]] = (by[c.id[0]] || 0) + 1
+console.log(JSON.stringify({ changed: changes.length, by, files: [...edits.keys(), 'src/lang-ja.js'].map((f) => path.normalize(f)) }))

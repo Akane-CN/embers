@@ -6,9 +6,9 @@ const indexOfSuit=c=>Math.floor(c/13)
 function finishTerms(){
  const metal=preview===4,label=metal?t('浮雕光影','Relief'):t('视差全息','Parallax holo')
  if(editions[2])editions[2].textContent=label
- $('#depthTitle').textContent=metal?t('光影强度','Relief depth'):t('视差强度','Parallax depth')
+ $('#depthTitle').textContent=metal?t('光影深浅','Relief depth'):t('视差深浅','Parallax depth')
  distance.setAttribute('aria-label',$('#depthTitle').textContent)
- $('#carry').textContent=[t('普通','Plain'),t('闪箔','Foil'),label][wardrobe]+' · '+(preview===wallet.active?t('整副手牌','Whole hand'):t('试穿预览','Try-on preview'))
+ $('#carry').textContent=[t('素本','Plain'),t('鎏箔','Foil'),label][wardrobe]+' · '+(preview===wallet.active?t('整副手牌','Whole hand'):t('试披预览','Try-on preview'))
 }
 function applyFinish(style){
  wardrobe=style;save('deckFinish',style)
@@ -80,9 +80,9 @@ function showBook(){
  hover='';cardFocus=-1;down='';collection.hidden=false
  $('main').inert=true
  stopEffects();orchestra.scene()
- autoRotate=!low;spin.textContent=autoRotate?t('暂停转动','Pause spin'):t('自动转动','Auto spin')
+ autoRotate=!low;spin.textContent=autoRotate?t('止旋','Pause spin'):t('自旋','Auto spin')
  renderCovers();browseSkin(wallet.active)
- bookText();$('#playGame').textContent=(screen==='board'||screen==='night')?t('返回牌桌 →','Back to the table →'):t('返回主厅 →','Back to the hall →')
+ bookText();$('#playGame').textContent=(screen==='board'||screen==='night')?t('重返牌桌 →','Back to the table →'):t('重返主厅 →','Back to the hall →')
  $('#playGame').focus({preventScroll:true})
 }
 function toGame(){
@@ -106,15 +106,15 @@ function setupBook(){
  editions.forEach((b,i)=>b.onclick=()=>applyFinish(i))
  distance.value=separation;$('output').textContent=separation+'%'
  distance.oninput=()=>{separation=Number(distance.value);save('separation',separation);$('output').textContent=separation+'%';handCache.clear();needFrame=true}
- spin.textContent=autoRotate?t('暂停转动','Pause spin'):t('自动转动','Auto spin')
+ spin.textContent=autoRotate?t('止旋','Pause spin'):t('自旋','Auto spin')
  let corner=0
  $('#corner').onclick=()=>{
-  manual=false;autoRotate=false;spin.textContent=t('自动转动','Auto spin')
+  manual=false;autoRotate=false;spin.textContent=t('自旋','Auto spin')
   const pose=[[1,1],[-1,1],[-1,-1],[1,-1]][corner]
   corner=(corner+1)%4
   tiltX=targetX=pose[0];tiltY=targetY=pose[1];paintLarge()
  }
- spin.onclick=()=>{autoRotate=!autoRotate;spin.textContent=autoRotate?t('暂停转动','Pause spin'):t('自动转动','Auto spin');targetX=tiltX;targetY=tiltY}
+ spin.onclick=()=>{autoRotate=!autoRotate;spin.textContent=autoRotate?t('止旋','Pause spin'):t('自旋','Auto spin');targetX=tiltX;targetY=tiltY}
  const steer=e=>{
   manual=true
   let r=frame.getBoundingClientRect()
@@ -176,8 +176,8 @@ function browseSkin(i){
  const owned=wallet.owns.includes(i),used=i===wallet.active
  $$('#books button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
  $('#credit').textContent=pilgrim.coinText()
- $('#license').textContent=(used?t('已装备','Equipped'):owned?t('已拥有','Owned'):t('试穿中','Trying on'))+'  ·  '+skinName(i)+'  /  52'+t(' 张','')
- $('#applySet').textContent=used?t('使用中','In use'):owned?t('装备整套','Equip set'):t('购买整套  ','Buy the set  ')+suites[i][2]+' EMB'
+ $('#license').textContent=(used?t('已披挂','Equipped'):owned?t('已纳入','Owned'):t('试披中','Trying on'))+'  ·  '+skinName(i)+'  /  52'+t(' 张','')
+ $('#applySet').textContent=used?t('正使用','In use'):owned?t('披挂整套','Equip set'):t('购入整套  ','Buy the set  ')+suites[i][2]+' EMB'
  $('#applySet').disabled=used
  pickCard(chosen)
 }
@@ -189,14 +189,14 @@ function bookText(){
  const set=(q,z)=>{const e=$(q);if(e)e.textContent=z}
  collection.setAttribute('lang',htmlLang());collection.setAttribute('aria-label',t('卡面工坊','Card Atelier'))
  const mark=$('#collection .wordmark');if(mark?.lastChild)mark.lastChild.textContent=t('卡面工坊','Card Atelier')
- set('#playGame',(screen==='board'||screen==='night')?t('返回牌桌 →','Back to the table →'):t('返回主厅 →','Back to the hall →'))
+ set('#playGame',(screen==='board'||screen==='night')?t('重返牌桌 →','Back to the table →'):t('重返主厅 →','Back to the hall →'))
  const foot=$$('#collection footer span')
- if(foot[0])foot[0].textContent=t('移动指针或滑动大图查看材质　·　← → 切换卡牌','Move the pointer or swipe the card to see its finish  ·  ← → to change cards')
+ if(foot[0])foot[0].textContent=t('移动指针或滑动大图细察肌理　·　← → 切换牌面','Move the pointer or swipe the card to see its finish  ·  ← → to change cards')
  const note=$$('#order p');if(note[1])note[1].textContent=t('卡面以代币形式存进你的钱包，只改变卡牌外观，不影响规则。','The set is a token in your wallet. It changes how the cards look, never the rules.')
- set('#reject',t('取消','Cancel'));set('#buy',t('用 EMB 购买','Buy with EMB'))
- if(editions[0])editions[0].textContent=t('普通','Plain');if(editions[1])editions[1].textContent=t('闪箔','Foil')
- const corner=$('#corner');if(corner){corner.textContent=t('极限倾角','Extreme tilt');corner.title=t('依次查看四个最大倾角','Show the four largest tilts in turn')}
- for(const [q,z] of [['#previous',t('上一张','Previous')],['#following',t('下一张','Next')],['#face',t('大图','Large view')],['#books',t('卡面系列','Card sets')],['#collection .suits',t('选择花色','Choose a suit')],['#collection .editions',t('材质','Finish')]])$(q)?.setAttribute('aria-label',z)
+ set('#reject',t('罢手','Cancel'));set('#buy',t('以 EMB 购入','Buy with EMB'))
+ if(editions[0])editions[0].textContent=t('素本','Plain');if(editions[1])editions[1].textContent=t('鎏箔','Foil')
+ const corner=$('#corner');if(corner){corner.textContent=t('极限倾角','Extreme tilt');corner.title=t('依序鉴赏四处极限倾角','Show the four largest tilts in turn')}
+ for(const [q,z] of [['#previous',t('上一张','Previous')],['#following',t('下一张','Next')],['#face',t('大图','Large view')],['#books',t('卡面系列','Card sets')],['#collection .suits',t('择取花色','Choose a suit')],['#collection .editions',t('肌理','Finish')]])$(q)?.setAttribute('aria-label',z)
  filters.forEach((b,i)=>{if(b.lastChild)b.lastChild.textContent=t(['日轮','新月','荆棘','圣骸'][i],['Sol','Luna','Spina','Ossa'][i])})
  if(deckLoaded&&!collection.hidden){finishTerms();browseSkin(preview)}
 }

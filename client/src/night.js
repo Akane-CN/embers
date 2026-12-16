@@ -26,7 +26,7 @@ const night=(()=>{
  }
  const bits=()=>r.hand.reduce((b,id,i)=>b|(picked.includes(id)?1<<i:0),0)
  const risk=(x=r)=>Math.max(0,Math.ceil((x.due-x.paid)*30/x.due))*(x.stood?2:1)
- const scoreText=p=>fmt(p.chips)+' × '+(+((p.mult/100).toFixed(2)))+(Math.floor(p.chips*p.mult/100)===p.value?'   →   ':t('   咒减后  ','   Cursed  '))+fmt(p.value)
+ const scoreText=p=>fmt(p.chips)+' × '+(+((p.mult/100).toFixed(2)))+(Math.floor(p.chips*p.mult/100)===p.value?'   →   ':t('   咒蚀后  ','   Cursed  '))+fmt(p.value)
  const fmt=x=>Number(x).toLocaleString('en-US')
  const readable=(x=r)=>lang==='ja'?'第 '+nightOf(x)+' 夜  ·  第 '+(x.fight%3+1)+' 戦':t('第 '+nightOf(x)+' 夜  ·  第 '+(x.fight%3+1)+' 场','Night '+nightOf(x)+'   /   Fight '+(x.fight%3+1))
  function warn(c,x=r){
@@ -114,16 +114,16 @@ const night=(()=>{
  function recover(){
   // On chain the chain code keeps its own copy of the run: it is rebuilt from its save too.
   if((mode==='chain'||mode==='duel')&&pilgrim.api)pilgrim.api.continueRun()
-  try{open(VM.unpack(saved.code),saved.day,saved.hash)}catch{flash(t('残卷不可读','Unreadable tape'))}
+  try{open(VM.unpack(saved.code),saved.day,saved.hash)}catch{flash(t('残卷字迹不可辨','Unreadable tape'))}
  }
  function preview(){probe=picked.length?VM.resolve(tape,bits()):null}
  function issue(bytes){
   if(frames||fx)return
   let next
-  try{next=VM.resolve(tape.concat(bytes))}catch{return flash(t('本步无法复算，仍保留上一步。','Cannot compute. Prior state kept.'))}
+  try{next=VM.resolve(tape.concat(bytes))}catch{return flash(t('此步无法复算，仍守住上一步。','Cannot compute. Prior state kept.'))}
   if(next.error){
-   const err={BadSelection:t('检查选牌数量和守窗人的限制','Check card count and Warden rule'),BadParam:t('暂时没有可用的目标','No valid target'),CannotAfford:t('余火不足，烬痕会超出上限','Too little fire. Mark limit exceeded'),LimitReached:t('次数已用完或没有空位','Limit reached or no room'),WrongPhase:t('当前不能执行这一步','Unavailable right now')}
-   flash(err[next.error]||t('当前无法使用','Unavailable'));return
+   const err={BadSelection:t('审视择牌张数与守窗人的戒律','Check card count and Warden rule'),BadParam:t('眼下无可用之目标','No valid target'),CannotAfford:t('余火不济，烬痕将破上限','Too little fire. Mark limit exceeded'),LimitReached:t('次数已尽，或已无空位','Limit reached or no room'),WrongPhase:t('此刻尚不能行此一步','Unavailable right now')}
+   flash(err[next.error]||t('此刻不可施用','Unavailable'));return
   }
   const was=r,op=bytes[0],ids=r.hand.filter(id=>picked.includes(id))
   const moving=[1,2].includes(op)||(op===6&&was.arc[bytes[1]]===2)
@@ -150,7 +150,7 @@ const night=(()=>{
   if(was.phase===0&&r.phase===1&&!r.status){
    const gained=(next.events.find(e=>e[0]===8)||[])[2]||0,night=Math.floor(was.fight/3)+1,boss=was.fight%3===2
    const sub=t('第 ','Fight ')+(was.fight+1)+t(' 场','')+(gained?t('   ·   余火 +','   ·   Fire +')+gained+' E':'')
-   vfx.cleared({title:boss?t('第 ','Night ')+night+t(' 夜已过',' survived'):t('过  关','Cleared'),sub,fire:gained,delay:time})
+   vfx.cleared({title:boss?t('第 ','Night ')+night+t(' 夜已渡',' survived'):t('渡  过','Cleared'),sub,fire:gained,delay:time})
   }
   if(op===16&&was.offers[bytes[1]]){
    const id=was.offers[bytes[1]][0],slot=r.pages.findIndex((p,i)=>p===id&&was.pages[i]!==id)
@@ -169,7 +169,7 @@ const night=(()=>{
   if(!native)$('#sr').textContent=readable()+' · '+r.paid+' / '+r.due
  }
  function spend(bytes,cost){
-  if(cost>r.cash+r.limit-r.debt&&cost>r.cash)return flash(t('烬痕将超过上限','Too many Cinder Marks'))
+  if(cost>r.cash+r.limit-r.debt&&cost>r.cash)return flash(t('烬痕将突破上限','Too many Cinder Marks'))
   if(cost>r.cash){ask={bytes,cost};sheet='confirm';return}
   issue(bytes)
  }
@@ -177,7 +177,7 @@ const night=(()=>{
   if(!id)return
   const i=picked.indexOf(id[0])
   if(i>=0)picked.splice(i,1)
-  else if(picked.length>=5)return flash(t('最多选择五张','Choose up to five'))
+  else if(picked.length>=5)return flash(t('至多择取五张','Choose up to five'))
   else {picked.push(id[0]);lifts['v'+id[0]]={time:now}}
   const time=native?now:performance.now()
   if(time-lastPick>380)audio(i>=0?'lower':'lift'+(pickVariant++%2))
@@ -332,7 +332,7 @@ const night=(()=>{
   link(back,'‹  '+t(back==='vhome'?'主厅':'返回',back==='vhome'?'Hall':'Back'),80,37,135,59)
   rule(640,78,598)
   txt(title,640,41,32,bone,642,'center',true)
-  if(menu){link('lang',langLabel(),1046,36,73,60);link('settings',t('设置','Settings'),1140,36,100,60);link('sound',mute?t('静音','Muted'):t('声音','Audio'),1230,36,76,60)}
+  if(menu){link('lang',langLabel(),1046,36,73,60);link('settings',t('设置','Settings'),1140,36,100,60);link('sound',mute?t('静默','Muted'):t('回响','Audio'),1230,36,76,60)}
  }
  function startView(){
   if(deployed())return classicStart()
@@ -357,7 +357,7 @@ const night=(()=>{
   prose(F.desc(id),304,558,453,18,pale,25,2)
   statCard(898,101,654,496,false)
   txt(t('本命契页','Choose your pages'),635,141,24,gold,256,'left')
-  txt(t('依次生效','In slot order')+'     '+load.length+' / 3',1164,143,17,pale,266,'right')
+  txt(t('依序显效','In slot order')+'     '+load.length+' / 3',1164,143,17,pale,266,'right')
   for(let i=0;i<6;i++){
    const k='vgear'+i,x=648+100*i,j=load.indexOf(i),hot=hover===k,y=240-(j>=0?6:0)
    g.save();g.shadowBlur=j>=0||hot?18:6;g.shadowColor=hot?bone:j>=0?clrs[i+1]:'#0b0614'
@@ -367,18 +367,18 @@ const night=(()=>{
   }
   const inspect=hover.startsWith('vgear')?+hover.slice(5):load.at(-1)
   if(inspect!=null)prose(F.clan(inspect+1)+'  ·  '+F.desc(inspect),900,369,568,17,clrs[inspect+1],23,2)
-  else txt(t('可空手，也可提前选好三张本命契页','Take up to three starting pages'),900,371,18,pale)
+  else txt(t('可空手入局，亦可预先携三页本命契页','Take up to three starting pages'),900,371,18,pale)
   rule(898,418,574,false)
-  txt(t('难度','Difficulty'),622,463,22,gold,104,'left')
+  txt(t('试炼重度','Difficulty'),622,463,22,gold,104,'left')
   for(let j=0;j<5;j++)btn('vrate'+j,'Ⅰ Ⅱ Ⅲ Ⅳ Ⅴ'.split(' ')[j],748+j*94,463,85,j===rate?'red':'plain',55,20)
   const mod=[100,130,150,172,225][rate]
   txt(t('目标 ','Target ')+mod+'%    ·    '+t('弃牌 ','Discards ')+(rate>=2?2:3)+'    ·    '+t('烬痕蔓延 ','Mark growth ')+(rate>=3?'1/3':'1/5')+(rate===4?t('    ·    添火 +1','    ·    Stoke +1'):''),899,518,17,bone,566)
   txt(t('本夜守窗人   ·   ','Warden   ·   ')+F.name(58)+'    /    '+F.desc(58),898,557,16,ice,576)
-  const keys=['vbookopen','vhistory','vday','vhelp'],labels=[t('契页图鉴','Codex'),t('残卷','Tapes'),t('每日同局','Daily'),t('玩法','Guide')]
+  const keys=['vbookopen','vhistory','vday','vhelp'],labels=[t('契页图鉴','Codex'),t('残卷','Tapes'),t('每日同局','Daily'),t('戒律','Guide')]
   keys.forEach((k,i)=>link(k,labels[i],107+137*i,654,131,63,20))
   if(saved){
-   btn('vstart',t('新旅程','New run'),730,654,243,'blue',70,22)
-   btn('vresume',t('继续  ·  第 ','Continue  ·  ')+(saved.stats[0]+1)+t(' 场',''),1043,654,337,'red',72,23)
+   btn('vstart',t('再启长夜','New run'),730,654,243,'blue',70,22)
+   btn('vresume',t('续行  ·  第 ','Continue  ·  ')+(saved.stats[0]+1)+t(' 场',''),1043,654,337,'red',72,23)
   }else btn('vstart',t('点燃长夜','Start the night'),900,654,475,'red',78,25)
   if(hover==='vday')txt(VM.day()+t('  UTC   ·   同种子，同起手，本机纪录','  UTC   ·   Same opening, local score'),313,612,15,gold,527)
  }
@@ -395,10 +395,10 @@ const night=(()=>{
   const im=foil(48,0,!low,'hero0',Math.sin(now*.0009)*.76,.35)
   g.save();g.translate(304,y);g.shadowColor='#df965495';g.shadowBlur=28;g.shadowOffsetY=7;g.drawImage(im,-w/2,-w*.75,w,w*1.5);g.restore()
   txt(chainMode?t('CKB 测试网','CKB testnet'):t('本地练习　·　不上链','Local practice  ·  off chain'),304,516,26,bone,401)
-  prose(chainMode?t('钱包签名创建对局 Cell，区块稳定后由区块哈希派生种子。结束后把残卷记上链，由合约重放验证，通关领取委托奖励。','Your wallet signs a run cell; once its block settles, the block hash gives the seed. At the end the tape goes on chain, the contract replays it, and a clear claims the commission.'):t('九场，三位守窗人，午夜拍卖行。与链上对局相同的规则和计分。','Nine fights, three Wardens, the midnight auction. The same rules and scoring as a run on chain.'),304,558,453,18,pale,25,3)
+  prose(chainMode?t('钱包签名创建对局 Cell，区块稳定后由区块哈希派生种子。结束后把残卷记上链，由合约重放验证，通关领取委托奖励。','Your wallet signs a run cell; once its block settles, the block hash gives the seed. At the end the tape goes on chain, the contract replays it, and a clear claims the commission.'):t('三夜九场，三位守窗人，午夜拍卖行。规则与计分皆与链上对局无异。','Nine fights, three Wardens, the midnight auction. The same rules and scoring as a run on chain.'),304,558,453,18,pale,25,3)
   statCard(898,101,654,496,false)
   txt(t('本命契页','Choose your pages'),635,141,24,gold,256,'left')
-  txt(t('依次生效','In slot order')+'     '+load.length+' / 3',1164,143,17,pale,266,'right')
+  txt(t('依序显效','In slot order')+'     '+load.length+' / 3',1164,143,17,pale,266,'right')
   for(let i=0;i<6;i++){
    const k='vgear'+i,x=648+100*i,j=load.indexOf(i),hot=hover===k,yy=240-(j>=0?6:0),n=chainMode?pilgrim.owned(i):1
    g.save();g.shadowBlur=j>=0||hot?18:6;g.shadowColor=hot?bone:j>=0?clrs[i+1]:'#0b0614';if(!n)g.globalAlpha=.42
@@ -408,7 +408,7 @@ const night=(()=>{
   }
   const inspect=hover.startsWith('vgear')?+hover.slice(5):load.at(-1)
   if(inspect!=null)prose(F.desc(inspect),900,369,568,17,clrs[inspect+1],23,2)
-  else txt(chainMode?t('只能带钱包里持有的本命契页','Only Ledger cards this wallet holds'):t('可空手，也可提前选好三张本命契页','Take up to three starting pages'),900,371,18,pale)
+  else txt(chainMode?t('仅可携入钱包持有的本命契页','Only Ledger cards this wallet holds'):t('可空手入局，亦可预先携三页本命契页','Take up to three starting pages'),900,371,18,pale)
   rule(898,418,574,false)
   let canStart=true
   if(chainMode)canStart=chainOk=pilgrim.startPanel(898,446,560)
@@ -416,12 +416,12 @@ const night=(()=>{
    txt(t('目标 100%    ·    弃牌 3    ·    烬痕上限 15','Target 100%    ·    Discards 3    ·    Mark limit 15'),899,463,17,bone,566)
    txt(t('本夜守窗人   ·   ','Warden   ·   ')+F.name(58)+'    /    '+F.desc(58),898,518,16,ice,576)
   }
-  const keys=['vbookopen','vhistory','vhelp'],labels=[t('契页图鉴','Codex'),t('残卷','Tapes'),t('玩法','Guide')]
+  const keys=['vbookopen','vhistory','vhelp'],labels=[t('契页图鉴','Codex'),t('残卷','Tapes'),t('戒律','Guide')]
   keys.forEach((k,i)=>link(k,labels[i],107+137*i,654,131,63,20))
   if(saved){
-   btn('vstart',chainMode?t('新的链上对局','New run on chain'):t('新旅程','New run'),730,654,243,'blue',70,22)
-   btn('vresume',t('继续  ·  第 ','Continue  ·  ')+(saved.stats[0]+1)+t(' 场',''),1043,654,337,'red',72,23)
-  }else btn('vstart',chainMode?(canStart?t('签名开局','Sign and open'):t('先完成上面的检查','Complete the checks above')):t('开始','Start'),900,654,475,canStart?'red':'plain',78,24)
+   btn('vstart',chainMode?t('新的链上对局','New run on chain'):t('再启长夜','New run'),730,654,243,'blue',70,22)
+   btn('vresume',t('续行  ·  第 ','Continue  ·  ')+(saved.stats[0]+1)+t(' 场',''),1043,654,337,'red',72,23)
+  }else btn('vstart',chainMode?(canStart?t('签名开局','Sign and open'):t('请先完成上方检查','Complete the checks above')):t('起行','Start'),900,654,475,canStart?'red':'plain',78,24)
  }
  function bookView(){
   base(t('契 页 图 鉴','C O D E X'))
@@ -451,22 +451,22 @@ const night=(()=>{
    for(let j=0;j<5;j++){let x=896+67*j;txt(F.edition(j),x,546,16,edition===j?'white':edColors[j],61);hit('ved'+j,F.edition(j),x,546,65,44);if(edition===j)rule(x,562,61,false)}
    if(F.curse(id))txt(t('藏家咒印   ','Curse   ')+F.curse(id),1030,586,17,red,300)
   }
-  if(id<48)txt(note?t('见过的最高品相  ','Best edition  ')+F.edition(note[0])+(note[1]>=0?t('    通关难度 ','   Cleared difficulty ')+(note[1]+1):''):t('尚未持有','Not collected'),1030,618,15,pale,334)
-  txt(t('已收集 ','Collected ')+Object.keys(marks.pages).length+' / 48     ·     '+t('秘卷通关 ','Tomes cleared ')+marks.wins.length+' / 5',440,669,19,gold,760)
-  btn('vdetail',t('鉴赏','Inspect'),1029,678,242,'blue',56,19)
+  if(id<48)txt(note?t('曾见最高品相  ','Best edition  ')+F.edition(note[0])+(note[1]>=0?t('    破局重度 ','   Cleared difficulty ')+(note[1]+1):''):t('尚未入囊','Not collected'),1030,618,15,pale,334)
+  txt(t('已收录 ','Collected ')+Object.keys(marks.pages).length+' / 48     ·     '+t('秘卷破局 ','Tomes cleared ')+marks.wins.length+' / 5',440,669,19,gold,760)
+  btn('vdetail',t('细察','Inspect'),1029,678,242,'blue',56,19)
  }
  function nav(){
   fade(0,0,1280,78,['#03070afc','#060b10f2','#02080a99','transparent'],true)
-  deckNav('vmenu',t('休息','Pause'),67,97)
-  txt(readable()+'   ·   '+t('难度 ','Difficulty ')+(r.rate+1),135,28,17,gold,228,'left')
+  deckNav('vmenu',t('小憩','Pause'),67,97)
+  txt(readable()+'   ·   '+t('重度 ','Difficulty ')+(r.rate+1),135,28,17,gold,228,'left')
   deckNav('vdeck',t('牌组 ','Deck ')+r.cards.length,441,113)
   deckNav('vguide',t('牌型','Hands'),553,94,false)
   deckNav('vcurse',t('守窗人','Warden'),663,115)
   deckNav('lens',t('视角','View'),792,93)
   deckNav('collection',t('卡面工坊','Atelier'),913,134)
   deckNav('settings',t('设置','Options'),1040,101)
-  deckNav('sound',mute?t('静音','Muted'):t('声音','Audio'),1141,95)
-  deckNav('vhelp',t('玩法','Help'),1222,65,false)
+  deckNav('sound',mute?t('静默','Muted'):t('回响','Audio'),1141,95)
+  deckNav('vhelp',t('戒律','Help'),1222,65,false)
   for(const x of [120,369,734,989])fade(x,11,1,34,['transparent','#a88855ac','transparent'],true)
   rule(640,51,1300,false)
  }
@@ -514,7 +514,7 @@ const night=(()=>{
   }
   const y0=207
   let tag=F.name(warden(x))
-  if(x.rival.length)tag+=t('   ·   诅咒 ','   ·   Curses ')+x.rival.length
+  if(x.rival.length)tag+=t('   ·   咒印 ','   ·   Curses ')+x.rival.length
   const c=co.some((v,i)=>v&&co.indexOf(v)!==i&&x.pages.some((id,j)=>actsAs(j,x)<6&&co[j]===v))
   enamel.glow(640,207,309,26,'#010409',.69)
   txt((c?t('契页共鸣  ·  ','Resonance  ·  '):'')+t('契页 ','Pages ')+x.pages.length+' / '+x.cap+'     ·     '+t('本夜  ','Warden  ')+tag,640,y0,16,x.rival.length?red:gold,613)
@@ -532,7 +532,7 @@ const night=(()=>{
   g.restore()
   txt(F.name(id),269,94,19,gold,119)
   txt(auction?t('下一场','Next'):fmt(x.paid)+' / '+fmt(x.due),269,128,22,bone,125,'center',true)
-  const n=auction?F.name(collector({...x,fight:x.fight+1})):t('还差 ','Need ')+fmt(Math.max(0,x.due-x.paid))
+  const n=auction?F.name(collector({...x,fight:x.fight+1})):t('尚欠 ','Need ')+fmt(Math.max(0,x.due-x.paid))
   txt(n,269,161,16,pale,119)
   const p=sat01(x.paid/x.due),v=fx||auction||!probe||probe.error?0:Math.min(1-p,probe.value/x.due)
   rect(126,187,196,6,'#01060a');rect(126,192,196,.85,'#e7c47c6a')
@@ -547,9 +547,9 @@ const night=(()=>{
   txt(t('烬痕','Marks'),960,136,17,pale,79,'left')
   txt(x.debt+' / '+x.limit,1152,136,18,x.debt?red:pale,114,'right')
   engraving(1056,154,223,false)
-  if(auction)txt(t('秘术 ','Arcana ')+x.arc.length+' / 2  ·  '+t('刷新 ','Reroll ')+x.reroll+' E',1056,180,17,ice,210)
+  if(auction)txt(t('秘术 ','Arcana ')+x.arc.length+' / 2  ·  '+t('更易 ','Reroll ')+x.reroll+' E',1056,180,17,ice,210)
   else {
-   const stats=[[t('出牌','Play'),x.hands],[t('弃牌','Drop'),x.discards],[t('牌堆','Deck'),x.draw]]
+   const stats=[[t('出牌','Play'),x.hands],[t('弃置','Drop'),x.discards],[t('牌库','Deck'),x.draw]]
    for(let i=0;i<3;i++){
     let cx=1056+(i-1)*71
     const [name,count]=stats[i]
@@ -572,16 +572,16 @@ const night=(()=>{
   const tit=why?why+t('  ·  基础光值 0','  ·  0 base light'):t('基础光值  ','Base light  ')+c[4]
   enamel.glow(x,y,377,64,'#03080d',.85)
   txt(name+'     /     '+tit,x,y-13,21,colors[c[1]],628)
-  const f=c[3]?F.seal(c[3])+'  ·  '+F.effect(c[3]):t('无印记','Unsealed')
+  const f=c[3]?F.seal(c[3])+'  ·  '+F.effect(c[3]):t('素面无印','Unsealed')
   const mask=1<<r.hand.indexOf(c[0]),added=picked.length<5?(bits()|mask):mask
-  let note=t('摸入顺序 ','Dealt ')+(r.hand.indexOf(c[0])+1)
+  let note=t('入掌顺序 ','Dealt ')+(r.hand.indexOf(c[0])+1)
   if(picked.includes(c[0])&&probe?.scoring){
    const step=r.hand.filter(id=>picked.includes(id)).indexOf(c[0])
    note+=probe.scoring.includes(step)?t('  ·  计分','  ·  Scores'):t('  ·  陪牌','  ·  Kicker')
   }else if(!picked.includes(c[0])){
    if(!peek||peek.hash!==r.hash||peek.mask!==added)peek={hash:r.hash,mask:added,out:VM.resolve(tape,added)}
    const v=peek.out
-   if(!v.error)note=(picked.length===5||!picked.length?t('单张 ','Alone '):t('加入后 ','With card '))+type(v.type)+'  '+fmt(v.value)
+   if(!v.error)note=(picked.length===5||!picked.length?t('单张 ','Alone '):t('并入后 ','With card '))+type(v.type)+'  '+fmt(v.value)
   }
   txt(f+'     /     '+note,x,y+17,17,bone,612)
  }
@@ -617,7 +617,7 @@ const night=(()=>{
    const o={x:xx,y:yy,w,c:face(c),sel:chosen,hot:h,i,age,pose,angle,u,print:(live,a,b,v)=>decorate(handImage(face(c),live,a,b,v),c,warn(c,x),live)}
    draw.push({o,id,c,j:handIndex.indexOf(id)})
    const labelText=label(face(c))+' · '+F.seal(c[3])+' '+F.effect(c[3])+(warn(c,x)||'')
-   hit('vhand'+i,labelText+(chosen?t(' 已选',' Selected'):''),p.x,p.y-19,112,239)
+   hit('vhand'+i,labelText+(chosen?t(' 已择',' Selected'):''),p.x,p.y-19,112,239)
   }
   draw.sort((a,b)=>layerOf(a.o)-layerOf(b.o))
   for(let {o,c} of draw){
@@ -636,7 +636,7 @@ const night=(()=>{
    if(!move){
     indexTab(o,j>=0?j+1:o.i+1,j>=0,probe?.scoring?.includes(j)?gold:pale)
     if(!sheet&&x.fight%3===2&&warden(x)===59&&id===x.hand.filter(i=>!picked.includes(i)).at(-1)){
-      txt(t('将失去','Lost'),o.x,o.y-113,14,red,90)
+      txt(t('将吞没','Lost'),o.x,o.y-113,14,red,90)
     }
    }
   }
@@ -692,7 +692,7 @@ const night=(()=>{
    enamel.glow(640,279,454,72,'#05090c',.91)
    txt(value,640,279,dt<end?29:41+8*Math.sin(z*Math.PI),dt<end?bone:gold,727,'center',true)
   }
-  hits=[];link('vskip',t('跳过','Skip')+'   ›',1189,663,135,65,18)
+  hits=[];link('vskip',t('略过','Skip')+'   ›',1189,663,135,65,18)
  }
 
  function occurrence(){
@@ -701,15 +701,15 @@ const night=(()=>{
   if(dt<0||dt>2300)return
   let event=fxLast.events,lines=[]
   for(let [k,a,b] of event){
-   if(k===7)lines.push(t('琉璃碎裂','Shattered'))
-   if(k===8)lines.push((a?t('达标','Cleared'):t('补足差额','Settled'))+'   +'+b+' E')
+   if(k===7)lines.push(t('琉璃崩碎','Shattered'))
+   if(k===8)lines.push((a?t('偿清','Cleared'):t('抵偿差额','Settled'))+'   +'+b+' E')
    if(k===9)lines.push(F.seal(b))
    if(k===10)lines.push(type(a)+'  Lv.'+b)
-   if(k===11)lines.push(t('暂存倍率 ','Banked ')+a)
+   if(k===11)lines.push(t('蓄存倍率 ','Banked ')+a)
    if(k===12)lines.push(t('弃牌次数 ','Discards ')+a)
-   if(k===13)lines.push(F.name(b)+t(' 消逝',' lost'))
+   if(k===13)lines.push(F.name(b)+t(' 化灰消逝',' lost'))
    if(k===14&&r.pages[a]!=null)lines.push(F.name(r.pages[a])+'  '+countSafe(a))
-   if(k===15)lines.push(t('藏家收走 ','Raven took ')+F.name(a)+'  ·  '+F.curse(a,r.rival))
+   if(k===15)lines.push(t('藏家攫走 ','Raven took ')+F.name(a)+'  ·  '+F.curse(a,r.rival))
    if(k===13||k===14){const tag=fxLast.start+'/'+k+'/'+a;if(!pulsed.has(tag)){pulsed.add(tag);if(pulsed.size>40)pulsed.delete(pulsed.values().next().value);vfx.pulse(slotPos(a,fxLast.old),144,k===14?'#8ae9c5':'#ffa169')}}
    if(k===15&&dt<920&&!low){
     let q=sat01(dt/920),x=640+440*easeOut(q)
@@ -748,36 +748,36 @@ const night=(()=>{
   else if(['vrake','vextra','vstoke'].includes(k)){
     const option=k==='vstoke'?0:k==='vextra'?1:2
     const fee=[r.stoke,5,r.rake][option]
-    const help=[t('强化下一手   ·   本手已添火 ','Boost the next play   ·   Stokes ')+r.stokes+' / 3',r.extra?t('出牌次数 +1   ·   每场一次','One extra hand per fight'):t('本场增手机会已用完','Already used'),t('弃牌次数 +1   ·   还能增弃 ','Extra discard   ·   Purchases left ')+r.rakes][option]
+    const help=[t('烈火淬炼下一手   ·   本手已添火 ','Boost the next play   ·   Stokes ')+r.stokes+' / 3',r.extra?t('出牌次数 +1   ·   每场限一次','One extra hand per fight'):t('本场增手机会已尽','Already used'),t('弃牌次数 +1   ·   尚可增弃 ','Extra discard   ·   Purchases left ')+r.rakes][option]
     txt(help,640,247,19,gold,640)
-    let after=t('余火剩余 ','Fire after ')+(r.cash-fee)+' E'
+    let after=t('余火尚余 ','Fire after ')+(r.cash-fee)+' E'
     if(fee>r.cash)after=t('烬痕 +','Marks +')+(fee-r.cash)
     if(!option&&probe&&!probe.error&&r.stokes<3){
      if(!peek||peek.hash!==r.hash||peek.mask!==-bits())peek={hash:r.hash,mask:-bits(),out:VM.resolve([...tape,3],bits())}
-     if(!peek.out.error)after+='     /     '+t('添火后 ','After stoke ')+fmt(peek.out.value)
+     if(!peek.out.error)after+='     /     '+t('添火之后 ','After stoke ')+fmt(peek.out.value)
     }
     txt(after,640,277,17,ice,630)
   }
   else {
     const c=collector(r),q=r.rival.map(p=>F.curse(p,r.rival)).join('   ·   ')
-    txt(r.stood?t('孤注一掷   ·   奖励与差额翻倍','Last stand   ·   Double base and shortfall'):F.desc(c),640,y-7,19,r.stood?red:bone,650)
-    txt(r.fight%3===2&&q?q:((r.bank?t('已蓄倍率 +','Banked +')+r.bank+'   /   ':'')+(r.stokes?t('已添火 ','Stoked ')+r.stokes+' / 3   ·   ':'')+(picked.length?t('已选 ','Selected ')+picked.length+' / 5':t('选 1 至 5 张手牌','Select 1–5 cards'))),640,y+23,16,q&&r.fight%3===2?red:ice,622)
+    txt(r.stood?t('燃魂一搏   ·   赏赐与欠债皆倍','Last stand   ·   Double base and shortfall'):F.desc(c),640,y-7,19,r.stood?red:bone,650)
+    txt(r.fight%3===2&&q?q:((r.bank?t('已蓄倍率 +','Banked +')+r.bank+'   /   ':'')+(r.stokes?t('已添火 ','Stoked ')+r.stokes+' / 3   ·   ':'')+(picked.length?t('已择 ','Selected ')+picked.length+' / 5':t('择取 1 至 5 张手牌','Select 1–5 cards'))),640,y+23,16,q&&r.fight%3===2?red:ice,622)
   }
-  btn('vrank',t('按牌面','Rank'),1033,248,123,sortMode==='rank'?'red':'plain',49,17)
-  btn('vsuit',t('按花色','Suit'),1166,248,123,sortMode==='suit'?'red':'plain',49,17)
-  link('vinspect',t('看牌','Inspect')+'  ·  I',1100,291,124,41,17)
-  const text=probe?probe.error?t('须选满规定张数','More cards needed'):type(probe.type)+'  Lv.'+r.levels[probe.type][0]+'     '+scoreText(probe):r.paid? t('已结算  ','Scored  ')+fmt(r.paid)+'   /   '+fmt(r.due):t('目标  ','Target  ')+fmt(r.due)
+  btn('vrank',t('依点数','Rank'),1033,248,123,sortMode==='rank'?'red':'plain',49,17)
+  btn('vsuit',t('依花色','Suit'),1166,248,123,sortMode==='suit'?'red':'plain',49,17)
+  link('vinspect',t('鉴牌','Inspect')+'  ·  I',1100,291,124,41,17)
+  const text=probe?probe.error?t('须择满戒律张数','More cards needed'):type(probe.type)+'  Lv.'+r.levels[probe.type][0]+'     '+scoreText(probe):r.paid? t('已定算  ','Scored  ')+fmt(r.paid)+'   /   '+fmt(r.due):t('目标  ','Target  ')+fmt(r.due)
 
   const report=!probe&&!hover&&!r.pending&&fxLast&&now-fxLast.start<2300&&fxLast.events.some(e=>e[0]>=6)
   if(!report)scoreRibbon(640,318,text,probe&&!probe.error?'#ffdb91':'#f8e4bc',probe?25:22)
   showHand()
   commandRail()
   btn('vrake',t('增弃','Discard +1')+'  '+r.rake+' E',119,669,187,r.rakes?'plain':'dim',60,18)
-  btn('vextra',t('增手','Hand +1')+'  5 E',331,669,183,r.extra?'plain':'dim',60,18)
+  btn('vextra',t('续手','Hand +1')+'  5 E',331,669,183,r.extra?'plain':'dim',60,18)
   btn('vplay',t('出  牌','Play')+(picked.length?'   '+picked.length:''),640,669,282,probe&&!probe.error?'red':'plain',73,24)
-  btn('vdiscard',t('弃牌','Discard')+'  '+r.discards,949,669,183,r.discards?'blue':'dim',60,19)
+  btn('vdiscard',t('弃置','Discard')+'  '+r.discards,949,669,183,r.discards?'blue':'dim',60,19)
   btn('vstoke',t('添火','Stoke')+'  '+r.stoke+' E',1161,669,187,r.stokes<3?'plain':'dim',60,19)
-  if(picked.length)link('vclear',t('清空','Clear'),84,547,108,52,17)
+  if(picked.length)link('vclear',t('撤选','Clear'),84,547,108,52,17)
   if(r.bank||r.stokes)txt((r.bank?'+'+r.bank+'  ':'')+(r.stokes?'♦'.repeat(r.stokes):''),1187,528,19,gold,133)
   if(report)occurrence()
  }
@@ -790,11 +790,11 @@ const night=(()=>{
   else if(hover.startsWith('varc'))info(r.arc[+hover.slice(4)]+41,0,640,263,994)
   else{
     if(!fxLast?.events.some(e=>[8,13].includes(e[0]))||now-fxLast.start>2300||frames)txt(t('烬 金 拍 卖 行','A S H   A U C T I O N'),640,253,24,bone)
-    txt(t('点契页可换位或出售，离场时藏家取走余下最贵的契页。','Tap owned pages to reorder or sell. The Raven claims the priciest remaining page.'),640,285,17,pale,983)
+    txt(t('轻触契页以调序或典当；当你离去时，藏家将攫走余下最贵重的一页。','Tap owned pages to reorder or sell. The Raven claims the priciest remaining page.'),640,285,17,pale,983)
   }
   for(let j=0;j<5;j++){
    let o=r.offers[j],x=222+j*209,y=422,k='vlot'+j
-   if(!o){tracer(x,416,61,gold,.23,0,12);txt(t('已售','Sold'),x,416,22,gold);continue}
+   if(!o){tracer(x,416,61,gold,.23,0,12);txt(t('已典当','Sold'),x,416,22,gold);continue}
    const [id,e,price]=o
    if(j===best)aura(x,417,167,'#a23053a9')
    picture(id,e,k,x,y,141,low?1:easeOut((now-dawn-j*41)/382),0,(j-2)*.037)
@@ -806,18 +806,18 @@ const night=(()=>{
    if(!o)continue
    if(j===best){
     emblem(61,x+64,339,22,red)
-    fade(x-79,490,158,31,['transparent','#461122ee','#461122fa','transparent']);txt(t('藏家瞩目','Raven’s pick'),x,506,15,'#ffcea8',133)
+    fade(x-79,490,158,31,['transparent','#461122ee','#461122fa','transparent']);txt(t('藏家觊觎','Raven’s pick'),x,506,15,'#ffcea8',133)
    }
    txt(o[2]+' E'+(o[2]>r.cash?t('   烬痕 +','   Marks +')+(o[2]-r.cash):''),x,550,20,o[2]>r.cash?red:gold,130)
   }
   arcana(r,true)
   if(best>=0)txt(t('离场咒印   ·   ','Curse   ·   ')+F.name(r.offers[best][0])+'   /   '+F.curse(r.offers[best][0],r.rival),687,590,18,red,731)
-  else txt(t('藏家将空手离场','No page left for the Raven'),674,590,18,ice)
+  else txt(t('藏家只得空手离去','No page left for the Raven'),674,590,18,ice)
   commandRail()
-  btn('vrepay',t('消痕','Cleanse')+'   '+r.debt,173,666,238,r.debt?'blue':'dim',64,20)
-  btn('vreroll',t('刷新','Reroll')+'   '+r.reroll+' E',463,666,244,'plain',64,20)
+  btn('vrepay',t('涤痕','Cleanse')+'   '+r.debt,173,666,238,r.debt?'blue':'dim',64,20)
+  btn('vreroll',t('更易','Reroll')+'   '+r.reroll+' E',463,666,244,'plain',64,20)
   link('vbookopen',t('图鉴','Codex'),710,666,133,59,20)
-  btn('vleave',t('进入下一场','Next fight')+'   ›',1029,661,378,'red',75,22)
+  btn('vleave',t('踏入下一场','Next fight')+'   ›',1029,661,378,'red',75,22)
   if(!o&&!r.pending&&!hover.startsWith('vslot')&&!hover.startsWith('varc')&&fxLast?.events.some(e=>[8,13].includes(e[0])))occurrence()
  }
  function ending(){
@@ -830,22 +830,22 @@ const night=(()=>{
   const x=294
   emblem(won?63:collector(r),x,138,54)
   for(const j of [-1,1]){enamel.engraving(x+j*147,138,147,false);enamel.sun(x+j*84,138,6)}
-  txt(won?t('长 夜 已 尽','Nightfall Clear'):seal?t('封 存 残 卷','Tome sealed'):t('余 火 熄 灭','Extinguished'),x,251,43,won?bone:seal?gold:'#f4b09a',508)
+  txt(won?t('长 夜 已 尽','Nightfall Clear'):seal?t('封 存 残 卷','Tome sealed'):t('余 火 归 灰','Extinguished'),x,251,43,won?bone:seal?gold:'#f4b09a',508)
   rule(x,295,431)
-  for(const [i,label,n] of [[-1,t('通过场次','Fights cleared'),r.passed],[1,t('总清算','Total score'),fmt(r.total)]]){
+  for(const [i,label,n] of [[-1,t('渡过场次','Fights cleared'),r.passed],[1,t('总清算','Total score'),fmt(r.total)]]){
    txt(label,x+113*i,341,18,pale,191)
    txt(n,x+113*i,390,46,gold,199)
   }
   fade(x,331,1,78,['transparent','#ae8a4b','transparent'],true)
-  txt(t('最强一手   ','Best hand   ')+(r.best?type(r.bestType)+'  '+fmt(r.best):'—')+'   ·   '+F.name(48+r.deck)+'   ·   '+t('难度 ','Difficulty ')+(r.rate+1),x,456,18,bone,479)
-  if(mode==='chain'){pilgrim.endPanel(x,486,chainCtx?.openTx,chainCtx?.commission,r.hash);link('vhome',t('返回主厅','Hall'),x-92,660,162,52,18);link('vnew',t('再开一局','New run'),x+92,660,162,52,18);g.restore();return}
+  txt(t('至强一手   ','Best hand   ')+(r.best?type(r.bestType)+'  '+fmt(r.best):'—')+'   ·   '+F.name(48+r.deck)+'   ·   '+t('重度 ','Difficulty ')+(r.rate+1),x,456,18,bone,479)
+  if(mode==='chain'){pilgrim.endPanel(x,486,chainCtx?.openTx,chainCtx?.commission,r.hash);link('vhome',t('重返主厅','Hall'),x-92,660,162,52,18);link('vnew',t('再启一局','New run'),x+92,660,162,52,18);g.restore();return}
   if(mode==='duel'){
-   txt(t('对决：同一种子，对手各打一局','Duel: your rival plays the same seed'),x,486,17,ice,460)
+   txt(t('对决：同一种子，双方各执一局','Duel: your rival plays the same seed'),x,486,17,ice,460)
    if(chainCtx?.duel)btn('p:d:commit:'+chainCtx.duel.id,t('提交承诺','Commit'),x,540,330,'blue',62,20)
-   link('vhome',t('返回主厅','Hall'),x,610,162,56,19);g.restore();return
+   link('vhome',t('重返主厅','Hall'),x,610,162,56,19);g.restore();return
   }
-  btn('vnew',t('再 次 出 发','Play again'),x,530,342,'red',70,24)
-  link('vhome',t('返回主厅','Hall'),x-92,602,162,58,19)
+  btn('vnew',t('再 赴 长 夜','Play again'),x,530,342,'red',70,24)
+  link('vhome',t('重返主厅','Hall'),x-92,602,162,58,19)
   enamel.sun(x,602,5)
   link('vexport',t('重放码','Replay code'),x+92,602,162,58,19)
   if(!native&&musicOn&&!mute)txt(orchestra.label(),x,675,16,pale,346)
@@ -877,7 +877,7 @@ const night=(()=>{
   solidCard({x,y,width:w,z:212,roll:.012*b,turn,tilt:b*.31,big:true,live:!low,img:foil(id,e,!low,'closeup',a,b),bend:.011})
   flushCards()
   if(!low){
-   hit('vitemfocus',F.name(id)+t(' · 翻看',' · Turn'),x,y,w+54,408)
+   hit('vitemfocus',F.name(id)+t(' · 翻阅',' · Turn'),x,y,w+54,408)
   }
  }
  function focusPage(){
@@ -893,12 +893,12 @@ const night=(()=>{
   rule(cx,358,450,false)
   if(lot){
    const full=id<41?r.pages.length>=r.cap:id<48?r.arc.length>=2:id===53?r.pages.length>=r.cap:id===54&&r.arc.length>=2
-   const markPreview=price>r.cash?t('烬痕 +','Marks +')+(price-r.cash):t('购入后剩余 ','After purchase ')+(r.cash-price)+' E'
-   if(F.curse(id))txt(t('落入藏家手中   ·   ','Raven curse   ·   ')+F.curse(id,r.rival),cx,405,18,red,480)
-   if(id===32)txt(t('注意右邻契页','Check the page on the right'),cx,438,17,red,445)
-   txt(full?t('没有空位，请先腾出位置。','No free slot. Make room first.'):markPreview,cx,477,19,full?red:ice,444)
-   if(!full)btn('vbuy',(id>=53?t('开包','Open pack'):t('买下','Buy'))+'     '+price+' E',cx,551,303,'red',72,23)
-   else btn('vclose2',t('返回拍卖行','Return to auction'),cx,551,300,'blue',72)
+   const markPreview=price>r.cash?t('烬痕 +','Marks +')+(price-r.cash):t('购入后尚余 ','After purchase ')+(r.cash-price)+' E'
+   if(F.curse(id))txt(t('落入藏家之手   ·   ','Raven curse   ·   ')+F.curse(id,r.rival),cx,405,18,red,480)
+   if(id===32)txt(t('留意右邻契页','Check the page on the right'),cx,438,17,red,445)
+   txt(full?t('誓位已满，请先腾出空位。','No free slot. Make room first.'):markPreview,cx,477,19,full?red:ice,444)
+   if(!full)btn('vbuy',(id>=53?t('启封','Open pack'):t('买下','Buy'))+'     '+price+' E',cx,551,303,'red',72,23)
+   else btn('vclose2',t('重返拍卖行','Return to auction'),cx,551,300,'blue',72)
   }else if(slot){
    const actual=actsAs(idx),n=count(idx),co=grouped(),related=co.filter(c=>c&&c===co[idx]).length-1
    let tag=t('第 ','Slot ')+(idx+1)+' / '+r.cap
@@ -912,9 +912,9 @@ const night=(()=>{
    if(r.phase===1){
     if(idx>0)btn('vleft','‹  '+t('左移','Left'),cx-104,501,188,'blue',59,19)
     if(idx<r.pages.length-1)btn('vright',t('右移','Right')+'  ›',cx+104,501,188,'blue',59,19)
-    if(id>=6)btn('vsell',t('出售','Sell')+'   +'+price+' E',cx,580,281,'red',62,20)
-    else txt(t('本命契页不可出售','Core pages cannot be sold'),cx,572,18,pale)
-   }else txt(t('可在拍卖行调整顺序','Reorder at auction'),cx,521,20,gold)
+    if(id>=6)btn('vsell',t('典当','Sell')+'   +'+price+' E',cx,580,281,'red',62,20)
+    else txt(t('本命契页不可典当','Core pages cannot be sold'),cx,572,18,pale)
+   }else txt(t('可在拍卖行中调整次序','Reorder at auction'),cx,521,20,gold)
   }else if(arc){
    if(al===0){
     for(let j=0;j<9;j++){
@@ -924,26 +924,26 @@ const night=(()=>{
      else btn('vparam'+j,type(j)+'  Lv.'+r.levels[j][0],x,y,171,'blue',58,17)
     }
    }else if(!r.phase&&al===6||r.phase&&al>0&&al<5){
-    txt(al===6?t('到拍卖行再使用','Use at auction'):t('进入战斗，选牌后再使用','Select cards in a fight first'),cx,451,21,pale,426)
+    txt(al===6?t('须于拍卖行中施用','Use at auction'):t('踏入战局并择牌后再施用','Select cards in a fight first'),cx,451,21,pale,426)
    }else if(al===6&&r.pages.length>=r.cap||al===5&&r.debt===0){
-    txt(al===6?t('请先空出一个契页位','Free a page slot first'):t('当前没有烬痕','No marks to clear'),cx,450,21,pale)
+    txt(al===6?t('请先腾出一个契页位','Free a page slot first'):t('此刻身无烬痕','No marks to clear'),cx,450,21,pale)
    }else if(al>=1&&al<5&&(!picked.length||picked.length>(al<=2?2:1))){
-    txt((al<=2?t('请先选 1 至 2 张手牌','Select 1–2 cards first'):t('请先选择 1 张手牌','Select one card first')),cx,423,19,red)
-    btn('vclose2',t('返回选牌','Choose cards'),cx,550,281,'blue',62,20)
+    txt((al<=2?t('请先择取 1 至 2 张手牌','Select 1–2 cards first'):t('请先择取 1 张手牌','Select one card first')),cx,423,19,red)
+    btn('vclose2',t('返回择牌','Choose cards'),cx,550,281,'blue',62,20)
    }else if(al===1){
     for(let j=0;j<4;j++)btn('vparam'+j,suitName(j),cx+(j%2-.5)*193,443+Math.floor(j/2)*80,180,'blue',64,20)
-   }else btn('vparam0',t('施放秘术','Invoke'),cx,508,273,'red',67)
+   }else btn('vparam0',t('咏唱秘术','Invoke'),cx,508,273,'red',67)
   }else{
    if(id<41)for(let i=0;i<5;i++)btn('ved'+i,F.edition(i),655+i*100,420,96,i===edition?'blue':'plain',58,18)
    if(F.curse(id))txt(t('藏家咒印  ·  ','Curse  ·  ')+F.curse(id),cx,480,19,red)
-   btn('vclose2',t('返回图鉴','Back to codex'),cx,560,260,'blue',66,21)
+   btn('vclose2',t('重返图鉴','Back to codex'),cx,560,260,'blue',66,21)
   }
-  txt(skinName(wallet.active)+'    ·    '+t(['普通','闪箔',wallet.active===4?'浮雕光影':'全息'][wardrobe],['Normal','Foil',wallet.active===4?'Relief':'Holo'][wardrobe])+(low?'':t('      点击翻看  ·  F','      Turn  ·  F')),365,609,17,pale,388)
+  txt(skinName(wallet.active)+'    ·    '+t(['普通','闪箔',wallet.active===4?'浮雕光影':'全息'][wardrobe],['Normal','Foil',wallet.active===4?'Relief':'Holo'][wardrobe])+(low?'':t('      轻触翻阅  ·  F','      Turn  ·  F')),365,609,17,pale,388)
  }
  function choices(){
   const entries=r.items.map((o,j)=>({o,j})).filter(x=>x.o)
   const legend=entries.some(a=>a.o[0]>=36&&a.o[0]<41)
-  cover(legend?t('灵魂碎晶','Soul Shard'):t('揭 开 封 印','Unseal the pack'),t('还可以选择 ','Picks left  ')+r.picks,1086,630,false)
+  cover(legend?t('灵魂碎晶','Soul Shard'):t('揭 开 封 印','Unseal the pack'),t('尚可择取 ','Picks left  ')+r.picks,1086,630,false)
   const over=hover.startsWith('vitem')?+hover.slice(5):-1
   const target=entries.find(a=>a.j===over)||entries.find(a=>a.j===picker)||entries[0]
   for(let [i,{o,j}] of entries.entries()){
@@ -959,21 +959,21 @@ const night=(()=>{
    txt(F.effect(seal),640,506,20,bone,772)
   }else info(id,ed,640,491,849)
   const full=id<41?r.pages.length>=r.cap:id<48&&r.arc.length>=2
-  link('vpass',t('放弃余下选项','Pass'),415,604,270,70,20)
-  if(full)txt(t('没有空位','No free slot'),800,604,21,red)
-  else btn('vpick'+target.j,t('收下 ','Take ')+F.name(id),796,603,349,'red',71)
+  link('vpass',t('舍弃余下','Pass'),415,604,270,70,20)
+  if(full)txt(t('已无空位','No free slot'),800,604,21,red)
+  else btn('vpick'+target.j,t('纳入 ','Take ')+F.name(id),796,603,349,'red',71)
  }
  function forced(){
   if(r.pending===1)return choices()
   const end=r.pending===3
-  cover(end?t('第 九 场  ·  夜 之 尽 头','Beyond the ninth'):t('孤 注 一 掷','Last Stand'),readable()+'    /    '+fmt(r.paid)+'  /  '+fmt(r.due),897,594,false)
+  cover(end?t('第 九 场  ·  长 夜 尽 头','Beyond the ninth'):t('燃 魂 一 搏','Last Stand'),readable()+'    /    '+fmt(r.paid)+'  /  '+fmt(r.due),897,594,false)
   emblem(end?63:collector(r),640,294,74)
-  txt(end?t('九场已过。之后即使熄灭，也保留通关记录。','Nine fights cleared. Your victory is secure.'):t('加打一手，另加一次弃牌。达标时基础奖励翻倍。','Gain a hand and a discard. Double base reward on success.'),640,418,21,bone,782)
+  txt(end?t('九场已渡，夙愿已成。此后纵使余火燃尽，破局之名亦永存卷中。','Nine fights cleared. Your victory is secure.'):t('强续一手，再添一次弃牌；若能偿清，基础赏赐尽数翻倍。','Gain a hand and a discard. Double base reward on success.'),640,418,21,bone,782)
   const cost=risk()
-  txt(end?t('留在拍卖行，迎接目标逐场增长的永夜。','Stay for the auction and face rising targets.'):t('若仍未达标，补差费用也会翻倍。现在结算需 ','Missing again doubles the shortfall. Settle now for ')+cost+' E',640,465,19,red,789)
-  if(!end&&cost>r.cash+Math.max(0,r.limit-r.debt))txt(t('余火不足，烬痕将超过上限。此时结算会熄灭。','Settling now will extinguish this run.'),640,508,17,red,710)
-  btn(end?'vcash':'vsettle',end?t('封卷通关','Cash out'):t('立即结算','Settle now'),462,578,280,'blue',73)
-  btn(end?'vmore':'vstand',end?t('踏入永夜','Continue'):t('再打一手','Take the risk'),813,578,280,'red',73)
+  txt(end?t('留步拍卖行，直面账额无休止攀升的永夜。','Stay for the auction and face rising targets.'):t('若仍未能偿清，抵偿的代价亦将翻倍。此刻定算需付 ','Missing again doubles the shortfall. Settle now for ')+cost+' E',640,465,19,red,789)
+  if(!end&&cost>r.cash+Math.max(0,r.limit-r.debt))txt(t('余火不济，烬痕将破上限。此刻定算，唯余灰烬。','Settling now will extinguish this run.'),640,508,17,red,710)
+  btn(end?'vcash':'vsettle',end?t('封卷破局','Cash out'):t('即刻定算','Settle now'),462,578,280,'blue',73)
+  btn(end?'vmore':'vstand',end?t('踏入永夜','Continue'):t('再搏一手','Take the risk'),813,578,280,'red',73)
  }
  function deckView(){
   cover(t('整副牌组','Full deck'),F.name(48+r.deck)+'   ·   '+r.cards.length+t(' 张   /   待摸 ',' cards   /   Draw ')+r.draw,1124,642)
@@ -996,39 +996,39 @@ const night=(()=>{
    hit(k,label(id)+' · '+F.seal(c[3]),x,y,74,107)
   }
   const c=a[offset*52+(hover.startsWith('vface')?+hover.slice(5):picker)]
-  if(c)txt([label(face(c)),F.seal(c[3]),F.effect(c[3]),warn(c),r.hand.includes(c[0])?t('在手中','Held'):''].filter(Boolean).join('  /  '),640,644,17,gold,681)
+  if(c)txt([label(face(c)),F.seal(c[3]),F.effect(c[3]),warn(c),r.hand.includes(c[0])?t('执于掌中','Held'):''].filter(Boolean).join('  /  '),640,644,17,gold,681)
   if(lim>1){link('vprev','‹  '+(offset+1)+' / '+lim,192,640,101,54,19);link('vnext','›',1080,640,95,55,28)}
  }
  function guide(){
-  cover(t('牌 型  ·  光 值 与 倍 率','Hands  ·  Light and multiplier'),t('按当前契页和起手秘卷计算','Current tome and active page bonuses'),944,588)
+  cover(t('牌 型  ·  光 值 与 倍 率','Hands  ·  Light and multiplier'),t('依当前契页与起手秘卷算定','Current tome and active page bonuses'),944,588)
   for(let [i,[l,c,m]] of r.levels.entries()){
    let x=360+(i%3)*280,y=242+Math.floor(i/3)*110
    txt(type(i)+'  Lv.'+l,x,y,21,bone,255);txt(c+'  ×  '+m,x,y+36,22,ice);rule(x,y+62,218,false)
   }
   const rules=[23,24,25,26].filter((p,i)=>r.rules&(1<<i)).map(id=>F.name(id))
-  txt(rules.length?rules.join('   /   '):t('基础规则   ·   同花、顺子需要五张','Five cards for ordinary straights and flushes'),640,585,20,gold,820)
+  txt(rules.length?rules.join('   /   '):t('基本戒律   ·   同花、顺子须凑足五张','Five cards for ordinary straights and flushes'),640,585,20,gold,820)
  }
  // The deployed rules (v0.3, docs/RULES.md) have no resonance, Raven, Last Stand or endless night, and their own Embers
  // and Debt numbers: their guide is its own.
  const deployedGuide=()=>[
-   [t('出牌','Play'),t('选 1 至 5 张。光值乘倍率，再计入守窗人的限制。结算前可直接看到本手得分。','Choose 1–5 cards. Preview light × mult under the Warden\'s rule before playing.')],
-   [t('余火','Fire'),t('添火每次本手倍率 +3，每手至多三次（2、3、4 余火）。增弃 3 余火每场两次，增手 5 余火每场一次。','Stoke for +3 mult this play, up to three times (2, 3, 4 fire). An extra discard costs 3, twice a fight; an extra hand 5, once a fight.')],
-   [t('利息','Interest'),t('过关后，每持有 10 余火再得 1 点，最多 3 点。','After a clear, 1 more fire per 10 held, at most 3.')],
-   [t('烬痕','Marks'),t('余火不够时借火，差额记为烬痕，上限 15。每场开局增加 ⌈烬痕 ÷ 5⌉。5 层起目标 +10%，10 层起 +25% 且一张牌失光。拍卖行里 1 余火消 1 层。','Short of fire, you borrow: the gap becomes marks, at most 15. Each fight adds ⌈marks ÷ 5⌉. From 5 marks targets rise 10%; from 10, 25% and a card is tainted. At auction, 1 fire clears 1 mark.')],
-   [t('本命契页','Ledger cards'),t('最多带三张；每带一张，所有目标 +5%。带着烬痕通关，奖励降一档。','Bring up to three; each raises every target by 5%. A clear with marks left drops the reward one tier.')],
+   [t('出牌','Play'),t('择取 1 至 5 张。光值乘倍率，再受守窗人戒律约束。定算前即可窥见本手得分。','Choose 1–5 cards. Preview light × mult under the Warden\'s rule before playing.')],
+   [t('余火','Fire'),t('添火每次使本手倍率 +3，每手至多三次（耗 2、3、4 余火）。增弃耗 3 余火每场两次，续手耗 5 余火每场一次。','Stoke for +3 mult this play, up to three times (2, 3, 4 fire). An extra discard costs 3, twice a fight; an extra hand 5, once a fight.')],
+   [t('火息','Interest'),t('渡过一关后，每存有 10 余火再得 1 点，至多 3 点。','After a clear, 1 more fire per 10 held, at most 3.')],
+   [t('烬痕','Marks'),t('余火不济时可向长夜借火，差额烙为烬痕，上限 15。每场启幕增加 ⌈烬痕 ÷ 5⌉。5 层起目标 +10%，10 层起 +25% 且一张牌失光。拍卖行中 1 余火可涤去 1 层。','Short of fire, you borrow: the gap becomes marks, at most 15. Each fight adds ⌈marks ÷ 5⌉. From 5 marks targets rise 10%; from 10, 25% and a card is tainted. At auction, 1 fire clears 1 mark.')],
+   [t('本命契页','Ledger cards'),t('至多携三张入局；每带一张，所有目标 +5%。若身负烬痕破局，封赏将降一档。','Bring up to three; each raises every target by 5%. A clear with marks left drops the reward one tier.')],
    [t('链上','On chain'),t('链上对局由种子抽出本局委托：九场全过即得这张本命契页。残卷记上链后，由合约重放验证。','A run on chain draws its commission from the seed: clear all nine fights to earn that Ledger card. The recorded tape is replayed by the contract.')],
-   [t('快捷键','Keys'),t('1–8 选牌，Enter 出牌，D 弃牌，S 添火，R / T 排序，I 看牌，Esc 返回。','1–8 pick, Enter play, D discard, S stoke, R / T sort, I inspect, Esc back.')]]
+   [t('键位','Keys'),t('1–8 择牌，Enter 出牌，D 弃牌，S 添火，R / T 理牌，I 鉴牌，Esc 返回。','1–8 pick, Enter play, D discard, S stoke, R / T sort, I inspect, Esc back.')]]
  function help(){
-  if(deployed())return helpLines(t('经 典 手 记','Classic notes'),t('三夜九场   ·   第九场后结束','Three nights, nine fights. The run ends after the ninth.'),deployedGuide())
+  if(deployed())return helpLines(t('经 典 手 记','Classic notes'),t('三夜九场   ·   第九场后终局','Three nights, nine fights. The run ends after the ninth.'),deployedGuide())
   const lines=[
-   [t('出牌','Play'),t('选 1 至 5 张。光值乘倍率，再计入诅咒。结算前可直接看到本手得分。','Choose 1–5 cards. Preview light × mult after curses before playing.')],
-   [t('余火','Fire'),t('添火给下一手加 3 倍率，最多三次。增弃买一次弃牌，增手每场限一次。','Stoke up to 3 times for +3 mult each. Buy discards, or one extra hand per fight.')],
-   [t('烬痕','Marks'),t('余火每少 1 点，留下 1 层烬痕。下场蔓延后，5 层或 10 层使目标提高 10% 或 25%。','Each missing fire leaves a mark. After growth, 5 or 10 marks raise targets by 10% or 25%.')],
-   [t('失光','Taint'),t('开场烬痕达到 10 层，一张手牌失去基础光值。失光不影响印记和契页。','Starting with 10+ marks taints a card. Only base light is lost. Seals and pages still work.')],
-   [t('共鸣','Resonance'),t('同契页可加强本命契页。契页从左至右生效，拍卖时可调整顺序。','Related pages strengthen cores. Resolve left to right. Rearrange at auction.')],
-   [t('鸦面藏家','Raven'),t('藏家拿走未售最贵的契页。在守窗人战中，收走的每张契页都会施加诅咒。','The Raven takes the priciest unsold page each auction. Each curses the next Warden fight.')],
-   [t('快捷键','Keys'),t('1–8 选牌，Enter 出牌，D 弃牌，S 添火，R / T 排序，I 看牌，Esc 返回。','1–8 pick, Enter play, D discard, S stoke, R / T sort, I inspect, Esc back.')]]
-  helpLines(t('长 夜 手 记','Field notes'),t('三夜九场   ·   第九场结算或继续永夜','Three nights, nine fights. Cash out or go endless.'),lines)
+   [t('出牌','Play'),t('择取 1 至 5 张。光值乘倍率，再计入咒印。定算前即可窥见本手得分。','Choose 1–5 cards. Preview light × mult after curses before playing.')],
+   [t('余火','Fire'),t('添火为下一手加 3 倍率，至多三次。增弃可买一次弃牌，续手每场限一次。','Stoke up to 3 times for +3 mult each. Buy discards, or one extra hand per fight.')],
+   [t('烬痕','Marks'),t('余火每欠 1 点，便烙下 1 层烬痕。下场蔓延后，5 层或 10 层使目标提高 10% 或 25%。','Each missing fire leaves a mark. After growth, 5 or 10 marks raise targets by 10% or 25%.')],
+   [t('失光','Taint'),t('启幕时烬痕满 10 层，一张手牌将失去基础光值。失光不损印记与契页之力。','Starting with 10+ marks taints a card. Only base light is lost. Seals and pages still work.')],
+   [t('共鸣','Resonance'),t('同契之页可增幅本命契页。契页自左向右依序显效，拍卖行中可调换次序。','Related pages strengthen cores. Resolve left to right. Rearrange at auction.')],
+   [t('鸦面藏家','Raven'),t('藏家必攫走未售最贵重的契页。在守窗人战中，其收走的每页皆化作一道咒印。','The Raven takes the priciest unsold page each auction. Each curses the next Warden fight.')],
+   [t('键位','Keys'),t('1–8 择牌，Enter 出牌，D 弃牌，S 添火，R / T 理牌，I 鉴牌，Esc 返回。','1–8 pick, Enter play, D discard, S stoke, R / T sort, I inspect, Esc back.')]]
+  helpLines(t('长 夜 手 记','Field notes'),t('三夜九场   ·   第九场封卷或步入永夜','Three nights, nine fights. Cash out or go endless.'),lines)
  }
  function helpLines(title,sub,lines){
   cover(title,sub,1064,645)
@@ -1042,62 +1042,62 @@ const night=(()=>{
  function threat(){
   const nxt=r.phase===1&&r.fight%3===2?{...r,fight:r.fight+1}:r
   const f=warden(nxt),p=rival(),future=r.phase===1&&p>=0?r.offers[p][0]:null
-  cover(t('本夜的守窗人','Warden of this night'),F.name(f),922,596)
+  cover(t('今夜的守窗人','Warden of this night'),F.name(f),922,596)
   emblem(f,640,278,72);prose(F.desc(f),640,390,818,20,bone,26,2)
   rule(640,440,624)
   let a=r.rival.concat(future===null?[]:[future])
-  if(!a.length)txt(t('鸦面藏家的书架还是空的','The Raven’s shelves are empty.'),640,524,19,pale)
+  if(!a.length)txt(t('鸦面藏家的书架尚且空空如也','The Raven’s shelves are empty.'),640,524,19,pale)
   for(let [j,id] of a.entries()){
    const x=640+(j-(a.length-1)/2)*274
-   emblem(id,x,503,35,red);txt(F.name(id)+(j===r.rival.length?t(' · 将收走',' · Next'):''),x,566,18,bone,251)
+   emblem(id,x,503,35,red);txt(F.name(id)+(j===r.rival.length?t(' · 即将攫走',' · Next'):''),x,566,18,bone,251)
    txt(F.curse(id,a),x,601,17,red,259)
   }
  }
  function finances(){
   cover(t('余火与烬痕','Fire & Cinder Marks'),r.cash+' E     ·     '+t('烬痕 ','Marks ')+r.debt+' / '+r.limit,821,518)
   const interest=Math.ceil(r.debt/(r.rate>=3?3:5))
-  txt(interest?t('下场开局，烬痕将增加 ','At the next fight, marks grow by ')+interest+t(' 层',''):t('余火安稳，暂无烬痕','No Cinder Marks'),640,294,23,bone,711)
-  txt(t('烬痕达到 5 层，目标 +10%。达到 10 层，目标 +25%，一张牌失去基础光值。','5 marks raise the target by 10%. 10 marks raise it by 25% and taint a card.'),640,341,18,pale,741)
-  txt(t('结算未达标时按差额比例支付余火，最多 30。孤注一掷时翻倍。','A shortfall costs up to 30 fire. Double after taking a last stand.'),640,391,18,red,743)
-  txt(t('余火不足时，每少 1 点留下 1 层烬痕。每场蔓延 ','One mark per missing fire. Growth each fight ')+(r.rate>=3?'1/3':'1/5')+t('，向上取整。',' rounded up.'),640,257,17,pale,736)
+  txt(interest?t('下场启幕，烬痕将蔓延 ','At the next fight, marks grow by ')+interest+t(' 层',''):t('余火安稳，身无烬痕','No Cinder Marks'),640,294,23,bone,711)
+  txt(t('烬痕满 5 层，目标 +10%；满 10 层，目标 +25%，且一张牌失去基础光值。','5 marks raise the target by 10%. 10 marks raise it by 25% and taint a card.'),640,341,18,pale,741)
+  txt(t('定算未达标时须依差额比例支付余火，至多 30。燃魂一搏后翻倍。','A shortfall costs up to 30 fire. Double after taking a last stand.'),640,391,18,red,743)
+  txt(t('余火不济时，每欠 1 点便烙下 1 层烬痕。每场蔓延 ','One mark per missing fire. Growth each fight ')+(r.rate>=3?'1/3':'1/5')+t('，向上取整。',' rounded up.'),640,257,17,pale,736)
   if(r.phase===1&&r.cash&&r.debt){
-    txt(t('1 点余火可消去 1 层烬痕','Spend 1 fire per mark'),640,441,18,gold)
-    btn('vone',t('消去 1 层','Clear 1'),481,505,195,'blue',63)
-    btn('vall',t('消去 ','Clear ')+Math.min(r.cash,r.debt),797,505,238,'red',63)
-  }else txt(r.phase===0?t('拍卖行里，1 点余火可消去 1 层烬痕','At auction, spend 1 fire per mark'):r.debt?t('余火不足','Not enough fire'):t('没有烬痕','No marks'),640,511,20,gold)
+    txt(t('1 点余火可涤去 1 层烬痕','Spend 1 fire per mark'),640,441,18,gold)
+    btn('vone',t('涤去 1 层','Clear 1'),481,505,195,'blue',63)
+    btn('vall',t('涤去 ','Clear ')+Math.min(r.cash,r.debt),797,505,238,'red',63)
+  }else txt(r.phase===0?t('拍卖行中，1 点余火可涤去 1 层烬痕','At auction, spend 1 fire per mark'):r.debt?t('余火不足','Not enough fire'):t('身无烬痕','No marks'),640,511,20,gold)
  }
  function confirm(){
   const a=ask
-  const title=a.start?t('开启新旅程','Start again'):a.exit?t('封存残卷','Concede'):t('燃尽余火','Burn the last fire')
+  const title=a.start?t('另启长夜','Start again'):a.exit?t('封存残卷','Concede'):t('燃尽余火','Burn the last fire')
   cover(title,'',780,424)
-  const message=a.start?t('新旅程会替换未完成的长夜存档。经典快局不受影响。','Replace your ongoing Nocturne save? Classic practice stays intact.'):a.exit?t('封存后可以重放，无法继续本局。','The run will become a read-only tape.'):t('本次花费 ','Cost ')+a.cost+' E    ·    '+t('烬痕 +','Marks +')+(a.cost-r.cash)
+  const message=a.start?t('另启长夜将覆写未尽的长夜存档，经典快局不受波及。','Replace your ongoing Nocturne save? Classic practice stays intact.'):a.exit?t('封存后唯可重演，再难续写此局。','The run will become a read-only tape.'):t('此番耗费 ','Cost ')+a.cost+' E    ·    '+t('烬痕 +','Marks +')+(a.cost-r.cash)
   prose(message,640,328,679,21,bone,31,3)
-  if(a.bytes)txt(t('消耗后烬痕  ','Marks after use ')+(r.debt+a.cost-r.cash)+' / '+r.limit,640,393,19,red)
-  btn('vclose2',t('取消','Cancel'),482,488,192,'blue',65);btn('vok',t('确认','Confirm'),792,488,203,'red',65)
+  if(a.bytes)txt(t('耗后烬痕  ','Marks after use ')+(r.debt+a.cost-r.cash)+' / '+r.limit,640,393,19,red)
+  btn('vclose2',t('罢手','Cancel'),482,488,192,'blue',65);btn('vok',t('决意','Confirm'),792,488,203,'red',65)
  }
  function pause(){
   cover(t('长夜契约','Nocturne'),(today?today+' UTC   ·   ':'')+readable()+'   ·   '+F.name(48+r.deck),826,539)
-  txt(t('本局最强一手   ','Best hand   ')+(r.best?type(r.bestType)+'  '+fmt(r.best):'—'),640,278,23,bone)
-  txt(t('若浏览器允许，进度会自动保存在此设备。','Saved locally when browser storage is available.'),640,331,17,pale,686)
-  btn('vclose2',t('继续','Continue'),484,415,252,'red',69)
-  btn('vhome',t('返回主厅','Return to hall'),793,415,252,'blue',69)
-  link('vexport',t('导出重放码','Replay code'),471,531,226,72,20)
-  link('vquit',t('结束本局','Concede'),798,531,215,72,20)
+  txt(t('本局至强一手   ','Best hand   ')+(r.best?type(r.bestType)+'  '+fmt(r.best):'—'),640,278,23,bone)
+  txt(t('若浏览器允许，行迹将自动铭刻于此设备。','Saved locally when browser storage is available.'),640,331,17,pale,686)
+  btn('vclose2',t('续行','Continue'),484,415,252,'red',69)
+  btn('vhome',t('重返主厅','Return to hall'),793,415,252,'blue',69)
+  link('vexport',t('拓印重放码','Replay code'),471,531,226,72,20)
+  link('vquit',t('终结此局','Concede'),798,531,215,72,20)
  }
 
  function archive(){
   base(t('命 运 残 卷','Fate tapes'))
-  txt(t('本机最佳一手 ','Local best hand ')+fmt(marks.best)+'    /    '+t('最远 ','Farthest ')+marks.furthest+t(' 场    /    今日最高 ',' fights    /    Daily best ')+fmt(marks.dates[VM.day()]||0),640,126,20,ice,1100)
-  if(!memo.length){emblem(63,640,304,100);txt(t('完成第一局后，来这里重温每一步。','Finish a run to revisit it here.'),640,470,23,bone)}
+  txt(t('本机至强一手 ','Local best hand ')+fmt(marks.best)+'    /    '+t('最远行至 ','Farthest ')+marks.furthest+t(' 场    /    今日之最 ',' fights    /    Daily best ')+fmt(marks.dates[VM.day()]||0),640,126,20,ice,1100)
+  if(!memo.length){emblem(63,640,304,100);txt(t('渡尽第一局后，可来此重温每一步行迹。','Finish a run to revisit it here.'),640,470,23,bone)}
   for(let [j,a] of memo.entries()){
    let x=382+(j%2)*518,y=219+106*Math.floor(j/2)
    let [fight,rate,deck,,best,total]=a.stats
    rim(x,y-45,491,91,hover==='vrewind'+j);emblem(48+deck,x-185,y,29)
-   txt(F.name(48+deck)+'   ·   '+(a.day||t('难度 ','Difficulty ')+(rate+1)),x-132,y-16,19,gold,325,'left')
-   txt(t('第 ','Fight ')+(fight+1)+t(' 场   /   最高 ','   /   Peak ')+fmt(best)+'   /   '+fmt(total),x-132,y+17,17,bone,315,'left')
-   txt('›',x+208,y,30,gold);hit('vrewind'+j,t('回放','Replay')+' '+(j+1),x,y,487,88)
+   txt(F.name(48+deck)+'   ·   '+(a.day||t('重度 ','Difficulty ')+(rate+1)),x-132,y-16,19,gold,325,'left')
+   txt(t('第 ','Fight ')+(fight+1)+t(' 场   /   峰值 ','   /   Peak ')+fmt(best)+'   /   '+fmt(total),x-132,y+17,17,bone,315,'left')
+   txt('›',x+208,y,30,gold);hit('vrewind'+j,t('重演','Replay')+' '+(j+1),x,y,487,88)
   }
-  btn('vimport',t('导入重放码','Import replay code'),640,657,300,'blue',68,21)
+  btn('vimport',t('纳入重放码','Import replay code'),640,657,300,'blue',68,21)
  }
  function replay(code){
   if(!VM.loaded){VM.ready().then(()=>replay(code),()=>flash(t('引擎载入失败，请刷新重试。','The engine did not load. Please reload.'),3800));return}
@@ -1107,7 +1107,7 @@ const night=(()=>{
    const a=VM.unpack(key),end=VM.resolve(a),fr=VM.index(a)
    if(end.error||end.hash!==hash)throw Error()
    frames=fr;view='desk';sheet='';tape=a;cursor=0;fx=null;today='';seek(0)
-  }catch{flash(t('重放码不完整或结算哈希不一致。','Invalid replay or mismatched hash.'))}
+  }catch{flash(t('重放码残缺，或定算哈希不符。','Invalid replay or mismatched hash.'))}
  }
  function seek(d){
   cursor=Math.max(0,Math.min(frames.length-1,cursor+d));r=VM.resolve(tape.slice(0,frames[cursor]))
@@ -1118,7 +1118,7 @@ const night=(()=>{
   fade(0,579,1280,141,['transparent','#060918fa','#060918'],true)
   rect(0,636,1280,84,'#080818')
   const op=cursor?tape[frames[cursor-1]]:0
-  let desc=({0:t('开局','Start'),1:t('出牌','Play'),2:t('弃牌','Discard'),3:t('添火','Stoke'),4:t('增弃','Rake'),5:t('增手','Hand'),6:t('秘术','Arcana'),7:t('孤注一掷','Stand'),8:t('结算','Settle'),16:t('买入','Buy'),17:t('出售','Sell'),18:t('刷新','Reroll'),19:t('换位','Move'),20:t('消痕','Cleanse'),21:t('下一场','Advance'),22:t('选取','Pick'),23:t('放弃','Pass'),24:t('永夜','Endless'),25:t('封卷','Cash out'),48:t('结束','End')})[op]
+  let desc=({0:t('启幕','Start'),1:t('出牌','Play'),2:t('弃置','Discard'),3:t('添火','Stoke'),4:t('增弃','Rake'),5:t('续手','Hand'),6:t('秘术','Arcana'),7:t('燃魂一搏','Stand'),8:t('定算','Settle'),16:t('购入','Buy'),17:t('典当','Sell'),18:t('更易','Reroll'),19:t('易位','Move'),20:t('涤痕','Cleanse'),21:t('下一场','Advance'),22:t('择取','Pick'),23:t('舍弃','Pass'),24:t('永夜','Endless'),25:t('封卷','Cash out'),48:t('终局','End')})[op]
   const hand=r.events.find(e=>e[0]===6)
   if(hand)desc+='   '+type(hand[1])+'  +'+fmt(hand[4])
   link('vback','‹  '+t('残卷','Tapes'),101,675,169,63,19)
@@ -1130,15 +1130,15 @@ const night=(()=>{
  function codeBox(out){
   if(native)return
   const d=document.createElement('dialog'),title=document.createElement('h3'),box=document.createElement('textarea'),ok=document.createElement('button'),cancel=document.createElement('button')
-  d.className='nightcode';title.textContent=out?t('复制本局重放码','Copy replay code'):t('粘贴重放码','Paste replay code')
+  d.className='nightcode';title.textContent=out?t('拓印本局重放码','Copy replay code'):t('贴入重放码','Paste replay code')
   box.setAttribute('aria-label',title.textContent);box.spellcheck=false;box.maxLength=44000;box.readOnly=out
   if(out)box.value='EN4.'+VM.pack(tape)+'.'+r.hash
-  ok.textContent=out?t('复制','Copy'):t('重放','Replay');cancel.textContent=t('关闭','Close')
+  ok.textContent=out?t('拓印','Copy'):t('重演','Replay');cancel.textContent=t('掩卷','Close')
   ok.onclick=async()=>{
     if(out){
      box.select()
-     try{await navigator.clipboard.writeText(box.value);ok.textContent=t('已复制','Copied')}
-     catch{ok.textContent=t('请手动复制','Copy selection')}
+     try{await navigator.clipboard.writeText(box.value);ok.textContent=t('已拓印','Copied')}
+     catch{ok.textContent=t('请手动拓印','Copy selection')}
     }else{d.close();replay(box.value)}
   }
   cancel.onclick=()=>d.close();d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation()
@@ -1226,7 +1226,7 @@ const night=(()=>{
    if(mode==='chain'&&!load.includes(v)&&!pilgrim.owned(v))return flash(t('钱包里没有这张本命契页','This wallet holds no copy of that page'))
    if(load.includes(v))load=load.filter(p=>p!==v)
    else if(load.length<3)load.push(v)
-   else return flash(t('已选三张，先取消一张再更换。','Deselect one of the three first.'))
+   else return flash(t('已择三张，请先卸下一张再行更换。','Deselect one of the three first.'))
    audio('lower');return
   }
   if(k.startsWith('vchapter')){division=+k.slice(8);picker=0;edition=0;return}
@@ -1253,13 +1253,13 @@ const night=(()=>{
   }
   if(k==='vclear'){picked=[];preview();return}
   if(k==='vplay'||k==='vdiscard'){
-   if(!picked.length)return flash(t('请先选牌','Choose cards first'))
-   if(k==='vdiscard'&&!r.discards)return flash(t('没有剩余弃牌次数','No discards left'))
+   if(!picked.length)return flash(t('请先择牌','Choose cards first'))
+   if(k==='vdiscard'&&!r.discards)return flash(t('已无弃牌之机','No discards left'))
    return issue([k==='vplay'?1:2,bits()])
   }
-  if(k==='vstoke')return r.stokes<3?spend([3],r.stoke):flash(t('本手已添火三次','Stoke limit reached'))
-  if(k==='vrake')return r.rakes?spend([4],r.rake):flash(t('本场已用完增弃次数','No extra discards left'))
-  if(k==='vextra')return r.extra?spend([5],5):flash(t('本场已增手','Extra hand already taken'))
+  if(k==='vstoke')return r.stokes<3?spend([3],r.stoke):flash(t('此手已三度添火','Stoke limit reached'))
+  if(k==='vrake')return r.rakes?spend([4],r.rake):flash(t('本场增弃次数已尽','No extra discards left'))
+  if(k==='vextra')return r.extra?spend([5],5):flash(t('本场已然续手','Extra hand already taken'))
   if(k==='vleft'||k==='vright')return issue([19,idx,idx+(k==='vleft'?-1:1)])
   if(k==='vsell')return issue([17,idx])
   if(k==='vbuy'){picker=0;return spend([16,idx],r.offers[idx][2])}
