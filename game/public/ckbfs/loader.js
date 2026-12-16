@@ -37,7 +37,7 @@
       nosw: "This browser lacks service workers or DecompressionStream.",
     },
     ja: {
-      title: "EMBERS · 灰燼の聖堂", word: "余燼", go: "入　局", home: "公式サイト", hosted: "簡易版", docs: "仕組み", facts: "チェーン上の記録",
+      title: "EMBERS · 灰燼聖堂", word: "余燼", go: "入　局", home: "公式サイト", hosted: "簡易版", docs: "仕組み", facts: "チェーン上の記録",
       lead: "このページにゲーム本体はありません。すべてのファイルは CKB テストネット上にあり、一件ずつ読み出し検証してから動かします",
       find: "チェーン上で余燼を探しています", kindle: (p) => `余火を灯す　${p}%`, ready: "余火が灯りました", again: "もう一度", warm: "前回の余熱が残っています",
       page: (i, b, h) => [`第 ${roman(i)} 頁　ブロック `, `#${b}`, `　${h}`],

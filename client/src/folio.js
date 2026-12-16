@@ -63,7 +63,7 @@ const folios=(()=>{
  ['守门人','The Gatekeeper','圣骸牌的基础光值归零，印记与契页之力依然显效。','Ossa cards grant no base light. Seals and pages still work.'],
  ['失声修士','The Mute Monk','每次出牌后，残存手牌中最后入掌的一张亦将随之消逝。','After each play, lose the last dealt card still held.'],
  ['无眼圣女','The Eyeless Saint','每手须出满 5 张，手牌不足则尽数打出。添火耗费 +1。','Play five cards, or all if fewer remain. Stoking costs 1 more.'],
- ['鸦面藏家','Raven Collector','离场时攫走余下最贵重的契页（同价取左）。守窗人将因此背负相应咒印。','Takes the most expensive remaining page, leftmost on ties. It curses the next Warden fight.'],
+ ['鸦面藏家','Raven Hoarder','离场时攫走余下最贵重的契页（同价取左）。守窗人将因此背负相应咒印。','Takes the most expensive remaining page, leftmost on ties. It curses the next Warden fight.'],
  ['烬金拍卖行','Ash Auction','契页自左向右依序显效。可典当、易位，或以余火涤去烬痕。','Pages resolve left to right. Reorder, sell or spend fire to clear marks.'],
  ['永夜沙漏','Endless Night','渡尽第九场后，可即刻封卷，亦可踏入无尽永夜。','After nine fights, cash out or enter the endless nights.']
  ]

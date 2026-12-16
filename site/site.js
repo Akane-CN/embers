@@ -22,7 +22,7 @@
     "play.s3.t": "Pages bend the rules", "play.s3.p": "Choose three pages to start, and buy more at auction. They take effect in order, and together they rewrite how a run adds up.",
     "play.s4.t": "The midnight auction", "play.s4.p": "Plays you did not need become fire. At auction, spend it on pages and on clearing Cinder Marks before the next fight.",
     "modes.kicker": "Modes", "modes.title": "Six ways into the night",
-    "modes.m1.t": "Nocturne", "modes.m1.p": "The full journey: three nights, nine fights. Curses, the Raven Collector, the Wardens' seals, and past the ninth, the endless night.",
+    "modes.m1.t": "Nocturne", "modes.m1.p": "The full journey: three nights, nine fights. Curses, the Raven Hoarder, the Wardens' seals, and past the ninth, the endless night.",
     "modes.m2.t": "Classic", "modes.m2.p": "Nine fights, three Wardens, the midnight auction. The same rules as a run on chain, ready whenever you are.",
     "modes.m3.t": "Pilgrimage · CKB", "modes.m3.p": "Record a run on CKB: its seed comes from a block, and anyone can replay the result.",
     "modes.m4.t": "Trial · PvP", "modes.m4.p": "Two players play the same seed, commit, reveal and settle on chain, with cards at stake.",
@@ -48,21 +48,21 @@
   const JA = {
     "nav.trailer": "予告編", "nav.world": "世界", "nav.play": "戒律", "nav.modes": "モード", "nav.chain": "オンチェーン", "nav.gallery": "ギャラリー", "nav.music": "聖歌", "nav.faq": "Q&A",
     "cta.play": "聖堂へ", "cta.trailer": "予告編を見る",
-    "hero.kicker": "灰燼の聖堂 · デッキ構築",
+    "hero.kicker": "灰燼聖堂 · デッキ構築",
     "hero.tagline": "夜の果ての灰燼聖堂にて、一組の札と消えかけの余火だけが、汝と取り立て人の間に立つ。",
     "hero.fine": "無料 · ブラウザで遊べる · ゲームは CKB ブロックチェーンから読み込まれます", "hero.fast": "簡易版",
     "trailer.kicker": "予告編", "trailer.title": "長夜に火を",
     "world.kicker": "世界", "world.title": "余燼はまだ消えていない",
-    "world.p1": "灰燼の聖堂は夜の果てに建っている。守窓人はすべての薔薇窓を守り、取り立て人はすべての勘定を覚えている。",
+    "world.p1": "灰燼聖堂は夜の果てに建っている。守窓人はすべての薔薇窓を守り、取り立て人はすべての勘定を覚えている。",
     "world.p2": "手にあるのは五十二枚の札と、わずかな余火だけ。役を作り、光値を灯し、九戦のうちに借りを返せ。さもなくば火は灰へと還る。",
     "world.quote": "「夜は長くとも、火はまだ消えていない。」",
     "play.kicker": "戒律", "play.title": "ひと手、ひと夜",
     "play.s1.t": "役を成す", "play.s1.p": "八枚の手札から最大五枚を選ぶ。ペア、ストレート、フラッシュ……役がこの手の基礎光値と倍率を決める。",
     "play.s2.t": "光値 × 倍率", "play.s2.p": "札と契頁が光値や倍率を加え、二つを掛け合わせたものがこの手の得点。守窓人の目標に届けば勝ちとなる。",
     "play.s3.t": "契頁が戒律を書き換える", "play.s3.p": "最初に三枚の契頁を選び、競売でさらに加える。順に効果を発揮し、その組み合わせが一局の計算を書き換える。",
-    "play.s4.t": "真夜中の競売", "play.s4.p": "使わなかった手番は余火となる。競売で余火を投じて契頁を買い、燼痕を祓って次の戦いに備えよ。",
+    "play.s4.t": "燼金の競売", "play.s4.p": "使わなかった手番は余火となる。競売で余火を投じて契頁を買い、燼痕を祓って次の戦いに備えよ。",
     "modes.kicker": "モード", "modes.title": "夜に入る六つの道",
-    "modes.m1.t": "長夜の契約", "modes.m1.p": "三夜九戦の旅。呪印、仮面の収集家、守窓人の封印、そして九戦の先には永夜が待つ。",
+    "modes.m1.t": "長夜の契約", "modes.m1.p": "三夜九戦の旅。呪印、鴉面の蒐集家、守窓人の封印、そして九戦の先には永夜が待つ。",
     "modes.m2.t": "クラシック", "modes.m2.p": "九戦、三人の守窓人、真夜中の競売。オンチェーン対局と同じルールで、すぐに遊べる。",
     "modes.m3.t": "巡礼 · CKB", "modes.m3.p": "一局を CKB に記録する。シードはブロックから生まれ、結果は誰でも再計算できる。",
     "modes.m4.t": "神選の試練 · PvP", "modes.m4.p": "二人が同じシードで遊び、チェーン上でコミット、公開、精算する。賭けるのは札。",
@@ -83,7 +83,7 @@
     "faq.q4": "スマホで遊べる？", "faq.a4": "横向きなら遊べます。最良の体験にはパソコンのブラウザをおすすめします。",
     "faq.q5": "オープンソース？", "faq.a5": "ルールエンジン、コントラクト、サイトのコードは GitHub で公開しています（Apache-2.0）。",
     "final.title": "火はまだ消えていない",
-    "foot.docs": "オンチェーンの仕組み", "foot.credits": "クレジット", "foot.fine": "© 2026 EMBERS · 灰燼の聖堂。コードは Apache-2.0 で公開。",
+    "foot.docs": "オンチェーンの仕組み", "foot.credits": "クレジット", "foot.fine": "© 2026 EMBERS · 灰燼聖堂。コードは Apache-2.0 で公開。",
   };
   const TRACKS = [
     ["chapel", "12A", "空王座", "The Vacant Throne", "空の玉座"],
@@ -95,7 +95,7 @@
   ];
   const ZH = {};
   $$("[data-t]").forEach((el) => (ZH[el.dataset.t] = el.textContent));
-  const meta = { zh: ["zh-CN", "EMBERS · 灰烬圣堂"], en: ["en", "EMBERS · The Ashen Cathedral"], ja: ["ja", "EMBERS · 灰燼の聖堂"] };
+  const meta = { zh: ["zh-CN", "EMBERS · 灰烬圣堂"], en: ["en", "EMBERS · The Ashen Cathedral"], ja: ["ja", "EMBERS · 灰燼聖堂"] };
   let lang = "";
   try { lang = JSON.parse(localStorage.getItem("embers.offline.lang")) || ""; } catch {}
   if (!meta[lang]) { const n = (navigator.language || "en").toLowerCase(); lang = n.startsWith("zh") ? "zh" : n.startsWith("ja") ? "ja" : "en"; }

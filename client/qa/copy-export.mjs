@@ -86,7 +86,10 @@ const head = `余烬 EMBERS · 全部文案（中 / 英 / 日）
 · 一句话里出现的多个空格是界面排版用的间隔（例如「本夜守窗人   ·   」），请保留。
 · 带变量的句子（含数字或名字拼接）有 ${dynamic} 处没有列出，它们由程序拼成，若需修改请告诉我们。
 
-术语表（官方用词）：光值 light · 倍率 mult · 余火 fire (E) · 烬痕 Cinder Marks · 契页 pages · 守窗人 Warden · 讨债人 Collector · 拍卖行 auction
+术语表（官方用词）：光值 light · 倍率 mult · 余火 Fire (E) · 烬痕 Cinder Marks · 契页 pages · 守窗人 Warden · 拍卖行 auction
+· 添火 Stoke 添火（局内核心操作，取代「燃火」与误用的「拨火」）· 增弃 Extra discard / Discard +1 捨て追加（旧称 Rake / 拨火）
+· 讨债人 Collector 取り立て人（战斗对手的统称，氛围文字保留）· 鸦面藏家 Raven Hoarder 鴉面の蒐集家（拍卖行的对手，非战斗对手）
+· 灰烬圣堂 The Ashen Cathedral 灰燼聖堂 · 蔷薇窗 Rose Window 薔薇窓 · 拍卖行标题（日）燼金の競売
 花色：日轮 Sol · 新月 Luna · 荆棘 Spina · 圣骸 Ossa
 `
 let text = head, section = ''

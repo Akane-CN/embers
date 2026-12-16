@@ -65,7 +65,7 @@ function keyAction(k){
   return
  }
  if(k=='low'){low=!low;save('low',low);return}
- if(k=='payBurn'){pop('');if(spend(s,'burn')){persist();burnAt=now;audio('burn');flash(t('已燃火　/　倍率 +','Burned  /  mult +')+s.burn*3,920)}return}
+ if(k=='payBurn'){pop('');if(spend(s,'burn')){persist();burnAt=now;audio('burn');flash(t('已添火　/　倍率 +','Stoked  /  mult +')+s.burn*3,920)}return}
  if(k=='pay'){spend(s,choice);persist();audio('lower');pop('');return}
  if(k=='usePage'){pop('');perform('page');return}
  if(k=='trade'||k=='sign'){trial=[];pop(k=='sign'?'confirmCell':'trade');return}
@@ -164,7 +164,7 @@ function keyAction(k){
  pop('page');return
  }
  if(k=='burn'){
- if(s.burn==3)return flash(t('此手已三度燃火','Burn limit reached'))
+ if(s.burn==3)return flash(t('此手已三度添火','Stoke limit reached'))
  if(s.e<costs[s.burn])return flash(t('余火不足','Not enough fire'))
  pop(k);return
  }

@@ -57,10 +57,9 @@ function vals(s, i) {
   }
 }
 
-// G: every t(zh, en) whose pair at some index is the entry's (zh, en). English is the Japanese key, so a G entry
-// keeps its English; a change of English there would need every caller renamed.
+// G: every t(zh, en) whose pair at some index is the entry's (zh, en); a changed English is renamed in each of them
+// (and its Japanese key follows below).
 const games = new Map(changes.filter((c) => c.id[0] === 'G').map((c) => [c.old.en + '\0' + c.old.zh, c]))
-for (const c of games.values()) if (c.now.en !== c.old.en) miss(c, 'English of an interface text is its Japanese key; change it in the source')
 const files = [...fs.readdirSync('src').map((f) => 'src/' + f), ...fs.readdirSync('.').filter((f) => f.endsWith('.js'))].filter((f) => f.endsWith('.js') && !f.endsWith('lang-ja.js'))
 for (const f of files) {
   const s = src(f), re = /(?<![\w$.])t\(/g; let m
@@ -71,6 +70,7 @@ for (const f of files) {
     a.list.forEach((z, i) => {
       const e = b.list[i], c = e && games.get(e.v + '\0' + z.v); if (!c) return
       if (c.now.zh !== c.old.zh) edit(f, z.start, z.end, quote(z.q, c.now.zh))
+      if (c.now.en !== c.old.en) edit(f, e.start, e.end, quote(e.q, c.now.en))
       done.add(c.id)
     })
   }
@@ -179,6 +179,13 @@ for (const [f, list] of edits) {
   let s = src(f)
   list.sort((a, b) => b[0] - a[0]).forEach(([a, b, text], i) => { if (i && b > list[i - 1][0]) throw new Error('overlapping edits in ' + f); s = s.slice(0, a) + text + s.slice(b) })
   fs.writeFileSync(f, s)
+}
+// A renamed English text leaves its old Japanese key behind; drop it when no text and no source literal uses it.
+const after = new Set([...groups.keys()]), sources = files.map(src).join('\n')
+for (const c of changes) {
+  const was = c.old.en
+  if (was === c.now.en || after.has(was) || !keyAt.has(was) || sources.includes(JSON.stringify(was)) || sources.includes(quote("'", was))) continue
+  jaLines[keyAt.get(was)] = null; keyAt.delete(was)
 }
 fs.writeFileSync('src/lang-ja.js', jaLines.filter((l) => l !== null).join('\n'))
 const by = {}; for (const c of changes) by[c.id[0]] = (by[c.id[0]] || 0) + 1

@@ -116,7 +116,7 @@ function deskHUD(v,goal,rolling,r,tut,curse,ci,total,resolving,elapsed,strike){
  txt(t('弃置  ','Draw  ')+s.dis,386,140,19,ice,83)
  if(!tut){
   link('extra',t('续手 5E','Hand 5E'),291,179,91,45,16)
-  link('stoke',t('拨火 3E','Draw 3E'),387,179,91,45,16)
+  link('stoke',t('增弃 3E','Discard 3E'),387,179,91,45,16)
  }else txt(t('指引限定资材','Tutorial limits'),339,179,16,gold)
  const preview=resolving&&(motion.shown||elapsed>=motion.countAt)?motion.score:v
  txt(preview?.hidden?t('暗牌','Veiled'):preview?type(preview.t):t('本手预估','Preview'),941,92,20,gold)

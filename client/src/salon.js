@@ -58,7 +58,7 @@ function board(){
  const strike=low?0:Math.sin(Math.PI*sat01(q*1.6))*(1-q)
  deskHUD(v,goal,rolling,r,tut,curse,ci,total,resolving,elapsed,strike)
  let hint=tut?s.pts?t('打出留下的两张 9，结成对子。','Play the two nines for a pair.'):t('打出 4、5、6、7、8 之顺子，留存两张 9。','Play 4, 5, 6, 7, 8. Keep both nines.'):s.last?type(s.last.t)+'    '+handScore(s.last):t('择取 1 至 5 张牌，依择牌顺序定算','Choose 1–5 cards. Pick order matters.')
- if(s.burn)hint=t('本手燃火倍率 +','Burn mult +')+s.burn*3
+ if(s.burn)hint=t('本手添火倍率 +','Stoke mult +')+s.burn*3
  if(v?.fx?.length)hint=v.fx.map(([i,x])=>item(i)+' '+x).join('   /   ')
  if(v?.hidden)hint=t('暗牌将于出牌或弃置时揭晓','Play or discard to reveal')
  const hand=shownHand(),cc=hand[ci]
@@ -130,7 +130,7 @@ function board(){
  commandRail()
  btn('discard',t('弃置','Discard')+'   D',382,666,194,s.dis&&s.pick.length?'blue':'dim',68)
  btn('play',t('出　牌','Play')+'   Enter',640,666,262,s.pick.length?'red':'dim',78,25)
- btn('burn',t('燃火','Burn')+'   '+(fee?fee+' E / +3×':'MAX')+'   S',914,666,237,fee&&s.e>=fee?'plain':'dim',68,19)
+ btn('burn',t('添火','Stoke')+'   '+(fee?fee+' E / +3×':'MAX')+'   S',914,666,237,fee&&s.e>=fee?'plain':'dim',68,19)
  link(tut?'reset':s.pages?'page':'clear',tut?t('重设指引','Reset'):s.pages?item(4)+' ×'+s.pages:t('撤选','Clear'),127,666,177,79,19)
  link('help',t('牌型录','Hands')+'  ?',1160,666,153,79,19)
 }

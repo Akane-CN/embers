@@ -15,7 +15,7 @@ function title(z,sub){txt(z,640,103,40,bone,900);rule(640,142,478);txt(sub,640,1
 function choices(alt){
  backdrop('altar',.35)
  bar(alt?t('第一夜　/　余火 ','Night I  /  ')+s.e+' E':modeText(mode),alt?'exit':'home')
- title(alt?t('赐福祭坛','Altar of Grace'):t('圣物匣','Reliquary'),alt?t('下一位守窗人　·　','Next guardian  /  ')+boss(s.room+1)+(s.room?'   700   /   '+t('补牌时遮蔽最右新牌','Last new card veiled'):'   500   /   '+t('善用弃置之机','Plan your discards')):t('依披挂次序定算　·　至多三件，亦可空手起行','Resolve in equip order  /  Bring up to three, or none'))
+ title(alt?t('赐福祭坛','Altar of Grace'):t('圣物匣','Reliquary'),alt?t('下一位守窗人　·　','Next Warden  /  ')+boss(s.room+1)+(s.room?'   700   /   '+t('补牌时遮蔽最右新牌','Last new card veiled'):'   500   /   '+t('善用弃置之机','Plan your discards')):t('依披挂次序定算　·　至多三件，亦可空手起行','Resolve in equip order  /  Bring up to three, or none'))
  for(let i=0;i<3;i++){
  let x=283+357*i,id=i+(alt?3:0),key=(alt?'choose':'gear')+i,active=!alt&&gear.includes(i),hot=hover==key
  rim(x,207,333,306,active||hot);aura(x,293,135,active||hot?'#fc9c3452':'#02020bbb')
@@ -36,7 +36,7 @@ function endView(){
  bar(modeText(s.mode))
  g.save();g.translate(-52,0);const prevButtons=hits.length
  txt(won?(tut?t('彩窗已复明','Window lit'):t('第一夜　破晓','Night I  /  Dawn')):t('余火归寂','Silence falls'),360,156,44,won?bone:red,630)
- rule(360,206,483);txt(t('累计光值','Total light'),234,260,20,pale);txt(t('余火','Embers'),491,260,20,pale)
+ rule(360,206,483);txt(t('累计光值','Total light'),234,260,20,pale);txt(t('余火','Fire'),491,260,20,pale)
  txt(s.total,234,323,61,gold);txt(s.e+' E',491,323,61,gold)
  txt(won?t('本地完成　·　过关回火 +','Local clear  /  Fire +')+(s.room==2?5:3)+' E':boss(s.room)+t('　·　尚欠 ','  /  Need ')+gap,360,389,23,won?bone:red)
  if(tut&&won)prose(s.e>=5?t('留住了火种。下一间尚可耗费 5 E 强续一手。','Fire saved. You can afford an extra hand for 5 E.'):t('点亮得更为迅捷，然下一间尚不足以支付 5 E 续手。','A faster clear. Not enough for the next 5 E hand.'),360,447,595,20,gold)
@@ -99,7 +99,7 @@ function settlement(){
  btn('query',chain==5||payment==5?t('查询原交易','Check original'):t('查看路径与费用','Route and fees'),640,665,314,'red',78)
 }
 function describe(l){
- let z=({altar:item(l.j),clear:t('渡过','Cleared'),burn:t('燃火','Burn'),play:l.score?type(l.score.t):'',discard:t('弃置','Discard'),page:item(4),extra:t('续手','Extra hand'),stoke:t('拨火','Stoke')})[l.act]
+ let z=({altar:item(l.j),clear:t('渡过','Cleared'),burn:t('添火','Stoke'),play:l.score?type(l.score.t):'',discard:t('弃置','Discard'),page:item(4),extra:t('续手','Extra hand'),stoke:t('添火','Stoke')})[l.act]
  return [z,l.score?handScore(l.score):l.cost?'−'+l.cost+' E':l.pts||'',l.cards?.map(label).join('   ')||'']
 }
 function scrolls(){
@@ -143,12 +143,12 @@ function modal(){
  if(d==='inspect'){inspection();return}
  if(d=='burn'){
  let fee=costs[s.burn],v=score({...s,e:s.e-fee,burn:s.burn+1},s.pick)
- head(t('焚烧余火','Burn embers'),t('献出 ','Spend ')+fee+' E　 /　'+t('本手倍率 +3','Hand mult +3'))
+ head(t('添火','Stoke'),t('献出 ','Spend ')+fee+' E　 /　'+t('本手倍率 +3','Hand mult +3'))
  art('fire',433,364,127,127,1,true)
  txt(handScore(v),759,328,43,gold,428)
  txt(t('余火 ','Fire ')+s.e+' E   →   '+(s.e-fee)+' E',757,398,26)
  txt(t('决意后即刻燃尽。纵使弃牌亦留存倍率，余火不再归还。','Spent immediately. Discards keep the bonus without refund.'),640,484,19,pale,745)
- ok('payBurn',t('决意燃火','Confirm burn'))
+ ok('payBurn',t('决意添火','Confirm stoke'))
  }else if(d=='settings'){
  head(t('设置','Options'))
  const flag=on=>on?t('启','On'):t('寂','Off')
@@ -172,7 +172,7 @@ function modal(){
  txt(note+'    ·    Kenney  CC0',640,455,16,pale,673)
  btn('low',t('收敛流光动态','Reduce motion')+'    '+flag(low),640,494,364,'blue',44)
  ok()
- txt(t('1–8 择牌　Enter 出牌　D 弃牌　S 燃火　Esc 罢手','1–8 pick   Enter play   D discard   S burn   Esc cancel'),640,668,17,pale)
+ txt(t('1–8 择牌　Enter 出牌　D 弃牌　S 添火　Esc 罢手','1–8 pick   Enter play   D discard   S stoke   Esc cancel'),640,668,17,pale)
  }else if(d=='help'){
  head(t('牌型录　/　基础光值 × 倍率','Hands  /  base × mult'))
  types.forEach(([x,y],i)=>{let a=i%3,b=Math.floor(i/3);txt(type(i),405+235*a,252+b*91,21,bone,206);txt(x+' × '+y,405+235*a,287+b*91,21,gold)})
@@ -210,7 +210,7 @@ function modal(){
  head(item(4),t('唯将本局明牌焚去，无损钱包藏品。此番亦不补牌。','Remove visible cards from this run only. No refill.'))
  s.pick.forEach((c,i)=>playingCard(c,640+156*(i-(s.pick.length-1)/2),369,115));txt(s.pick.map(label).join('   /   '),640,486,21);ok('usePage',t('决意焚页','Remove cards'))
  }else if(d=='spend'){
- head(choice=='extra'?t('续手','Extra hand'):t('拨火','Extra discard'))
+ head(choice=='extra'?t('续手','Extra hand'):t('增弃','Extra discard'))
  art('fire',640,301,122);txt(choice=='extra'?t('本场出牌 +1　/　献出 5 E','+1 hand for 5 E'):t('本场弃牌 +1　/　献出 3 E','+1 discard for 3 E'),640,411,25,gold)
  ok('pay',t('决意','Confirm'))
  }else{

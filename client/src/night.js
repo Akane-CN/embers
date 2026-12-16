@@ -1026,7 +1026,7 @@ const night=(()=>{
    [t('烬痕','Marks'),t('余火每欠 1 点，便烙下 1 层烬痕。下场蔓延后，5 层或 10 层使目标提高 10% 或 25%。','Each missing fire leaves a mark. After growth, 5 or 10 marks raise targets by 10% or 25%.')],
    [t('失光','Taint'),t('启幕时烬痕满 10 层，一张手牌将失去基础光值。失光不损印记与契页之力。','Starting with 10+ marks taints a card. Only base light is lost. Seals and pages still work.')],
    [t('共鸣','Resonance'),t('同契之页可增幅本命契页。契页自左向右依序显效，拍卖行中可调换次序。','Related pages strengthen cores. Resolve left to right. Rearrange at auction.')],
-   [t('鸦面藏家','Raven'),t('藏家必攫走未售最贵重的契页。在守窗人战中，其收走的每页皆化作一道咒印。','The Raven takes the priciest unsold page each auction. Each curses the next Warden fight.')],
+   [t('鸦面藏家','Raven Hoarder'),t('藏家必攫走未售最贵重的契页。在守窗人战中，其收走的每页皆化作一道咒印。','The Raven takes the priciest unsold page each auction. Each curses the next Warden fight.')],
    [t('键位','Keys'),t('1–8 择牌，Enter 出牌，D 弃牌，S 添火，R / T 理牌，I 鉴牌，Esc 返回。','1–8 pick, Enter play, D discard, S stoke, R / T sort, I inspect, Esc back.')]]
   helpLines(t('长 夜 手 记','Field notes'),t('三夜九场   ·   第九场封卷或步入永夜','Three nights, nine fights. Cash out or go endless.'),lines)
  }
@@ -1118,7 +1118,7 @@ const night=(()=>{
   fade(0,579,1280,141,['transparent','#060918fa','#060918'],true)
   rect(0,636,1280,84,'#080818')
   const op=cursor?tape[frames[cursor-1]]:0
-  let desc=({0:t('启幕','Start'),1:t('出牌','Play'),2:t('弃置','Discard'),3:t('添火','Stoke'),4:t('增弃','Rake'),5:t('续手','Hand'),6:t('秘术','Arcana'),7:t('燃魂一搏','Stand'),8:t('定算','Settle'),16:t('购入','Buy'),17:t('典当','Sell'),18:t('更易','Reroll'),19:t('易位','Move'),20:t('涤痕','Cleanse'),21:t('下一场','Advance'),22:t('择取','Pick'),23:t('舍弃','Pass'),24:t('永夜','Endless'),25:t('封卷','Cash out'),48:t('终局','End')})[op]
+  let desc=({0:t('启幕','Start'),1:t('出牌','Play'),2:t('弃置','Discard'),3:t('添火','Stoke'),4:t('增弃','Extra discard'),5:t('续手','Hand'),6:t('秘术','Arcana'),7:t('燃魂一搏','Stand'),8:t('定算','Settle'),16:t('购入','Buy'),17:t('典当','Sell'),18:t('更易','Reroll'),19:t('易位','Move'),20:t('涤痕','Cleanse'),21:t('下一场','Advance'),22:t('择取','Pick'),23:t('舍弃','Pass'),24:t('永夜','Endless'),25:t('封卷','Cash out'),48:t('终局','End')})[op]
   const hand=r.events.find(e=>e[0]===6)
   if(hand)desc+='   '+type(hand[1])+'  +'+fmt(hand[4])
   link('vback','‹  '+t('残卷','Tapes'),101,675,169,63,19)
