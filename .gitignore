@@ -18,3 +18,6 @@ deploy/handoff/config.env
 deploy/handoff/public-keys.txt
 deploy/handoff/check-report.txt
 *.tar.age
+
+# The assembled Pages site (site/assemble.sh)
+/public/

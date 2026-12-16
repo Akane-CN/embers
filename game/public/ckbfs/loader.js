@@ -21,7 +21,7 @@
   const roman = (n) => { let s = "", v = n; for (const [k, r] of [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]) while (v >= k) { s += r; v -= k; } return s; };
   const W = {
     zh: {
-      title: "EMBERS · 灰烬圣堂", word: "余烬", go: "入　局", hosted: "常规版本", docs: "原理", facts: "链上凭据",
+      title: "EMBERS · 灰烬圣堂", word: "余烬", go: "入　局", home: "官网", hosted: "快速版本", docs: "原理", facts: "链上凭据",
       lead: "此页不含游戏本体：每一个文件都存在 CKB 测试网上，逐笔读出、校验后运行",
       find: "在链上寻找余烬", kindle: (p) => `燃起余火　${p}%`, ready: "余火已燃起", again: "再试一次", warm: "余温尚在",
       page: (i, b, h) => [`第 ${roman(i)} 页　区块 `, `#${b}`, `　${h}`],
@@ -29,7 +29,7 @@
       nosw: "这个浏览器不支持 Service Worker 或 DecompressionStream。",
     },
     en: {
-      title: "EMBERS · The Ashen Cathedral", word: "EMBERS", go: "Enter", hosted: "The usual copy", docs: "How it works", facts: "On-chain record",
+      title: "EMBERS · The Ashen Cathedral", word: "EMBERS", go: "Enter", home: "Website", hosted: "Quick copy", docs: "How it works", facts: "On-chain record",
       lead: "This page holds no game: every file lives on CKB testnet, read a transaction at a time, checked, then run",
       find: "Seeking the embers on chain", kindle: (p) => `Kindling　${p}%`, ready: "The embers are lit", again: "Try again", warm: "Still warm from last time",
       page: (i, b, h) => [`Page ${roman(i)} · block `, `#${b}`, ` · ${h}`],
@@ -37,7 +37,7 @@
       nosw: "This browser lacks service workers or DecompressionStream.",
     },
     ja: {
-      title: "EMBERS · 灰燼の聖堂", word: "余燼", go: "入　場", hosted: "通常版", docs: "仕組み", facts: "チェーン上の記録",
+      title: "EMBERS · 灰燼の聖堂", word: "余燼", go: "入　場", home: "公式サイト", hosted: "簡易版", docs: "仕組み", facts: "チェーン上の記録",
       lead: "このページにゲーム本体はありません。すべてのファイルは CKB テストネット上にあり、一件ずつ読み出し検証してから動かします",
       find: "チェーン上で余燼を探しています", kindle: (p) => `余火を灯す　${p}%`, ready: "余火が灯りました", again: "もう一度", warm: "前回の余熱が残っています",
       page: (i, b, h) => [`第 ${roman(i)} 頁　ブロック `, `#${b}`, `　${h}`],
@@ -49,6 +49,7 @@
   document.title = W.title;
   $("word").textContent = W.word;
   $("go").textContent = W.go;
+  $("home").textContent = W.home;
   $("hosted").textContent = W.hosted;
   $("docs").textContent = W.docs;
   if (lang !== "zh") $("docs").href = "https://github.com/Akane-CN/embers/blob/main/docs/CKBFS.md";

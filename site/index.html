@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#06050a" />
+<title>EMBERS · 灰烬圣堂</title>
+<meta name="description" content="EMBERS 灰烬圣堂：一款哥特风格的卡牌构筑游戏。在长夜尽头的圣堂里，用一副牌抵御讨债人。免费，浏览器即玩，整个游戏存于 CKB 区块链。" />
+<meta property="og:title" content="EMBERS · 灰烬圣堂" />
+<meta property="og:description" content="A gothic deckbuilder of candlelight and debt. Free in your browser; the whole game lives on the CKB blockchain." />
+<meta property="og:image" content="media/og.jpg" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4c6 12 18 18 18 34a18 18 0 0 1-36 0c0-9 5-14 9-19 1 7 5 10 8 10-3-9 0-17 1-25z' fill='%23f0a04b'/%3E%3Cpath d='M32 30c3 6 8 9 8 16a8 8 0 0 1-16 0c0-5 4-8 8-16z' fill='%23fff1cf'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="site.css" />
+</head>
+<body>
+<header class="bar" id="bar">
+  <a class="brand" href="#top"><img src="media/art/logo.webp" alt="EMBERS" /></a>
+  <nav>
+    <a href="#trailer" data-t="nav.trailer">预告</a>
+    <a href="#world" data-t="nav.world">世界</a>
+    <a href="#play" data-t="nav.play">玩法</a>
+    <a href="#modes" data-t="nav.modes">模式</a>
+    <a href="#chain" data-t="nav.chain">链上</a>
+    <a href="#gallery" data-t="nav.gallery">画廊</a>
+    <a href="#music" data-t="nav.music">原声</a>
+    <a href="#faq" data-t="nav.faq">问答</a>
+  </nav>
+  <div class="langs" role="group" aria-label="Language">
+    <button data-lang="zh">中</button><button data-lang="en">EN</button><button data-lang="ja">日</button>
+  </div>
+  <a class="cta small" href="ckbfs/" data-t="cta.play">开始游戏</a>
+</header>
+
+<section class="hero" id="top">
+  <div class="hero-art"></div>
+  <canvas id="embers" aria-hidden="true"></canvas>
+  <div class="hero-shade"></div>
+  <div class="hero-copy">
+    <p class="kicker" data-t="hero.kicker">灰烬圣堂 · 卡牌构筑</p>
+    <h1><img src="media/art/logo.webp" alt="EMBERS" /></h1>
+    <p class="tagline" data-t="hero.tagline">在长夜尽头的圣堂里，一副牌，是你与讨债人之间唯一的东西。</p>
+    <div class="actions">
+      <a class="cta" href="ckbfs/"><span data-t="cta.play">开始游戏</span></a>
+      <a class="ghost" href="#trailer" data-t="cta.trailer">观看预告</a>
+    </div>
+    <p class="fine"><span data-t="hero.fine">免费 · 浏览器即玩 · 游戏从 CKB 区块链上读取</span> · <a href="play/" data-t="hero.fast">快速版本</a></p>
+  </div>
+  <a class="scroll" href="#trailer" aria-label="scroll"><i></i></a>
+</section>
+
+<section class="sec" id="trailer">
+  <div class="head reveal"><p class="kicker" data-t="trailer.kicker">预告片</p><h2 data-t="trailer.title">点燃长夜</h2><div class="gild"><i></i><b></b><i></i></div></div>
+  <div class="video reveal">
+    <video id="video" controls preload="none" playsinline poster="media/poster.webp">
+      <source src="media/trailer.mp4" type="video/mp4" />
+    </video>
+  </div>
+</section>
+
+<section class="sec world" id="world">
+  <div class="split">
+    <div class="copy reveal">
+      <p class="kicker" data-t="world.kicker">世界</p>
+      <h2 data-t="world.title">余烬未熄</h2>
+      <div class="gild left"><i></i><b></b><i></i></div>
+      <p data-t="world.p1">灰烬圣堂建在长夜的尽头。守窗人看守着每一扇彩窗，讨债人记着每一笔账。</p>
+      <p data-t="world.p2">你手里只有一副五十二张的牌，和一点余火。打出牌型，点亮光值，在九场之内还清账额——否则，火就灭了。</p>
+      <blockquote data-t="world.quote">「长夜很长，火还没灭。」</blockquote>
+    </div>
+    <figure class="frame reveal"><img loading="lazy" src="media/shot-hall-960.webp" data-full="media/shot-hall.webp" alt="" /></figure>
+  </div>
+</section>
+
+<section class="sec" id="play">
+  <div class="head reveal"><p class="kicker" data-t="play.kicker">玩法</p><h2 data-t="play.title">一手牌，一场夜</h2><div class="gild"><i></i><b></b><i></i></div></div>
+  <div class="steps">
+    <article class="step reveal"><figure class="frame"><img loading="lazy" src="media/shot-table-960.webp" data-full="media/shot-table.webp" alt="" /></figure><span class="num">Ⅰ</span><h3 data-t="play.s1.t">组出牌型</h3><p data-t="play.s1.p">从八张手牌里选出最多五张：对子、顺子、同花……牌型决定这一手的基础光值与倍率。</p></article>
+    <article class="step reveal"><figure class="frame"><img loading="lazy" src="media/shot-score-960.webp" data-full="media/shot-score.webp" alt="" /></figure><span class="num">Ⅱ</span><h3 data-t="play.s2.t">光值 × 倍率</h3><p data-t="play.s2.p">每张牌、每页契页都会添上光值或倍率，两者相乘就是这一手的分数。达到守窗人的目标，这一场就过了。</p></article>
+    <article class="step reveal"><figure class="frame"><img loading="lazy" src="media/shot-start-960.webp" data-full="media/shot-start.webp" alt="" /></figure><span class="num">Ⅲ</span><h3 data-t="play.s3.t">契页改写规则</h3><p data-t="play.s3.p">开局选三页本命契页，在拍卖行里再添。它们依次生效，组合起来会改写整局的算法。</p></article>
+    <article class="step reveal"><figure class="frame"><img loading="lazy" src="media/shot-auction-960.webp" data-full="media/shot-auction.webp" alt="" /></figure><span class="num">Ⅳ</span><h3 data-t="play.s4.t">午夜拍卖行</h3><p data-t="play.s4.p">过关后剩下的出牌次数化为余火。在拍卖行里用余火买契页、消烬痕，为下一场做准备。</p></article>
+  </div>
+</section>
+
+<section class="sec" id="modes">
+  <div class="head reveal"><p class="kicker" data-t="modes.kicker">模式</p><h2 data-t="modes.title">六种入夜的方式</h2><div class="gild"><i></i><b></b><i></i></div></div>
+  <div class="cards">
+    <article class="card reveal"><h3 data-t="modes.m1.t">长夜契约</h3><p data-t="modes.m1.p">三夜九场的完整旅程。藏家的咒印、守窗人的封印，过了第九场还有永夜。</p></article>
+    <article class="card reveal"><h3 data-t="modes.m2.t">经典快局</h3><p data-t="modes.m2.p">九场、三位守窗人、午夜拍卖行。与链上对局相同的规则，随开随玩。</p></article>
+    <article class="card reveal"><h3 data-t="modes.m3.t">朝圣 · CKB</h3><p data-t="modes.m3.p">把一局记在 CKB 上：种子来自区块，结果任何人都能复算。</p></article>
+    <article class="card reveal"><h3 data-t="modes.m4.t">神选试炼 · PvP</h3><p data-t="modes.m4.p">两位玩家打同一个种子，在链上提交、揭示、结算，以卡牌为注。</p></article>
+    <article class="card reveal"><h3 data-t="modes.m5.t">卡面工坊</h3><p data-t="modes.m5.p">花庭绘卷、星轨仪、蚀夜绘卷、鎏金圣银——四套卡面，带视差全息与闪箔。</p></article>
+    <article class="card reveal"><h3 data-t="modes.m6.t">新手教学</h3><p data-t="modes.m6.p">一步一步认识牌型、契页与守窗人，几分钟就能入局。</p></article>
+  </div>
+</section>
+
+<section class="sec chain" id="chain">
+  <div class="split rev">
+    <figure class="frame reveal"><img loading="lazy" src="media/shot-loader-960.webp" data-full="media/shot-loader.webp" alt="" /></figure>
+    <div class="copy reveal">
+      <p class="kicker" data-t="chain.kicker">链上</p>
+      <h2 data-t="chain.title">整个游戏，都在链上</h2>
+      <div class="gild left"><i></i><b></b><i></i></div>
+      <ul class="points">
+        <li><b data-t="chain.p1.t">每一局都可验证</b><span data-t="chain.p1.p">规则引擎在链上的合约里复算你的对局，分数无法作假。</span></li>
+        <li><b data-t="chain.p2.t">你的契页属于你</b><span data-t="chain.p2.p">契页与卡面是你钱包里的链上资产，可以交易、对决、收藏。</span></li>
+        <li><b data-t="chain.p3.t">网站本身也在链上</b><span data-t="chain.p3.p">全部 274 个文件存于 CKBFS，点「开始游戏」后逐笔从区块读出、校验指纹再运行。</span></li>
+        <li><b data-t="chain.p4.t">不想用钱包也能玩</b><span data-t="chain.p4.p">本地练习、长夜契约、新手教学都不需要钱包。</span></li>
+      </ul>
+      <p class="fine" data-t="chain.note">目前运行在 CKB 测试网，测试币没有价值。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="gallery">
+  <div class="head reveal"><p class="kicker" data-t="gallery.kicker">画廊</p><h2 data-t="gallery.title">圣堂里的一夜</h2><div class="gild"><i></i><b></b><i></i></div></div>
+  <div class="shots reveal">
+    <img loading="lazy" src="media/shot-hall-960.webp" data-full="media/shot-hall.webp" alt="" />
+    <img loading="lazy" src="media/shot-table-960.webp" data-full="media/shot-table.webp" alt="" />
+    <img loading="lazy" src="media/shot-score-960.webp" data-full="media/shot-score.webp" alt="" />
+    <img loading="lazy" src="media/shot-atelier-960.webp" data-full="media/shot-atelier.webp" alt="" />
+    <img loading="lazy" src="media/shot-start-960.webp" data-full="media/shot-start.webp" alt="" />
+    <img loading="lazy" src="media/shot-auction-960.webp" data-full="media/shot-auction.webp" alt="" />
+  </div>
+  <p class="sub reveal" data-t="gallery.faces">五十二张牌面，四种花色：日轮、新月、荆棘、圣骸。</p>
+  <div class="faces reveal" id="faces"></div>
+</section>
+
+<section class="sec" id="music">
+  <div class="head reveal"><p class="kicker" data-t="music.kicker">原声</p><h2 data-t="music.title">十二号变奏</h2><div class="gild"><i></i><b></b><i></i></div></div>
+  <ol class="tracks reveal" id="tracks"></ol>
+  <p class="fine center reveal" data-t="music.credit">基于 César da Rocha《Fantasy Choir 2》（CC0）编配，配乐随场景无缝切换。</p>
+</section>
+
+<section class="sec" id="faq">
+  <div class="head reveal"><p class="kicker" data-t="faq.kicker">问答</p><h2 data-t="faq.title">入夜之前</h2><div class="gild"><i></i><b></b><i></i></div></div>
+  <div class="faq reveal">
+    <details><summary data-t="faq.q1">需要钱包吗？</summary><p data-t="faq.a1">本地练习、长夜契约、新手教学都不需要。上链对局、对决和卡面购买需要一个 CKB 钱包，例如 JoyID 或 MetaMask。</p></details>
+    <details><summary data-t="faq.q2">要花钱吗？</summary><p data-t="faq.a2">游戏免费。目前运行在 CKB 测试网上，测试币没有价值，可以在水龙头免费领取，新玩家还能领到一笔赞助。</p></details>
+    <details><summary data-t="faq.q3">为什么第一次打开要等几秒？</summary><p data-t="faq.a3">游戏是从 CKB 区块链上一笔一笔读出来的，每个文件都要校验指纹。读过的文件会缓存，下次几乎立即打开。也可以先玩快速版本。</p></details>
+    <details><summary data-t="faq.q4">手机能玩吗？</summary><p data-t="faq.a4">横屏可以玩；推荐使用电脑浏览器以获得最佳体验。</p></details>
+    <details><summary data-t="faq.q5">开源吗？</summary><p data-t="faq.a5">规则引擎、链上合约和网站代码都在 GitHub 上开源（Apache-2.0）。</p></details>
+  </div>
+</section>
+
+<section class="final">
+  <div class="final-art"></div>
+  <div class="final-copy reveal">
+    <h2 data-t="final.title">火还没灭</h2>
+    <a class="cta" href="ckbfs/"><span data-t="cta.play">开始游戏</span></a>
+    <p class="fine"><a href="play/" data-t="hero.fast">快速版本</a></p>
+  </div>
+</section>
+
+<footer class="foot">
+  <img src="media/art/logo.webp" alt="EMBERS" />
+  <p><a href="https://github.com/Akane-CN/embers">GitHub</a> · <a href="https://github.com/Akane-CN/embers/blob/main/docs/CKBFS.md" data-t="foot.docs">链上原理</a> · <a href="https://github.com/Akane-CN/embers/blob/main/client/credits.txt" data-t="foot.credits">致谢</a> · <a href="https://www.nervos.org/">CKB</a></p>
+  <p class="fine" data-t="foot.fine">© 2026 EMBERS · 灰烬圣堂。代码以 Apache-2.0 开源。</p>
+</footer>
+
+<div class="lightbox" id="lightbox" hidden><img alt="" /></div>
+<script src="site.js"></script>
+</body>
+</html>

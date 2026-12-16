@@ -91,8 +91,10 @@ const pilgrim=(()=>{
    row(t('发布','Published'),String(m.publishedAt).slice(0,10)+'  ·  '+String(m.commit).slice(0,10),442)
   }
   prose(t('加载页先读出大厅要用的文件，其余文件在游戏用到时从 CKB 读取；每个文件都校验 SHA-256，不经过本站服务器。','The loader reads the hall\'s files first and the rest from CKB as the game asks for them, each checked against its SHA-256, without this site\'s server.'),640,492,690,17,pale,26,2)
-  if(HOSTED)btn('p:ckbfs',t('从 CKB 读取并运行','Load from CKB'),760,580,300,'red',70,20)
-  link('p:sheetclose',t('返回','Back'),HOSTED?452:640,580,198,70,20)
+  // Running from the chain already, there is nothing to load.
+  const fromChain=/\/ckbfs\/app\//.test(location.pathname)
+  if(HOSTED&&!fromChain)btn('p:ckbfs',t('从 CKB 读取并运行','Load from CKB'),760,580,300,'red',70,20)
+  link('p:sheetclose',t('返回','Back'),HOSTED&&!fromChain?452:640,580,198,70,20)
  }
  // ------------------------------------------------------------ progress of a transaction (game.ts ChainOp)
  function overlay(){
@@ -269,7 +271,8 @@ const pilgrim=(()=>{
   if(k==='p:close'){setScene('hall');return}
   if(k==='p:wallet'){sheet='wallet';load().catch(()=>{});return}
   if(k==='p:fs'){sheet='fs';load().catch(()=>{});return}
-  if(k==='p:ckbfs'){go('ckbfs/');return}
+  // The loader sits beside the hosted game (play/ on GitHub Pages, ckbfs/ next to it).
+  if(k==='p:ckbfs'){location.assign(new URL(/\/play\//.test(location.pathname)?'../ckbfs/':'ckbfs/',location.href).href);return}
   if(k==='p:faucet'){go('https://faucet.nervos.org');return}
   const a=await load().catch(()=>null)
   if(!a)return flash(t('链上功能不可用','Chain features unavailable'))
