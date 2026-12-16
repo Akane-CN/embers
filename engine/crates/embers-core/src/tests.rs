@@ -411,3 +411,12 @@ fn duel_commitment_binds_player_and_tape() {
     assert_ne!(c, duel::commitment(&[1; 32], &[3; 32], &tape));
     assert_eq!(c, duel::commitment(&[1; 32], &[2; 32], &tape));
 }
+
+/// The deployed rules' auction pools under their old names (the v0.3 web client reads them) are the pack's.
+#[test]
+fn old_names_read_the_pack() {
+    use crate::ruleset::RULES_V3;
+    assert_eq!(&COMMON_PAGES[..], RULES_V3.common);
+    assert_eq!(&RARE_PAGES[..], RULES_V3.rare);
+    assert_eq!(crate::generated::PACK, "embers");
+}

@@ -1,0 +1,95 @@
+{
+  "version": 3,
+  "about": "Rules v0.3: the deployed game (docs/RULES.md). Changing anything here is a new rules version: tapes and the on-chain scripts follow it.",
+  "ledger_due_percent": 5,
+  "features": [],
+  "rates": [{"due_percent": 100, "discards": 0, "interest_div": 5, "stoke_surcharge": 0}],
+  "decks": [{"key": "standard", "name": "Standard ledger"}],
+  "pages": [
+    {
+      "key": "L1",
+      "name": "Star Chart Fragment",
+      "clauses": [
+        {
+          "when": "Play",
+          "if": {"HandIn": ["Straight", "Flush", "StraightFlush"]},
+          "then": [{"Mult": 12}],
+          "else": [{"Mult": 1}]
+        }
+      ]
+    },
+    {
+      "key": "L2",
+      "name": "Brass Gear",
+      "clauses": [{"when": "ScoringCard", "if": {"Suit": "Cog"}, "then": [{"Chips": 16}]}]
+    },
+    {
+      "key": "L3",
+      "name": "Vigil Candle",
+      "clauses": [{"when": "Play", "then": [{"Mult": {"base": 1, "per": "StokesTotal", "den": 3}}]}]
+    },
+    {
+      "key": "L4",
+      "name": "Ledger of the Dead",
+      "clauses": [{"when": "Play", "then": [{"Chips": {"per": "DiscardedThisFight", "num": 2}}]}]
+    },
+    {"key": "L5", "name": "Mirrored Contract", "retrigger": {"cards": 1, "times": 1}},
+    {"key": "L6", "name": "The Nameless Leaf", "clauses": [{"when": "Play", "then": [{"Times": 200}]}], "upkeep": 2},
+    {
+      "key": "B1",
+      "name": "Soot-Stained Folio",
+      "clauses": [{"when": "Play", "then": [{"Mult": 3}]}],
+      "price": 5,
+      "auction": "common"
+    },
+    {
+      "key": "B2",
+      "name": "Railway Timetable",
+      "clauses": [{"when": "Play", "if": {"HandIn": ["TwoPair", "FullHouse"]}, "then": [{"Chips": 30}]}],
+      "price": 5,
+      "auction": "common"
+    },
+    {
+      "key": "B3",
+      "name": "Pawn Ticket",
+      "clauses": [{"when": "Play", "then": [{"Mult": {"per": "DiscardsLeft", "num": 2}}]}],
+      "price": 5,
+      "auction": "common"
+    },
+    {
+      "key": "B4",
+      "name": "Fog City Star Chart",
+      "clauses": [{"when": "ScoringCard", "if": {"Suit": "Star"}, "then": [{"Mult": 3}]}],
+      "price": 6,
+      "auction": "common"
+    },
+    {
+      "key": "B5",
+      "name": "Candle Tears",
+      "clauses": [{"when": "ScoringCard", "if": {"Suit": "Candle"}, "then": [{"Times": 115}]}],
+      "price": 7,
+      "auction": "rare"
+    },
+    {
+      "key": "B6",
+      "name": "Clockwork Eye",
+      "clauses": [{"when": "ScoringCard", "if": {"RankIn": ["Bishop", "King"]}, "then": [{"Chips": 15}, {"Mult": 2}]}],
+      "price": 7,
+      "auction": "rare"
+    },
+    {
+      "key": "B7",
+      "name": "Graveyard Bell",
+      "clauses": [{"when": "Play", "if": {"CardsPlayed": 5}, "then": [{"Times": 130}]}],
+      "price": 7,
+      "auction": "rare"
+    },
+    {
+      "key": "B8",
+      "name": "Midnight Deed",
+      "clauses": [{"when": "Play", "then": [{"Mult": {"per": "EmbersHeld", "den": 8}}]}],
+      "price": 8,
+      "auction": "rare"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "about": "The numbers every ruleset of this pack shares; a ruleset file may override any of them under \"numbers\".",
+  "start_embers": 20,
+  "debt_limit": 15,
+  "hands": 4,
+  "discards": 3,
+  "shortfall_steps": 30,
+  "hand_table": {
+    "HighCard": [5, 1, 10, 1],
+    "Pair": [12, 2, 15, 1],
+    "TwoPair": [22, 2, 20, 1],
+    "Three": [32, 3, 20, 2],
+    "Straight": [36, 4, 30, 3],
+    "Flush": [40, 4, 15, 2],
+    "FullHouse": [48, 4, 25, 2],
+    "Four": [70, 7, 30, 3],
+    "StraightFlush": [110, 8, 40, 4]
+  },
+  "dues": [300, 500, 700, 1200, 1800, 2400, 4000, 6000, 8000],
+  "endless_growth": [17, 10],
+  "clear_reward": {"minor": 3, "major": 3, "warden": 5},
+  "afterglow": 1,
+  "interest": {"per": 10, "cap": 3},
+  "stoke": {"cost": 2, "mult": 3, "per_play": 3},
+  "rake": {"cost": 3, "per_fight": 2},
+  "extra_hand": {"cost": 5},
+  "reroll": {"cost": 2},
+  "debt_dues": [[5, 110], [10, 125]],
+  "pollute_debt": 10,
+  "auction": {"common_percent": 70, "soul_percent": 3},
+  "arcana_prices": [3, 3, 3, 4, 4, 3],
+  "soul_price": 10,
+  "pack_price": 4,
+  "editions": {
+    "gilt_chips": 5,
+    "holo_mult": 1,
+    "illuminated_times": 110,
+    "prices": {"gilt": 2, "holo": 3, "illuminated": 5, "blank": 5},
+    "odds_per_mille": {"gilt": 40, "holo": 28, "illuminated": 6, "blank": 3}
+  },
+  "seals": [
+    {"key": "none", "on_score": [], "shatter_one_in": 0, "held_at_fight_end": 0},
+    {"key": "ember", "on_score": [{"Mult": 4}], "shatter_one_in": 0, "held_at_fight_end": 0},
+    {"key": "brass", "on_score": [{"Chips": 30}], "shatter_one_in": 0, "held_at_fight_end": 0},
+    {"key": "glass", "on_score": [{"Times": 150}], "shatter_one_in": 4, "held_at_fight_end": 0},
+    {"key": "wax", "on_score": [], "shatter_one_in": 0, "held_at_fight_end": 1}
+  ],
+  "wardens": [
+    {
+      "key": "lighthouse_deacon",
+      "blank_suit": "Stone",
+      "discard_rightmost_after_play": false,
+      "exact_play": null,
+      "stoke_surcharge": 0
+    },
+    {
+      "key": "brass_councillor",
+      "blank_suit": null,
+      "discard_rightmost_after_play": true,
+      "exact_play": null,
+      "stoke_surcharge": 0
+    },
+    {
+      "key": "midnight_inspector",
+      "blank_suit": null,
+      "discard_rightmost_after_play": false,
+      "exact_play": 5,
+      "stoke_surcharge": 1
+    }
+  ]
+}

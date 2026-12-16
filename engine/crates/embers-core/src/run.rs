@@ -6,10 +6,10 @@
 
 use alloc::vec::Vec;
 
-use crate::cards::{evaluate_with, standard_deck, Card, HandType, RULE_V4, SEAL_BRASS, SEAL_NONE, STAR, STONE};
+use crate::cards::{evaluate_with, Card, HandType, RULE_V4, SEAL_NONE, STONE};
 use crate::content::*;
-use crate::defs::{edition_price, page, seal_def, warden_def, Amount, Cond, Covenant, Curse, Effect, PageDef, Special, Timing, Var, WardenDef, EDITION_BLANK, EDITION_GILT, EDITION_HOLO, EDITION_ILLUMINATED, GILT_CHIPS, HOLO_MULT, ILLUMINATED_TIMES};
-use crate::ruleset::{RateDef, Ruleset, F_EDITIONS, F_ENDLESS, F_LAST_STAND, F_PACKS, F_RIVAL, F_SOUL, RULES_V3};
+use crate::defs::{page, Amount, Cond, Covenant, Curse, Effect, PageDef, Special, Timing, Var, WardenDef, EDITION_BLANK, EDITION_GILT, EDITION_HOLO, EDITION_ILLUMINATED};
+use crate::ruleset::{DeckDef, RateDef, Ruleset, F_EDITIONS, F_ENDLESS, F_LAST_STAND, F_PACKS, F_RIVAL, F_SOUL, RULES_V3};
 use crate::rng::{blake2b256, Rng};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -239,50 +239,22 @@ pub struct Run {
 /// A page that does nothing (an Echo Glass with nothing to copy).
 static NO_PAGE: PageDef = page(&[]);
 
-/// The cards of a starting ledger (expansion; 0 is the standard deck).
-fn deck_of(kind: u8) -> Vec<Card> {
-    match kind {
-        DECK_TWO_INK => {
-            let mut deck = Vec::with_capacity(52);
-            for suit in [STAR, crate::cards::COG] {
-                for rank in 2..=14u8 {
-                    for _ in 0..2 {
-                        deck.push(Card { id: deck.len() as u16, suit, rank, seal: SEAL_NONE });
-                    }
-                }
+/// The cards of a starting ledger (expansion; the standard deck is all four suits, ranks 2–14, one of each): by suit,
+/// then rank, then copy, numbered in that order.
+fn deck_of(d: &DeckDef) -> Vec<Card> {
+    let mut deck = Vec::with_capacity(d.suits.len() * (15 - d.min_rank as usize) * d.copies as usize);
+    for &suit in d.suits {
+        for rank in d.min_rank..=14u8 {
+            for _ in 0..d.copies {
+                let seal = match d.sealed {
+                    Some((s, seal)) if s == suit => seal,
+                    _ => SEAL_NONE,
+                };
+                deck.push(Card { id: deck.len() as u16, suit, rank, seal });
             }
-            deck
         }
-        DECK_COPPER => {
-            let mut deck: Vec<Card> = standard_deck().into_iter().filter(|c| c.rank > 4).collect();
-            for (i, c) in deck.iter_mut().enumerate() {
-                c.id = i as u16;
-                if c.suit == crate::cards::COG {
-                    c.seal = SEAL_BRASS;
-                }
-            }
-            deck
-        }
-        _ => standard_deck(),
     }
-}
-
-/// Every Due of a run with this starting ledger, in percent (expansion; Standard and Red Ink 100).
-pub fn deck_due_percent(kind: u8) -> u64 {
-    match kind {
-        DECK_TWO_INK => 170,
-        DECK_COPPER => 175,
-        DECK_ASTROLABE => 125,
-        _ => 100,
-    }
-}
-
-/// The Due of fight `f`: the table for the nine fights, then ×1.7 a fight in the endless nights.
-fn base_due(f: u8) -> u64 {
-    match DUES.get(f as usize) {
-        Some(d) => *d,
-        None => (FIGHTS as usize..=f as usize).fold(DUES[DUES.len() - 1], |d, _| d.saturating_mul(17) / 10),
-    }
+    deck
 }
 
 const fn mult(n: u64) -> u64 {
@@ -303,7 +275,7 @@ impl Run {
     /// Starts a run under `rules` as `config` sets it up.
     pub fn start(seed: [u8; 32], loadout: &[u8], record_events: bool, rules: &'static Ruleset, config: RunConfig) -> Result<Run, Error> {
         let rate = config.rate;
-        if rules.rate(rate).is_none() || config.deck >= rules.decks {
+        if rules.rate(rate).is_none() || config.deck as usize >= rules.decks.len() {
             return Err(Error::BadParam);
         }
         if loadout.len() > MAX_LOADOUT {
@@ -314,10 +286,10 @@ impl Run {
                 return Err(Error::BadLoadout);
             }
         }
-        let deck = deck_of(config.deck);
+        let deck = deck_of(rules.deck(config.deck));
         let mut run = Run {
             seed,
-            embers: START_EMBERS,
+            embers: rules.n.start_embers,
             debt: 0,
             next_card_id: deck.len() as u16,
             deck,
@@ -367,19 +339,17 @@ impl Run {
             stood: false,
         };
         run.sync_slots();
-        match config.deck {
-            DECK_ASTROLABE => {
-                for t in [HandType::Straight, HandType::Flush] {
-                    run.hand_levels[t as usize] = 2;
-                }
-            }
-            _ => {}
+        let ledger = rules.deck(config.deck);
+        for &(t, level) in ledger.levels {
+            run.hand_levels[t as usize] = level;
         }
         run.start_fight();
-        // Red Ink starts in debt; interest first falls due at the second fight.
-        if config.deck == DECK_RED_INK {
-            run.debt = 5;
-            run.embers = 22;
+        // A ledger may start in debt (Red Ink); interest first falls due at the second fight.
+        if ledger.start_debt > 0 {
+            run.debt = ledger.start_debt;
+        }
+        if let Some(e) = ledger.start_embers {
+            run.embers = e;
         }
         Ok(run)
     }
@@ -450,7 +420,7 @@ impl Run {
     /// What a page sells for: half its price (with its edition's), plus what it has saved.
     pub fn sell_value(&self, slot: usize) -> u32 {
         let st = self.slot_state(slot);
-        (self.rules.price(self.pages[slot]) + edition_price(st.edition)) / 2 + st.sell_bonus
+        (self.rules.price(self.pages[slot]) + self.rules.edition_price(st.edition)) / 2 + st.sell_bonus
     }
 
     /// The hand rules in force (`cards::RULE_*`): v4's own, and those the pages bring.
@@ -469,7 +439,7 @@ impl Run {
 
     /// Whether hand type `t` can gain levels (the Astrolabe ledger keeps Pair and High card at 1).
     fn can_level(&self, t: HandType) -> bool {
-        !(self.deck_kind == DECK_ASTROLABE && matches!(t, HandType::Pair | HandType::HighCard))
+        self.rules.deck(self.deck_kind).fixed_levels & (1 << t as u16) == 0
     }
 
     fn curse_tax(&self, f: impl Fn(&Curse) -> u32) -> u32 {
@@ -483,7 +453,7 @@ impl Run {
             + self.curse_tax(|c| if let Curse::StokeTax(n) = c { *n } else { 0 });
         let d: i32 = (0..self.pages.len()).map(|s| self.slot_def(s).mods.stoke_cost as i32).sum();
         // Never free: at least 1 Ember.
-        (2 + d).max(1) as u32 + self.pending_stokes as u32 + surcharge
+        (self.rules.n.stoke_cost as i32 + d).max(1) as u32 + self.pending_stokes as u32 + surcharge
     }
 
     /// The ruleset this run is played under, and its Rate.
@@ -523,23 +493,22 @@ impl Run {
     /// What a Rake costs now (at least 1 Ember, however many pages lower it), and how many a fight allows.
     pub fn rake_cost(&self) -> u32 {
         let d: i32 = (0..self.pages.len()).map(|s| self.slot_def(s).mods.rake_cost as i32).sum();
-        (3 + d).max(1) as u32 + self.curse_tax(|c| if let Curse::RakeTax(n) = c { *n } else { 0 })
+        (self.rules.n.rake_cost as i32 + d).max(1) as u32 + self.curse_tax(|c| if let Curse::RakeTax(n) = c { *n } else { 0 })
     }
 
     pub fn rake_limit(&self) -> u8 {
         let d: i32 = (0..self.pages.len()).map(|s| self.slot_def(s).mods.rake_limit as i32).sum();
-        (2 + d).max(0) as u8
+        (self.rules.n.rakes_per_fight as i32 + d).max(0) as u8
     }
 
     /// The most Debt a payment may leave.
     pub fn debt_limit(&self) -> u32 {
-        let red_ink = if self.deck_kind == DECK_RED_INK { 10 } else { 0 };
-        DEBT_LIMIT + red_ink + (0..self.pages.len()).map(|s| self.slot_def(s).mods.debt_limit as u32).sum::<u32>()
+        self.rules.n.debt_limit + self.rules.deck(self.deck_kind).debt_limit + (0..self.pages.len()).map(|s| self.slot_def(s).mods.debt_limit as u32).sum::<u32>()
     }
 
     /// What the next reroll at the auction would cost.
     pub fn reroll_cost(&self) -> u32 {
-        2 + self.rerolls
+        self.rules.n.reroll_cost + self.rerolls
     }
 
     pub fn draw_len(&self) -> usize {
@@ -637,7 +606,7 @@ impl Run {
 
     /// This fight's Warden rule, if a Warden collects (defs.rs).
     fn warden_rule(&self) -> Option<&'static WardenDef> {
-        self.warden().map(warden_def)
+        self.warden().map(|w| self.rules.warden(w))
     }
 
     /// An amount (defs.rs) in the run's current state, for the page acting in `cx`.
@@ -743,13 +712,13 @@ impl Run {
             self.debt += self.debt.div_ceil(self.rate_rule().interest_div);
         }
         let ledger = self.pages.iter().filter(|p| is_ledger(**p)).count() as u64;
-        let mut base = base_due(self.fight) * (100 + self.rules.ledger_due_percent * ledger) / 100;
+        let mut base = self.rules.base_due(self.fight) * (100 + self.rules.ledger_due_percent * ledger) / 100;
         let pct = self.rate_rule().due_percent;
         if pct != 100 {
             base = base * pct / 100;
         }
         // Expansion: a starting ledger's collectors price in what it makes easy.
-        let ledger_due = deck_due_percent(self.deck_kind);
+        let ledger_due = self.rules.deck(self.deck_kind).due_percent;
         if ledger_due != 100 {
             base = base * ledger_due / 100;
         }
@@ -759,16 +728,20 @@ impl Run {
         if due_up > 0 {
             base = base * (100 + due_up) / 100;
         }
-        self.due = match self.debt {
-            0..=4 => base,
-            5..=9 => base * 110 / 100,
-            _ => base * 125 / 100,
+        // Debt raises every Due: the highest step it has reached.
+        let [(low, low_pct), (high, high_pct)] = self.rules.n.debt_dues;
+        self.due = if self.debt >= high {
+            base * high_pct / 100
+        } else if self.debt >= low {
+            base * low_pct / 100
+        } else {
+            base
         };
         self.settled = 0;
         let fewer = |k: Curse| self.curses.iter().filter(|c| **c == k).count() as i8;
         let more_hands: i8 = (0..self.pages.len()).map(|s| self.slot_def(s).mods.hands as i8).sum();
-        self.hands_left = (BASE_HANDS as i8 + more_hands - fewer(Curse::FewerHands)).max(1) as u8;
-        self.discards_left = (BASE_DISCARDS as i8 + self.rate_rule().discards - fewer(Curse::FewerDiscards)).max(0) as u8;
+        self.hands_left = (self.rules.n.hands as i8 + more_hands - fewer(Curse::FewerHands)).max(1) as u8;
+        self.discards_left = (self.rules.n.discards as i8 + self.rate_rule().discards - fewer(Curse::FewerDiscards)).max(0) as u8;
         self.hands_played = 0;
         self.stood = false;
         self.banked_mult = 0;
@@ -782,7 +755,7 @@ impl Run {
         self.hand.clear();
         self.refill();
         self.polluted = None;
-        if self.debt >= 10 && !self.hand.is_empty() {
+        if self.debt >= self.rules.n.pollute_debt && !self.hand.is_empty() {
             let pos = Rng::stream(&self.seed, b"pollute", self.fight as u32).below(self.hand.len() as u64);
             self.polluted = Some(self.hand[pos as usize]);
         }
@@ -919,7 +892,7 @@ impl Run {
 
     fn stoke(&mut self) -> Result<(), Error> {
         self.in_fight()?;
-        if self.pending_stokes >= 3 {
+        if self.pending_stokes >= self.rules.n.stokes_per_play {
             return Err(Error::LimitReached);
         }
         let cost = self.stoke_cost();
@@ -947,7 +920,7 @@ impl Run {
         if self.extra_hand {
             return Err(Error::LimitReached);
         }
-        self.pay(5)?;
+        self.pay(self.rules.n.extra_hand_cost)?;
         self.extra_hand = true;
         self.hands_left += 1;
         Ok(())
@@ -1044,7 +1017,7 @@ impl Run {
         self.remove_from_hand(&positions);
         for &i in &scoring {
             let card = played[i];
-            let one_in = seal_def(card.seal).shatter_one_in;
+            let one_in = self.rules.seal(card.seal).shatter_one_in;
             if one_in > 0 {
                 let roll = Rng::stream(&self.seed, b"glass", self.glass_rolls).below(one_in);
                 self.glass_rolls += 1;
@@ -1080,7 +1053,7 @@ impl Run {
         };
         let rules = self.hand_rules();
         let (hand_type, scoring) = evaluate_with(played, rules);
-        let (base_chips, base_mult) = hand_base(hand_type, self.level_of(hand_type));
+        let (base_chips, base_mult) = self.rules.hand_base(hand_type, self.level_of(hand_type));
         let n = self.pages.len().min(SLOT_CAP);
         let mut fx = Effects::default();
         // What each slot acts as, its state, and its covenant's other pages: once per play.
@@ -1105,8 +1078,8 @@ impl Run {
             slot: Some(s),
             counter: (states[s].counter as i64 + fx.grow[s] as i64).max(0) as u64,
         };
-        // Each Stoke: +3 Mult, and what the pages add (v4).
-        let mut stoke = 3u64;
+        // Each Stoke: the rules' Mult, and what the pages add (v4).
+        let mut stoke = self.rules.n.stoke_mult;
         for s in 0..n {
             let d = defs[s];
             if d.stoke_bonus.base != 0 || d.stoke_bonus.per.is_some() {
@@ -1146,7 +1119,7 @@ impl Run {
                     chips = chips.saturating_add(card.chip_value());
                 }
                 let mut cx = Cx { resonance: 0, others: 0, hand: Some(hand_type), embers_gained: fx.embers, slot: None, counter: 0 };
-                self.apply_effects(seal_def(card.seal).on_score, &mut chips, &mut mlt, &mut cx, Some(&card), &mut fx);
+                self.apply_effects(self.rules.seal(card.seal).on_score, &mut chips, &mut mlt, &mut cx, Some(&card), &mut fx);
                 self.slot_clauses(Timing::ScoringCard, Some(&card), hand_type, played.len(), rules, n, &defs, &slot_cx, &mut uses, &mut chips, &mut mlt, &mut fx, &mut emit);
                 emit(Event::CardScored { card: card.id, chips, mult: mlt });
             }
@@ -1182,9 +1155,9 @@ impl Run {
             }
             // The page's edition (expansion), after what it does.
             match edition {
-                EDITION_GILT => chips = chips.saturating_add(GILT_CHIPS),
-                EDITION_HOLO => mlt = mlt.saturating_add(mult(HOLO_MULT)),
-                EDITION_ILLUMINATED => mlt = mlt.saturating_mul(ILLUMINATED_TIMES) / 100,
+                EDITION_GILT => chips = chips.saturating_add(self.rules.n.gilt_chips),
+                EDITION_HOLO => mlt = mlt.saturating_add(mult(self.rules.n.holo_mult)),
+                EDITION_ILLUMINATED => mlt = mlt.saturating_mul(self.rules.n.illuminated_times) / 100,
                 _ => {}
             }
             if (chips, mlt) != (c0, m0) {
@@ -1352,7 +1325,7 @@ impl Run {
     /// Settles a fight that ended short (RULES §4.5); after a lost Last Stand, for twice the Embers.
     fn shortfall(&mut self) {
         let short = self.due - self.settled;
-        let mut cost = (short * SHORTFALL_STEPS).div_ceil(self.due) as u32;
+        let mut cost = (short * self.rules.n.shortfall_steps).div_ceil(self.due) as u32;
         if self.stood {
             cost = cost.saturating_mul(2);
         }
@@ -1369,17 +1342,17 @@ impl Run {
     }
 
     fn end_fight(&mut self, cleared: bool) {
-        let wax: u32 = self.hand.iter().filter_map(|id| self.card(*id)).map(|c| seal_def(c.seal).held_at_fight_end).sum();
+        let wax: u32 = self.hand.iter().filter_map(|id| self.card(*id)).map(|c| self.rules.seal(c.seal).held_at_fight_end).sum();
         self.gain(wax);
         let mut reward = wax;
         if cleared {
-            let mut base = clear_reward(self.fight) + self.hands_left as u32;
+            let mut base = self.rules.clear_reward(self.fight) + self.hands_left as u32 * self.rules.n.afterglow;
             // A Last Stand won pays double.
             if self.stood {
                 base = base.saturating_mul(2);
             }
             self.gain(base);
-            let interest = core::cmp::min(3, self.embers / 10);
+            let interest = core::cmp::min(self.rules.n.interest_cap, self.embers / self.rules.n.interest_per);
             self.gain(interest);
             reward += base + interest;
         }
@@ -1576,7 +1549,7 @@ impl Run {
         let mut rng = Rng::stream(&self.seed, b"auction", index);
         let mut offers = [None; 4];
         for offer in offers.iter_mut().take(2) {
-            let pool = self.page_pool(rng.below(100) < 70);
+            let pool = self.page_pool(rng.below(100) < self.rules.n.common_percent);
             *offer = Some(Offer::Page(pool[rng.below(pool.len() as u64) as usize]));
         }
         for offer in offers.iter_mut().skip(2) {
@@ -1586,7 +1559,7 @@ impl Run {
         let f = self.rules.features;
         if f & F_SOUL != 0 {
             for (i, offer) in offers.iter_mut().enumerate().skip(2) {
-                if Rng::stream(&self.seed, b"soul-offer", index * 4 + i as u32).below(100) < 3 {
+                if Rng::stream(&self.seed, b"soul-offer", index * 4 + i as u32).below(100) < self.rules.n.soul_percent {
                     *offer = Some(Offer::Arcana(A_SOUL));
                 }
             }
@@ -1596,7 +1569,7 @@ impl Run {
         self.offer_editions = [0; 4];
         if f & F_EDITIONS != 0 {
             for i in 0..2 {
-                self.offer_editions[i] = roll_edition(&mut Rng::stream(&self.seed, b"edition", index * 4 + i as u32));
+                self.offer_editions[i] = roll_edition(&self.rules.n.edition_odds, &mut Rng::stream(&self.seed, b"edition", index * 4 + i as u32));
             }
         }
         self.pack = if f & F_PACKS != 0 { Some(Rng::stream(&self.seed, b"pack", index).below(3) as u8) } else { None };
@@ -1634,7 +1607,7 @@ impl Run {
             _ => {}
         }
         let edition = self.offer_editions[i as usize];
-        self.pay(self.rules.offer_price(offer) + edition_price(edition))?;
+        self.pay(self.rules.offer_price(offer) + self.rules.edition_price(edition))?;
         match offer {
             Offer::Page(p) => self.add_page(p, edition),
             Offer::Arcana(a) => self.arcana.push(a),
@@ -1647,7 +1620,7 @@ impl Run {
     /// Expansion: buys the auction's pack and opens it.
     fn buy_pack(&mut self) -> Result<(), Error> {
         let kind = self.pack.ok_or(Error::BadSlot)?;
-        self.pay(PACK_PRICE)?;
+        self.pay(self.rules.n.pack_price)?;
         self.pack = None;
         let index = (self.fight as u32) * 64 + self.packs_opened;
         self.packs_opened += 1;
@@ -1656,9 +1629,9 @@ impl Run {
         let picks = match kind {
             PACK_PAGES => {
                 for (k, item) in items.iter_mut().enumerate().take(3) {
-                    let pool = self.page_pool(rng.below(100) < 70);
+                    let pool = self.page_pool(rng.below(100) < self.rules.n.common_percent);
                     let p = pool[rng.below(pool.len() as u64) as usize];
-                    let e = if self.rules.features & F_EDITIONS != 0 { roll_edition(&mut Rng::stream(&self.seed, b"pack-edition", index * 4 + k as u32)) } else { 0 };
+                    let e = if self.rules.features & F_EDITIONS != 0 { roll_edition(&self.rules.n.edition_odds, &mut Rng::stream(&self.seed, b"pack-edition", index * 4 + k as u32)) } else { 0 };
                     *item = Some(Item::Page(p, e));
                 }
                 1
@@ -1769,7 +1742,7 @@ impl Run {
             let mut best: Option<(u32, PageId)> = None;
             for i in 0..4 {
                 if let Some(Offer::Page(p)) = self.offers[i] {
-                    let price = self.rules.price(p) + edition_price(self.offer_editions[i]);
+                    let price = self.rules.price(p) + self.rules.edition_price(self.offer_editions[i]);
                     if best.map(|(b, _)| price > b).unwrap_or(true) {
                         best = Some((price, p));
                     }
@@ -1877,13 +1850,20 @@ impl Run {
 }
 
 /// An edition for a page at the auction (expansion): Blank 0.3%, Illuminated 0.6%, Holographic 2.8%, Gilt 4%.
-fn roll_edition(rng: &mut Rng) -> u8 {
-    match rng.below(1000) {
-        0..=2 => EDITION_BLANK,
-        3..=8 => EDITION_ILLUMINATED,
-        9..=36 => EDITION_HOLO,
-        37..=76 => EDITION_GILT,
-        _ => 0,
+/// An edition, by the odds per thousand of Gilt, Holographic, Illuminated and Blank (the rarest drawn first).
+fn roll_edition(odds: &[u64; 4], rng: &mut Rng) -> u8 {
+    let [gilt, holo, illuminated, blank] = *odds;
+    let x = rng.below(1000);
+    if x < blank {
+        EDITION_BLANK
+    } else if x < blank + illuminated {
+        EDITION_ILLUMINATED
+    } else if x < blank + illuminated + holo {
+        EDITION_HOLO
+    } else if x < blank + illuminated + holo + gilt {
+        EDITION_GILT
+    } else {
+        0
     }
 }
 

@@ -16,6 +16,7 @@ pub mod cells;
 pub mod content;
 pub mod defs;
 pub mod duel;
+pub mod generated;
 pub mod rng;
 pub mod ruleset;
 pub mod run;

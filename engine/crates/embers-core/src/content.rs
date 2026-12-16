@@ -1,47 +1,38 @@
-//! Content tables: every number from RULES §5, §7, §8, §9, §10 lives here.
+//! The structure of a run (an 8-card hand, 5 Page slots, 2 Arcana, 9 fights of 3 a night, page and Arcana ids), and
+//! the deployed rules' numbers under their old names. The numbers themselves are data (packs/<name>/rules/*.json,
+//! generated into generated.rs); each ruleset has its own (`Ruleset::n`), and these names read v0.3's.
 
 use crate::cards::HandType;
+use crate::generated::{NUMBERS_V3, RULES_V3};
 
 pub const RULES_VERSION: u8 = 3;
-pub const START_EMBERS: u32 = 20;
-pub const DEBT_LIMIT: u32 = 15;
+pub const START_EMBERS: u32 = NUMBERS_V3.start_embers;
+pub const DEBT_LIMIT: u32 = NUMBERS_V3.debt_limit;
 pub const HAND_SIZE: usize = 8;
-pub const BASE_HANDS: u8 = 4;
-pub const BASE_DISCARDS: u8 = 3;
+pub const BASE_HANDS: u8 = NUMBERS_V3.hands;
+pub const BASE_DISCARDS: u8 = NUMBERS_V3.discards;
 pub const MAX_PICK: u32 = 5;
 pub const MAX_PAGES: usize = 5;
 pub const MAX_ARCANA: usize = 2;
 pub const MAX_LOADOUT: usize = 3;
 pub const FIGHTS: u8 = 9;
 /// Shortfall settlement costs ceil(short × SHORTFALL_STEPS / due) embers.
-pub const SHORTFALL_STEPS: u64 = 30;
+pub const SHORTFALL_STEPS: u64 = NUMBERS_V3.shortfall_steps;
 /// Embers The Nameless Leaf takes at the start of each fight.
-pub const NAMELESS_TOLL: u32 = 2;
+pub const NAMELESS_TOLL: u32 = RULES_V3.pages[L_NAMELESS as usize].upkeep;
 /// Every Ledger card brought into a run raises every Due by this many percent.
-pub const LEDGER_DUE_PERCENT: u64 = 5;
+pub const LEDGER_DUE_PERCENT: u64 = RULES_V3.ledger_due_percent;
 
 /// (base chips, base mult, chips per level, mult per level), by hand type.
-pub const HANDS: [(u64, u64, u64, u64); 9] = [
-    (5, 1, 10, 1),
-    (12, 2, 15, 1),
-    (22, 2, 20, 1),
-    (32, 3, 20, 2),
-    (36, 4, 30, 3),
-    (40, 4, 15, 2),
-    (48, 4, 25, 2),
-    (70, 7, 30, 3),
-    (110, 8, 40, 4),
-];
+pub const HANDS: [(u64, u64, u64, u64); 9] = NUMBERS_V3.hand_table;
 
 /// Chips and mult (whole numbers) of a hand type at a level (levels start at 1).
 pub fn hand_base(t: HandType, level: u8) -> (u64, u64) {
-    let (c, m, dc, dm) = HANDS[t as usize];
-    let up = level.saturating_sub(1) as u64;
-    (c + up * dc, m + up * dm)
+    RULES_V3.hand_base(t, level)
 }
 
 /// Due of each fight before debt (RULES §8).
-pub const DUES: [u64; 9] = [300, 500, 700, 1_200, 1_800, 2_400, 4_000, 6_000, 8_000];
+pub const DUES: [u64; 9] = NUMBERS_V3.dues;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Collector {
@@ -61,11 +52,7 @@ pub fn collector(fight: u8) -> Collector {
 
 /// Embers for clearing a fight (RULES §7.2).
 pub fn clear_reward(fight: u8) -> u32 {
-    match collector(fight) {
-        Collector::Minor => 3,
-        Collector::Major => 3,
-        Collector::Warden(_) => 5,
-    }
+    RULES_V3.clear_reward(fight)
 }
 
 /// Pages: 0–5 are ledger cards L1–L6 (on-chain), 6–13 borrowed pages B1–B8.
@@ -94,13 +81,7 @@ pub fn is_ledger(p: PageId) -> bool {
 
 /// Price of a borrowed page in embers; ledger cards are not sold in a run.
 pub fn page_price(p: PageId) -> u32 {
-    match p {
-        B_SOOT | B_TIMETABLE | B_PAWN => 5,
-        B_FOG_MAP => 6,
-        B_CANDLE_WAX | B_CLOCK_EYE | B_BELL => 7,
-        B_DEED => 8,
-        _ => 0,
-    }
+    RULES_V3.price(p)
 }
 
 pub const COMMON_PAGES: [PageId; 4] = [B_SOOT, B_TIMETABLE, B_PAWN, B_FOG_MAP];
@@ -118,7 +99,7 @@ pub const A_WRIT: ArcanaId = 5;
 /// The Soul Fragment (expansion): offers two legendary pages. Not among the six an auction draws evenly.
 pub const A_SOUL: ArcanaId = 6;
 /// A pack at the auction (expansion).
-pub const PACK_PRICE: u32 = 4;
+pub const PACK_PRICE: u32 = NUMBERS_V3.pack_price;
 /// Page slots can grow past MAX_PAGES (expansion: Blank editions, Full Folio), up to this.
 pub const SLOT_CAP: usize = 8;
 /// Packs (expansion).
@@ -133,11 +114,7 @@ pub const DECK_RED_INK: u8 = 3;
 pub const DECK_ASTROLABE: u8 = 4;
 
 pub fn arcana_price(a: ArcanaId) -> u32 {
-    match a {
-        A_ECHO | A_IMPRINT => 4,
-        A_SOUL => 10,
-        _ => 3,
-    }
+    RULES_V3.arcana_price(a)
 }
 
 /// What the auction can hold in one of its four places.

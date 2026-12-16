@@ -11,7 +11,7 @@ extern crate alloc;
 extern crate embers_core;
 use alloc::{string::String, format,vec::Vec};
 use core::fmt::Write;
-use embers_core::{*,content::*,defs::edition_price,rng::run_seed,ruleset::{Ruleset,RULES_V3,RULES_V4}};
+use embers_core::{*,content::*,rng::run_seed,ruleset::{Ruleset,RULES_V3,RULES_V4}};
 
 /// The seed of an on-chain run, from the block hash and the run cell's out point.
 fn seed_of(input:&[u8])->Option<String>{
@@ -50,7 +50,7 @@ fn project(input:&[u8])->Result<String,Error>{
  let status=match r.status {None=>0, Some(Status::Cleared)=>1,Some(Status::Extinguished)=>2,Some(Status::Conceded)=>3};
  emit!(r#"{{"ruleset":{},"phase":{},"status":{},"deck":{},"rate":{},"fight":{},"due":{},"paid":{},"hands":{},"discards":{},"cash":{},"debt":{},"limit":{},"draw":{},"polluted":{},"stood":{},"passed":{},"total":{},"best":{},"bestType":{},"#,if input[1]&0x80!=0 {3} else {4},r.phase as u8,status,deck,rate,r.fight,r.due,r.settled,r.hands_left,r.discards_left,r.embers,r.debt,r.debt_limit(),r.draw_len(),r.polluted.map(|i|i as i32).unwrap_or(-1),stood,r.fights_passed,r.total_settlement,r.best_play,r.best_hand);
  emit!(r#""stoke":{},"stokes":{},"rake":{},"rakes":{},"extra":{},"bank":{},"reroll":{},"cap":{},"rules":{},"pages":{:?},"arc":{:?},"rival":{:?},"hand":{:?},"levels":["#,r.stoke_cost(),r.pending_stokes,r.rake_cost(),r.rake_limit().saturating_sub(r.rakes_used()),!r.extra_hand_used(),r.banked_mult,r.reroll_cost(),r.page_capacity(),r.hand_rules(),r.pages,r.arcana,r.rival,r.hand);
- for (i,t) in HandType::ALL.iter().enumerate(){let l=r.level_of(*t);let (c,m)=hand_base(*t,l);emit!("{}[{},{},{}]",if i==0{""}else{","},l,c,m);}
+ for (i,t) in HandType::ALL.iter().enumerate(){let l=r.level_of(*t);let (c,m)=rules.hand_base(*t,l);emit!("{}[{},{},{}]",if i==0{""}else{","},l,c,m);}
  emit!(r#"],"slots":["#);
  for i in 0..r.pages.len(){let a=r.slot_state(i);emit!("{}[{},{},{}]",if i==0{""}else{","},a.edition,a.counter,r.sell_value(i));}
  emit!(r#"],"cards":["#);
@@ -61,10 +61,10 @@ fn project(input:&[u8])->Result<String,Error>{
     if let Some(o)=offer {
        let e=r.offer_editions[k];
        let id=match o {Offer::Page(i)=>*i,Offer::Arcana(i)=>41+*i};
-       emit!("[{},{},{}]",id,e,rules.offer_price(*o)+edition_price(e));
+       emit!("[{},{},{}]",id,e,rules.offer_price(*o)+rules.edition_price(e));
     }else{s.push_str("null");}
  }
- if let Some(p)=r.pack{emit!(",[{},0,{}]",53+p,PACK_PRICE);}else{s.push_str(",null");}
+ if let Some(p)=r.pack{emit!(",[{},0,{}]",53+p,rules.n.pack_price);}else{s.push_str(",null");}
  let pending=match r.pending{None=>0,Some(Pending::Choice{..})=>1,Some(Pending::LastStand)=>2,Some(Pending::Endless)=>3};
  emit!(r#"],"pending":{},"picks":{},"items":["#,pending,if let Some(Pending::Choice{picks,..})=r.pending{picks}else{0});
  if let Some(Pending::Choice{items,..})=r.pending{

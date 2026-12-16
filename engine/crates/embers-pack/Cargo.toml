@@ -1,0 +1,10 @@
+[package]
+name = "embers-pack"
+description = "Turns a game pack's rules (packs/*/rules/*.json) into the engine's tables (embers-core/src/generated.rs)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde_json = "1.0.157"

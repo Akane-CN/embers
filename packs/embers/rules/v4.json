@@ -1,0 +1,396 @@
+{
+  "version": 4,
+  "about": "Rules v4 with the expansion (docs/design/v4.md, v4-expansion.md): the art client's Long Night and practice modes.",
+  "ledger_due_percent": 0,
+  "features": ["editions", "packs", "soul", "last_stand", "rival", "endless"],
+  "rates": [
+    {"due_percent": 100, "discards": 0, "interest_div": 5, "stoke_surcharge": 0},
+    {"due_percent": 130, "discards": 0, "interest_div": 5, "stoke_surcharge": 0},
+    {"due_percent": 150, "discards": -1, "interest_div": 5, "stoke_surcharge": 0},
+    {"due_percent": 172, "discards": -1, "interest_div": 3, "stoke_surcharge": 0},
+    {"due_percent": 225, "discards": -1, "interest_div": 3, "stoke_surcharge": 1}
+  ],
+  "decks": [
+    {"key": "standard", "name": "Standard ledger"},
+    {"key": "two_ink", "name": "Two-Ink ledger", "suits": ["Star", "Cog"], "copies": 2, "due_percent": 170},
+    {
+      "key": "copper",
+      "name": "Copper-Bound ledger",
+      "min_rank": 5,
+      "sealed": {"suit": "Cog", "seal": "Brass"},
+      "due_percent": 175
+    },
+    {"key": "red_ink", "name": "Red Ink ledger", "start_debt": 5, "start_embers": 22, "debt_limit": 10},
+    {
+      "key": "astrolabe",
+      "name": "Astrolabe ledger",
+      "levels": {"Straight": 2, "Flush": 2},
+      "fixed_levels": ["Pair", "HighCard"],
+      "due_percent": 125
+    }
+  ],
+  "pages": [
+    {
+      "key": "L1",
+      "name": "Star Chart Fragment",
+      "clauses": [
+        {
+          "when": "Play",
+          "if": {"HandIn": ["Straight", "Flush", "StraightFlush"]},
+          "then": [{"Mult": 3}],
+          "else": [{"Mult": 1}]
+        }
+      ],
+      "covenant": "Astral",
+      "resonance": 25
+    },
+    {
+      "key": "L2",
+      "name": "Brass Gear",
+      "clauses": [
+        {"when": "ScoringCard", "if": {"Suit": "Cog"}, "then": [{"Chips": 16}]},
+        {"when": "ScoringCard", "if": {"SuitSealed": "Cog"}, "then": [{"Chips": 8}]}
+      ],
+      "covenant": "Forge",
+      "resonance": 25
+    },
+    {
+      "key": "L3",
+      "name": "Vigil Candle",
+      "stoke_bonus": 5,
+      "mods": {"stoke_cost": -1},
+      "covenant": "Blood",
+      "resonance": 25
+    },
+    {
+      "key": "L4",
+      "name": "Ledger of the Dead",
+      "clauses": [{"when": "Play", "then": [{"Mult": {"per": "DiscardedThisFight", "den": 3}}]}],
+      "covenant": "Epitaph",
+      "resonance": 25
+    },
+    {
+      "key": "L5",
+      "name": "Mirrored Contract",
+      "retrigger": {"cards": {"base": 1, "per": "OtherCovenantPages", "den": 2}, "times": 1},
+      "covenant": "Mirror"
+    },
+    {
+      "key": "L6",
+      "name": "The Nameless Leaf",
+      "clauses": [{"when": "Play", "if": "InDebt", "then": [{"Times": 180}], "else": [{"Times": 150}]}],
+      "upkeep": 2,
+      "covenant": "Nameless",
+      "resonance": 25
+    },
+    {
+      "key": "B1",
+      "name": "Soot-Stained Folio",
+      "clauses": [{"when": "Play", "then": [{"Mult": {"per": "DistinctCovenants", "num": 2}}]}],
+      "price": 5,
+      "auction": "common",
+      "curse": {"DueUp": 10}
+    },
+    {
+      "key": "B2",
+      "name": "Railway Timetable",
+      "clauses": [{"when": "Play", "if": {"HandIn": ["TwoPair", "FullHouse"]}, "then": [{"Chips": 30}, "GainDiscard"]}],
+      "price": 5,
+      "auction": "common",
+      "curse": {"Halve": {"HandIn": ["TwoPair", "FullHouse"]}}
+    },
+    {
+      "key": "B3",
+      "name": "Pawn Ticket",
+      "clauses": [{"when": "Play", "then": [{"Mult": {"per": "DiscardsLeft", "num": 3}}]}],
+      "covenant": "Nameless",
+      "price": 5,
+      "auction": "common",
+      "curse": "FewerDiscards"
+    },
+    {
+      "key": "B4",
+      "name": "Fog City Star Chart",
+      "clauses": [{"when": "ScoringCard", "if": {"Suit": "Star"}, "then": [{"Mult": 3}]}],
+      "covenant": "Astral",
+      "price": 6,
+      "auction": "common",
+      "curse": {"Mute": {"Suit": "Star"}}
+    },
+    {
+      "key": "B5",
+      "name": "Candle Tears",
+      "clauses": [{"when": "ScoringCard", "if": {"Suit": "Candle"}, "then": [{"GainEmbers": 1}], "limit": 2}],
+      "covenant": "Blood",
+      "price": 5,
+      "auction": "common",
+      "curse": {"Mute": {"Suit": "Candle"}}
+    },
+    {
+      "key": "B6",
+      "name": "Clockwork Eye",
+      "clauses": [{"when": "ScoringCard", "if": {"RankIn": ["Bishop", "King"]}, "then": [{"Chips": 10}, {"Mult": 2}]}],
+      "covenant": "Mirror",
+      "price": 7,
+      "auction": "rare",
+      "curse": {"Mute": {"RankIn": ["Bishop", "King"]}}
+    },
+    {
+      "key": "B7",
+      "name": "Graveyard Bell",
+      "clauses": [{"when": "Play", "if": {"CardsPlayed": 5}, "then": [{"Times": 130}]}],
+      "price": 7,
+      "auction": "rare",
+      "curse": {"Halve": {"CardsPlayed": 5}}
+    },
+    {
+      "key": "B8",
+      "name": "Midnight Deed",
+      "clauses": [{"when": "Play", "then": [{"Mult": {"per": "EmbersHeld", "den": 4}}]}],
+      "covenant": "Blood",
+      "price": 7,
+      "auction": "rare",
+      "curse": {"Drain": 3}
+    },
+    {
+      "key": "orrery",
+      "name": "Orrery",
+      "clauses": [{"when": "FightCleared", "if": {"HandIn": ["Straight", "Flush", "StraightFlush"]}, "then": ["LevelPlayedHand"]}],
+      "covenant": "Astral",
+      "price": 7,
+      "auction": "rare",
+      "curse": {"Halve": {"HandIn": ["Straight", "Flush", "StraightFlush"]}}
+    },
+    {
+      "key": "star_annotations",
+      "name": "Star Annotations",
+      "clauses": [{"when": "Play", "then": [{"Chips": {"per": "PlayedHandLevel", "num": 15}}]}],
+      "covenant": "Astral",
+      "price": 6,
+      "auction": "common",
+      "curse": {"DueUp": 10}
+    },
+    {
+      "key": "bellows",
+      "name": "Bellows",
+      "clauses": [
+        {"when": "Play", "then": [{"Mult": 1}]},
+        {"when": "ScoringCard", "if": {"SuitUnsealed": "Cog"}, "then": [{"SealCard": "Brass"}], "limit": 1}
+      ],
+      "covenant": "Forge",
+      "price": 5,
+      "auction": "common",
+      "curse": {"Mute": {"Suit": "Cog"}}
+    },
+    {
+      "key": "rivet_ledger",
+      "name": "Rivet Ledger",
+      "clauses": [{"when": "Play", "then": [{"Mult": {"base": 2, "per": "SealedInDeck", "den": 4}}]}],
+      "covenant": "Forge",
+      "price": 7,
+      "auction": "rare",
+      "curse": {"Mute": "Sealed"}
+    },
+    {
+      "key": "ember_pump",
+      "name": "Ember Pump",
+      "stoke_bonus": 5,
+      "mods": {"stoke_cost": -1},
+      "covenant": "Blood",
+      "special": {"OverkillEmbers": {"per_quarter": 2, "cap": 8}},
+      "price": 7,
+      "auction": "rare",
+      "curse": {"StokeTax": 1}
+    },
+    {
+      "key": "epitaph",
+      "name": "Epitaph",
+      "clauses": [{"when": "Discard", "if": {"Suit": "Stone"}, "then": [{"BankMult": 3}]}],
+      "covenant": "Epitaph",
+      "price": 7,
+      "auction": "rare",
+      "curse": {"Mute": {"Suit": "Stone"}}
+    },
+    {
+      "key": "gravedigger",
+      "name": "Gravedigger",
+      "clauses": [{"when": "Play", "then": [{"Chips": {"base": 3, "per": "DiscardedThisFight"}}]}],
+      "mods": {"rake_cost": -2, "rake_limit": 1},
+      "covenant": "Epitaph",
+      "price": 5,
+      "auction": "common",
+      "curse": {"RakeTax": 2}
+    },
+    {
+      "key": "echo_glass",
+      "name": "Echo Glass",
+      "covenant": "Mirror",
+      "special": "CopyRight",
+      "price": 8,
+      "auction": "rare",
+      "curse": "Echo"
+    },
+    {
+      "key": "blank_deed",
+      "name": "Blank Deed",
+      "clauses": [{"when": "Play", "then": [{"Mult": {"per": "Debt"}}]}],
+      "mods": {"debt_limit": 5},
+      "covenant": "Nameless",
+      "price": 8,
+      "auction": "rare",
+      "curse": {"Drain": 2}
+    },
+    {
+      "key": "B18",
+      "name": "Torn Star Atlas",
+      "covenant": "Astral",
+      "hand_rules": ["FourCards"],
+      "price": 7,
+      "auction": "rare",
+      "curse": {"Halve": {"HandIn": ["Straight", "Flush"]}}
+    },
+    {
+      "key": "B19",
+      "name": "Twin Ledger",
+      "clauses": [{"when": "ScoringCard", "if": {"SuitIn": ["Star", "Candle"]}, "then": [{"Mult": 1}], "limit": 2}],
+      "covenant": "Mirror",
+      "hand_rules": ["SuitPairs"],
+      "price": 7,
+      "auction": "rare",
+      "curse": {"Mute": {"SuitIn": ["Star", "Candle"]}}
+    },
+    {
+      "key": "B20",
+      "name": "Every Line Counts",
+      "clauses": [{"when": "ScoringCard", "then": [{"Mult": 1}], "limit": 2}],
+      "covenant": "Forge",
+      "hand_rules": ["AllScore"],
+      "price": 8,
+      "auction": "rare",
+      "curse": {"DueUp": 15}
+    },
+    {
+      "key": "B21",
+      "name": "Skipped Page",
+      "hand_rules": ["Gaps"],
+      "price": 6,
+      "auction": "common",
+      "curse": {"Halve": {"HandIn": ["Straight"]}}
+    },
+    {
+      "key": "B22",
+      "name": "Compound Book",
+      "clauses": [
+        {"when": "Play", "if": {"HandIn": ["TwoPair"]}, "then": [{"Grow": 1}]},
+        {"when": "Play", "then": [{"Mult": {"per": "Counter"}}]}
+      ],
+      "covenant": "Nameless",
+      "price": 6,
+      "auction": "common",
+      "curse": {"Halve": {"HandIn": ["TwoPair"]}}
+    },
+    {
+      "key": "B23",
+      "name": "Candle Stub",
+      "clauses": [{"when": "FightStart", "then": [{"Grow": -1}]}, {"when": "Play", "then": [{"Mult": {"per": "Counter"}}]}],
+      "covenant": "Blood",
+      "counter_start": 9,
+      "burns_out": true,
+      "price": 5,
+      "auction": "common",
+      "curse": {"Drain": 2}
+    },
+    {
+      "key": "B24",
+      "name": "Debtors' List",
+      "clauses": [
+        {"when": "FightCleared", "if": "WardenFight", "then": [{"Grow": 1}]},
+        {"when": "Play", "then": [{"TimesAmount": {"base": 100, "per": "Counter", "num": 30}}]}
+      ],
+      "covenant": "Epitaph",
+      "price": 8,
+      "auction": "rare",
+      "curse": {"DueUp": 15}
+    },
+    {
+      "key": "B25",
+      "name": "Borrowed Flame",
+      "clauses": [{"when": "Play", "then": [{"Times": 200}]}],
+      "covenant": "Blood",
+      "special": {"Fragile": {"one_in": 6}},
+      "price": 7,
+      "auction": "rare",
+      "curse": {"DueUp": 20}
+    },
+    {
+      "key": "B26",
+      "name": "Promissory Note",
+      "clauses": [
+        {"when": "FightStart", "then": [{"Grow": 1}]},
+        {"when": "Play", "then": [{"Mult": {"per": "Counter", "num": 2, "den": 3}}]}
+      ],
+      "covenant": "Nameless",
+      "special": {"Savings": {"per_fight": 2}},
+      "price": 4,
+      "auction": "common",
+      "curse": {"Drain": 4}
+    },
+    {
+      "key": "B27",
+      "name": "Sacrificial Knife",
+      "clauses": [{"when": "Play", "then": [{"Mult": {"per": "Counter"}}]}],
+      "covenant": "Epitaph",
+      "special": {"Sacrifice": {"times": 3}},
+      "price": 8,
+      "auction": "rare",
+      "curse": {"DueUp": 15}
+    },
+    {
+      "key": "B28",
+      "name": "Held Back",
+      "clauses": [{"when": "Held", "if": {"RankIn": ["Bishop", "King"]}, "then": [{"Times": 130}]}],
+      "covenant": "Mirror",
+      "price": 7,
+      "auction": "rare",
+      "curse": {"Mute": {"RankIn": ["King"]}}
+    },
+    {
+      "key": "B29",
+      "name": "Final Notice",
+      "clauses": [{"when": "Play", "if": "LastHand", "then": [{"Times": 300}]}],
+      "covenant": "Nameless",
+      "price": 6,
+      "auction": "common",
+      "curse": "FewerHands"
+    },
+    {
+      "key": "B30",
+      "name": "Broker",
+      "clauses": [
+        {"when": "Reroll", "then": [{"Grow": 1}]},
+        {"when": "Play", "then": [{"Mult": {"per": "Counter", "num": 3, "den": 2}}]}
+      ],
+      "price": 5,
+      "auction": "common",
+      "curse": {"DueUp": 10}
+    },
+    {"key": "X1", "name": "Full Folio", "mods": {"page_slots": 1, "hands": 1}, "price": 10, "legendary": true},
+    {"key": "X2", "name": "Endless Night", "special": "RetriggerFirstHand", "price": 10, "legendary": true},
+    {
+      "key": "X3",
+      "name": "Book Burning",
+      "clauses": [{"when": "ScoringCard", "then": [{"Chips": {"per": "DiscardedThisRun", "den": 6}}]}],
+      "price": 10,
+      "legendary": true
+    },
+    {
+      "key": "X4",
+      "name": "Old Creditor",
+      "clauses": [{"when": "Play", "then": [{"TimesAmount": {"base": 100, "per": "Debt", "num": 100, "den": 5}}]}],
+      "mods": {"debt_limit": 5},
+      "price": 10,
+      "legendary": true
+    },
+    {"key": "X5", "name": "Stars Aligned", "upkeep": 1, "mods": {"hand_levels": 1}, "price": 10, "legendary": true}
+  ]
+}

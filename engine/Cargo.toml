@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/embers-core", "crates/embers-sim", "crates/embers-wasm", "crates/embers-bridge"]
+members = ["crates/embers-core", "crates/embers-sim", "crates/embers-wasm", "crates/embers-bridge", "crates/embers-pack"]
 resolver = "2"
 
 [workspace.package]
