@@ -1,0 +1,72 @@
+# The Embers operator stack on CKB testnet: two containers from one image.
+#
+#   operator  operator Fiber node + operator API (bounties, market, shop)   HTTPS → :18400
+#   lsp       LSP Fiber node + LSP module (fiber-claim-cell)                HTTPS → :18300, P2P :8228
+#
+# The game site itself stays on GitHub Pages. Keys and state live on the host under
+# EMBERS_DATA (default /srv/embers), never in the image or in this repository.
+# See deploy/README.md: it is written so that an agent on the server can follow it.
+#
+# Coolify: Docker Compose build pack, Base Directory /deploy, Docker Compose Location
+# /compose.yml; give the `operator` service https://operator.<domain>:18400 and the `lsp`
+# service https://lsp.<domain>:18300. Anywhere else: docker compose -f deploy/compose.yml up -d,
+# with a reverse proxy in front of 18400 and 18300.
+
+x-common: &common
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  image: embers-operator:latest
+  restart: unless-stopped
+  stop_grace_period: 60s
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  lsp:
+    <<: *common
+    command: ["lsp"]
+    environment:
+      FIBER_SECRET_KEY_PASSWORD: ${FIBER_SECRET_KEY_PASSWORD:?set FIBER_SECRET_KEY_PASSWORD}
+      FIBER_ANNOUNCED_ADDR: ${FIBER_ANNOUNCED_ADDR:-}
+      CKB_RPC_URL: ${CKB_RPC_URL:-https://testnet.ckb.dev/}
+      LSP_COIN_PER_CKB: ${LSP_COIN_PER_CKB:-1}
+      LSP_MAX_EXPOSURE_CKB: ${LSP_MAX_EXPOSURE_CKB:-3000}
+      LSP_MAX_EXPOSURE_PER_RECEIVER_CKB: ${LSP_MAX_EXPOSURE_PER_RECEIVER_CKB:-1000}
+      LSP_MAX_EXPOSURE_PER_PEER_CKB: ${LSP_MAX_EXPOSURE_PER_PEER_CKB:-2000}
+    volumes:
+      - ${EMBERS_DATA:-/srv/embers}/lsp:/data
+      - ${EMBERS_DATA:-/srv/embers}/shared:/shared
+    ports:
+      # Players' Fiber nodes open channels with the LSP node here. Its RPC never leaves the container.
+      - "8228:8228"
+    expose: ["18300"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:18300/',{method:'OPTIONS'}).then(r=>process.exit(r.status===204?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 180s
+      retries: 3
+
+  operator:
+    <<: *common
+    command: ["operator"]
+    depends_on:
+      lsp:
+        condition: service_healthy
+    environment:
+      FIBER_SECRET_KEY_PASSWORD: ${FIBER_SECRET_KEY_PASSWORD:?set FIBER_SECRET_KEY_PASSWORD}
+      CKB_RPC_URL: ${CKB_RPC_URL:-https://testnet.ckb.dev/}
+      LSP_PUBLIC_URL: ${LSP_PUBLIC_URL:?set LSP_PUBLIC_URL, e.g. https://lsp.example.org}
+      SHOP_MAX_OFFER_CKB: ${SHOP_MAX_OFFER_CKB:-3000}
+    volumes:
+      - ${EMBERS_DATA:-/srv/embers}/operator:/data
+      - ${EMBERS_DATA:-/srv/embers}/shared:/shared:ro
+    expose: ["18400"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:18400/api/info').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 180s
+      retries: 3

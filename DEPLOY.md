@@ -300,7 +300,7 @@ The JoyID popup itself cannot be automated: JoyID rejects a virtual authenticato
 
 ## 7. Fiber bounties (optional)
 
-This adds an EMB bounty per recorded run, paid over Fiber; the card market, where a card is bought with EMB on L1 or over Fiber; and, optionally, the operator's shop and cosmetics. See [docs/FIBER.md](docs/FIBER.md). The site stays static. The operator runs three long-lived processes on a server:
+This adds an EMB bounty per recorded run, paid over Fiber; the card market, where a card is bought with EMB on L1 or over Fiber; and, optionally, the operator's shop and cosmetics. See [docs/FIBER.md](docs/FIBER.md). The site stays static. The operator runs three long-lived processes on a server. To run them with Docker or Coolify, or to attach a server to the project's own testnet operator, follow [deploy/README.md](deploy/README.md); the steps below are what it does, by hand:
 
 | Process | Command | Needs |
 | --- | --- | --- |

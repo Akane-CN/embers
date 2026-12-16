@@ -1,0 +1,17 @@
+# Only deploy/Dockerfile builds from the repository root; it needs package*.json, operator/,
+# game/src/, contracts/deployments/ and deploy/.
+**/node_modules
+**/target
+.git
+art
+client
+contracts/*
+!contracts/deployments
+docs
+e2e-shots
+engine
+reports
+spikes
+web
+game/public
+game/tests

@@ -9,6 +9,8 @@
  *   CKB_RPC_URL     default https://testnet.ckb.dev/
  *   LSP_PAYER_KEY_HASHES   comma-separated sha256 (0x hex) of payer keys (the operator's
  *                   EMBERS_LSP_PAYER_KEY): those payers may use a receiver's whole invoice cap
+ *   LSP_PAYER_KEY_FILE     a file holding the operator's payer key itself (the same file as the
+ *                   operator's EMBERS_LSP_PAYER_KEY_FILE): its hash is added to LSP_PAYER_KEY_HASHES
  *   LSP_ANON_INVOICES      unpaid anonymous invoices per receiver (default 4)
  *   LSP_ANON_EXPIRY_SECONDS  expiry of anonymous invoices (default 600)
  *   LSP_MAX_RECEIVERS      default 50000
@@ -46,6 +48,7 @@
  *
  *   npx tsx operator/lsp.ts
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { AsyncReceiveLsp, ccc, createLspServer, type Deployment, FiberRpc, type LspConfig } from "fiber-claim-cell";
@@ -160,7 +163,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       statePath: process.env.LSP_STATE ?? "lsp-state.json",
       coin,
       coinUnitsPerCkb: coinUnitsPerCkb(process.env.LSP_COIN_PER_CKB, coin.decimals ?? 8),
-      payerKeyHashes: (process.env.LSP_PAYER_KEY_HASHES ?? "").split(",").map((h) => h.trim().toLowerCase()).filter((h) => /^0x[0-9a-f]{64}$/.test(h)),
+      payerKeyHashes: [
+        ...(process.env.LSP_PAYER_KEY_HASHES ?? "").split(",").map((h) => h.trim().toLowerCase()).filter((h) => /^0x[0-9a-f]{64}$/.test(h)),
+        ...(process.env.LSP_PAYER_KEY_FILE ? ["0x" + createHash("sha256").update(readFileSync(process.env.LSP_PAYER_KEY_FILE, "utf8").trim()).digest("hex")] : []),
+      ],
       limits: {
         ...(process.env.LSP_ANON_INVOICES ? { maxAnonymousInvoicesPerReceiver: Number(process.env.LSP_ANON_INVOICES) } : {}),
         ...(process.env.LSP_ANON_EXPIRY_SECONDS ? { anonymousInvoiceExpirySeconds: BigInt(process.env.LSP_ANON_EXPIRY_SECONDS) } : {}),

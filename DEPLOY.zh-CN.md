@@ -295,7 +295,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 
 ## 7. Fiber 赏金（可选）
 
-这会加上：每一局记上链的对局一笔经 Fiber 支付的 EMB 赏金；卡牌市场，卡可以用 L1 上的 EMB 或经 Fiber 购买；以及可选的运营方商店和外观。见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)。网站仍然是静态的。运营方需要在服务器上长期运行三个进程：
+这会加上：每一局记上链的对局一笔经 Fiber 支付的 EMB 赏金；卡牌市场，卡可以用 L1 上的 EMB 或经 Fiber 购买；以及可选的运营方商店和外观。见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)。网站仍然是静态的。运营方需要在服务器上长期运行三个进程。用 Docker 或 Coolify 运行它们，或者让一台服务器接上本项目自己的测试网运营方，按 [deploy/README.zh-CN.md](deploy/README.zh-CN.md) 操作；下面是它所做事情的手动步骤：
 
 | 进程 | 命令 | 需要 |
 | --- | --- | --- |

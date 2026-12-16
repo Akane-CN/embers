@@ -35,6 +35,11 @@ jobs:
           node-version: 22
       - name: Operator tests
         run: npm ci && npm run test:operator
+      - name: "Operator image (deploy/): build, and check that fnn and the services load"
+        run: |
+          docker build -f deploy/Dockerfile -t embers-operator:ci .
+          docker run --rm --entrypoint fnn embers-operator:ci --version
+          docker run --rm --entrypoint sh embers-operator:ci -c 'test -f /opt/fiber/config/testnet/config.yml && node --import tsx -e "await import(\"./operator/main.ts\"); await import(\"./operator/lsp.ts\")"'
       - name: Page unit tests, build, first-load budget
         working-directory: game
         run: npm ci && npm test && npm run build && npm run budget
