@@ -11,7 +11,7 @@ English | [中文](RULES.zh-CN.md)
 
 ## 0. Core concept
 
-**Spend your own Embers to get through.** Embers (written E) are both life and currency: burning Embers makes you stronger immediately, buying cards at the Auction costs Embers, and when you cannot beat a Collector you can still use Embers to cover the shortfall. When your Embers run out, the run is extinguished.
+**Spend your own Fire to get through.** Fire (written E) is both life and currency: stoking makes you stronger immediately, buying cards at the Auction costs Fire, and when you cannot beat a Collector you can still use Fire to cover the shortfall. When your Fire run out, the run is extinguished.
 
 The rules core only accepts actions and produces deterministic results; visuals and animations can never affect any settlement.
 
@@ -19,8 +19,11 @@ The rules core only accepts actions and produces deterministic results; visuals 
 
 | Term | Chinese | Meaning |
 | --- | --- | --- |
-| Embers (E) | 余烬 | The only resource: both life and currency |
-| Collector | 讨债人 | One fight |
+| Fire (E) | 余火 | The only resource: both life and currency |
+| Collector | 讨债人 | One fight; the general name for every opponent |
+| Warden | 守窗人 | The last fight of each Night |
+| Stoke | 添火 | Pay fire for +3 Mult on this play |
+| Extra discard | 增弃 | Pay fire for +1 discard this fight (formerly Rake, 拨火) |
 | Due | 账额 | Total Settlement required in this fight |
 | Settlement | 清算值 | The score of one play = Chips × Mult |
 | Chips / Mult | 筹码 / 倍率 | The two factors of Settlement |
@@ -30,7 +33,7 @@ The rules core only accepts actions and produces deterministic results; visuals 
 | Page slot | 页位 | Slots holding Ledger cards and Borrowed pages; 5 in total |
 | Arcana | 秘术 | Single-use consumables |
 | Seal | 印封 | An enhancement attached to a single playing card |
-| Debt | 债务 | Embers owed from borrowing fire |
+| Debt | 债务 | Fire owed from borrowing fire |
 | Tape | 磁带 | The seed source plus every action; replays the whole run |
 
 ## 2. Structure of a run
@@ -40,7 +43,7 @@ The rules core only accepts actions and produces deterministic results; visuals 
 3. **After each fight** (except the 9th), enter the Midnight Auction (Section 11).
 4. **End**:
    - Cleared: the 9th fight is finished;
-   - Extinguished: you must pay Embers but cannot afford it and cannot borrow any more (Section 7.4);
+   - Extinguished: you must pay Fire but cannot afford it and cannot borrow any more (Section 7.4);
    - Abandoned: the player ends the run voluntarily.
 
 ## 3. The deck
@@ -67,10 +70,10 @@ The rules core only accepts actions and produces deterministic results; visuals 
 | Cards per play or discard | 1–5 |
 
 1. Opening: shuffle every card of the deck that has not been removed into the draw pile (Section 12), then draw 8.
-2. Each step the player does exactly one thing: play, discard, Stoke, Rake, Extra hand, or use an Arcana (Sections 7, 10).
+2. Each step the player does exactly one thing: play, discard, Stoke, Extra discard, Extra hand, or use an Arcana (Sections 7, 10).
 3. After a play or discard, draw back up to 8 from the front of the shuffled draw pile; once the draw pile is empty, no more cards are drawn.
 4. As soon as the accumulated Settlement ≥ Due, the fight ends immediately and counts as **passed**.
-5. If all hands are used, or nothing is left to play (hand and draw pile both empty), and the fight is not passed: **Shortfall settlement**. With shortfall s = Due − accumulated Settlement, pay ⌈s × 30 / Due⌉ Embers (1 per 3⅓% short). If you can pay (including by borrowing fire), the fight counts as **Scraped through**: no fight reward and no Afterglow; if you cannot pay, you are Extinguished.
+5. If all hands are used, or nothing is left to play (hand and draw pile both empty), and the fight is not passed: **Shortfall settlement**. With shortfall s = Due − accumulated Settlement, pay ⌈s × 30 / Due⌉ Fire (1 per 3⅓% short). If you can pay (including by borrowing fire), the fight counts as **Scraped through**: no fight reward and no Afterglow; if you cannot pay, you are Extinguished.
 6. Hand positions are numbered 0–7 from left to right. Newly drawn cards go on the far right. When playing or discarding, the selected cards are processed in ascending position order.
 
 ## 5. Hand types
@@ -110,14 +113,14 @@ One play is computed in this order:
 6. Warden rules take effect at the timing they state.
 7. Settlement = ⌊Chips × Mult / 100⌋, added to this fight's total.
 
-## 7. Embers
+## 7. Fire
 
 ### 7.1 Spending
 
 | Action | When | Cost | Effect | Limit |
 | --- | --- | --- | --- | --- |
 | Stoke | Before a play | 2, 3, 4 E for the 1st, 2nd, 3rd Stoke of this play | +3 Mult for this play | 3 per play |
-| Rake | During a fight | 3 E | +1 discard this fight | 2 per fight |
+| Extra discard | During a fight | 3 E | +1 discard this fight | 2 per fight |
 | Extra hand | During a fight | 5 E | +1 hand this fight | 1 per fight |
 | Auction | At the Auction | See Section 11 | — | — |
 | Shortfall settlement | Hands used up without passing | See Section 4 | — | — |
@@ -136,7 +139,7 @@ For Wax Seal cards see Section 10.3.
 
 ### 7.4 Borrowing fire and Debt
 
-- Whenever a payment exceeds your current Embers, the difference is borrowed automatically: Embers become 0 and Debt increases by the difference. Debt after borrowing cannot exceed 15, otherwise the payment fails: if it was an action initiated by the player, that action is invalid; if it was a Shortfall settlement, you are Extinguished.
+- Whenever a payment exceeds your current Fire, the difference is borrowed automatically: Fire becomes 0 and Debt increases by the difference. Debt after borrowing cannot exceed 15, otherwise the payment fails: if it was an action initiated by the player, that action is invalid; if it was a Shortfall settlement, you are Extinguished.
 - At the start of each fight, if Debt > 0, Debt increases by ⌈Debt / 5⌉ (compound interest). Interest may take Debt above 15; any Debt of 10 or more uses the 10–15 row below.
 - Effects of Debt (checked at the start of each fight):
 
@@ -217,7 +220,7 @@ Each kind of Ledger card corresponds to one xUDT token; you can put it in a Page
 
 - Each visit generates 4 lots: 2 Borrowed pages and 2 Arcana. For each page, rarity is drawn as Common 70%, Rare 30%, then one of the four pages of that rarity uniformly; each Arcana is drawn uniformly from all six. Duplicates are allowed. All draws come from the "auction" random stream of Section 12, index = fight number (0–8) × 64 + rerolls so far in this visit.
 - Reroll: 2 E; the price rises by 1 for each reroll within the same visit.
-- Selling a Borrowed page refunds half its purchase price in Embers (rounded down). Ledger cards cannot be sold during a run.
+- Selling a Borrowed page refunds half its purchase price in Fire (rounded down). Ledger cards cannot be sold during a run.
 - You can pay off Debt and reorder Page slots here.
 - You cannot buy a Borrowed page when the Page slots are full, nor an Arcana when you already hold 2.
 
@@ -243,7 +246,7 @@ Tape = header + action sequence, binary-encoded.
 | 0x01 | Play | Hand position mask (1 byte) |
 | 0x02 | Discard | Hand position mask |
 | 0x03 | Stoke | — |
-| 0x04 | Rake | — |
+| 0x04 | Extra discard | — |
 | 0x05 | Extra hand | — |
 | 0x06 | Use Arcana | Arcana slot, target mask, parameter (1 byte each) |
 | 0x10 | Buy | Lot slot (1 byte) |
@@ -255,7 +258,7 @@ Tape = header + action sequence, binary-encoded.
 | 0x30 | Abandon | — |
 
 - Any illegal action (wrong timing, cost not affordable and cannot borrow, parameter out of range) makes the whole tape **invalid**; it is not ignored.
-- **Result**: status (Cleared, Extinguished, Abandoned), fights passed, remaining Embers, Debt, accumulated Settlement, final state hash (32 bytes). The same tape must produce exactly the same result in the browser, the simulator and on chain.
+- **Result**: status (Cleared, Extinguished, Abandoned), fights passed, remaining Fire, Debt, accumulated Settlement, final state hash (32 bytes). The same tape must produce exactly the same result in the browser, the simulator and on chain.
 
 ## 14. On-chain conventions (rules side)
 
@@ -269,7 +272,7 @@ Tape = header + action sequence, binary-encoded.
 | Cleared with Debt | One tier lower: Legendary → a Rare, Rare → a Common (picked by the first byte of the final state hash), Common → 3 Ash shards |
 | Not cleared | 1 Ash shard per Night passed |
 
-- **Same-seed duel** (`embers-duel`): A offers a stake (an amount of one Ledger card or of Ash shards), names the stake B must put up and the cards A brings; B accepts with the cards B brings. Both must hold the cards they bring. The seed is the block that commits the match and the match's out point, the same for both sides. Each player plays a whole run on it and commits `blake2b(lock hash ‖ salt ‖ tape)`; once both have committed (or the commit window is over and someone closes it), each reveals the salt and tape, and the script replays it. Ranking: whether the run was cleared, then accumulated Settlement, then remaining Embers. The winner takes both stakes; on a tie, or if nobody revealed, each stake is returned; if only one side revealed, that side wins. A duel has no commission.
+- **Same-seed duel** (`embers-duel`): A offers a stake (an amount of one Ledger card or of Ash shards), names the stake B must put up and the cards A brings; B accepts with the cards B brings. Both must hold the cards they bring. The seed is the block that commits the match and the match's out point, the same for both sides. Each player plays a whole run on it and commits `blake2b(lock hash ‖ salt ‖ tape)`; once both have committed (or the commit window is over and someone closes it), each reveals the salt and tape, and the script replays it. Ranking: whether the run was cleared, then accumulated Settlement, then remaining Fire. The winner takes both stakes; on a tie, or if nobody revealed, each stake is returned; if only one side revealed, that side wins. A duel has no commission.
 - If the ruleset hash in the tape header does not match the one built into the verification script, verification fails immediately.
 - **Cells**: the run cell and the result cell, their byte layouts and the checks of the `embers-run` type script are in [contracts/README.md](../contracts/README.md) and `engine/crates/embers-core/src/cells.rs`.
 
@@ -301,7 +304,7 @@ Tape = header + action sequence, binary-encoded.
 | competent | L4 L5 L6 (rare, legendary) | 79.8% (+27.8) |
 | greedy | none | 0.0% |
 
-One Ledger card alone adds +1 to +9 points for the competent bot. Limits of these numbers: the bots never use Arcana, never build around a suit or a hand type, and so undervalue cards such as Brass Gear and Mirrored Contract; in the last two fights more than half of the runs that get there scrape through by paying Embers. Human play testing has to confirm the curve.
+One Ledger card alone adds +1 to +9 points for the competent bot. Limits of these numbers: the bots never use Arcana, never build around a suit or a hand type, and so undervalue cards such as Brass Gear and Mirrored Contract; in the last two fights more than half of the runs that get there scrape through by paying Fire. Human play testing has to confirm the curve.
 
 **Not changed: the rules.** What follows measures v0.3 as it is. No rule was changed, so this document still describes the game as deployed.
 
@@ -355,7 +358,7 @@ L4 L5 L6 together: 96.9%.
   | B8 | −4.5 |
   | B5 | −9.6 |
 
-  - Dead: L3, B2, B8, B5. They do harm in a set: they take a slot and cost Embers for too little.
+  - Dead: L3, B2, B8, B5. They do harm in a set: they take a slot and cost Fire for too little.
   - Best pairs: L5+B6 +13.9 and L5+B4 +12.6 (the retrigger multiplies the scoring-card pages, as designed), L1+B8 +11.0, L3+L6 +10.1, L1+L2 +9.9.
   - Worst pairs: L1+L6 −25.5, a ceiling effect rather than a conflict (either alone is already strong, and together they clear 94%); L2+L4 −11.3 (both add Chips).
   - Strongest sets: L1 L4 L6 B2 B7, L4 L5 L6 B6 B7 and L4 L6 B1 B6 B7 clear 100%. Weakest: B2 B5 B6 B7 B8 and similar clear 0%.
@@ -381,8 +384,10 @@ From the GDD: the Clarity system, promotion and rituals, random events, chapters
 
 **Duels** (2026-12-12, no change to play): staked same-seed duels with commit and reveal, implemented on chain (Section 14).
 
+**Terms** (2026-12-16, no change to play): the wording follows the game's glossary: the resource is Fire (formerly Embers), Rake is now Extra discard, and the last fight of a Night is the Warden. The tape still encodes 0x03 Stoke and 0x04 Extra discard as before.
+
 **v0.3** (2026-12-10), balance from simulation:
-- Start with 20 Embers (was 25); fight rewards 3 / 3 / 5 (was 3 / 4 / 6); Shortfall settlement costs ⌈s × 30 / Due⌉ (was × 20).
+- Start with 20 Fire (was 25); fight rewards 3 / 3 / 5 (was 3 / 4 / 6); Shortfall settlement costs ⌈s × 30 / Due⌉ (was × 20).
 - Dues: 300 / 500 / 700, 1,200 / 1,800 / 2,400, 4,000 / 6,000 / 8,000.
 - New: each Ledger card brought into a run raises every Due by 5% (Section 8).
 - Ledger cards: Star Chart Fragment +12 Mult on Straight, Flush or Straight flush and +1 on any other hand; Brass Gear +16 Chips; Vigil Candle +1 Mult plus +1 per 3 Stokes; Ledger of the Dead +2 Chips per discarded card; The Nameless Leaf pays 2 E per fight instead of 1 E per play.
