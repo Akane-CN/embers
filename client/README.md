@@ -29,6 +29,7 @@ Run with [Bun](https://bun.sh) in this folder.
 | Wallet, transactions, Fiber | [`../game/src`](../game/src): `chain/*.ts` and the run controller `game.ts`, bundled by `chain/index.ts` into `web/chain/` (needs `npm ci` in `../game`). |
 | CKBFS mirror loader | [`../game/public/ckbfs`](../game/public/ckbfs), copied into `web/ckbfs/`. |
 | Japanese | `src/lang-ja.js`, keyed by the English text; `qa/lang.mjs` fails when a text lacks it. |
+| All copy | `node qa/copy-export.mjs ../docs/copy` exports every text a player can read (the game, pages, curses, card titles, music, card sets, the site, the CKBFS loader) under stable ids, Chinese, English and Japanese side by side, as plain text: `docs/copy/embers-copy.txt`, for editing; `embers-copy.map.json` records where each id lives. |
 
 Two rulesets run on the same table: v4 with the expansion (the Long Night), and the deployed v0.3 rules, the ones the
 run contract checks. Bit 7 of an opening's Rate byte selects v0.3 (see the bridge's comment).

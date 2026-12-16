@@ -49,6 +49,7 @@ function keyAction(k){
  if(k=='cancel'){if(dialog=='replace')setScene(s.phase);pop('');return}
  if(k=='abandon'){let d=dialog;s=null;persist();pop('');if(d=='exit')setScene('hall');else keyAction(pending);return}
  if(k=='pause'){persist();setScene('hall');return}
+ if(dialog==='settings'&&k.startsWith('lang-')){const l=k.slice(5);if(languages.some(([id])=>id===l)){lang=l;en=lang==='en';save('lang',lang);if(!native){document.documentElement.lang=htmlLang();bookText()}}return}
  if(dialog==='settings'&&k==='tuneAuto'){switchTune(0);return}
  if(dialog==='settings'&&(k==='tunePrev'||k==='tuneNext')){
   switchTune(k==='tuneNext'?1:-1)
@@ -90,7 +91,8 @@ function keyAction(k){
  if(k=='lens'){cycleLens();return}
  if(k=='collection'){showBook();return}
  if(k=='settings'||k==='settingsMusic'){pop('settings');return}
- if(k=='lang'){lang=nextLang[lang];en=lang==='en';save('lang',lang);if(!native){document.documentElement.lang=htmlLang();bookText()}return}
+ if(k=='lang'){pop('settings');return}
+ if(k.startsWith('lang-')){const l=k.slice(5);if(languages.some(([id])=>id===l)){lang=l;en=lang==='en';save('lang',lang);if(!native){document.documentElement.lang=htmlLang();bookText()}}return}
  if(k=='rewind'){
  try{rewind=reconstruct(recent());cursor=0;setScene('replay')}catch{flash(t('残卷复算不符，不能重放','Local tape mismatch'))}return
  }

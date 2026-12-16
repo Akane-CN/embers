@@ -69,7 +69,8 @@ function handSolid(o){
  if(d===0)return
  const live=!hidden&&!low&&f>.035
  const img=hidden?null:o.print?o.print(live,yaw,tip,f):handImage(c,live,yaw,tip,f)
- let obj=solidCard({x:cx,y:cy,width,z,turn,roll,bend,tilt,back:hidden,img,hot,glow:sel,moving:d<1,live})
+ // A face still on its way shows the card's back, never a blank white card.
+ let obj=solidCard({x:cx,y:cy,width,z,turn,roll,bend,tilt,back:hidden||!img,img,hot,glow:sel,moving:d<1,live})
  return obj
 }
 function hands3(rest){
@@ -94,9 +95,9 @@ function hands3(rest){
 }
 function flight3(c,x,y,scale,theta,hidden,u,use,play,ash){
  const arc=Math.sin(u*Math.PI),turn=hidden?Math.PI*(1-sat01(u/.68)):0
- const face=!hidden||low||u>=.34
+ const face=!hidden||low||u>=.34,img=face?handImage(c,false):null
  solidCard({x,y,width:scale,z:45+arc*152,roll:theta,tilt:.24+arc*.61+(.32*(lens[0]-.8)),bend:arc*.15+.025,
-  turn:low?0:turn+(ash?.95:play?.17:1.29)*arc,back:!face,img:face?handImage(c,false):null,
+  turn:low?0:turn+(ash?.95:play?.17:1.29)*arc,back:!face||!img,img,
   glow:use&&face,moving:true,opacity:g.globalAlpha})
 }
 function deskHUD(v,goal,rolling,r,tut,curse,ci,total,resolving,elapsed,strike){

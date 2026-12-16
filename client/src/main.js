@@ -9,7 +9,8 @@ let lang=read('lang',null)??(read('en',false)?'en':'zh'),en=lang==='en',mute=rea
 let screen='hall',dialog='',gear=[],mode='practice',frozen=false,fast=false,notice,detail=-1,stage=0,duelCase=0,fair=false,record=0,chain=0,relic=0,payment=0,album=0,ckb=0,prev='',ac,seed=109
 const tr=z=>lang==='ja'&&typeof z==='string'?(JA[z]??z):z
 const t=(a,b)=>lang==='ja'?(Array.isArray(b)?b.map(tr):tr(b)):en?b:a
-const nextLang={zh:'en',en:'ja',ja:'zh'},langLabel=()=>({zh:'EN',en:'日本語',ja:'中文'})[lang],htmlLang=()=>({zh:'zh-CN',en:'en',ja:'ja'})[lang]
+// Languages are chosen in Options (the top bar's language button opens it), each named in itself.
+const languages=[['zh','中文'],['en','English'],['ja','日本語']],langLabel=()=>Object.fromEntries(languages)[lang],htmlLang=()=>({zh:'zh-CN',en:'en',ja:'ja'})[lang]
 // A 52-card title: Chinese in 4.6, Japanese from the dictionary; in English the card is named by suit and rank.
 const cardTitle=c=>lang==='zh'?CATALOG[c].title:lang==='ja'?(JA_TITLES[c]||''):''
 const items=['lamp','mirror','crown','vespers','page','vow'],item=i=>t(['初晨灯盏','双生镜','荆棘冠','暮祷','焚页','蒙眼礼','离开祭坛'][i],['Dawn Lamp','Twin Mirror','Thorn Crown','Vespers','Burn a Page','Blind Vow','Pass'][i])

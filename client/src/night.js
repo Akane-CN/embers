@@ -669,7 +669,8 @@ const night=(()=>{
    }
    if(z>0){
     const size=result[1]>=4?1:.77
-    roseImpact(640,330,277*size,z,'#ffc770',size)
+    // The score lands: light, a shockwave and sparks (src/vfx.js), once per hand.
+    if(!m.landed){m.landed=true;vfx.impact(640,405,{power:Math.min(1,.45+.09*result[1]),tint:'#ffc770'})}
     thread(627,278,222,174,z,'#f4b468',-87,.93)
     enamel.glint(226,189,96,Math.sin(sat01(z*1.4)*Math.PI)*.94)
    }
@@ -696,7 +697,7 @@ const night=(()=>{
    if(k===13)lines.push(F.name(b)+t(' 消逝',' lost'))
    if(k===14&&r.pages[a]!=null)lines.push(F.name(r.pages[a])+'  '+countSafe(a))
    if(k===15)lines.push(t('藏家收走 ','Raven took ')+F.name(a)+'  ·  '+F.curse(a,r.rival))
-   if(k===13||k===14)roseImpact(slotPos(a,fxLast.old),144,66,dt/760,k===14?'#8ae9c5':'#ffa169',.78)
+   if(k===13||k===14){const tag=fxLast.start+'/'+k+'/'+a;if(!pulsed.has(tag)){pulsed.add(tag);if(pulsed.size>40)pulsed.delete(pulsed.values().next().value);vfx.pulse(slotPos(a,fxLast.old),144,k===14?'#8ae9c5':'#ffa169')}}
    if(k===15&&dt<920&&!low){
     let q=sat01(dt/920),x=640+440*easeOut(q)
     g.save();g.globalAlpha=1-q*q;g.translate(x,371-210*q-56*Math.sin(q*3.14));g.rotate(.51*q)
@@ -1130,13 +1131,29 @@ const night=(()=>{
   cancel.onclick=()=>d.close();d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation()
   d.append(title,box,ok,cancel);document.body.append(d);d.showModal();box.focus();box.select()
  }
+ // The faces of the cards still in the deck, fetched quietly two at a time while a table is up, so
+ // a card drawn into the hand is painted at once instead of arriving after it.
+ let prefetching=0
+ const pulsed=new Set()
+ function prefetchFaces(){
+  if(!r?.cards||prefetching>=2||typeof window==='undefined'||!window.fetch)return
+  const style=wallet.active===0?wardrobe:null
+  for(const c of r.cards){
+   const keys=assets.faceKeys(face(c),wallet.active,style)
+   if(assets.known(keys))continue
+   prefetching++
+   assets.want(keys).finally(()=>prefetching--)
+   if(prefetching>=2)return
+  }
+ }
  function draw(){
   if(!sheet)focusToken=''
+  if(view==='desk'||(view!=='start'&&view!=='book'&&view!=='history'))prefetchFaces()
   if(view==='start')startView()
   else if(view==='book')bookView()
   else if(view==='history')archive()
   else if(dialog==='inspect')chamber(r.draw)
-  else desk()
+  else{desk();vfx.draw()}
   if(sheet){switch(sheet){
    case 'help':help();break
    case 'menu':pause();break

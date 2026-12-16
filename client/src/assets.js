@@ -29,6 +29,8 @@ const assets=(()=>{
  // Pictures asked for in the last `ms` that have not arrived (and have not failed).
  const waiting=(ms=600)=>{const now=performance.now();let n=0;for(const [k,at] of asked){if(store[k]||now-at>ms*20)asked.delete(k);else if(now-at<=ms&&wanted.has(k))n++}return n}
  const want=keys=>Promise.all(keys.map(image))
+ // Here, or already on its way: asks for nothing.
+ const known=keys=>keys.every(k=>store[k]||wanted.has(k)||!isImage(k))
  // The sheets a card face is painted from: its illustration (and its print) for the house skin, a skin's sheet otherwise.
  function faceKeys(c,id,style){
   if(id===0)return style==null?['deck'+c]:['deck'+c,'print'+(c*3+style)]
@@ -41,6 +43,6 @@ const assets=(()=>{
  const boot=['logo','keeper','dusk','fire','duel','lamp','book','mirror','page','crown','metal','meridian','tallow','back','table']
  const images=()=>Object.keys(A).filter(isImage)
  let settled=false
- return {I,image,ready,want,waiting,faceKeys,boot,images,onArrive:f=>listeners.add(f),get epoch(){return epoch},get settled(){return settled},settle(){settled=true}}
+ return {I,image,ready,want,known,waiting,faceKeys,boot,images,onArrive:f=>listeners.add(f),get epoch(){return epoch},get settled(){return settled},settle(){settled=true}}
 })()
 const I=assets.I

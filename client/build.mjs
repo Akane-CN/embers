@@ -36,7 +36,7 @@ for(let k of ['chapel','crown','vigil','march','pursuit','oath']){
 }
 const lib=['lib/masks','lib/staging','lib/base','lib/matte','lib/silhouettes','lib/layers','lib/relief','lib/depth','lib/finish','lib/render','lib/three']
 const boot=['src/assets','src/lang-ja','src/main','src/soundtrack','src/replay']
-const game=['src/engine','src/views','hand','skins','src/space','src/chamber','src/sculpt','src/enamel','src/craft','src/illumination','src/atelier','src/salon','src/ledger','src/folio','src/night','gallery','src/pilgrim','src/events']
+const game=['src/engine','src/views','hand','skins','src/space','src/chamber','src/sculpt','src/enamel','src/craft','src/illumination','src/atelier','src/salon','src/ledger','src/folio','src/vfx','src/night','gallery','src/pilgrim','src/events']
 const engine=web?'':"const V4BIN='"+fs.readFileSync(bridge).toString('base64')+"';\n"
 // The deployed rules' engine, which the chain code replays a tape with before it is recorded (game.ts loads it).
 if(web){

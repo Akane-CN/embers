@@ -1,6 +1,7 @@
 // Japanese, keyed by the English text (main.js `t` and `tr`). Card titles by card id. Regenerate the list of keys
 // with every t(…) pair in the client when text changes; a missing key shows the English.
 const JA={
+"Language":"言語",
 " files":" ファイル",
 "Files":"ファイル",
 "Index":"索引",

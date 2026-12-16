@@ -1,0 +1,5777 @@
+余烬 EMBERS · 全部文案（中 / 英 / 日）
+导出时间：2026-12-16　·　共 1148 条
+
+怎么改：
+· 每条以 [编号] 开头，下面三行是「中：」「英：」「日：」。直接改冒号后面的文字即可。
+· 请不要改动 [编号] 和「中：」「英：」「日：」这几个标记，改好后整份文件交回，程序按编号导回游戏。
+· 「位置：」只是告诉你这句在哪个文件，供参考，不用改。
+· 文字里的数字、符号（如 +4、×1.5、E、%）多半是规则数值，改动前请确认含义不变。
+· 一句话里出现的多个空格是界面排版用的间隔（例如「本夜守窗人   ·   」），请保留。
+· 带变量的句子（含数字或名字拼接）有 4 处没有列出，它们由程序拼成，若需修改请告诉我们。
+
+术语表（官方用词）：光值 light · 倍率 mult · 余火 fire (E) · 烬痕 Cinder Marks · 契页 pages · 守窗人 Warden · 讨债人 Collector · 拍卖行 auction
+花色：日轮 Sol · 新月 Luna · 荆棘 Spina · 圣骸 Ossa
+
+
+==================== 一、游戏界面 ====================
+
+[G0001]　位置：src/atelier.js:47
+中：灰  烬  圣  堂
+英：Ashen Cathedral
+日：灰  燼  聖  堂
+
+[G0002]　位置：src/atelier.js:49
+中：长  夜  契  约
+英：Nocturne
+日：長  夜  の  契  約
+
+[G0003]　位置：src/atelier.js:51
+中：续玩旧局
+英：Resume classic
+日：前回の続き
+
+[G0004]　位置：src/atelier.js:51
+中：经典快局
+英：Quick play
+日：クラシック
+
+[G0005]　位置：src/atelier.js:51
+中：契页图鉴
+英：Codex
+日：契頁図鑑
+
+[G0006]　位置：src/atelier.js:51
+中：圣物配置
+英：Loadout
+日：聖物の編成
+
+[G0007]　位置：src/atelier.js:51
+中：新手教学
+英：Tutorial
+日：チュートリアル
+
+[G0008]　位置：src/atelier.js:57
+中：朝圣 · CKB
+英：Pilgrimage · CKB
+日：巡礼 · CKB
+
+[G0009]　位置：src/atelier.js:58
+中：神选试炼 · PvP
+英：Trial · PvP
+日：神選の試練 · PvP
+
+[G0010]　位置：src/atelier.js:61
+中：C K B   测 试 网
+英：CKB testnet
+日：C K B   テ ス ト ネ ッ ト
+
+[G0011]　位置：src/atelier.js:76
+中：卡  面  工  坊
+英：Card Atelier
+日：カ ー ド 工 房
+
+[G0012]　位置：src/atelier.js:78
+中：卡面工坊 · 预览、解锁与装备
+英：Card Atelier
+日：カ ー ド 工 房
+
+[G0013]　位置：src/atelier.js:88
+中：圣物匣
+英：Relics
+日：聖物箱
+
+[G0014]　位置：src/atelier.js:88
+中：命运残卷
+英：Fate tapes
+日：運命の残巻
+
+[G0015]　位置：src/atelier.js:88
+中：奖励
+英：Rewards
+日：報酬
+
+[G0016]　位置：src/atelier.js:88
+中：彩窗回忆
+英：Memories
+日：ステンドグラスの記憶
+
+[G0017]　位置：src/atelier.js:92
+中：播放  
+英：Play  
+日：再生  
+
+[G0018]　位置：src/atelier.js:92
+中：正在载入音乐
+英：Loading music
+日：音楽を読み込み中
+
+[G0019]　位置：src/atelier.js:102
+中：音乐设置 · 
+英：Music settings · 
+日：音楽の設定 · 
+
+[G0020]　位置：src/events.js:28
+中：已弃牌
+英：Discarded
+日：捨てました
+
+[G0021]　位置：src/events.js:28
+中：已焚毁
+英：Removed
+日：焼き払いました
+
+[G0022]　位置：src/events.js:33
+中：结算中…
+英：Resolving…
+日：精算中…
+
+[G0023]　位置：src/events.js:68
+中：已燃烧　/　倍率 +
+英：Burned  /  mult +
+日：燃焼　/　倍率 +
+
+[G0024]　位置：src/events.js:97
+中：残卷复算不符，不能重放
+英：Local tape mismatch
+日：残巻の再計算が一致しません
+
+[G0025]　位置：src/events.js:114
+中：最近二十卷未保留此局
+英：No matching tape in recent history
+日：最近の残巻にこの局はありません
+
+[G0026]　位置：src/events.js:124
+中：已立誓或栏位已满
+英：Already bound or slots full
+日：誓約済み、または枠がいっぱいです
+
+[G0027]　位置：src/events.js:147
+中：最多选择五张
+英：Up to five cards
+日：選べるのは五枚まで
+
+[G0028]　位置：src/events.js:156
+中：本场次数已用完
+英：Limit reached
+日：回数の上限です
+
+[G0029]　位置：src/events.js:157
+中：余火不足
+英：Insufficient fire
+日：余火が足りません
+
+[G0030]　位置：src/events.js:160
+中：没有剩余弃牌次数
+英：No discards left
+日：捨てる回数が残っていません
+
+[G0031]　位置：src/events.js:161
+中：请先选牌
+英：Select cards first
+日：先にカードを選んでください
+
+[G0032]　位置：src/events.js:163
+中：选择一至两张明牌
+英：Choose one or two visible cards
+日：表向きのカードを一、二枚選んでください
+
+[G0033]　位置：src/events.js:167
+中：本手已燃烧三次
+英：Burn limit reached
+日：このハンドは三回燃焼済み
+
+[G0034]　位置：src/events.js:168
+中：余火不足
+英：Not enough fire
+日：余火が足りません
+
+[G0035]　位置：src/events.js:221
+中：甲
+英：A
+日：甲
+
+[G0036]　位置：src/events.js:221
+中：乙
+英：B
+日：乙
+
+[G0037]　位置：src/events.js:302
+中： 次出牌
+英： hands
+日： 回のプレイ
+
+[G0038]　位置：src/events.js:302
+中： 次弃牌
+英： discards
+日： 回の捨て
+
+[G0039]　位置：src/folio.js:71
+中：游离
+英：Free
+日：自由
+
+[G0040]　位置：src/folio.js:71
+中：星轨
+英：Astral
+日：星軌
+
+[G0041]　位置：src/folio.js:71
+中：铸月
+英：Forge
+日：鋳月
+
+[G0042]　位置：src/folio.js:71
+中：血棘
+英：Thorn
+日：血棘
+
+[G0043]　位置：src/folio.js:71
+中：碑铭
+英：Epitaph
+日：青石の碑銘
+
+[G0044]　位置：src/folio.js:71
+中：镜誓
+英：Mirror
+日：鏡誓
+
+[G0045]　位置：src/folio.js:71
+中：无名
+英：Nameless
+日：無名
+
+[G0046]　位置：src/folio.js:94
+中：本命
+英：Core
+日：本命
+
+[G0047]　位置：src/folio.js:94
+中：稀有
+英：Rare
+日：レア
+
+[G0048]　位置：src/folio.js:94
+中：契页
+英：Page
+日：契頁
+
+[G0049]　位置：src/folio.js:94
+中：传说
+英：Legend
+日：伝説
+
+[G0050]　位置：src/folio.js:94
+中：秘术
+英：Arcana
+日：秘術
+
+[G0051]　位置：src/folio.js:94
+中：起卷
+英：Deck
+日：デッキ
+
+[G0052]　位置：src/folio.js:94
+中：封包
+英：Pack
+日：封包
+
+[G0053]　位置：src/folio.js:94
+中：夜幕
+英：Night
+日：夜幕
+
+[G0054]　位置：src/folio.js:95
+中：素本
+英：Plain
+日：通常
+
+[G0055]　位置：src/folio.js:95
+中：鎏金
+英：Gilt
+日：鍍金
+
+[G0056]　位置：src/folio.js:95
+中：虹箔
+英：Prism
+日：虹箔
+
+[G0057]　位置：src/folio.js:95
+中：彩绘
+英：Painted
+日：彩絵
+
+[G0058]　位置：src/folio.js:95
+中：留白
+英：Blank
+日：余白
+
+[G0059]　位置：src/folio.js:96
+中：光值
+英：light
+日：光値
+
+[G0060]　位置：src/folio.js:96
+中：倍率
+英：mult
+日：倍率
+
+[G0061]　位置：src/folio.js:96
+中：契页位 +1
+英：+1 slot
+日：契頁枠 +1
+
+[G0062]　位置：src/folio.js:97
+中：无印
+英：Unsealed
+日：無印
+
+[G0063]　位置：src/folio.js:97
+中：余烬印
+英：Ember
+日：余燼印
+
+[G0064]　位置：src/folio.js:97
+中：铜印
+英：Copper
+日：銅印
+
+[G0065]　位置：src/folio.js:97
+中：琉璃印
+英：Glass
+日：瑠璃印
+
+[G0066]　位置：src/folio.js:97
+中：蜡印
+英：Wax
+日：蝋印
+
+[G0067]　位置：src/folio.js:98
+中：计分时倍率 +4
+英：+4 mult on score
+日：採点時 倍率 +4
+
+[G0068]　位置：src/folio.js:98
+中：计分时光值 +30
+英：+30 light on score
+日：採点時 光値 +30
+
+[G0069]　位置：src/folio.js:98
+中：计分时倍率 ×1.5，计分后 1/4 概率碎裂
+英：×1.5 mult on score, 1 in 4 shatter risk
+日：採点時 倍率 ×1.5、採点後 1/4 で砕ける
+
+[G0070]　位置：src/folio.js:98
+中：场末留在手中，余火 +1
+英：Hold at fight end for 1 fire
+日：戦闘終了時に手札に残すと余火 +1
+
+[G0071]　位置：src/folio.js:101
+中：目标 +15%
+英：Target +15%
+日：目標 +15%
+
+[G0072]　位置：src/intro.js:9
+中：燃起余火
+英：Kindling
+日：余火を灯す
+
+[G0073]　位置：src/intro.js:13
+中：音乐已关闭
+英：Music off
+日：音楽オフ
+
+[G0074]　位置：src/intro.js:13
+中：重试音乐
+英：Retry music
+日：音楽を再試行
+
+[G0075]　位置：src/intro.js:13
+中：点此开启音乐
+英：Enable music
+日：タップで音楽を再生
+
+[G0076]　位置：src/intro.js:13
+中：正在载入
+英：Loading
+日：読み込み中
+
+[G0077]　位置：src/intro.js:13
+中：正在播放
+英：Playing
+日：再生中
+
+[G0078]　位置：src/intro.js:40
+中：载入中断，请刷新重试
+英：Please reload to retry
+日：読み込みが中断しました。再読み込みしてください
+
+[G0079]　位置：src/main.js:16
+中：初晨灯盏
+英：Dawn Lamp
+日：暁の灯盞
+
+[G0080]　位置：src/main.js:16
+中：双生镜
+英：Twin Mirror
+日：双子の鏡
+
+[G0081]　位置：src/main.js:16
+中：荆棘冠
+英：Thorn Crown
+日：荊棘の冠
+
+[G0082]　位置：src/main.js:16
+中：暮祷
+英：Vespers
+日：晩祷
+
+[G0083]　位置：src/main.js:16
+中：焚页
+英：Burn a Page
+日：焚頁
+
+[G0084]　位置：src/main.js:16
+中：蒙眼礼
+英：Blind Vow
+日：目隠しの誓い
+
+[G0085]　位置：src/main.js:16
+中：离开祭坛
+英：Pass
+日：見送る
+
+[G0086]　位置：src/main.js:17
+中：每手计分日轮至少两张，灯盏叠一层。本场每层 +1 倍率，最多三层。
+英：Score two Suns to gain a stack. +1 mult per stack this room, up to three.
+日：日輪を二枚以上採点すると灯盞が一層重なる。この間では一層ごとに倍率 +1、最大三層。
+
+[G0087]　位置：src/main.js:17
+中：第一张计分牌的面值再计一次。每手一次，按选牌顺序。
+英：Count the first scoring value twice, once per hand, in pick order.
+日：最初の採点札の数値をもう一度数える。一手に一度、選んだ順。
+
+[G0088]　位置：src/main.js:17
+中：本手已燃烧且出牌时余火 ≤ 3 E，倍率再乘 1.5。
+英：After burning, multiply mult by 1.5 if you play with 3 E or less.
+日：燃焼した手を余火 3 E 以下で出すと、倍率がさらに ×1.5。
+
+[G0089]　位置：src/main.js:17
+中：本局每打出恰好五张，倍率 +2。占一格祝福位。
+英：Play exactly five cards for +2 mult this run. Uses a blessing slot.
+日：ちょうど五枚出すたびに、この局の倍率 +2。祝福枠を一つ使う。
+
+[G0090]　位置：src/main.js:17
+中：一次奇迹。移除一至两张明牌，本局不再抽到，当下不补牌。
+英：Once, remove 1–2 visible cards for this run. No immediate draw.
+日：一度だけ、表向きの札を 1〜2 枚この局から取り除く。すぐには補充しない。
+
+[G0091]　位置：src/main.js:17
+中：普通同花光值翻倍。同花顺除外。每次发牌和补牌遮住最右新牌。
+英：Double flushes, except straight flushes. Hide the last card of each deal and draw.
+日：フラッシュの光値が倍（ストレートフラッシュを除く）。配るたびと補充のたびに右端の新しい札を伏せる。
+
+[G0092]　位置：src/main.js:18
+中：高牌
+英：High card
+日：ハイカード
+
+[G0093]　位置：src/main.js:18
+中：对子
+英：Pair
+日：ワンペア
+
+[G0094]　位置：src/main.js:18
+中：两对
+英：Two pair
+日：ツーペア
+
+[G0095]　位置：src/main.js:18
+中：三条
+英：Three of a kind
+日：スリーカード
+
+[G0096]　位置：src/main.js:18
+中：顺子
+英：Straight
+日：ストレート
+
+[G0097]　位置：src/main.js:18
+中：同花
+英：Flush
+日：フラッシュ
+
+[G0098]　位置：src/main.js:18
+中：葫芦
+英：Full house
+日：フルハウス
+
+[G0099]　位置：src/main.js:18
+中：四条
+英：Four of a kind
+日：フォーカード
+
+[G0100]　位置：src/main.js:18
+中：同花顺
+英：Straight flush
+日：ストレートフラッシュ
+
+[G0101]　位置：src/main.js:19
+中：守门人
+英：The Gatekeeper
+日：門番
+
+[G0102]　位置：src/main.js:19
+中：失声修士
+英：The Mute Monk
+日：声なき修道士
+
+[G0103]　位置：src/main.js:19
+中：无眼圣女
+英：The Eyeless Saint
+日：目なき聖女
+
+[G0104]　位置：src/main.js:20
+中：日轮
+英：Sol
+日：日輪
+
+[G0105]　位置：src/main.js:20
+中：新月
+英：Luna
+日：新月
+
+[G0106]　位置：src/main.js:20
+中：荆棘
+英：Spina
+日：荊棘
+
+[G0107]　位置：src/main.js:20
+中：圣骸
+英：Ossa
+日：聖骸
+
+[G0108]　位置：src/main.js:23
+中：模拟
+英：SIM
+日：模擬
+
+[G0109]　位置：src/main.js:23
+中：无钱包练习
+英：Practice
+日：ウォレットなし練習
+
+[G0110]　位置：src/main.js:51
+中：暂停
+英：Pause
+日：一時停止
+
+[G0111]　位置：src/main.js:51
+中：残卷
+英：Tape
+日：残巻
+
+[G0112]　位置：src/main.js:51
+中：主厅
+英：Hall
+日：主殿
+
+[G0113]　位置：src/main.js:54
+中：视角
+英：View
+日：視点
+
+[G0114]　位置：src/main.js:54
+中：自由
+英：Free
+日：自由
+
+[G0115]　位置：src/main.js:54
+中：斜俯
+英：High
+日：俯瞰
+
+[G0116]　位置：src/main.js:54
+中：侧席
+英：Side
+日：横から
+
+[G0117]　位置：src/main.js:54
+中：俯视
+英：Top
+日：真上
+
+[G0118]　位置：src/main.js:55
+中：看牌  ◇
+英：Inspect
+日：カードを見る
+
+[G0119]　位置：src/main.js:57
+中：卡面工坊
+英：Atelier
+日：カード工房
+
+[G0120]　位置：src/main.js:59
+中：静音
+英：Muted
+日：ミュート
+
+[G0121]　位置：src/main.js:59
+中：声音
+英：Sound
+日：サウンド
+
+[G0122]　位置：src/main.js:60
+中：设置
+英：Options
+日：設定
+
+[G0123]　位置：src/night.js:29
+中：   咒减后  
+英：   Cursed  
+日：   呪い適用後  
+
+[G0124]　位置：src/night.js:33
+中：失光
+英：Tainted
+日：失光
+
+[G0125]　位置：src/night.js:34
+中：守窗人封印
+英：Veiled
+日：伏せ札
+
+[G0126]　位置：src/night.js:35
+中：咒蚀
+英：Muted
+日：ミュート
+
+[G0127]　位置：src/night.js:75
+中：引擎载入失败，请刷新重试。
+英：The engine did not load. Please reload.
+日：エンジンを読み込めませんでした。再読み込みしてください。
+
+[G0128]　位置：src/night.js:84
+中：开局复算失败，原存档已保留。请用支持 WebAssembly 的浏览器打开。
+英：Replay failed. Save retained. Use a WebAssembly browser.
+日：開局の再計算に失敗しました。セーブは残っています。WebAssembly 対応のブラウザで開いてください。
+
+[G0129]　位置：src/night.js:117
+中：残卷不可读
+英：Unreadable tape
+日：残巻を読めません
+
+[G0130]　位置：src/night.js:123
+中：本步无法复算，仍保留上一步。
+英：Cannot compute. Prior state kept.
+日：この手は計算できません。直前の状態を保持します。
+
+[G0131]　位置：src/night.js:125
+中：检查选牌数量和守窗人的限制
+英：Check card count and Warden rule
+日：選んだ枚数と守窓人の制限を確認してください
+
+[G0132]　位置：src/night.js:125
+中：暂时没有可用的目标
+英：No valid target
+日：いま使える対象がありません
+
+[G0133]　位置：src/night.js:125
+中：余火不足，烬痕会超出上限
+英：Too little fire. Mark limit exceeded
+日：余火が足りず、燼痕が上限を超えます
+
+[G0134]　位置：src/night.js:125
+中：次数已用完或没有空位
+英：Limit reached or no room
+日：回数を使い切ったか、空きがありません
+
+[G0135]　位置：src/night.js:125
+中：当前不能执行这一步
+英：Unavailable right now
+日：いまはこの操作ができません
+
+[G0136]　位置：src/night.js:126
+中：当前无法使用
+英：Unavailable
+日：使用できません
+
+[G0137]　位置：src/night.js:159
+中：烬痕将超过上限
+英：Too many Cinder Marks
+日：燼痕が上限を超えます
+
+[G0138]　位置：src/night.js:167
+中：最多选择五张
+英：Choose up to five
+日：選べるのは五枚まで
+
+[G0139]　位置：src/night.js:322
+中：设置
+英：Settings
+日：設定
+
+[G0140]　位置：src/night.js:322
+中：声音
+英：Audio
+日：サウンド
+
+[G0141]　位置：src/night.js:326
+中：长 夜 契 约
+英：N O C T U R N E
+日：長 夜 の 契 約
+
+[G0142]　位置：src/night.js:329
+中：起手秘卷
+英：Opening tome
+日：起手の秘巻
+
+[G0143]　位置：src/night.js:346
+中：本命契页
+英：Choose your pages
+日：本命契頁
+
+[G0144]　位置：src/night.js:347
+中：依次生效
+英：In slot order
+日：並び順に発動
+
+[G0145]　位置：src/night.js:357
+中：可空手，也可提前选好三张本命契页
+英：Take up to three starting pages
+日：本命契頁は三枚まで（なしでも可）
+
+[G0146]　位置：src/night.js:359
+中：难度
+英：Difficulty
+日：難易度
+
+[G0147]　位置：src/night.js:362
+中：目标 
+英：Target 
+日：目標 
+
+[G0148]　位置：src/night.js:362
+中：弃牌 
+英：Discards 
+日：捨て 
+
+[G0149]　位置：src/night.js:362
+中：烬痕蔓延 
+英：Mark growth 
+日：燼痕の増加 
+
+[G0150]　位置：src/night.js:362
+中：    ·    添火 +1
+英：    ·    Stoke +1
+日：    ·    添火 +1
+
+[G0151]　位置：src/night.js:363
+中：本夜守窗人   ·   
+英：Warden   ·   
+日：今夜の守窓人   ·   
+
+[G0152]　位置：src/night.js:364
+中：残卷
+英：Tapes
+日：残巻
+
+[G0153]　位置：src/night.js:364
+中：每日同局
+英：Daily
+日：デイリー
+
+[G0154]　位置：src/night.js:364
+中：玩法
+英：Guide
+日：遊び方
+
+[G0155]　位置：src/night.js:367
+中：新旅程
+英：New run
+日：新しい旅
+
+[G0156]　位置：src/night.js:368
+中：继续  ·  第 
+英：Continue  ·  
+日：続きから  ·  
+
+[G0157]　位置：src/night.js:369
+中：点燃长夜
+英：Start the night
+日：長夜を灯す
+
+[G0158]　位置：src/night.js:370
+中：  UTC   ·   同种子，同起手，本机纪录
+英：  UTC   ·   Same opening, local score
+日：  UTC   ·   同じシード、同じ起手、端末内の記録
+
+[G0159]　位置：src/night.js:377
+中：朝 圣 · C K B
+英：P I L G R I M A G E
+日：巡 礼 · C K B
+
+[G0160]　位置：src/night.js:377
+中：经 典 快 局
+英：C L A S S I C
+日：ク ラ シ ッ ク
+
+[G0161]　位置：src/night.js:379
+中：已部署的规则
+英：The deployed rules
+日：配備済みのルール
+
+[G0162]　位置：src/night.js:384
+中：CKB 测试网
+英：CKB testnet
+日：C K B   テ ス ト ネ ッ ト
+
+[G0163]　位置：src/night.js:384
+中：本地练习　·　不上链
+英：Local practice  ·  off chain
+日：ローカル練習　·　オンチェーンなし
+
+[G0164]　位置：src/night.js:385
+中：钱包签名创建对局 Cell，区块稳定后由区块哈希派生种子。结束后把残卷记上链，由合约重放验证，通关领取委托奖励。
+英：Your wallet signs a run cell; once its block settles, the block hash gives the seed. At the end the tape goes on chain, the contract replays it, and a clear claims the commission.
+日：ウォレットの署名で対局 Cell を作り、ブロックが確定するとそのハッシュからシードが決まります。終局後に残巻をチェーンに記録すると、コントラクトが再生して検証し、クリアなら委託報酬を受け取れます。
+
+[G0165]　位置：src/night.js:385
+中：九场，三位守窗人，午夜拍卖行。与链上对局相同的规则和计分。
+英：Nine fights, three Wardens, the midnight auction. The same rules and scoring as a run on chain.
+日：九戦、三人の守窓人、真夜中のオークション。オンチェーン対局と同じルールと採点です。
+
+[G0166]　位置：src/night.js:398
+中：只能带钱包里持有的本命契页
+英：Only Ledger cards this wallet holds
+日：このウォレットが持つ本命契頁のみ
+
+[G0167]　位置：src/night.js:403
+中：目标 100%    ·    弃牌 3    ·    烬痕上限 15
+英：Target 100%    ·    Discards 3    ·    Mark limit 15
+日：目標 100%    ·    捨て 3    ·    燼痕上限 15
+
+[G0168]　位置：src/night.js:409
+中：新的链上对局
+英：New run on chain
+日：新しいオンチェーン対局
+
+[G0169]　位置：src/night.js:411
+中：签名开局
+英：Sign and open
+日：署名して開局
+
+[G0170]　位置：src/night.js:411
+中：先完成上面的检查
+英：Complete the checks above
+日：先に上のチェックを済ませてください
+
+[G0171]　位置：src/night.js:411
+中：开始
+英：Start
+日：開始
+
+[G0172]　位置：src/night.js:414
+中：契 页 图 鉴
+英：C O D E X
+日：契 頁 図 鑑
+
+[G0173]　位置：src/night.js:415
+中：契页 Ⅰ
+英：Pages I
+日：契頁 Ⅰ
+
+[G0174]　位置：src/night.js:415
+中：契页 Ⅱ
+英：Pages II
+日：契頁 Ⅱ
+
+[G0175]　位置：src/night.js:415
+中：契页 Ⅲ
+英：Pages III
+日：契頁 Ⅲ
+
+[G0176]　位置：src/night.js:415
+中：传说
+英：Legends
+日：伝説
+
+[G0177]　位置：src/night.js:415
+中：秘卷与封包
+英：Tomes
+日：秘巻と封包
+
+[G0178]　位置：src/night.js:415
+中：夜幕
+英：Nightfall
+日：夜幕
+
+[G0179]　位置：src/night.js:439
+中：藏家咒印   
+英：Curse   
+日：収集家の呪印   
+
+[G0180]　位置：src/night.js:441
+中：见过的最高品相  
+英：Best edition  
+日：見た中で最高の装丁   
+
+[G0181]　位置：src/night.js:441
+中：    通关难度 
+英：   Cleared difficulty 
+日：    クリアした難易度 
+
+[G0182]　位置：src/night.js:441
+中：尚未持有
+英：Not collected
+日：未所持
+
+[G0183]　位置：src/night.js:442
+中：已收集 
+英：Collected 
+日：収集済み 
+
+[G0184]　位置：src/night.js:442
+中：秘卷通关 
+英：Tomes cleared 
+日：秘巻クリア 
+
+[G0185]　位置：src/night.js:443
+中：鉴赏
+英：Inspect
+日：カードを見る
+
+[G0186]　位置：src/night.js:447
+中：休息
+英：Pause
+日：一時停止
+
+[G0187]　位置：src/night.js:448
+中：难度 
+英：Difficulty 
+日：難易度 
+
+[G0188]　位置：src/night.js:449
+中：牌组 
+英：Deck 
+日：デッキ 
+
+[G0189]　位置：src/night.js:450
+中：牌型
+英：Hands
+日：役
+
+[G0190]　位置：src/night.js:451
+中：守窗人
+英：Warden
+日：守窓人
+
+[G0191]　位置：src/night.js:456
+中：玩法
+英：Help
+日：遊び方
+
+[G0192]　位置：src/night.js:504
+中：   ·   诅咒 
+英：   ·   Curses 
+日：   ·   呪い 
+
+[G0193]　位置：src/night.js:507
+中：契页共鸣  ·  
+英：Resonance  ·  
+日：契頁の共鳴  ·  
+
+[G0194]　位置：src/night.js:507
+中：契页 
+英：Pages 
+日：契頁 
+
+[G0195]　位置：src/night.js:507
+中：本夜  
+英：Warden  
+日：今夜  
+
+[G0196]　位置：src/night.js:521
+中：下一场
+英：Next
+日：次へ
+
+[G0197]　位置：src/night.js:522
+中：还差 
+英：Need 
+日：あと 
+
+[G0198]　位置：src/night.js:532
+中：余火
+英：Fire
+日：余火
+
+[G0199]　位置：src/night.js:534
+中：烬痕
+英：Marks
+日：燼痕
+
+[G0200]　位置：src/night.js:537
+中：秘术 
+英：Arcana 
+日：秘術 
+
+[G0201]　位置：src/night.js:537
+中：刷新 
+英：Reroll 
+日：更新 
+
+[G0202]　位置：src/night.js:539
+中：出牌
+英：Play
+日：出す
+
+[G0203]　位置：src/night.js:539
+中：弃牌
+英：Drop
+日：捨てる
+
+[G0204]　位置：src/night.js:539
+中：牌堆
+英：Deck
+日：デッキ
+
+[G0205]　位置：src/night.js:548
+中：余火与烬痕
+英：Fire and Cinder Marks
+日：余火と燼痕
+
+[G0206]　位置：src/night.js:559
+中：  ·  基础光值 0
+英：  ·  0 base light
+日：  ·  基本光値 0
+
+[G0207]　位置：src/night.js:559
+中：基础光值  
+英：Base light  
+日：基本光値  
+
+[G0208]　位置：src/night.js:562
+中：无印记
+英：Unsealed
+日：無印
+
+[G0209]　位置：src/night.js:564
+中：摸入顺序 
+英：Dealt 
+日：引いた順 
+
+[G0210]　位置：src/night.js:567
+中：  ·  计分
+英：  ·  Scores
+日：  ·  採点
+
+[G0211]　位置：src/night.js:567
+中：  ·  陪牌
+英：  ·  Kicker
+日：  ·  キッカー
+
+[G0212]　位置：src/night.js:571
+中：单张 
+英：Alone 
+日：単独 
+
+[G0213]　位置：src/night.js:571
+中：加入后 
+英：With card 
+日：加えると 
+
+[G0214]　位置：src/night.js:607
+中： 已选
+英： Selected
+日： 選択中
+
+[G0215]　位置：src/night.js:626
+中：将失去
+英：Lost
+日：失う
+
+[G0216]　位置：src/night.js:677
+中：光值 
+英：Light 
+日：光値 
+
+[G0217]　位置：src/night.js:682
+中：跳过
+英：Skip
+日：スキップ
+
+[G0218]　位置：src/night.js:691
+中：琉璃碎裂
+英：Shattered
+日：瑠璃が砕けた
+
+[G0219]　位置：src/night.js:692
+中：达标
+英：Cleared
+日：クリア
+
+[G0220]　位置：src/night.js:692
+中：补足差额
+英：Settled
+日：不足を精算
+
+[G0221]　位置：src/night.js:695
+中：暂存倍率 
+英：Banked 
+日：倍率を蓄積 
+
+[G0222]　位置：src/night.js:696
+中：弃牌次数 
+英：Discards 
+日：捨て 
+
+[G0223]　位置：src/night.js:697
+中： 消逝
+英： lost
+日： 消滅
+
+[G0224]　位置：src/night.js:699
+中：藏家收走 
+英：Raven took 
+日：収集家が持ち去った 
+
+[G0225]　位置：src/night.js:738
+中：强化下一手   ·   本手已添火 
+英：Boost the next play   ·   Stokes 
+日：次の一手を強化   ·   このハンドの添火 
+
+[G0226]　位置：src/night.js:738
+中：出牌次数 +1   ·   每场一次
+英：One extra hand per fight
+日：プレイ回数 +1   ·   一戦に一度
+
+[G0227]　位置：src/night.js:738
+中：本场增手机会已用完
+英：Already used
+日：この戦いの追加プレイは使用済み
+
+[G0228]　位置：src/night.js:738
+中：弃牌次数 +1   ·   还能增弃 
+英：Extra discard   ·   Purchases left 
+日：捨て回数 +1   ·   残りの購入 
+
+[G0229]　位置：src/night.js:740
+中：余火剩余 
+英：Fire after 
+日：残る余火 
+
+[G0230]　位置：src/night.js:741
+中：烬痕 +
+英：Marks +
+日：燼痕 +
+
+[G0231]　位置：src/night.js:744
+中：添火后 
+英：After stoke 
+日：添火後 
+
+[G0232]　位置：src/night.js:750
+中：孤注一掷   ·   奖励与差额翻倍
+英：Last stand   ·   Double base and shortfall
+日：孤注一擲   ·   報酬と不足額が倍
+
+[G0233]　位置：src/night.js:751
+中：已蓄倍率 +
+英：Banked +
+日：蓄積倍率 +
+
+[G0234]　位置：src/night.js:751
+中：已添火 
+英：Stoked 
+日：添火済み 
+
+[G0235]　位置：src/night.js:751
+中：已选 
+英：Selected 
+日：選択 
+
+[G0236]　位置：src/night.js:751
+中：选 1 至 5 张手牌
+英：Select 1–5 cards
+日：手札を 1〜5 枚選んでください
+
+[G0237]　位置：src/night.js:753
+中：按牌面
+英：Rank
+日：数字順
+
+[G0238]　位置：src/night.js:754
+中：按花色
+英：Suit
+日：スート順
+
+[G0239]　位置：src/night.js:755
+中：看牌
+英：Inspect
+日：カードを見る
+
+[G0240]　位置：src/night.js:756
+中：须选满规定张数
+英：More cards needed
+日：規定の枚数を選んでください
+
+[G0241]　位置：src/night.js:756
+中：已结算  
+英：Scored  
+日：精算済み  
+
+[G0242]　位置：src/night.js:756
+中：目标  
+英：Target  
+日：目標  
+
+[G0243]　位置：src/night.js:762
+中：增弃
+英：Discard +1
+日：捨て追加
+
+[G0244]　位置：src/night.js:763
+中：增手
+英：Hand +1
+日：プレイ追加
+
+[G0245]　位置：src/night.js:764
+中：出  牌
+英：Play
+日：出す
+
+[G0246]　位置：src/night.js:765
+中：弃牌
+英：Discard
+日：捨てる
+
+[G0247]　位置：src/night.js:766
+中：添火
+英：Stoke
+日：添火
+
+[G0248]　位置：src/night.js:767
+中：清空
+英：Clear
+日：クリア
+
+[G0249]　位置：src/night.js:779
+中：烬 金 拍 卖 行
+英：A S H   A U C T I O N
+日：燼 金 オ ー ク シ ョ ン
+
+[G0250]　位置：src/night.js:780
+中：点契页可换位或出售，离场时藏家取走余下最贵的契页。
+英：Tap owned pages to reorder or sell. The Raven claims the priciest remaining page.
+日：契頁をタップで並べ替え・売却。去り際に収集家が残った最も高い契頁を持ち去ります。
+
+[G0251]　位置：src/night.js:784
+中：已售
+英：Sold
+日：売却済み
+
+[G0252]　位置：src/night.js:796
+中：藏家瞩目
+英：Raven’s pick
+日：収集家の狙い
+
+[G0253]　位置：src/night.js:798
+中：   烬痕 +
+英：   Marks +
+日：   燼痕 +
+
+[G0254]　位置：src/night.js:801
+中：离场咒印   ·   
+英：Curse   ·   
+日：去り際の呪印   ·   
+
+[G0255]　位置：src/night.js:802
+中：藏家将空手离场
+英：No page left for the Raven
+日：収集家は手ぶらで去ります
+
+[G0256]　位置：src/night.js:804
+中：消痕
+英：Cleanse
+日：燼痕を消す
+
+[G0257]　位置：src/night.js:805
+中：刷新
+英：Reroll
+日：更新
+
+[G0258]　位置：src/night.js:806
+中：图鉴
+英：Codex
+日：契頁図鑑
+
+[G0259]　位置：src/night.js:807
+中：进入下一场
+英：Next fight
+日：次の戦いへ
+
+[G0260]　位置：src/night.js:820
+中：长 夜 已 尽
+英：Nightfall Clear
+日：長 夜 明 け
+
+[G0261]　位置：src/night.js:820
+中：封 存 残 卷
+英：Tome sealed
+日：残 巻 を 封 印
+
+[G0262]　位置：src/night.js:820
+中：余 火 熄 灭
+英：Extinguished
+日：余 火 消 ゆ
+
+[G0263]　位置：src/night.js:822
+中：通过场次
+英：Fights cleared
+日：突破した戦い
+
+[G0264]　位置：src/night.js:822
+中：总清算
+英：Total score
+日：総精算
+
+[G0265]　位置：src/night.js:827
+中：最强一手   
+英：Best hand   
+日：最強の一手   
+
+[G0266]　位置：src/night.js:828
+中：返回主厅
+英：Hall
+日：主殿
+
+[G0267]　位置：src/night.js:828
+中：再开一局
+英：New run
+日：新しい旅
+
+[G0268]　位置：src/night.js:830
+中：对决：同一种子，对手各打一局
+英：Duel: your rival plays the same seed
+日：対決：同じシードを相手もそれぞれ一局
+
+[G0269]　位置：src/night.js:831
+中：提交承诺
+英：Commit
+日：コミット
+
+[G0270]　位置：src/night.js:834
+中：再 次 出 发
+英：Play again
+日：も う 一 度
+
+[G0271]　位置：src/night.js:837
+中：重放码
+英：Replay code
+日：リプレイコード
+
+[G0272]　位置：src/night.js:867
+中： · 翻看
+英： · Turn
+日： · めくる
+
+[G0273]　位置：src/night.js:883
+中：购入后剩余 
+英：After purchase 
+日：購入後の残り 
+
+[G0274]　位置：src/night.js:884
+中：落入藏家手中   ·   
+英：Raven curse   ·   
+日：収集家の手に渡ると   ·   
+
+[G0275]　位置：src/night.js:885
+中：注意右邻契页
+英：Check the page on the right
+日：右隣の契頁に注意
+
+[G0276]　位置：src/night.js:886
+中：没有空位，请先腾出位置。
+英：No free slot. Make room first.
+日：空き枠がありません。先に空けてください。
+
+[G0277]　位置：src/night.js:887
+中：开包
+英：Open pack
+日：開封
+
+[G0278]　位置：src/night.js:887
+中：买下
+英：Buy
+日：買う
+
+[G0279]　位置：src/night.js:888
+中：返回拍卖行
+英：Return to auction
+日：オークションへ戻る
+
+[G0280]　位置：src/night.js:891
+中：第 
+英：Slot 
+日：第 
+
+[G0281]　位置：src/night.js:892
+中：   ·   复写 
+英：   ·   Copies 
+日：   ·   複写 
+
+[G0282]　位置：src/night.js:894
+中：   ·   同契 
+英：   ·   Kin 
+日：   ·   同契 
+
+[G0283]　位置：src/night.js:897
+中：下场将献祭 
+英：Will consume 
+日：次戦で生贄に 
+
+[G0284]　位置：src/night.js:897
+中：  ·  倍率 +
+英：  ·  Mult +
+日：  ·  倍率 +
+
+[G0285]　位置：src/night.js:898
+中：藏家咒印  ·  
+英：Curse  ·  
+日：収集家の呪印  ·  
+
+[G0286]　位置：src/night.js:900
+中：左移
+英：Left
+日：左へ
+
+[G0287]　位置：src/night.js:901
+中：右移
+英：Right
+日：右へ
+
+[G0288]　位置：src/night.js:902
+中：出售
+英：Sell
+日：売却
+
+[G0289]　位置：src/night.js:903
+中：本命契页不可出售
+英：Core pages cannot be sold
+日：本命契頁は売却できません
+
+[G0290]　位置：src/night.js:904
+中：可在拍卖行调整顺序
+英：Reorder at auction
+日：オークションで並べ替えできます
+
+[G0291]　位置：src/night.js:914
+中：到拍卖行再使用
+英：Use at auction
+日：オークションで使用します
+
+[G0292]　位置：src/night.js:914
+中：进入战斗，选牌后再使用
+英：Select cards in a fight first
+日：戦闘中にカードを選んでから使用します
+
+[G0293]　位置：src/night.js:916
+中：请先空出一个契页位
+英：Free a page slot first
+日：先に契頁枠を一つ空けてください
+
+[G0294]　位置：src/night.js:916
+中：当前没有烬痕
+英：No marks to clear
+日：燼痕はありません
+
+[G0295]　位置：src/night.js:918
+中：请先选 1 至 2 张手牌
+英：Select 1–2 cards first
+日：先に手札を 1〜2 枚選んでください
+
+[G0296]　位置：src/night.js:918
+中：请先选择 1 张手牌
+英：Select one card first
+日：先に手札を 1 枚選んでください
+
+[G0297]　位置：src/night.js:919
+中：返回选牌
+英：Choose cards
+日：カード選択に戻る
+
+[G0298]　位置：src/night.js:922
+中：施放秘术
+英：Invoke
+日：秘術を発動
+
+[G0299]　位置：src/night.js:926
+中：返回图鉴
+英：Back to codex
+日：図鑑へ戻る
+
+[G0300]　位置：src/night.js:928
+中：      点击翻看  ·  F
+英：      Turn  ·  F
+日：      タップでめくる  ·  F
+
+[G0301]　位置：src/night.js:933
+中：灵魂碎晶
+英：Soul Shard
+日：魂の欠晶
+
+[G0302]　位置：src/night.js:933
+中：揭 开 封 印
+英：Unseal the pack
+日：封 印 を 解 く
+
+[G0303]　位置：src/night.js:933
+中：还可以选择 
+英：Picks left  
+日：あと選べる数   
+
+[G0304]　位置：src/night.js:949
+中：放弃余下选项
+英：Pass
+日：見送る
+
+[G0305]　位置：src/night.js:950
+中：没有空位
+英：No free slot
+日：空き枠なし
+
+[G0306]　位置：src/night.js:951
+中：收下 
+英：Take 
+日：受け取る 
+
+[G0307]　位置：src/night.js:956
+中：第 九 场  ·  夜 之 尽 头
+英：Beyond the ninth
+日：第 九 戦  ·  夜 の 果 て
+
+[G0308]　位置：src/night.js:956
+中：孤 注 一 掷
+英：Last Stand
+日：孤 注 一 擲
+
+[G0309]　位置：src/night.js:958
+中：九场已过。之后即使熄灭，也保留通关记录。
+英：Nine fights cleared. Your victory is secure.
+日：九戦を突破。この先で消えてもクリアの記録は残ります。
+
+[G0310]　位置：src/night.js:958
+中：加打一手，另加一次弃牌。达标时基础奖励翻倍。
+英：Gain a hand and a discard. Double base reward on success.
+日：プレイと捨てを一回ずつ追加。達成すれば基本報酬が倍。
+
+[G0311]　位置：src/night.js:960
+中：留在拍卖行，迎接目标逐场增长的永夜。
+英：Stay for the auction and face rising targets.
+日：オークションに留まり、目標が上がり続ける永夜へ。
+
+[G0312]　位置：src/night.js:960
+中：若仍未达标，补差费用也会翻倍。现在结算需 
+英：Missing again doubles the shortfall. Settle now for 
+日：また届かなければ不足額も倍。いま精算するなら 
+
+[G0313]　位置：src/night.js:961
+中：余火不足，烬痕将超过上限。此时结算会熄灭。
+英：Settling now will extinguish this run.
+日：余火が足りず燼痕が上限を超えます。いま精算すると消えます。
+
+[G0314]　位置：src/night.js:962
+中：封卷通关
+英：Cash out
+日：封巻してクリア
+
+[G0315]　位置：src/night.js:962
+中：立即结算
+英：Settle now
+日：いま精算
+
+[G0316]　位置：src/night.js:963
+中：踏入永夜
+英：Continue
+日：続ける
+
+[G0317]　位置：src/night.js:963
+中：再打一手
+英：Take the risk
+日：もう一手
+
+[G0318]　位置：src/night.js:966
+中：整副牌组
+英：Full deck
+日：デッキ全体
+
+[G0319]　位置：src/night.js:966
+中： 张   /   待摸 
+英： cards   /   Draw 
+日： 枚   /   山札 
+
+[G0320]　位置：src/night.js:986
+中：在手中
+英：Held
+日：手札
+
+[G0321]　位置：src/night.js:990
+中：牌 型  ·  光 值 与 倍 率
+英：Hands  ·  Light and multiplier
+日：役  ·  光 値 と 倍 率
+
+[G0322]　位置：src/night.js:990
+中：按当前契页和起手秘卷计算
+英：Current tome and active page bonuses
+日：現在の契頁と起手の秘巻で計算
+
+[G0323]　位置：src/night.js:996
+中：基础规则   ·   同花、顺子需要五张
+英：Five cards for ordinary straights and flushes
+日：基本ルール   ·   フラッシュとストレートは五枚
+
+[G0324]　位置：src/night.js:1001
+中：选 1 至 5 张。光值乘倍率，再计入守窗人的限制。结算前可直接看到本手得分。
+英：Choose 1–5 cards. Preview light × mult under the Warden's rule before playing.
+日：1〜5 枚を選ぶ。守窓人の制限を反映した光値 × 倍率が出す前に見えます。
+
+[G0325]　位置：src/night.js:1002
+中：添火每次本手倍率 +3，每手至多三次（2、3、4 余火）。增弃 3 余火每场两次，增手 5 余火每场一次。
+英：Stoke for +3 mult this play, up to three times (2, 3, 4 fire). An extra discard costs 3, twice a fight; an extra hand 5, once a fight.
+日：添火でこの手の倍率 +3、一手に三回まで（余火 2、3、4）。捨て追加は余火 3 で一戦二回、プレイ追加は余火 5 で一戦一回。
+
+[G0326]　位置：src/night.js:1003
+中：利息
+英：Interest
+日：利息
+
+[G0327]　位置：src/night.js:1003
+中：过关后，每持有 10 余火再得 1 点，最多 3 点。
+英：After a clear, 1 more fire per 10 held, at most 3.
+日：クリア後、保有する余火 10 ごとに 1、最大 3。
+
+[G0328]　位置：src/night.js:1004
+中：余火不够时借火，差额记为烬痕，上限 15。每场开局增加 ⌈烬痕 ÷ 5⌉。5 层起目标 +10%，10 层起 +25% 且一张牌失光。拍卖行里 1 余火消 1 层。
+英：Short of fire, you borrow: the gap becomes marks, at most 15. Each fight adds ⌈marks ÷ 5⌉. From 5 marks targets rise 10%; from 10, 25% and a card is tainted. At auction, 1 fire clears 1 mark.
+日：余火が足りなければ借り、不足分が燼痕になる（上限 15）。毎戦 ⌈燼痕 ÷ 5⌉ 増える。燼痕 5 から目標 +10%、10 から +25% で一枚が失光。オークションでは余火 1 で燼痕 1 を消せる。
+
+[G0329]　位置：src/night.js:1005
+中：本命契页
+英：Ledger cards
+日：本命契頁
+
+[G0330]　位置：src/night.js:1005
+中：最多带三张；每带一张，所有目标 +5%。带着烬痕通关，奖励降一档。
+英：Bring up to three; each raises every target by 5%. A clear with marks left drops the reward one tier.
+日：三枚まで持ち込め、一枚ごとにすべての目標 +5%。燼痕が残ったままクリアすると報酬が一段階下がる。
+
+[G0331]　位置：src/night.js:1006
+中：链上
+英：On chain
+日：オンチェーン
+
+[G0332]　位置：src/night.js:1006
+中：链上对局由种子抽出本局委托：九场全过即得这张本命契页。残卷记上链后，由合约重放验证。
+英：A run on chain draws its commission from the seed: clear all nine fights to earn that Ledger card. The recorded tape is replayed by the contract.
+日：オンチェーン対局はシードから委託を引く：九戦すべてクリアでその本命契頁を得る。記録した残巻はコントラクトが再生して検証する。
+
+[G0333]　位置：src/night.js:1007
+中：快捷键
+英：Keys
+日：キー操作
+
+[G0334]　位置：src/night.js:1007
+中：1–8 选牌，Enter 出牌，D 弃牌，S 添火，R / T 排序，I 看牌，Esc 返回。
+英：1–8 pick, Enter play, D discard, S stoke, R / T sort, I inspect, Esc back.
+日：1–8 選択、Enter 出す、D 捨てる、S 添火、R / T 並べ替え、I カードを見る、Esc 戻る。
+
+[G0335]　位置：src/night.js:1009
+中：经 典 手 记
+英：Classic notes
+日：ク ラ シ ッ ク 手 記
+
+[G0336]　位置：src/night.js:1009
+中：三夜九场   ·   第九场后结束
+英：Three nights, nine fights. The run ends after the ninth.
+日：三夜九戦   ·   第九戦で終局
+
+[G0337]　位置：src/night.js:1011
+中：选 1 至 5 张。光值乘倍率，再计入诅咒。结算前可直接看到本手得分。
+英：Choose 1–5 cards. Preview light × mult after curses before playing.
+日：1〜5 枚を選ぶ。光値 × 倍率に呪いを反映。出す前に得点が見えます。
+
+[G0338]　位置：src/night.js:1012
+中：添火给下一手加 3 倍率，最多三次。增弃买一次弃牌，增手每场限一次。
+英：Stoke up to 3 times for +3 mult each. Buy discards, or one extra hand per fight.
+日：添火で次の一手に倍率 +3（三回まで）。捨て追加で一回、プレイ追加は一戦に一度。
+
+[G0339]　位置：src/night.js:1013
+中：余火每少 1 点，留下 1 层烬痕。下场蔓延后，5 层或 10 层使目标提高 10% 或 25%。
+英：Each missing fire leaves a mark. After growth, 5 or 10 marks raise targets by 10% or 25%.
+日：余火が 1 足りないごとに燼痕 1。増加後、5 か 10 で目標 +10% か +25%。
+
+[G0340]　位置：src/night.js:1014
+中：失光
+英：Taint
+日：失光
+
+[G0341]　位置：src/night.js:1014
+中：开场烬痕达到 10 层，一张手牌失去基础光值。失光不影响印记和契页。
+英：Starting with 10+ marks taints a card. Only base light is lost. Seals and pages still work.
+日：開始時に燼痕が 10 以上だと手札一枚が失光します。失うのは基本光値のみ、印と契頁は有効です。
+
+[G0342]　位置：src/night.js:1015
+中：共鸣
+英：Resonance
+日：共鳴
+
+[G0343]　位置：src/night.js:1015
+中：同契页可加强本命契页。契页从左至右生效，拍卖时可调整顺序。
+英：Related pages strengthen cores. Resolve left to right. Rearrange at auction.
+日：同じ契約の契頁が本命契頁を強めます。左から順に発動し、オークションで並べ替えられます。
+
+[G0344]　位置：src/night.js:1016
+中：鸦面藏家
+英：Raven
+日：仮面の収集家
+
+[G0345]　位置：src/night.js:1016
+中：藏家拿走未售最贵的契页。在守窗人战中，收走的每张契页都会施加诅咒。
+英：The Raven takes the priciest unsold page each auction. Each curses the next Warden fight.
+日：収集家は売れ残りで最も高い契頁を持ち去り、そのたびに次の守窓人戦へ呪いを掛けます。
+
+[G0346]　位置：src/night.js:1018
+中：长 夜 手 记
+英：Field notes
+日：長 夜 の 手 記
+
+[G0347]　位置：src/night.js:1018
+中：三夜九场   ·   第九场结算或继续永夜
+英：Three nights, nine fights. Cash out or go endless.
+日：三夜九戦   ·   第九戦で精算するか永夜へ
+
+[G0348]　位置：src/night.js:1032
+中：本夜的守窗人
+英：Warden of this night
+日：今夜の守窓人
+
+[G0349]　位置：src/night.js:1036
+中：鸦面藏家的书架还是空的
+英：The Raven’s shelves are empty.
+日：収集家の棚はまだ空です。
+
+[G0350]　位置：src/night.js:1039
+中： · 将收走
+英： · Next
+日： · 次に持ち去る
+
+[G0351]　位置：src/night.js:1044
+中：余火与烬痕
+英：Fire & Cinder Marks
+日：余火と燼痕
+
+[G0352]　位置：src/night.js:1044
+中：烬痕 
+英：Marks 
+日：燼痕 
+
+[G0353]　位置：src/night.js:1046
+中：下场开局，烬痕将增加 
+英：At the next fight, marks grow by 
+日：次の戦いの開始時、燼痕が増える：
+
+[G0354]　位置：src/night.js:1046
+中：余火安稳，暂无烬痕
+英：No Cinder Marks
+日：燼痕はありません
+
+[G0355]　位置：src/night.js:1047
+中：烬痕达到 5 层，目标 +10%。达到 10 层，目标 +25%，一张牌失去基础光值。
+英：5 marks raise the target by 10%. 10 marks raise it by 25% and taint a card.
+日：燼痕 5 で目標 +10%。10 で目標 +25%、一枚が失光。
+
+[G0356]　位置：src/night.js:1048
+中：结算未达标时按差额比例支付余火，最多 30。孤注一掷时翻倍。
+英：A shortfall costs up to 30 fire. Double after taking a last stand.
+日：未達の精算は不足に応じて余火を支払い、最大 30。孤注一擲の後は倍。
+
+[G0357]　位置：src/night.js:1049
+中：余火不足时，每少 1 点留下 1 层烬痕。每场蔓延 
+英：One mark per missing fire. Growth each fight 
+日：余火が 1 足りないごとに燼痕 1。毎戦の増加 
+
+[G0358]　位置：src/night.js:1049
+中：，向上取整。
+英： rounded up.
+日：、切り上げ。
+
+[G0359]　位置：src/night.js:1051
+中：1 点余火可消去 1 层烬痕
+英：Spend 1 fire per mark
+日：余火 1 で燼痕 1 を消す
+
+[G0360]　位置：src/night.js:1052
+中：消去 1 层
+英：Clear 1
+日：1 消す
+
+[G0361]　位置：src/night.js:1053
+中：消去 
+英：Clear 
+日：消す 
+
+[G0362]　位置：src/night.js:1054
+中：拍卖行里，1 点余火可消去 1 层烬痕
+英：At auction, spend 1 fire per mark
+日：オークションでは余火 1 で燼痕 1 を消せます
+
+[G0363]　位置：src/night.js:1054
+中：没有烬痕
+英：No marks
+日：燼痕なし
+
+[G0364]　位置：src/night.js:1058
+中：开启新旅程
+英：Start again
+日：新しい旅を始める
+
+[G0365]　位置：src/night.js:1058
+中：封存残卷
+英：Concede
+日：残巻を封印
+
+[G0366]　位置：src/night.js:1058
+中：燃尽余火
+英：Burn the last fire
+日：最後の余火を燃やす
+
+[G0367]　位置：src/night.js:1060
+中：新旅程会替换未完成的长夜存档。经典快局不受影响。
+英：Replace your ongoing Nocturne save? Classic practice stays intact.
+日：進行中の長夜のセーブを置き換えますか？クラシックはそのままです。
+
+[G0368]　位置：src/night.js:1060
+中：封存后可以重放，无法继续本局。
+英：The run will become a read-only tape.
+日：封印した局は再生できますが、続きはできません。
+
+[G0369]　位置：src/night.js:1060
+中：本次花费 
+英：Cost 
+日：費用 
+
+[G0370]　位置：src/night.js:1062
+中：消耗后烬痕  
+英：Marks after use 
+日：使用後の燼痕  
+
+[G0371]　位置：src/night.js:1063
+中：取消
+英：Cancel
+日：キャンセル
+
+[G0372]　位置：src/night.js:1063
+中：确认
+英：Confirm
+日：確認
+
+[G0373]　位置：src/night.js:1066
+中：长夜契约
+英：Nocturne
+日：長  夜  の  契  約
+
+[G0374]　位置：src/night.js:1067
+中：本局最强一手   
+英：Best hand   
+日：最強の一手   
+
+[G0375]　位置：src/night.js:1068
+中：若浏览器允许，进度会自动保存在此设备。
+英：Saved locally when browser storage is available.
+日：ブラウザが許せば、進行はこの端末に自動保存されます。
+
+[G0376]　位置：src/night.js:1069
+中：继续
+英：Continue
+日：続ける
+
+[G0377]　位置：src/night.js:1070
+中：返回主厅
+英：Return to hall
+日：主殿へ戻る
+
+[G0378]　位置：src/night.js:1071
+中：导出重放码
+英：Replay code
+日：リプレイコード
+
+[G0379]　位置：src/night.js:1072
+中：结束本局
+英：Concede
+日：残巻を封印
+
+[G0380]　位置：src/night.js:1076
+中：命 运 残 卷
+英：Fate tapes
+日：運命の残巻
+
+[G0381]　位置：src/night.js:1077
+中：本机最佳一手 
+英：Local best hand 
+日：端末内の最高の一手 
+
+[G0382]　位置：src/night.js:1077
+中：最远 
+英：Farthest 
+日：最長 
+
+[G0383]　位置：src/night.js:1077
+中： 场    /    今日最高 
+英： fights    /    Daily best 
+日： 戦    /    今日の最高 
+
+[G0384]　位置：src/night.js:1078
+中：完成第一局后，来这里重温每一步。
+英：Finish a run to revisit it here.
+日：一局終えると、ここで振り返れます。
+
+[G0385]　位置：src/night.js:1084
+中：第 
+英：Fight 
+日：第 
+
+[G0386]　位置：src/night.js:1084
+中： 场   /   最高 
+英：   /   Peak 
+日： 戦   /   最高 
+
+[G0387]　位置：src/night.js:1085
+中：回放
+英：Replay
+日：再生
+
+[G0388]　位置：src/night.js:1087
+中：导入重放码
+英：Import replay code
+日：リプレイコードを読み込む
+
+[G0389]　位置：src/night.js:1097
+中：重放码不完整或结算哈希不一致。
+英：Invalid replay or mismatched hash.
+日：リプレイコードが不完全か、精算ハッシュが一致しません。
+
+[G0390]　位置：src/night.js:1108
+中：开局
+英：Start
+日：開始
+
+[G0391]　位置：src/night.js:1108
+中：增弃
+英：Rake
+日：捨て追加
+
+[G0392]　位置：src/night.js:1108
+中：增手
+英：Hand
+日：ハンド
+
+[G0393]　位置：src/night.js:1108
+中：孤注一掷
+英：Stand
+日：孤注一擲
+
+[G0394]　位置：src/night.js:1108
+中：结算
+英：Settle
+日：精算
+
+[G0395]　位置：src/night.js:1108
+中：买入
+英：Buy
+日：買う
+
+[G0396]　位置：src/night.js:1108
+中：换位
+英：Move
+日：入れ替え
+
+[G0397]　位置：src/night.js:1108
+中：下一场
+英：Advance
+日：次の戦い
+
+[G0398]　位置：src/night.js:1108
+中：选取
+英：Pick
+日：選ぶ
+
+[G0399]　位置：src/night.js:1108
+中：放弃
+英：Pass
+日：見送る
+
+[G0400]　位置：src/night.js:1108
+中：永夜
+英：Endless
+日：永夜
+
+[G0401]　位置：src/night.js:1108
+中：封卷
+英：Cash out
+日：封巻してクリア
+
+[G0402]　位置：src/night.js:1108
+中：结束
+英：End
+日：終了
+
+[G0403]　位置：src/night.js:1115
+中：末步
+英：Last
+日：最終手
+
+[G0404]　位置：src/night.js:1120
+中：复制本局重放码
+英：Copy replay code
+日：リプレイコードをコピー
+
+[G0405]　位置：src/night.js:1120
+中：粘贴重放码
+英：Paste replay code
+日：リプレイコードを貼り付け
+
+[G0406]　位置：src/night.js:1123
+中：复制
+英：Copy
+日：コピー
+
+[G0407]　位置：src/night.js:1123
+中：重放
+英：Replay
+日：再生
+
+[G0408]　位置：src/night.js:1123
+中：关闭
+英：Close
+日：閉じる
+
+[G0409]　位置：src/night.js:1127
+中：已复制
+英：Copied
+日：コピーしました
+
+[G0410]　位置：src/night.js:1128
+中：请手动复制
+英：Copy selection
+日：手動でコピーしてください
+
+[G0411]　位置：src/night.js:1194
+中：先连接钱包，并备好开局所需的 CKB
+英：Connect a wallet with the CKB a run needs first
+日：先にウォレットを接続し、開局に必要な CKB を用意してください
+
+[G0412]　位置：src/night.js:1213
+中：钱包里没有这张本命契页
+英：This wallet holds no copy of that page
+日：このウォレットはその本命契頁を持っていません
+
+[G0413]　位置：src/night.js:1216
+中：已选三张，先取消一张再更换。
+英：Deselect one of the three first.
+日：三枚選択済み。先に一枚外してください。
+
+[G0414]　位置：src/night.js:1243
+中：请先选牌
+英：Choose cards first
+日：先にカードを選んでください
+
+[G0415]　位置：src/night.js:1247
+中：本手已添火三次
+英：Stoke limit reached
+日：このハンドは三回添火済み
+
+[G0416]　位置：src/night.js:1248
+中：本场已用完增弃次数
+英：No extra discards left
+日：この戦いの捨て追加は使い切りました
+
+[G0417]　位置：src/night.js:1249
+中：本场已增手
+英：Extra hand already taken
+日：この戦いのプレイ追加は使用済み
+
+[G0418]　位置：src/pilgrim.js:43
+中：返回
+英：Back
+日：戻る
+
+[G0419]　位置：src/pilgrim.js:50
+中：链上功能离线
+英：Chain offline
+日：オンチェーン機能はオフライン
+
+[G0420]　位置：src/pilgrim.js:50
+中：连接钱包
+英：Connect wallet
+日：ウォレットを接続
+
+[G0421]　位置：src/pilgrim.js:51
+中：读取钱包…
+英：Reading wallet…
+日：ウォレットを読み込み中…
+
+[G0422]　位置：src/pilgrim.js:57
+中：钱包　·　CKB 测试网
+英：Wallet · CKB testnet
+日：ウォレット　·　CKB テストネット
+
+[G0423]　位置：src/pilgrim.js:60
+中：连接钱包后，可以在 CKB 上开局、记录结果、领取奖励、交易圣物和发起对决。支持 JoyID、UniSat、OKX、MetaMask 等。
+英：Connect a wallet to open runs on CKB, record results, claim rewards, trade relics and duel. JoyID, UniSat, OKX, MetaMask and more.
+日：ウォレットを接続すると、CKB での開局、結果の記録、報酬の受け取り、聖物の取引、対決ができます。JoyID、UniSat、OKX、MetaMask などに対応。
+
+[G0424]　位置：src/pilgrim.js:65
+中：地址
+英：Address
+日：アドレス
+
+[G0425]　位置：src/pilgrim.js:66
+中：　·　开局需 
+英：  ·  a run needs 
+日：　·　開局に必要 
+
+[G0426]　位置：src/pilgrim.js:69
+中：未领取的结果
+英：Unclaimed results
+日：未受領の結果
+
+[G0427]　位置：src/pilgrim.js:70
+中：刷新
+英：Refresh
+日：更新
+
+[G0428]　位置：src/pilgrim.js:71
+中：新手赞助 
+英：Starter grant 
+日：初心者支援 
+
+[G0429]　位置：src/pilgrim.js:72
+中：测试网水龙头
+英：Testnet faucet
+日：テストネットの蛇口
+
+[G0430]　位置：src/pilgrim.js:73
+中：断开
+英：Disconnect
+日：切断
+
+[G0431]　位置：src/pilgrim.js:82
+中：这个页面整站可以从 CKB 测试网上的 CKBFS 文件读出并校验后运行。网页版打开 ckbfs/ 加载页。
+英：This whole site can be read from a CKBFS file on CKB testnet, checked, and run. The hosted page opens the ckbfs/ loader.
+日：このサイト全体は CKB テストネット上の CKBFS ファイルから読み出し、検証して実行できます。ウェブ版は ckbfs/ ローダーを開きます。
+
+[G0432]　位置：src/pilgrim.js:86
+中： 个文件
+英： files
+日： ファイル
+
+[G0433]　位置：src/pilgrim.js:87
+中：文件
+英：Files
+日：ファイル
+
+[G0434]　位置：src/pilgrim.js:88
+中：　等 
+英： + 
+日： ほか 
+
+[G0435]　位置：src/pilgrim.js:89
+中：索引
+英：Index
+日：索引
+
+[G0436]　位置：src/pilgrim.js:91
+中：发布
+英：Published
+日：公開
+
+[G0437]　位置：src/pilgrim.js:93
+中：加载页先读出大厅要用的文件，其余文件在游戏用到时从 CKB 读取；每个文件都校验 SHA-256，不经过本站服务器。
+英：The loader reads the hall's files first and the rest from CKB as the game asks for them, each checked against its SHA-256, without this site's server.
+日：ローダーはまず大広間のファイルを読み、残りはゲームが必要とするたびに CKB から読みます。どのファイルも SHA-256 で照合し、このサイトのサーバーを通しません。
+
+[G0438]　位置：src/pilgrim.js:96
+中：从 CKB 读取并运行
+英：Load from CKB
+日：CKB から読み込んで実行
+
+[G0439]　位置：src/pilgrim.js:109
+中：交易
+英：Tx
+日：Tx
+
+[G0440]　位置：src/pilgrim.js:114
+中：完成
+英：Done
+日：完了
+
+[G0441]　位置：src/pilgrim.js:115
+中：请在钱包中确认，并保持此页打开。
+英：Confirm in your wallet and keep this page open.
+日：ウォレットで承認し、このページを開いたままにしてください。
+
+[G0442]　位置：src/pilgrim.js:123
+中：链上功能载入失败，请刷新重试
+英：The chain code did not load. Please reload.
+日：オンチェーン機能を読み込めませんでした。再読み込みしてください。
+
+[G0443]　位置：src/pilgrim.js:123
+中：正在载入链上功能…
+英：Loading the chain…
+日：オンチェーン機能を読み込み中…
+
+[G0444]　位置：src/pilgrim.js:126
+中：钱包
+英：Wallet
+日：ウォレット
+
+[G0445]　位置：src/pilgrim.js:126
+中：未连接
+英：Not connected
+日：未接続
+
+[G0446]　位置：src/pilgrim.js:126
+中：连接
+英：Connect
+日：接続
+
+[G0447]　位置：src/pilgrim.js:127
+中：赞助
+英：Grant
+日：支援
+
+[G0448]　位置：src/pilgrim.js:127
+中：水龙头
+英：Faucet
+日：蛇口
+
+[G0449]　位置：src/pilgrim.js:128
+中：规则
+英：Rules
+日：ルール
+
+[G0450]　位置：src/pilgrim.js:128
+中：　·　对局合约校验
+英：  ·  checked by the run contract
+日：　·　対局コントラクトが検証
+
+[G0451]　位置：src/pilgrim.js:129
+中：未完成的对局
+英：Open runs
+日：未完了の対局
+
+[G0452]　位置：src/pilgrim.js:130
+中：领取
+英：Claim
+日：受け取る
+
+[G0453]　位置：src/pilgrim.js:158
+中：本局委托　
+英：Commission  
+日：今回の委託　
+
+[G0454]　位置：src/pilgrim.js:159
+中：链上副本与牌桌不一致，请联系维护者。
+英：The chain copy differs from the table. Please report this.
+日：チェーン側の写しと卓が一致しません。管理者に報告してください。
+
+[G0455]　位置：src/pilgrim.js:160
+中：正在生成结果…
+英：Preparing the result…
+日：結果を準備中…
+
+[G0456]　位置：src/pilgrim.js:162
+中：链上副本与牌桌不一致，未记录。
+英：The chain copy differs from the table; nothing recorded.
+日：チェーン側の写しと卓が一致しません。記録していません。
+
+[G0457]　位置：src/pilgrim.js:164
+中：已记录并领取
+英：Recorded and claimed
+日：記録して受領済み
+
+[G0458]　位置：src/pilgrim.js:164
+中：已记录　·　待领取
+英：Recorded  ·  claim pending
+日：記録済み　·　受け取り待ち
+
+[G0459]　位置：src/pilgrim.js:164
+中：尚未上链
+英：Not yet recorded
+日：未記録
+
+[G0460]　位置：src/pilgrim.js:166
+中：记录中…
+英：Recording…
+日：記録中…
+
+[G0461]　位置：src/pilgrim.js:166
+中：领取奖励
+英：Claim reward
+日：報酬を受け取る
+
+[G0462]　位置：src/pilgrim.js:166
+中：记上链并领取
+英：Record & claim
+日：チェーンに記録して受け取る
+
+[G0463]　位置：src/pilgrim.js:167
+中：领取 Fiber 赏金
+英：Collect Fiber bounty
+日：Fiber 報奨金を受け取る
+
+[G0464]　位置：src/pilgrim.js:168
+中：查看交易
+英：View transaction
+日：トランザクションを見る
+
+[G0465]　位置：src/pilgrim.js:190
+中：模拟链
+英：Simulated chain
+日：模擬チェーン
+
+[G0466]　位置：src/pilgrim.js:190
+中：测试网
+英：Testnet
+日：テストネット
+
+[G0467]　位置：src/pilgrim.js:195
+中：圣堂封赏
+英：Cathedral rewards
+日：聖堂の褒賞
+
+[G0468]　位置：src/pilgrim.js:195
+中：链上对局的记录、委托奖励与 Fiber 赏金
+英：Runs recorded on CKB, commissions and Fiber bounties
+日：CKB に記録した対局、委託報酬、Fiber 報奨金
+
+[G0469]　位置：src/pilgrim.js:196
+中：链上功能载入失败。离线版不含链上功能。
+英：The chain code did not load. The offline page has no chain features.
+日：オンチェーン機能を読み込めませんでした。オフライン版にはオンチェーン機能がありません。
+
+[G0470]　位置：src/pilgrim.js:196
+中：正在载入…
+英：Loading…
+日：読み込み中…
+
+[G0471]　位置：src/pilgrim.js:200
+中：还没有链上对局。从「朝圣 · CKB」开局。
+英：No runs on chain yet. Start one from Pilgrimage · CKB.
+日：オンチェーン対局はまだありません。「巡礼 · CKB」から始めましょう。
+
+[G0472]　位置：src/pilgrim.js:205
+中：通关
+英：Cleared
+日：クリア
+
+[G0473]　位置：src/pilgrim.js:205
+中：未通关
+英：Not cleared
+日：未クリア
+
+[G0474]　位置：src/pilgrim.js:206
+中：已领取
+英：Claimed
+日：受領済み
+
+[G0475]　位置：src/pilgrim.js:206
+中：已记录
+英：Recorded
+日：記録済み
+
+[G0476]　位置：src/pilgrim.js:206
+中：未记录
+英：Not recorded
+日：未記録
+
+[G0477]　位置：src/pilgrim.js:209
+中：记录
+英：Record
+日：記録
+
+[G0478]　位置：src/pilgrim.js:210
+中：赏金
+英：Bounty
+日：報奨金
+
+[G0479]　位置：src/pilgrim.js:215
+中：领取钱包里的结果 ×
+英：Claim results in wallet ×
+日：ウォレット内の結果を受け取る ×
+
+[G0480]　位置：src/pilgrim.js:216
+中：委托奖励以本命契页发放；Fiber 赏金需要运营方开启。
+英：Commissions pay Ledger cards; Fiber bounties need the operator.
+日：委託報酬は本命契頁で支払われます。Fiber 報奨金は運営の有効化が必要です。
+
+[G0481]　位置：src/pilgrim.js:219
+中：链上持有的本命契页，以及运营方的交易所
+英：Ledger cards held on CKB, and the operator's market
+日：CKB で保有する本命契頁と、運営の取引所
+
+[G0482]　位置：src/pilgrim.js:220
+中：链上功能载入失败。
+英：The chain code did not load.
+日：オンチェーン機能を読み込めませんでした。
+
+[G0483]　位置：src/pilgrim.js:230
+中：交易所需要运营方服务（本站未配置）。持有数量来自 CKB 测试网。
+英：The market needs the operator (not set for this site). Holdings are read from CKB testnet.
+日：取引所には運営のサービスが必要です（このサイトでは未設定）。保有数は CKB テストネットから読み取っています。
+
+[G0484]　位置：src/pilgrim.js:233
+中：交易所　·　
+英：Market  ·  
+日：取引所　·　
+
+[G0485]　位置：src/pilgrim.js:233
+中： 件挂单
+英： listings
+日： 件の出品
+
+[G0486]　位置：src/pilgrim.js:237
+中：撤回
+英：Withdraw
+日：取り下げ
+
+[G0487]　位置：src/pilgrim.js:237
+中：购买
+英：Buy
+日：買う
+
+[G0488]　位置：src/pilgrim.js:241
+中：出售 
+英：Sell 
+日：売る 
+
+[G0489]　位置：src/pilgrim.js:246
+中：神选试炼
+英：Trial
+日：神選の試練
+
+[G0490]　位置：src/pilgrim.js:246
+中：同一种子各打一局：先比通关，再比清算值，再比余火。赢家拿走双方押的卡。
+英：One seed, one run each: cleared first, then score, then fire. The winner takes both stakes.
+日：同じシードで一局ずつ：まずクリア、次に精算値、最後に余火で比べます。勝者が双方の賭け札を得ます。
+
+[G0491]　位置：src/pilgrim.js:249
+中：对决合约尚未部署到这个网络。
+英：The duel contract is not deployed on this network.
+日：このネットワークには対決コントラクトが配備されていません。
+
+[G0492]　位置：src/pilgrim.js:252
+中：正在读取…
+英：Reading…
+日：読み込み中…
+
+[G0493]　位置：src/pilgrim.js:252
+中：暂时没有对决。
+英：No duels right now.
+日：いまは対決がありません。
+
+[G0494]　位置：src/pilgrim.js:257
+中：我：
+英：Me: 
+日：自分：
+
+[G0495]　位置：src/pilgrim.js:257
+中：对手：
+英：Rival: 
+日：相手：
+
+[G0496]　位置：src/pilgrim.js:257
+中：等待对手接受
+英：Waiting for a taker
+日：受ける相手を待っています
+
+[G0497]　位置：src/pilgrim.js:257
+中：承诺 
+英：Commit 
+日：コミット 
+
+[G0498]　位置：src/pilgrim.js:257
+中：揭示 
+英：Reveal 
+日：公開 
+
+[G0499]　位置：src/pilgrim.js:262
+中：押上 
+英：Stake 
+日：賭ける 
+
+[G0500]　位置：src/pilgrim.js:262
+中：先在「圣物匣」选中一张持有的本命契页
+英：Pick a Ledger card you hold in Relics first
+日：先に「聖物箱」で保有する本命契頁を選んでください
+
+[G0501]　位置：src/pilgrim.js:263
+中：发起对决
+英：Offer a duel
+日：対決を申し込む
+
+[G0502]　位置：src/pilgrim.js:264
+中：承诺与揭示各 1 小时
+英：1 hour to commit and to reveal
+日：コミットと公開はそれぞれ 1 時間
+
+[G0503]　位置：src/pilgrim.js:278
+中：链上功能不可用
+英：Chain features unavailable
+日：オンチェーン機能は使えません
+
+[G0504]　位置：src/pilgrim.js:303
+中：先在圣物匣选中一张持有的本命契页
+英：Pick a Ledger card you hold in Relics first
+日：先に「聖物箱」で保有する本命契頁を選んでください
+
+[G0505]　位置：src/pilgrim.js:329
+中：卡面套装 · 链上
+英：Card sets · on chain
+日：カードセット · オンチェーン
+
+[G0506]　位置：src/pilgrim.js:343
+中：网页版才有链上功能
+英：Chain features are on the hosted page
+日：オンチェーン機能はウェブ版にあります
+
+[G0507]　位置：src/pilgrim.js:344
+中：请先连接钱包，再点购买
+英：Connect a wallet, then press Buy again
+日：ウォレットを接続してから、もう一度購入を押してください
+
+[G0508]　位置：src/pilgrim.js:348
+中：卡面套装由运营方商店出售，本站未配置运营方。
+英：Card sets are sold by the operator's shop; this site has no operator set.
+日：カードセットは運営の店で販売します。このサイトには運営が設定されていません。
+
+[G0509]　位置：src/pilgrim.js:349
+中：商店暂时没有这套卡面在售，稍后再试。
+英：The shop has none of this set on sale right now; try later.
+日：いまこのセットは店頭にありません。後でお試しください。
+
+[G0510]　位置：src/pilgrim.js:350
+中：请先连接钱包
+英：Connect a wallet first
+日：先にウォレットを接続してください
+
+[G0511]　位置：src/pilgrim.js:356
+中：已买下并装备整套卡面。
+英：Bought and equipped the full set.
+日：フルセットを購入して装備しました。
+
+[G0512]　位置：src/pilgrim.js:356
+中：交易已发出，确认后即可装备。
+英：Sent; equip it once it confirms.
+日：送信しました。確定したら装備できます。
+
+[G0513]　位置：src/replay.js:25
+中：本地逐手重放   /   未上链
+英：Local replay  /  Off chain
+日：ローカルの手順再生  /  オンチェーンなし
+
+[G0514]　位置：src/replay.js:26
+中：种子 
+英：Seed 
+日：シード 
+
+[G0515]　位置：src/replay.js:26
+中：本地复算一致
+英：Local replay matched
+日：ローカル再計算は一致
+
+[G0516]　位置：src/replay.js:43
+中：过关回火 +
+英：Clear +
+日：クリアで回復 +
+
+[G0517]　位置：src/replay.js:44
+中：余火 
+英：Fire 
+日：余火 
+
+[G0518]　位置：src/replay.js:44
+中：累计光值 
+英：Total 
+日：累計光値 
+
+[G0519]　位置：src/replay.js:45
+中：‹  上一步
+英：‹  Previous
+日：‹  前へ
+
+[G0520]　位置：src/replay.js:46
+中：返回残卷
+英：Back to tape
+日：残巻へ戻る
+
+[G0521]　位置：src/replay.js:47
+中：从头重放  ›
+英：Restart  ›
+日：最初から  ›
+
+[G0522]　位置：src/replay.js:47
+中：下一步  ›
+英：Next  ›
+日：次へ  ›
+
+[G0523]　位置：src/salon.js:35
+中：暗牌
+英：Veiled
+日：伏せ札
+
+[G0524]　位置：src/salon.js:35
+中：花色与面值未知
+英：Suit and value hidden
+日：スートと数字は不明
+
+[G0525]　位置：src/salon.js:35
+中：出牌或弃牌时揭晓
+英：Play or discard to reveal
+日：出すか捨てると判明
+
+[G0526]　位置：src/salon.js:39
+中：单张
+英：Solo
+日：単独
+
+[G0527]　位置：src/salon.js:39
+中：加入后
+英：If picked
+日：加えると
+
+[G0528]　位置：src/salon.js:40
+中：有暗牌，结算时揭晓
+英：Veiled hand, score hidden
+日：伏せ札あり、精算時に判明
+
+[G0529]　位置：src/salon.js:41
+中：已选满 5 张
+英：Hand full
+日：5 枚選択済み
+
+[G0530]　位置：src/salon.js:41
+中：含暗牌
+英：Veiled
+日：伏せ札
+
+[G0531]　位置：src/salon.js:41
+中：计分牌
+英：Scores
+日：採点札
+
+[G0532]　位置：src/salon.js:41
+中：不计分
+英：Not scoring
+日：採点外
+
+[G0533]　位置：src/salon.js:42
+中：面值 
+英：Value 
+日：数値 
+
+[G0534]　位置：src/salon.js:42
+中：右键看牌
+英：Right-click to view
+日：右クリックで見る
+
+[G0535]　位置：src/salon.js:60
+中：打出保留的两张 9，凑成对子。
+英：Play the two nines for a pair.
+日：残した二枚の 9 でワンペア。
+
+[G0536]　位置：src/salon.js:60
+中：打出 4、5、6、7、8 的顺子，留下两张 9。
+英：Play 4, 5, 6, 7, 8. Keep both nines.
+日：4、5、6、7、8 のストレートを出し、9 を二枚残す。
+
+[G0537]　位置：src/salon.js:60
+中：选择 1 至 5 张牌，按选牌顺序结算
+英：Choose 1–5 cards. Pick order matters.
+日：1〜5 枚選ぶ。選んだ順に精算
+
+[G0538]　位置：src/salon.js:61
+中：本手燃烧倍率 +
+英：Burn mult +
+日：このハンドの燃焼倍率 +
+
+[G0539]　位置：src/salon.js:63
+中：暗牌在出牌或弃牌时揭晓
+英：Play or discard to reveal
+日：出すか捨てると判明
+
+[G0540]　位置：src/salon.js:71
+中：再次点击恢复发牌顺序
+英：Click again to restore deal order
+日：もう一度押すと配った順に戻ります
+
+[G0541]　位置：src/salon.js:71
+中：A 到 2，保留选牌顺序
+英：Ace to two · pick order stays the same
+日：A から 2、選んだ順はそのまま
+
+[G0542]　位置：src/salon.js:71
+中：日轮、新月、荆棘、圣骸 · 同花色按牌面排列
+英：Sol, Luna, Spina, Ossa · by rank within each suit
+日：日輪、新月、荊棘、聖骸 · スートごとに数字順
+
+[G0543]　位置：src/salon.js:73
+中：按住桌面拖动调整视角，按 V 切换机位
+英：Drag the table to orbit. Press V to switch views.
+日：卓をドラッグで視点を回転、V で切り替え
+
+[G0544]　位置：src/salon.js:74
+中：右键或长按任意手牌，也可按 I 看牌
+英：Right-click or hold a card, or press I to inspect.
+日：右クリック・長押し、または I でカードを見る
+
+[G0545]　位置：src/salon.js:78
+中：关卡
+英：Stage
+日：ステージ
+
+[G0546]　位置：src/salon.js:103
+中： 已选
+英： selected
+日： 選択中
+
+[G0547]　位置：src/salon.js:128
+中：跳过结算
+英：Skip
+日：スキップ
+
+[G0548]　位置：src/salon.js:132
+中：出　牌
+英：Play
+日：出す
+
+[G0549]　位置：src/salon.js:133
+中：燃烧
+英：Burn
+日：燃焼
+
+[G0550]　位置：src/salon.js:134
+中：重置教学
+英：Reset
+日：チュートリアルをやり直す
+
+[G0551]　位置：src/salon.js:134
+中：取消选牌
+英：Clear
+日：クリア
+
+[G0552]　位置：src/salon.js:135
+中：牌型表
+英：Hands
+日：役
+
+[G0553]　位置：src/sculpt.js:115
+中：出牌  
+英：Play  
+日：再生  
+
+[G0554]　位置：src/sculpt.js:116
+中：弃牌  
+英：Draw  
+日：捨て  
+
+[G0555]　位置：src/sculpt.js:118
+中：续手 5E
+英：Hand 5E
+日：続き手 5E
+
+[G0556]　位置：src/sculpt.js:119
+中：拨火 3E
+英：Draw 3E
+日：火掻き 3E
+
+[G0557]　位置：src/sculpt.js:120
+中：教学限定资源
+英：Tutorial limits
+日：チュートリアル限定
+
+[G0558]　位置：src/sculpt.js:122
+中：本手预估
+英：Preview
+日：このハンドの見込み
+
+[G0559]　位置：src/sculpt.js:126
+中：出牌后揭晓
+英：Revealed on play
+日：出した後に判明
+
+[G0560]　位置：src/sculpt.js:126
+中：本手可过关
+英：Will clear
+日：このハンドで達成
+
+[G0561]　位置：src/sculpt.js:128
+中：按牌面排序
+英：By rank
+日：数字順に並べる
+
+[G0562]　位置：src/sculpt.js:129
+中：按花色排序
+英：By suit
+日：スート順に並べる
+
+[G0563]　位置：src/sculpt.js:133
+中：已选  
+英：Picked  
+日：選択  
+
+[G0564]　位置：src/sculpt.js:136
+中：牌库  
+英：Deck  
+日：山札  
+
+[G0565]　位置：src/sculpt.js:187
+中：手牌
+英：Hand
+日：ハンド
+
+[G0566]　位置：src/sculpt.js:190
+中：结算时揭晓
+英：Reveal on play
+日：精算時に判明
+
+[G0567]　位置：src/sculpt.js:192
+中：上一张
+英：Previous
+日：前へ
+
+[G0568]　位置：src/sculpt.js:193
+中：牌背
+英：Back
+日：戻る
+
+[G0569]　位置：src/sculpt.js:193
+中：正面
+英：Face
+日：表
+
+[G0570]　位置：src/sculpt.js:195
+中：拖动卡牌旋转
+英：Drag to rotate
+日：ドラッグで回転
+
+[G0571]　位置：src/sculpt.js:196
+中：左右键换牌   ·   F 翻面
+英：← →  Browse   ·   F  Flip
+日：← →  切り替え   ·   F  裏返す
+
+[G0572]　位置：src/sculpt.js:197
+中：下一张
+英：Next
+日：次へ
+
+[G0573]　位置：src/sculpt.js:198
+中：拖动旋转，点击翻面
+英：Drag to orbit, click to flip
+日：ドラッグで回転、クリックで裏返す
+
+[G0574]　位置：src/sculpt.js:199
+中：翻　面
+英：Flip
+日：裏　返　す
+
+[G0575]　位置：src/sculpt.js:200
+中：返回牌桌
+英：Back to table
+日：卓へ戻る
+
+[G0576]　位置：src/soundtrack.js:259
+中：战斗
+英：Battle
+日：戦闘
+
+[G0577]　位置：src/soundtrack.js:259
+中：结算
+英：Ending
+日：精算
+
+[G0578]　位置：src/veil.js:12
+中：守窗人点亮了第一盏灯
+英：The Warden lights the first lamp
+日：守窓人が最初の灯をともす
+
+[G0579]　位置：src/veil.js:13
+中：契页从灰里浮起
+英：Pages rise out of the ash
+日：契頁が灰から浮かびあがる
+
+[G0580]　位置：src/veil.js:14
+中：讨债人还在来的路上
+英：The Collector is still on the road
+日：取り立て人はまだ道の途中
+
+[G0581]　位置：src/veil.js:15
+中：每一页都对过它的指纹
+英：Every page checked against its fingerprint
+日：すべての頁を指紋で照合した
+
+[G0582]　位置：src/veil.js:16
+中：长夜很长，火还没灭
+英：The night is long; the fire is not out
+日：夜は長い、火はまだ消えていない
+
+[G0583]　位置：src/veil.js:17
+中：彩窗记得每一位来客
+英：The rose window remembers every guest
+日：薔薇窓はすべての客を覚えている
+
+[G0584]　位置：src/veil.js:18
+中：圣骸不语，烛火作答
+英：The relics keep silent; the candles answer
+日：聖骸は語らず、燭火が答える
+
+[G0585]　位置：src/veil.js:19
+中：余火在牌桌下等你
+英：The embers wait beneath the table
+日：余火が卓の下で待っている
+
+[G0586]　位置：src/views.js:17
+中：第一夜　/　余火 
+英：Night I  /  
+日：第一夜　/　余火 
+
+[G0587]　位置：src/views.js:18
+中：赐福祭坛
+英：Altar of Grace
+日：恩寵の祭壇
+
+[G0588]　位置：src/views.js:18
+中：圣物匣
+英：Reliquary
+日：聖物箱
+
+[G0589]　位置：src/views.js:18
+中：下一个守窗人　·　
+英：Next guardian  /  
+日：次の守窓人　·　
+
+[G0590]　位置：src/views.js:18
+中：补牌时遮住最右新牌
+英：Last new card veiled
+日：補充時、右端の新しい札を伏せる
+
+[G0591]　位置：src/views.js:18
+中：善用弃牌
+英：Plan your discards
+日：捨て札を活かす
+
+[G0592]　位置：src/views.js:18
+中：按装备次序结算　·　最多三件，也可以空装出发
+英：Resolve in equip order  /  Bring up to three, or none
+日：装備順に精算　·　三つまで、なしでも出発可
+
+[G0593]　位置：src/views.js:25
+中：接受祝福
+英：Blessing
+日：祝福を受ける
+
+[G0594]　位置：src/views.js:25
+中：收下奇迹
+英：Miracle
+日：奇跡を受け取る
+
+[G0595]　位置：src/views.js:25
+中：已立誓
+英：Bound
+日：誓約済み
+
+[G0596]　位置：src/views.js:25
+中：立下誓约
+英：Swear vow
+日：誓いを立てる
+
+[G0597]　位置：src/views.js:25
+中：已装备　
+英：Equipped  
+日：装備中　
+
+[G0598]　位置：src/views.js:25
+中：装备
+英：Equip
+日：装備
+
+[G0599]　位置：src/views.js:26
+中：来源与交易
+英：Provenance
+日：由来と取引
+
+[G0600]　位置：src/views.js:28
+中：切换练习种子  ›
+英：Change seed  ›
+日：練習シードを切り替え  ›
+
+[G0601]　位置：src/views.js:28
+中：种子  
+英：Seed  
+日：シード  
+
+[G0602]　位置：src/views.js:29
+中：不接受，直接离开
+英：Pass and continue
+日：受けずに去る
+
+[G0603]　位置：src/views.js:30
+中：CKB 开局 · 模拟
+英：CKB start · SIM
+日：CKB 開局 · 模擬
+
+[G0604]　位置：src/views.js:30
+中：出发
+英：Begin
+日：出発
+
+[G0605]　位置：src/views.js:38
+中：彩窗已点亮
+英：Window lit
+日：ステンドグラスが灯った
+
+[G0606]　位置：src/views.js:38
+中：第一夜　破晓
+英：Night I  /  Dawn
+日：第一夜　夜明け
+
+[G0607]　位置：src/views.js:38
+中：余火沉寂
+英：Silence falls
+日：余火が静まる
+
+[G0608]　位置：src/views.js:39
+中：累计光值
+英：Total light
+日：累計光値
+
+[G0609]　位置：src/views.js:39
+中：余火
+英：Embers
+日：余火
+
+[G0610]　位置：src/views.js:41
+中：本地完成　·　过关回火 +
+英：Local clear  /  Fire +
+日：ローカル完了　·　クリアで回復 +
+
+[G0611]　位置：src/views.js:41
+中：　·　还差 
+英：  /  Need 
+日：　·　あと 
+
+[G0612]　位置：src/views.js:42
+中：留住了火。下一间可以花 5 E 续手。
+英：Fire saved. You can afford an extra hand for 5 E.
+日：火を残せました。次の間で 5 E の続き手が使えます。
+
+[G0613]　位置：src/views.js:42
+中：点亮得更快。下一间暂时付不起 5 E 续手。
+英：A faster clear. Not enough for the next 5 E hand.
+日：より速く灯しました。次の 5 E の続き手はまだ払えません。
+
+[G0614]　位置：src/views.js:43
+中：末手明牌参考　
+英：Last visible option  
+日：最終手の表札   
+
+[G0615]　位置：src/views.js:44
+中：等待 CKB 重放　·　模拟
+英：Awaiting CKB replay · SIM
+日：CKB の再生待ち　·　模擬
+
+[G0616]　位置：src/views.js:44
+中：练习投影　·　无链上奖励
+英：Practice only · No rewards
+日：練習のみ　·　オンチェーン報酬なし
+
+[G0617]　位置：src/views.js:45
+中：再试一次
+英：Retry
+日：もう一度
+
+[G0618]　位置：src/views.js:46
+中：命运残卷
+英：Fate tape
+日：運命の残巻
+
+[G0619]　位置：src/views.js:47
+中：CKB 验证与奖励　·　模拟
+英：CKB verification & rewards · SIM
+日：CKB 検証と報酬　·　模擬
+
+[G0620]　位置：src/views.js:48
+中：回到主厅
+英：Return to hall
+日：主殿へ戻る
+
+[G0621]　位置：src/views.js:52
+中：余火决胜
+英：Fire decides
+日：余火で決着
+
+[G0622]　位置：src/views.js:52
+中：平局
+英：Draw
+日：引き分け
+
+[G0623]　位置：src/views.js:52
+中：仅甲揭示
+英：A only
+日：甲のみ公開
+
+[G0624]　位置：src/views.js:52
+中：双方超时
+英：Both expire
+日：双方期限切れ
+
+[G0625]　位置：src/views.js:52
+中：乙未通关
+英：B fails
+日：乙が未クリア
+
+[G0626]　位置：src/views.js:56
+中：接受条件
+英：Terms
+日：条件
+
+[G0627]　位置：src/views.js:56
+中：承诺
+英：Commit
+日：コミット
+
+[G0628]　位置：src/views.js:56
+中：揭示
+英：Reveal
+日：公開
+
+[G0629]　位置：src/views.js:56
+中：CKB 重放
+英：Replay
+日：再生
+
+[G0630]　位置：src/views.js:56
+中：判胜
+英：Verdict
+日：判定
+
+[G0631]　位置：src/views.js:57
+中：公平试炼　·　提案
+英：Fair trial · Proposal
+日：公平な試練　·　提案
+
+[G0632]　位置：src/views.js:57
+中：神选试炼　·　自由决斗
+英：Free duel
+日：自由決闘
+
+[G0633]　位置：src/views.js:65
+中：公共空装
+英：Empty
+日：共通の空装備
+
+[G0634]　位置：src/views.js:67
+中：未通关
+英：Failed
+日：未クリア
+
+[G0635]　位置：src/views.js:67
+中：九场通关
+英：Nine cleared
+日：九戦クリア
+
+[G0636]　位置：src/views.js:69
+中：查看残卷
+英：View tape
+日：残巻を見る
+
+[G0637]　位置：src/views.js:71
+中：未揭示
+英：No reveal
+日：未公開
+
+[G0638]　位置：src/views.js:71
+中：双空装 · 无押卡
+英：No stakes
+日：賭けなし
+
+[G0639]　位置：src/views.js:71
+中：锁定上述卡 × 1
+英：Lock this card × 1
+日：このカードを × 1 ロック
+
+[G0640]　位置：src/views.js:71
+中：等待承诺
+英：Awaiting commitment
+日：コミット待ち
+
+[G0641]　位置：src/views.js:71
+中：已承诺 · 内容封存
+英：Committed · sealed
+日：コミット済み · 封印中
+
+[G0642]　位置：src/views.js:75
+中：乙胜　·　同为 30,600，余火 9 E 胜过 7 E
+英：B wins on fire · 9 E beats 7 E
+日：乙の勝ち · 余火 9 E が 7 E に勝る
+
+[G0643]　位置：src/views.js:75
+中：三项相同　·　各归原主
+英：Draw · cards returned
+日：引き分け · 各自に返却
+
+[G0644]　位置：src/views.js:75
+中：仅甲有效揭示　·　甲胜
+英：A wins by sole valid reveal
+日：有効な公開は甲のみ · 甲の勝ち
+
+[G0645]　位置：src/views.js:75
+中：双方未揭示　·　链上条件满足后各归原主
+英：Neither revealed · return after L1 maturity
+日：双方未公開 · L1 の期限後に返却
+
+[G0646]　位置：src/views.js:75
+中：甲胜　·　通关优先
+英：A wins · clear comes first
+日：甲の勝ち · クリアが優先
+
+[G0647]　位置：src/views.js:76
+中：双空装演示，公共池尚需脚本支持。
+英：Empty loadouts only. Pool needs script support.
+日：空装備のデモのみ。共通プールにはスクリプトが必要です。
+
+[G0648]　位置：src/views.js:76
+中：同种子独立作答。败者可能失去锁定卡。接受、承诺、揭示各 1 小时（示例）。
+英：Async, same seed. Loser risks the locked card. 1 h per phase (sample).
+日：非同期・同じシード。負けるとロックした札を失うことがあります。各段階 1 時間（例）。
+
+[G0649]　位置：src/views.js:76
+中：提交前备份盐与残卷。地址无法跨设备恢复私密材料。
+英：Back up salt and tape first. An address alone cannot restore secrets.
+日：先にソルトと残巻をバックアップ。アドレスだけでは秘密は復元できません。
+
+[G0650]　位置：src/views.js:76
+中：双方独立挑战结束。揭示之前看不到对手出牌。
+英：Both runs ended. Plays stay sealed until reveal.
+日：双方の局が終了。公開までは相手の手は見えません。
+
+[G0651]　位置：src/views.js:76
+中：CKB-VM 分别重放。依次比较通关、光值和含首领奖励的余火。
+英：CKB-VM compares clear, light, then fire including boss reward.
+日：CKB-VM がクリア、光値、ボス報酬を含む余火の順に比べます。
+
+[G0652]　位置：src/views.js:78
+中：自由决斗
+英：Free duel
+日：自由決闘
+
+[G0653]　位置：src/views.js:78
+中：公平试炼 · 提案
+英：Fair trial · proposal
+日：公平な試練 · 提案
+
+[G0654]　位置：src/views.js:79
+中：接受并锁定
+英：Accept
+日：受けてロック
+
+[G0655]　位置：src/views.js:79
+中：备份并承诺
+英：Back up & commit
+日：バックアップしてコミット
+
+[G0656]　位置：src/views.js:79
+中：揭示残卷
+英：Reveal
+日：公開
+
+[G0657]　位置：src/views.js:79
+中：L1 判胜
+英：L1 verdict
+日：L1 判定
+
+[G0658]　位置：src/views.js:79
+中：重新演示
+英：Restart
+日：デモをやり直す
+
+[G0659]　位置：src/views.js:81
+中：切换示例
+英：Change case
+日：例を切り替え
+
+[G0660]　位置：src/views.js:83
+中：待确认
+英：Pending
+日：確認待ち
+
+[G0661]　位置：src/views.js:83
+中：重放已验证
+英：Verified
+日：再生検証済み
+
+[G0662]　位置：src/views.js:83
+中：拒签
+英：Rejected
+日：署名拒否
+
+[G0663]　位置：src/views.js:83
+中：断网
+英：Offline
+日：オフライン
+
+[G0664]　位置：src/views.js:83
+中：重组 · 重新检查
+英：Reorg · recheck
+日：再編成 · 再確認
+
+[G0665]　位置：src/views.js:83
+中：未知 · 查询原交易
+英：Unknown · inspect
+日：不明 · 元の取引を確認
+
+[G0666]　位置：src/views.js:84
+中：通道到账
+英：Channel paid
+日：チャネル着金
+
+[G0667]　位置：src/views.js:84
+中：L1 待领
+英：L1 claimable
+日：L1 受け取り可
+
+[G0668]　位置：src/views.js:84
+中：L1 已领取
+英：L1 claimed
+日：L1 受領済み
+
+[G0669]　位置：src/views.js:84
+中：过期退回
+英：Expired
+日：期限切れ返却
+
+[G0670]　位置：src/views.js:84
+中：未知
+英：Unknown
+日：不明
+
+[G0671]　位置：src/views.js:84
+中：服务不可用
+英：Unavailable
+日：使用できません
+
+[G0672]　位置：src/views.js:87
+中：测试网流程模拟　·　不签名，不支付，不发放资产
+英：Testnet simulation · No signatures, payments or transfers
+日：テストネットの流れの模擬　·　署名・支払い・資産の発行なし
+
+[G0673]　位置：src/views.js:89
+中：本地结果
+英：Local result
+日：ローカルの結果
+
+[G0674]　位置：src/views.js:89
+中： 光值  /  
+英： light  /  
+日： 光値  /  
+
+[G0675]　位置：src/views.js:89
+中：示例 · 已通关
+英：Sample clear
+日：例 · クリア
+
+[G0676]　位置：src/views.js:89
+中：链上圣物
+英：Relic
+日：オンチェーンの聖物
+
+[G0677]　位置：src/views.js:89
+中：可领取
+英：Claimable
+日：受け取り可
+
+[G0678]　位置：src/views.js:89
+中：待验证
+英：Unverified
+日：未検証
+
+[G0679]　位置：src/views.js:92
+中：重放证据
+英：Evidence
+日：再生の証拠
+
+[G0680]　位置：src/views.js:93
+中：切换模拟状态
+英：Next scenario
+日：模擬の状態を切り替え
+
+[G0681]　位置：src/views.js:94
+中：查看来源
+英：Provenance
+日：由来と取引
+
+[G0682]　位置：src/views.js:94
+中：模拟领取
+英：Simulate claim
+日：模擬受け取り
+
+[G0683]　位置：src/views.js:98
+中：EMB 用于奖励与交易。局内余火 E 无法充值。
+英：EMB is for rewards and trades. Run fire E cannot be bought.
+日：EMB は報酬と取引用です。局内の余火 E は購入できません。
+
+[G0684]　位置：src/views.js:99
+中：查询原交易
+英：Check original
+日：元の取引を確認
+
+[G0685]　位置：src/views.js:99
+中：查看路径与费用
+英：Route and fees
+日：経路と手数料を見る
+
+[G0686]　位置：src/views.js:102
+中：过关
+英：Cleared
+日：クリア
+
+[G0687]　位置：src/views.js:102
+中：续手
+英：Extra hand
+日：続き手
+
+[G0688]　位置：src/views.js:102
+中：拨火
+英：Stoke
+日：添火
+
+[G0689]　位置：src/views.js:106
+中：本地记录　/　非正式战绩
+英：Local only · Unranked
+日：ローカル記録のみ　/　非公式
+
+[G0690]　位置：src/views.js:108
+中：固定种子 
+英：Fixed seed 
+日：固定シード 
+
+[G0691]　位置：src/views.js:108
+中：空装
+英：No relics
+日：空装備
+
+[G0692]　位置：src/views.js:108
+中：完成一次试炼后，残卷将在此展开。
+英：Finish a run to record your first tape.
+日：一局終えると、ここに残巻が広がります。
+
+[G0693]　位置：src/views.js:110
+中：逐手重放
+英：Replay
+日：再生
+
+[G0694]　位置：src/views.js:118
+中：下一卷
+英：Next tape
+日：次の巻
+
+[G0695]　位置：src/views.js:119
+中：同种子练习　·　提案
+英：Seed challenge · proposal
+日：同じシードで練習　·　提案
+
+[G0696]　位置：src/views.js:119
+中：导出本地卷
+英：Export JSON
+日：ローカルの巻を書き出す
+
+[G0697]　位置：src/views.js:129
+中：故事窗
+英：Story glass
+日：物語の窓
+
+[G0698]　位置：src/views.js:131
+中：寂静修道院
+英：Silent Abbey
+日：静寂の修道院
+
+[G0699]　位置：src/views.js:131
+中：地下圣骸墓穴
+英：Ossuary
+日：地下の納骨堂
+
+[G0700]　位置：src/views.js:131
+中：失落大圣堂
+英：Lost Cathedral
+日：失われた大聖堂
+
+[G0701]　位置：src/views.js:132
+中：第一夜已复明 · 练习投影
+英：Night I · Practice projection
+日：第一夜は光を取り戻した · 練習投影
+
+[G0702]　位置：src/views.js:132
+中：完成第一夜，点亮这扇窗。
+英：Clear Night I to restore the glass.
+日：第一夜をクリアしてこの窓を灯そう。
+
+[G0703]　位置：src/views.js:132
+中：氛围原画 · 章节未开放
+英：Concept art · Chapter locked
+日：雰囲気原画 · 章は未公開
+
+[G0704]　位置：src/views.js:133
+中：上一夜
+英：Previous
+日：前へ
+
+[G0705]　位置：src/views.js:133
+中：下一夜
+英：Next
+日：次へ
+
+[G0706]　位置：src/views.js:134
+中：回看残卷
+英：Tapes
+日：残巻
+
+[G0707]　位置：src/views.js:138
+中：持有与版本检查通过
+英：Holdings and version match
+日：保有とバージョンを確認済み
+
+[G0708]　位置：src/views.js:138
+中：已拒签
+英：Signature rejected
+日：署名拒否
+
+[G0709]　位置：src/views.js:138
+中：网络不符
+英：Wrong network
+日：ネットワーク不一致
+
+[G0710]　位置：src/views.js:138
+中：占用容量不足
+英：Not enough capacity
+日：容量不足
+
+[G0711]　位置：src/views.js:138
+中：区块重组 · 需重查
+英：Reorg · recheck
+日：再編成 · 再確認
+
+[G0712]　位置：src/views.js:146
+中：燃烧余火
+英：Burn embers
+日：余火を燃やす
+
+[G0713]　位置：src/views.js:146
+中：消耗 
+英：Spend 
+日：消費 
+
+[G0714]　位置：src/views.js:146
+中：本手倍率 +3
+英：Hand mult +3
+日：このハンドの倍率 +3
+
+[G0715]　位置：src/views.js:150
+中：确认后立即扣除。弃牌保留倍率，不退火。
+英：Spent immediately. Discards keep the bonus without refund.
+日：確定すると即時消費。捨てても倍率は残り、火は戻りません。
+
+[G0716]　位置：src/views.js:151
+中：确认燃烧
+英：Confirm burn
+日：燃焼を確定
+
+[G0717]　位置：src/views.js:154
+中：开
+英：On
+日：オン
+
+[G0718]　位置：src/views.js:154
+中：关
+英：Off
+日：オフ
+
+[G0719]　位置：src/views.js:155
+中：语言
+英：Language
+日：言語
+
+[G0720]　位置：src/views.js:157
+中：总声音
+英：Master sound
+日：全体の音
+
+[G0721]　位置：src/views.js:158
+中：背景音乐
+英：Music
+日：BGM
+
+[G0722]　位置：src/views.js:160
+中：加载失败，点此重试
+英：Retry music
+日：音楽を再試行
+
+[G0723]　位置：src/views.js:160
+中：载入中…
+英：Loading…
+日：読み込み中…
+
+[G0724]　位置：src/views.js:160
+中：临时试听  ·  恢复自动
+英：Preview  ·  Resume auto
+日：試聴中  ·  自動に戻す
+
+[G0725]　位置：src/views.js:160
+中：随场景切换  ·  
+英：Auto  ·  
+日：場面に合わせる  ·  
+
+[G0726]　位置：src/views.js:161
+中：‹  上一首
+英：‹  Prev
+日：‹  前の曲
+
+[G0727]　位置：src/views.js:162
+中：下一首  ›
+英：Next  ›
+日：次へ  ›
+
+[G0728]　位置：src/views.js:166
+中：牌桌音效
+英：Effects
+日：卓の効果音
+
+[G0729]　位置：src/views.js:169
+中：轻柔
+英：Soft
+日：柔らかく
+
+[G0730]　位置：src/views.js:169
+中：仅出牌
+英：Play only
+日：出す時のみ
+
+[G0731]　位置：src/views.js:169
+中：关闭
+英：Off
+日：オフ
+
+[G0732]　位置：src/views.js:171
+中：总声音已关闭
+英：Master sound is muted
+日：全体の音はオフです
+
+[G0733]　位置：src/views.js:171
+中：操作与结算静音
+英：All effects muted
+日：操作と精算は無音
+
+[G0734]　位置：src/views.js:171
+中：只在出牌时响一次
+英：Only on play
+日：出す時だけ一度鳴る
+
+[G0735]　位置：src/views.js:171
+中：轻柔纸牌声，计分静音
+英：Soft paper sounds
+日：柔らかな紙の音、採点は無音
+
+[G0736]　位置：src/views.js:173
+中：减少动态效果
+英：Reduce motion
+日：動きを減らす
+
+[G0737]　位置：src/views.js:175
+中：1–8 选牌　Enter 出牌　D 弃牌　S 燃烧　Esc 取消
+英：1–8 pick   Enter play   D discard   S burn   Esc cancel
+日：1–8 選択　Enter 出す　D 捨てる　S 燃焼　Esc キャンセル
+
+[G0738]　位置：src/views.js:177
+中：牌型表　/　基础光值 × 倍率
+英：Hands  /  base × mult
+日：役一覧　/　基本光値 × 倍率
+
+[G0739]　位置：src/views.js:179
+中：计分牌面值加入基础值。J Q K 计 10，A 计 11，可接低端或高端。
+英：Add scoring ranks. J Q K count 10. A counts 11, high or low.
+日：採点札の数字を基本値に加算。J Q K は 10、A は 11 で上下どちらにもつながります。
+
+[G0740]　位置：src/views.js:181
+中：火种尚存
+英：The fire lives
+日：火種はまだ残る
+
+[G0741]　位置：src/views.js:181
+中：进度保存在当前设备。放弃后无法继续这一局。
+英：Progress stays on this device. Abandoning ends this run.
+日：進行はこの端末に保存されます。放棄するとこの局は続けられません。
+
+[G0742]　位置：src/views.js:183
+中：继续当前局
+英：Keep playing
+日：この局を続ける
+
+[G0743]　位置：src/views.js:184
+中：保存并回主厅
+英：Save & leave
+日：保存して主殿へ
+
+[G0744]　位置：src/views.js:185
+中：放弃此局
+英：Abandon
+日：この局を放棄
+
+[G0745]　位置：src/views.js:185
+中：放弃旧局并开始
+英：Abandon & start
+日：前の局を放棄して開始
+
+[G0746]　位置：src/views.js:191
+中：示例持有 × 1  /  CKB 测试网  /  圣物 Cell · L1 铸造
+英：Sample holding × 1 · Testnet · Minted L1 relic Cell
+日：例の保有 × 1  /  CKB テストネット  /  聖物 Cell · L1 鋳造
+
+[G0747]　位置：src/views.js:192
+中：交易路径 · 模拟
+英：Trade route · SIM
+日：取引の経路 · 模擬
+
+[G0748]　位置：src/views.js:194
+中：本场层数 
+英：Stacks 
+日：この戦いの層 
+
+[G0749]　位置：src/views.js:194
+中：按携带顺序触发
+英：Triggers in equip order
+日：持ち込み順に発動
+
+[G0750]　位置：src/views.js:197
+中：CKB 朝圣　·　模拟
+英：CKB pilgrimage · SIM
+日：CKB 巡礼　·　模擬
+
+[G0751]　位置：src/views.js:197
+中：测试网　/　对局 Cell　/　示例持有，无需真实钱包
+英：Testnet · Run Cell · Sample holdings · No wallet
+日：テストネット　/　対局 Cell　/　例の保有、ウォレット不要
+
+[G0752]　位置：src/views.js:199
+中：正式流程需签名并占用 CKB 容量和网络费。等待区块稳定后，由区块哈希与 out point 派生种子。此处使用本地固定种子。
+英：A real run requires a signature, CKB capacity and fees. A stable block hash and out point derive its seed. This demo uses a fixed seed.
+日：正式な流れには署名と CKB の容量、手数料が要ります。ブロックが確定するとブロックハッシュと out point からシードが決まります。ここではローカルの固定シードを使います。
+
+[G0753]　位置：src/views.js:201
+中：重新检查
+英：Recheck
+日：再確認
+
+[G0754]　位置：src/views.js:201
+中：模拟签名
+英：Simulate signature
+日：署名を模擬
+
+[G0755]　位置：src/views.js:203
+中：对局 Cell 待确认　·　模拟
+英：Run Cell pending · SIM
+日：対局 Cell 確認待ち　·　模擬
+
+[G0756]　位置：src/views.js:203
+中：区块重组时暂停提交，重新检查开局所在区块。
+英：Pause submissions on reorg. Recheck the opening block.
+日：再編成時は提出を止め、開局したブロックを再確認します。
+
+[G0757]　位置：src/views.js:205
+中：演示试排，不入卷　
+英：Test hand only  
+日：試しの並べのみ、記録しない　
+
+[G0758]　位置：src/views.js:205
+中：模拟确认并出发
+英：Confirm & begin
+日：模擬で確定して出発
+
+[G0759]　位置：src/views.js:207
+中：牌库
+英：Deck
+日：デッキ
+
+[G0760]　位置：src/views.js:207
+中：为保护暗牌，仅显示数量，不列出牌序。
+英：Counts only to protect veiled draws.
+日：伏せ札を守るため、枚数のみ表示します。
+
+[G0761]　位置：src/views.js:208
+中：剩余 
+英：Remaining 
+日：残り 
+
+[G0762]　位置：src/views.js:208
+中：　·　焚毁 
+英：  /  Ashes 
+日：　·　焼却 
+
+[G0763]　位置：src/views.js:210
+中：仅移除本局明牌，不影响钱包收藏。本次不补牌。
+英：Remove visible cards from this run only. No refill.
+日：この局の表向きの札だけを取り除きます。ウォレットのコレクションには影響せず、補充もしません。
+
+[G0764]　位置：src/views.js:211
+中：确认焚页
+英：Remove cards
+日：焼却を確定
+
+[G0765]　位置：src/views.js:213
+中：拨火
+英：Extra discard
+日：捨て追加
+
+[G0766]　位置：src/views.js:214
+中：本场出牌 +1　/　消耗 5 E
+英：+1 hand for 5 E
+日：この戦いのプレイ +1　/　5 E
+
+[G0767]　位置：src/views.js:214
+中：本场弃牌 +1　/　消耗 3 E
+英：+1 discard for 3 E
+日：この戦いの捨て +1　/　3 E
+
+[G0768]　位置：src/views.js:219
+中：镜像可通过 CKBFS 的内容版本与校验值核对来源。本地包未发布到 CKBFS，也无法替代钱包、节点或运营服务。
+英：Check mirror content version and digest against CKBFS. This local build is unpublished and cannot replace wallets, nodes or payment services.
+日：ミラーの内容のバージョンと検証値は CKBFS で照合できます。このローカル版は CKBFS に公開されておらず、ウォレット・ノード・運営の代わりにはなりません。
+
+[G0769]　位置：src/views.js:220
+中：圣物交易　·　模拟
+英：Relic trade · SIM
+日：聖物の取引　·　模擬
+
+[G0770]　位置：src/views.js:220
+中：示例
+英：example
+日：例
+
+[G0771]　位置：src/views.js:220
+中：L1 挂单锁定圣物。可走 L1 或 Fiber 支付 EMB。付款与卡牌交付同时成功或一起取消。本预览没有真实余额或支付。
+英：An L1 listing locks the relic. Pay EMB via L1 or Fiber. Payment and delivery settle together or cancel. No live balance.
+日：L1 の出品が聖物をロックします。EMB は L1 でも Fiber でも支払え、支払いと受け渡しは同時に成立するか一緒に取り消されます。このプレビューには実際の残高も支払いもありません。
+
+[G0772]　位置：src/views.js:221
+中：重放证据　·　模拟
+英：Replay evidence · SIM
+日：再生の証拠　·　模擬
+
+[G0773]　位置：src/views.js:221
+中：固定种子
+英：Fixed seed
+日：固定シード
+
+[G0774]　位置：src/views.js:221
+中：正式局须核对开局 Cell、装备、按序操作和结果 Cell，由 CKB-VM 重放。领取另看铸造交易。这里没有真实交易或浏览器链接。
+英：CKB-VM checks the opening Cell, loadout, ordered tape and result. Minting is a separate transaction. No transaction exists here.
+日：正式な局では開局 Cell、装備、順序どおりの操作、結果 Cell を CKB-VM が再生して確認します。受け取りは別の鋳造取引です。ここには実際の取引はありません。
+
+[G0775]　位置：src/views.js:222
+中：支付路径　·　模拟
+英：Settlement · SIM
+日：支払い経路　·　模擬
+
+[G0776]　位置：src/views.js:222
+中：原支付或交易状态仍未知。仅查询原支付及关联 Cell，不能重发。
+英：Unknown. Inspect only the original payment and related Cells. Do not resend.
+日：状態不明。元の支払いと関連 Cell のみ確認し、再送しないでください。
+
+[G0777]　位置：src/views.js:222
+中：示例 8 EMB，领取费用 0，L1 有效期 24 小时。通道终态才算到账。无通道则走 L1，过期退回。异常先查原交易，不重发。
+英：Sample 8 EMB, claim fee 0, L1 window 24 hours. Only final channel status counts. With no channel, claim on L1 before expiry. Inspect before retrying.
+日：例：8 EMB、受け取り手数料 0、L1 の有効期間 24 時間。チャネルの最終状態でのみ着金扱い。チャネルがなければ期限前に L1 で受け取ります。再試行の前に確認を。
+
+[G0778]　位置：src/views.js:223
+中：对决残卷　·　模拟
+英：Duel tape · SIM
+日：対決の残巻　·　模擬
+
+[G0779]　位置：src/views.js:223
+中：已揭示样例片段　/　
+英：Revealed excerpt  /  
+日：公開済みの抜粋　/　
+
+[G0780]　位置：src/views.js:223
+中：保留余火，先出顺子 264，再出对子 60。
+英：Save fire: straight 264, then pair 60.
+日：余火を温存：ストレート 264、次にワンペア 60。
+
+[G0781]　位置：src/views.js:223
+中：消耗 2 E，顺子 66 × 7 = 462。
+英：Spent 2 E: straight 66 × 7 = 462.
+日：2 E 消費：ストレート 66 × 7 = 462。
+
+[G0782]　位置：src/views.js:223
+中： 终局余火含首领奖励。
+英： Final fire includes boss reward.
+日： 最終の余火はボス報酬を含みます。
+
+[G0783]　位置：src/views.js:225
+中：模拟 L1 领取
+英：Claim · SIM
+日：受け取り · 模擬
+
+[G0784]　位置：gallery.js:7
+中：浮雕光影
+英：Relief
+日：浮き彫りの光
+
+[G0785]　位置：gallery.js:7
+中：视差全息
+英：Parallax holo
+日：視差ホロ
+
+[G0786]　位置：gallery.js:9
+中：光影强度
+英：Relief depth
+日：浮き彫りの強さ
+
+[G0787]　位置：gallery.js:9
+中：视差强度
+英：Parallax depth
+日：視差の強さ
+
+[G0788]　位置：gallery.js:11
+中：普通
+英：Plain
+日：通常
+
+[G0789]　位置：gallery.js:11
+中：闪箔
+英：Foil
+日：箔押し
+
+[G0790]　位置：gallery.js:11
+中：整副手牌
+英：Whole hand
+日：手札全体
+
+[G0791]　位置：gallery.js:11
+中：试穿预览
+英：Try-on preview
+日：試着プレビュー
+
+[G0792]　位置：gallery.js:83
+中：暂停转动
+英：Pause spin
+日：回転を止める
+
+[G0793]　位置：gallery.js:83
+中：自动转动
+英：Auto spin
+日：自動回転
+
+[G0794]　位置：gallery.js:85
+中：返回牌桌 →
+英：Back to the table →
+日：卓へ戻る →
+
+[G0795]　位置：gallery.js:85
+中：返回主厅 →
+英：Back to the hall →
+日：主殿へ戻る →
+
+[G0796]　位置：gallery.js:136
+中： · 全套 52 张
+英： · Full set of 52
+日： · 52 枚フルセット
+
+[G0797]　位置：gallery.js:137
+中：　·　运营方商店，L1 一笔交易
+英：  ·  the operator's shop, one L1 transaction
+日：　·　運営の店、L1 の取引一つ
+
+[G0798]　位置：gallery.js:146
+中：正在连接链上商店…
+英：Reaching the shop on chain…
+日：オンチェーンの店に接続中…
+
+[G0799]　位置：gallery.js:179
+中：已装备
+英：Equipped
+日：装備中
+
+[G0800]　位置：gallery.js:179
+中：已拥有
+英：Owned
+日：所持
+
+[G0801]　位置：gallery.js:179
+中：试穿中
+英：Trying on
+日：試着中
+
+[G0802]　位置：gallery.js:180
+中：使用中
+英：In use
+日：使用中
+
+[G0803]　位置：gallery.js:180
+中：装备整套
+英：Equip set
+日：セットを装備
+
+[G0804]　位置：gallery.js:180
+中：购买整套  
+英：Buy the set  
+日：セットを購入  
+
+[G0805]　位置：gallery.js:190
+中：卡面工坊
+英：Card Atelier
+日：カ ー ド 工 房
+
+[G0806]　位置：gallery.js:194
+中：移动指针或滑动大图查看材质　·　← → 切换卡牌
+英：Move the pointer or swipe the card to see its finish  ·  ← → to change cards
+日：ポインタを動かすかカードをスワイプして質感を見る　·　← → でカード切り替え
+
+[G0807]　位置：gallery.js:195
+中：卡面以代币形式存进你的钱包，只改变卡牌外观，不影响规则。
+英：The set is a token in your wallet. It changes how the cards look, never the rules.
+日：セットはウォレット内のトークンです。カードの見た目だけを変え、ルールには影響しません。
+
+[G0808]　位置：gallery.js:196
+中：用 EMB 购买
+英：Buy with EMB
+日：EMB で購入
+
+[G0809]　位置：gallery.js:198
+中：极限倾角
+英：Extreme tilt
+日：最大の傾き
+
+[G0810]　位置：gallery.js:198
+中：依次查看四个最大倾角
+英：Show the four largest tilts in turn
+日：四つの最大の傾きを順に見る
+
+[G0811]　位置：gallery.js:199
+中：大图
+英：Large view
+日：拡大表示
+
+[G0812]　位置：gallery.js:199
+中：卡面系列
+英：Card sets
+日：カードセット
+
+[G0813]　位置：gallery.js:199
+中：选择花色
+英：Choose a suit
+日：スートを選ぶ
+
+[G0814]　位置：gallery.js:199
+中：材质
+英：Finish
+日：質感
+
+
+==================== 二、契页（长夜契约规则） ====================
+
+[P00-名]　位置：src/folio.js catalog 0
+中：星图残页
+英：Star Shard
+日：星図の残頁
+
+[P00-效]　位置：src/folio.js catalog 0
+中：顺子、同花、同花顺倍率 +3，其余牌型 +1。
+英：Straights, flushes and straight flushes gain +3 mult. Other hands gain +1.
+日：ストレート、フラッシュ、ストレートフラッシュの倍率 +3、ほかの役は +1。
+
+[P01-名]　位置：src/folio.js catalog 1
+中：新月机芯
+英：Lunar Gear
+日：新月の機芯
+
+[P01-效]　位置：src/folio.js catalog 1
+中：计分的新月牌光值 +16，有印记再 +8。
+英：Scoring Luna cards gain 16 light, plus 8 more if sealed.
+日：採点する新月の札の光値 +16、印があればさらに +8。
+
+[P02-名]　位置：src/folio.js catalog 2
+中：长明烛
+英：Vigil Flame
+日：長明の燭
+
+[P02-效]　位置：src/folio.js catalog 2
+中：添火费用 −1，每次添火额外 +5 倍率。
+英：Stoking costs 1 less and adds 5 extra mult.
+日：添火の費用 −1、添火ごとに倍率 +5。
+
+[P03-名]　位置：src/folio.js catalog 3
+中：亡者名录
+英：The Departed
+日：亡者の名簿
+
+[P03-效]　位置：src/folio.js catalog 3
+中：本场每弃掉 3 张牌，倍率 +1。
+英：+1 mult per 3 cards discarded this fight.
+日：この戦いで 3 枚捨てるごとに倍率 +1。
+
+[P04-名]　位置：src/folio.js catalog 4
+中：双生镜契
+英：Twin Mirrors
+日：双生の鏡契
+
+[P04-效]　位置：src/folio.js catalog 4
+中：首张计分牌再次计分。每有两张其他镜契，再多覆盖一张。
+英：Retrigger the first scoring card, and one more per two other Mirror pages.
+日：最初の採点札をもう一度採点。ほかの鏡契二枚ごとに、もう一枚。
+
+[P05-名]　位置：src/folio.js catalog 5
+中：无名之页
+英：The Nameless
+日：名もなき頁
+
+[P05-效]　位置：src/folio.js catalog 5
+中：倍率 ×1.5，有烬痕时 ×1.8。每场开始扣 2 余火。
+英：×1.5 mult, or ×1.8 with Cinder Marks. Pay 2 fire at the start of each fight.
+日：倍率 ×1.5、燼痕があれば ×1.8。毎戦の開始時に余火 2 を払う。
+
+[P06-名]　位置：src/folio.js catalog 6
+中：灰烬抄本
+英：Ash Manuscript
+日：灰燼の写本
+
+[P06-效]　位置：src/folio.js catalog 6
+中：每持有一种不同的契约，倍率 +2。
+英：+2 mult per distinct covenant.
+日：異なる契約一つごとに倍率 +2。
+
+[P07-名]　位置：src/folio.js catalog 7
+中：午夜时刻表
+英：Last Train
+日：真夜中の時刻表
+
+[P07-效]　位置：src/folio.js catalog 7
+中：打出两对或葫芦，光值 +30，弃牌次数 +1。
+英：Two pair or full house gives +30 light and one discard.
+日：ツーペアかフルハウスで光値 +30、捨て回数 +1。
+
+[P08-名]　位置：src/folio.js catalog 8
+中：铜钥遗契
+英：Brass Key
+日：銅鍵の遺契
+
+[P08-效]　位置：src/folio.js catalog 8
+中：每剩一次弃牌，倍率 +3。
+英：+3 mult for each remaining discard.
+日：残りの捨て回数一つごとに倍率 +3。
+
+[P09-名]　位置：src/folio.js catalog 9
+中：雾城星图
+英：Mist Atlas
+日：霧の都の星図
+
+[P09-效]　位置：src/folio.js catalog 9
+中：每张计分的日轮牌，倍率 +3。
+英：+3 mult per scoring Sol card.
+日：採点する日輪の札一枚ごとに倍率 +3。
+
+[P10-名]　位置：src/folio.js catalog 10
+中：绯红烛泪
+英：Red Tears
+日：緋色の燭涙
+
+[P10-效]　位置：src/folio.js catalog 10
+中：每张计分的荆棘牌，余火 +1。每手最多 +2。
+英：Scoring Spina cards earn 1 fire each, up to 2 per play.
+日：採点する荊棘の札一枚ごとに余火 +1、一手につき最大 +2。
+
+[P11-名]　位置：src/folio.js catalog 11
+中：发条之眼
+英：Clockwork Eye
+日：ぜんまいの目
+
+[P11-效]　位置：src/folio.js catalog 11
+中：Q、K 计分时，光值 +10，倍率 +2。
+英：Scoring queens and kings add 10 light and 2 mult each.
+日：Q、K が採点されると光値 +10、倍率 +2。
+
+[P12-名]　位置：src/folio.js catalog 12
+中：墓园晚钟
+英：Last Bell
+日：墓地の晩鐘
+
+[P12-效]　位置：src/folio.js catalog 12
+中：一次打出 5 张时倍率 ×1.3。
+英：×1.3 mult when playing 5 cards.
+日：一度に 5 枚出すと倍率 ×1.3。
+
+[P13-名]　位置：src/folio.js catalog 13
+中：月下密约
+英：Midnight Pact
+日：月下の密約
+
+[P13-效]　位置：src/folio.js catalog 13
+中：每持有 4 余火，倍率 +1。
+英：+1 mult per 4 fire held.
+日：余火 4 につき倍率 +1。
+
+[P14-名]　位置：src/folio.js catalog 14
+中：天球仪
+英：Armillary
+日：天球儀
+
+[P14-效]　位置：src/folio.js catalog 14
+中：以顺子、同花或同花顺达标，该牌型升一级。
+英：Clear with a straight, flush or straight flush to level that hand up.
+日：ストレート、フラッシュ、ストレートフラッシュで目標達成すると、その役が一段階上がる。
+
+[P15-名]　位置：src/folio.js catalog 15
+中：星轨注疏
+英：Star Notes
+日：星軌の注疏
+
+[P15-效]　位置：src/folio.js catalog 15
+中：光值增加当前牌型等级 ×15。
+英：+15 light per level of your played hand.
+日：出した役のレベル × 15 の光値。
+
+[P16-名]　位置：src/folio.js catalog 16
+中：铸月风箱
+英：Bellows
+日：鋳月のふいご
+
+[P16-效]　位置：src/folio.js catalog 16
+中：倍率 +1。每手首张参与计分且无印的新月牌，获得铜印。
+英：+1 mult. Stamp the first unsealed scoring Luna each play with copper.
+日：倍率 +1。毎手、最初に採点された無印の新月の札に銅印。
+
+[P17-名]　位置：src/folio.js catalog 17
+中：铆钉手札
+英：Rivet Book
+日：鋲打ちの手記
+
+[P17-效]　位置：src/folio.js catalog 17
+中：倍率 +2，整副牌每有 4 张带印记的牌再 +1。
+英：+2 mult and 1 more per 4 sealed cards in the deck.
+日：倍率 +2、デッキの印付きの札 4 枚ごとにさらに +1。
+
+[P18-名]　位置：src/folio.js catalog 18
+中：引火泵
+英：Fire Pump
+日：引火のポンプ
+
+[P18-效]　位置：src/folio.js catalog 18
+中：添火费用 −1，额外 +5 倍率。超出目标每 25% 得 2 余火，每场最多 8。
+英：Stoke costs 1 less, gives 5 extra mult. Earn 2 fire per 25% over target, up to 8.
+日：添火の費用 −1、倍率 +5。目標を 25% 超えるごとに余火 2、一戦に最大 8。
+
+[P19-名]　位置：src/folio.js catalog 19
+中：青石碑铭
+英：Epitaph
+日：青石の碑銘
+
+[P19-效]　位置：src/folio.js catalog 19
+中：每弃一张圣骸牌，下一手倍率 +3。
+英：Discarding an Ossa card banks +3 mult for the next hand.
+日：聖骸の札を捨てるごとに、次の一手の倍率 +3。
+
+[P20-名]　位置：src/folio.js catalog 20
+中：守墓人
+英：Gravekeeper
+日：墓守
+
+[P20-效]　位置：src/folio.js catalog 20
+中：增弃费用 −2，上限 +1。光值 +3，本场每弃一张再 +1。
+英：An extra discard costs 2 less. Raise its limit by one. +3 light, and 1 more per card discarded this fight.
+日：捨て追加の費用 −2、上限 +1。光値 +3、この戦いで一枚捨てるごとにさらに +1。
+
+[P21-名]　位置：src/folio.js catalog 21
+中：回声镜
+英：Echo Glass
+日：木霊の鏡
+
+[P21-效]　位置：src/folio.js catalog 21
+中：复制右邻契页的能力，不能连续复制回声镜。保留本页品相。
+英：Copy the ability to the right, except another Echo. Keep this edition.
+日：右隣の契頁の能力を写す。木霊の鏡を連続して写すことはできない。この頁の装丁は保つ。
+
+[P22-名]　位置：src/folio.js catalog 22
+中：空白契书
+英：Blank Deed
+日：白紙の契書
+
+[P22-效]　位置：src/folio.js catalog 22
+中：烬痕上限 +5。每层烬痕使倍率 +1。
+英：Mark limit +5. Gain +1 mult per Cinder Mark.
+日：燼痕の上限 +5。燼痕一つごとに倍率 +1。
+
+[P23-名]　位置：src/folio.js catalog 23
+中：缺角星盘
+英：Broken Sky
+日：欠けた星盤
+
+[P23-效]　位置：src/folio.js catalog 23
+中：顺子和同花只需 4 张，也适用于同花顺。
+英：Straights and flushes require just four cards, including straight flushes.
+日：ストレートとフラッシュは 4 枚でよい。ストレートフラッシュにも適用。
+
+[P24-名]　位置：src/folio.js catalog 24
+中：双生手札
+英：Twin Journals
+日：双生の手記
+
+[P24-效]　位置：src/folio.js catalog 24
+中：同花判定时，荆棘牌视为日轮牌，其他契页仍按原花色。计分的日轮与荆棘牌倍率 +1，每手最多 2 张。
+英：In flushes, Spina cards count as Sol. Other pages still read the printed suit. Scoring Sol and Spina cards gain +1 mult, up to 2 per play.
+日：フラッシュの判定では荊棘の札を日輪として数える。ほかの契頁は印刷どおりのスート。採点する日輪と荊棘の札は倍率 +1、一手につき 2 枚まで。
+
+[P25-名]　位置：src/folio.js catalog 25
+中：金珠算盘
+英：Abacus
+日：金珠の算盤
+
+[P25-效]　位置：src/folio.js catalog 25
+中：打出的每一张牌都参与计分，包括副牌。每张计分牌倍率 +1，每手最多 2 张。
+英：Every card played scores, even kickers. Scoring cards gain +1 mult, up to 2 per play.
+日：出したすべての札が採点される（キッカーも）。採点札は倍率 +1、一手につき 2 枚まで。
+
+[P26-名]　位置：src/folio.js catalog 26
+中：飞页
+英：Loose Leaf
+日：飛び頁
+
+[P26-效]　位置：src/folio.js catalog 26
+中：顺子可以跳过一个点数，仅限一次。
+英：A straight may skip one rank, once.
+日：ストレートは一度だけ数字を一つ飛ばせる。
+
+[P27-名]　位置：src/folio.js catalog 27
+中：复利之树
+英：Money Tree
+日：複利の樹
+
+[P27-效]　位置：src/folio.js catalog 27
+中：每打出一次两对，此页永久累积 +1 倍率，持续到本局结束。
+英：Each two pair adds 1 mult to this page for the rest of this run.
+日：ツーペアを出すたびに、この頁は局の終わりまで倍率 +1 を蓄える。
+
+[P28-名]　位置：src/folio.js catalog 28
+中：残烛
+英：Last Wick
+日：燃え残りの燭
+
+[P28-效]　位置：src/folio.js catalog 28
+中：初持有 9 段烛芯，每段 +1 倍率。每场开始烧掉一段，耗尽消失。
+英：9 wick segments, +1 mult each. Burns one as each fight begins. Lost at zero.
+日：芯 9 節、一節ごとに倍率 +1。毎戦の開始時に一節燃え、尽きると消える。
+
+[P29-名]　位置：src/folio.js catalog 29
+中：守夜名册
+英：Night Watch
+日：夜警の名簿
+
+[P29-效]　位置：src/folio.js catalog 29
+中：每次持有此页并击败守窗人，乘数增加 0.3，初始 ×1。
+英：Starts at ×1 mult. Add 0.3 for each Warden cleared while held.
+日：初めは ×1。保持したまま守窓人を倒すたびに 0.3 増える。
+
+[P30-名]　位置：src/folio.js catalog 30
+中：将熄之火
+英：Fading Flame
+日：消えかけの火
+
+[P30-效]　位置：src/folio.js catalog 30
+中：倍率 ×2。每场结束有 1/6 的概率熄灭。
+英：×2 mult. A 1 in 6 chance to go out after each fight.
+日：倍率 ×2。毎戦の終わりに 1/6 の確率で消える。
+
+[P31-名]　位置：src/folio.js catalog 31
+中：流金怀表
+英：Gilded Watch
+日：流金の懐中時計
+
+[P31-效]　位置：src/folio.js catalog 31
+中：持有期间每过一场，此页售价增加 2 余火。每持有 3 场，倍率 +2。
+英：Resale value rises by 2 fire after each fight. +2 mult for every 3 fights held.
+日：保持中、戦いが一つ過ぎるごとに売値が余火 2 上がる。3 戦保持するごとに倍率 +2。
+
+[P32-名]　位置：src/folio.js catalog 32
+中：献祭之庭
+英：Offering
+日：献祭の庭
+
+[P32-效]　位置：src/folio.js catalog 32
+中：开场摧毁右邻可出售的契页，将其售价的三倍永久累积为倍率。
+英：At fight start consume the sellable page on the right. Bank three times its sale value as mult for the rest of the run.
+日：戦闘開始時、右隣の売却できる契頁を壊し、その売値の三倍を局の終わりまで倍率として蓄える。
+
+[P33-名]　位置：src/folio.js catalog 33
+中：匣中之冠
+英：Hidden Crown
+日：匣の中の冠
+
+[P33-效]　位置：src/folio.js catalog 33
+中：每留一张 Q 或 K 在手中，倍率 ×1.3。
+英：Each queen or king held in hand gives ×1.3 mult.
+日：手札に残した Q か K 一枚ごとに倍率 ×1.3。
+
+[P34-名]　位置：src/folio.js catalog 34
+中：终夜来函
+英：Final Notice
+日：終夜の書状
+
+[P34-效]　位置：src/folio.js catalog 34
+中：本场最后一次出牌，倍率 ×3。
+英：×3 mult on your last hand of the fight.
+日：この戦いの最後の一手は倍率 ×3。
+
+[P35-名]　位置：src/folio.js catalog 35
+中：戴面具的经纪人
+英：The Broker
+日：仮面の仲買人
+
+[P35-效]　位置：src/folio.js catalog 35
+中：持有期间每刷新一次拍卖行，此页累积 +1.5 倍率，向下取整。
+英：Gain 1.5 mult for each auction reroll while held, rounded down.
+日：保持中、オークションを更新するたびに倍率 +1.5 を蓄える（切り捨て）。
+
+[P36-名]　位置：src/folio.js catalog 36
+中：无尽书阶
+英：Infinite Tome
+日：無尽の書階
+
+[P36-效]　位置：src/folio.js catalog 36
+中：契页位 +1，每场出牌次数 +1。
+英：One extra page slot and one extra hand each fight.
+日：契頁枠 +1、毎戦のプレイ回数 +1。
+
+[P37-名]　位置：src/folio.js catalog 37
+中：永夜日蚀
+英：Eclipse
+日：永夜の日蝕
+
+[P37-效]　位置：src/folio.js catalog 37
+中：每场首次出牌，所有计分牌额外计分一次。
+英：Retrigger all scoring cards on the first play of each fight.
+日：毎戦の最初の一手で、採点札すべてをもう一度採点。
+
+[P38-名]　位置：src/folio.js catalog 38
+中：焚书风暴
+英：Book Pyre
+日：焚書の嵐
+
+[P38-效]　位置：src/folio.js catalog 38
+中：本局每弃过 6 张牌，每张计分牌光值 +1。
+英：Scoring cards gain 1 light per 6 cards discarded this run.
+日：この局で 6 枚捨てるごとに、採点札一枚ごとの光値 +1。
+
+[P39-名]　位置：src/folio.js catalog 39
+中：天平执掌者
+英：Keeper of Scales
+日：天秤の執政
+
+[P39-效]　位置：src/folio.js catalog 39
+中：烬痕上限 +5。每层烬痕使本页乘数增加 0.2，初始 ×1。
+英：Mark limit +5. Starts at ×1 mult. Add 0.2 per Cinder Mark.
+日：燼痕の上限 +5。初めは ×1、燼痕一つごとに 0.2 増える。
+
+[P40-名]　位置：src/folio.js catalog 40
+中：群星共轨
+英：Convergence
+日：群星の共軌
+
+[P40-效]　位置：src/folio.js catalog 40
+中：所有牌型以高一级的数值计分。每场开始扣 1 余火。
+英：All hand types count one level higher. Pay 1 fire at the start of each fight.
+日：すべての役を一段階上の値で採点。毎戦の開始時に余火 1 を払う。
+
+[P41-名]　位置：src/folio.js catalog 41
+中：北辰
+英：Polaris
+日：北辰
+
+[P41-效]　位置：src/folio.js catalog 41
+中：指定一种牌型，升一级。
+英：Raise a chosen hand by one level.
+日：選んだ役を一段階上げる。
+
+[P42-名]　位置：src/folio.js catalog 42
+中：换季
+英：Turning Seasons
+日：季節の移ろい
+
+[P42-效]　位置：src/folio.js catalog 42
+中：选 1 至 2 张手牌，改为指定花色。
+英：Change the suit of 1 or 2 selected cards.
+日：選んだ 1〜2 枚のスートを変える。
+
+[P43-名]　位置：src/folio.js catalog 43
+中：焚页
+英：Burn a Page
+日：焚頁
+
+[P43-效]　位置：src/folio.js catalog 43
+中：将 1 至 2 张选中的手牌移出牌组，当下不补牌。
+英：Remove 1 or 2 selected cards from the deck. No immediate draw.
+日：選んだ 1〜2 枚をデッキから取り除く。すぐには補充しない。
+
+[P44-名]　位置：src/folio.js catalog 44
+中：蝶影
+英：Butterfly Echo
+日：蝶の影
+
+[P44-效]　位置：src/folio.js catalog 44
+中：选一张牌，连同印记复制进牌组。
+英：Copy a selected card and its seal into your deck.
+日：選んだ一枚を印ごとデッキに複写する。
+
+[P45-名]　位置：src/folio.js catalog 45
+中：烙印
+英：Imprint
+日：烙印
+
+[P45-效]　位置：src/folio.js catalog 45
+中：选一张手牌，随机赋予一种印记，覆盖原印。
+英：Replace the seal on a selected card with a random one.
+日：選んだ一枚の印を無作為な印に替える。
+
+[P46-名]　位置：src/folio.js catalog 46
+中：断契
+英：Release
+日：断契
+
+[P46-效]　位置：src/folio.js catalog 46
+中：消去最多 3 层烬痕。
+英：Clear up to 3 Cinder Marks.
+日：燼痕を最大 3 消す。
+
+[P47-名]　位置：src/folio.js catalog 47
+中：灵魂碎晶
+英：Soul Shard
+日：魂の欠晶
+
+[P47-效]　位置：src/folio.js catalog 47
+中：只在拍卖行使用。从尚未现身的传说页中选一张，须留有空位。
+英：At auction, choose one unseen legendary page. Keep a slot free.
+日：オークションでのみ使用。まだ現れていない伝説の契頁から一枚選ぶ。空き枠が必要。
+
+[P48-名]　位置：src/folio.js catalog 48
+中：初火之书
+英：First Flame
+日：初火の書
+
+[P48-效]　位置：src/folio.js catalog 48
+中：四种花色各 13 张，共 52 张。
+英：The classic deck of 52. Four suits, 13 cards each.
+日：四スート 13 枚ずつ、計 52 枚の基本デッキ。
+
+[P49-名]　位置：src/folio.js catalog 49
+中：日月双卷
+英：Sun & Moon
+日：日月の双巻
+
+[P49-效]　位置：src/folio.js catalog 49
+中：只保留日轮和新月，每张两份，共 52 张。
+英：Two copies each of Sol and Luna, 52 cards.
+日：日輪と新月のみ、各二枚ずつ計 52 枚。
+
+[P50-名]　位置：src/folio.js catalog 50
+中：铜铸纪事
+英：Copper Codex
+日：銅鋳の記
+
+[P50-效]　位置：src/folio.js catalog 50
+中：移除所有 2、3、4，剩余 40 张全部带铜印。
+英：No 2s, 3s or 4s. All 40 cards carry copper seals.
+日：2、3、4 を除き、残る 40 枚すべてに銅印。
+
+[P51-名]　位置：src/folio.js catalog 51
+中：烬痕之书
+英：Book of Cinders
+日：燼痕の書
+
+[P51-效]　位置：src/folio.js catalog 51
+中：初始携带 5 层烬痕和 22 余火，上限 +10。第二场起蔓延。
+英：Start with 5 Cinder Marks and 22 fire. Limit +10. Marks spread from fight two.
+日：燼痕 5 と余火 22 で開始。上限 +10。第二戦から燼痕が増える。
+
+[P52-名]　位置：src/folio.js catalog 52
+中：观星手札
+英：Astrolabe
+日：星見の手記
+
+[P52-效]　位置：src/folio.js catalog 52
+中：顺子、同花、同花顺从 2 级开始。高牌和对子无法升级。
+英：Straights, flushes and straight flushes start at level 2. High card and pair cannot level up.
+日：ストレート、フラッシュ、ストレートフラッシュはレベル 2 から。ハイカードとワンペアは上がらない。
+
+[P53-名]　位置：src/folio.js catalog 53
+中：契页封包
+英：Page Pack
+日：契頁の封包
+
+[P53-效]　位置：src/folio.js catalog 53
+中：揭开 3 张契页，选择 1 张。需要契页空位。
+英：Choose one of three pages. Requires a free page slot.
+日：契頁三枚から一枚を選ぶ。契頁の空き枠が必要。
+
+[P54-名]　位置：src/folio.js catalog 54
+中：秘术封包
+英：Arcana Pack
+日：秘術の封包
+
+[P54-效]　位置：src/folio.js catalog 54
+中：揭开 3 张秘术，选择 1 张。需要秘术空位。
+英：Choose one of three arcana. Requires a free arcana slot.
+日：秘術三つから一つを選ぶ。秘術の空き枠が必要。
+
+[P55-名]　位置：src/folio.js catalog 55
+中：印记封包
+英：Seal Pack
+日：印の封包
+
+[P55-效]　位置：src/folio.js catalog 55
+中：从 4 张带印记的牌中挑选最多 2 张加入牌组。
+英：Add up to two of four sealed cards to your deck.
+日：印付きの札四枚から最大二枚をデッキに加える。
+
+[P56-名]　位置：src/folio.js catalog 56
+中：引路人
+英：The Guide
+日：導き手
+
+[P56-效]　位置：src/folio.js catalog 56
+中：达成目标，剩余出牌次数转为余火。
+英：Reach the target to earn fire for unused hands.
+日：目標を達成すると、残ったプレイ回数が余火になる。
+
+[P57-名]　位置：src/folio.js catalog 57
+中：司库女爵
+英：The Treasurer
+日：司庫の女爵
+
+[P57-效]　位置：src/folio.js catalog 57
+中：下一场将直面本夜的守窗人。
+英：A Warden awaits in the next fight.
+日：次の戦いで今夜の守窓人が待つ。
+
+[P58-名]　位置：src/folio.js catalog 58
+中：守门人
+英：The Gatekeeper
+日：門番
+
+[P58-效]　位置：src/folio.js catalog 58
+中：圣骸牌的基础光值归零，印记和契页依然生效。
+英：Ossa cards grant no base light. Seals and pages still work.
+日：聖骸の札の基本光値は 0。印と契頁は有効。
+
+[P59-名]　位置：src/folio.js catalog 59
+中：失声修士
+英：The Mute Monk
+日：声なき修道士
+
+[P59-效]　位置：src/folio.js catalog 59
+中：出牌后额外丢失剩余手牌中最后摸入的一张。
+英：After each play, lose the last dealt card still held.
+日：出すたびに、手札に残る最後に引いた札をもう一枚失う。
+
+[P60-名]　位置：src/folio.js catalog 60
+中：无眼圣女
+英：The Eyeless Saint
+日：目なき聖女
+
+[P60-效]　位置：src/folio.js catalog 60
+中：必须出 5 张，手牌不足则全出。添火费用 +1。
+英：Play five cards, or all if fewer remain. Stoking costs 1 more.
+日：必ず 5 枚出す（足りなければすべて）。添火の費用 +1。
+
+[P61-名]　位置：src/folio.js catalog 61
+中：鸦面藏家
+英：Raven Collector
+日：仮面の収集家
+
+[P61-效]　位置：src/folio.js catalog 61
+中：离场时拿走余下最贵的契页，同价取左。守窗人将获得相应诅咒。
+英：Takes the most expensive remaining page, leftmost on ties. It curses the next Warden fight.
+日：去り際に残った最も高い契頁を持ち去る（同額なら左）。守窓人がその呪いを得る。
+
+[P62-名]　位置：src/folio.js catalog 62
+中：烬金拍卖行
+英：Ash Auction
+日：燼金のオークション
+
+[P62-效]　位置：src/folio.js catalog 62
+中：契页从左至右生效。可出售、换位，或用余火消去烬痕。
+英：Pages resolve left to right. Reorder, sell or spend fire to clear marks.
+日：契頁は左から順に発動。売却、並べ替え、余火で燼痕を消せる。
+
+[P63-名]　位置：src/folio.js catalog 63
+中：永夜沙漏
+英：Endless Night
+日：永夜の砂時計
+
+[P63-效]　位置：src/folio.js catalog 63
+中：第九场后，可以结算，也可以继续挑战。
+英：After nine fights, cash out or enter the endless nights.
+日：九戦の後、精算するか永夜へ進むかを選ぶ。
+
+
+==================== 三、契页效果（v0.3 已部署规则） ====================
+
+[D00]　位置：src/folio.js deployed 0
+中：顺子、同花、同花顺倍率 +12，其余牌型 +1。
+英：Straights, flushes and straight flushes gain +12 mult. Other hands gain +1.
+日：ストレート、フラッシュ、ストレートフラッシュの倍率 +12、ほかの役は +1。
+
+[D01]　位置：src/folio.js deployed 1
+中：计分的新月牌光值 +16。
+英：Scoring Luna cards gain 16 light.
+日：採点する新月の札の光値 +16。
+
+[D02]　位置：src/folio.js deployed 2
+中：倍率 +1，本局每添火 3 次再 +1。
+英：+1 mult, and 1 more per 3 stokes this run.
+日：倍率 +1、この局で 3 回添火するごとにさらに +1。
+
+[D03]　位置：src/folio.js deployed 3
+中：本场每弃掉 1 张牌，光值 +2。
+英：+2 light per card discarded this fight.
+日：この戦いで一枚捨てるごとに光値 +2。
+
+[D04]　位置：src/folio.js deployed 4
+中：首张计分牌再次计分。
+英：Retrigger the first scoring card.
+日：最初の採点札をもう一度採点。
+
+[D05]　位置：src/folio.js deployed 5
+中：倍率 ×2。每场开始扣 2 余火。
+英：×2 mult. Pay 2 fire at the start of each fight.
+日：倍率 ×2。毎戦の開始時に余火 2 を払う。
+
+[D06]　位置：src/folio.js deployed 6
+中：倍率 +3。
+英：+3 mult.
+日：倍率 +3。
+
+[D07]　位置：src/folio.js deployed 7
+中：打出两对或葫芦，光值 +30。
+英：Two pair or full house gives +30 light.
+日：ツーペアかフルハウスで光値 +30。
+
+[D08]　位置：src/folio.js deployed 8
+中：每剩一次弃牌，倍率 +2。
+英：+2 mult for each remaining discard.
+日：残りの捨て回数一つごとに倍率 +2。
+
+[D09]　位置：src/folio.js deployed 9
+中：每张计分的日轮牌，倍率 +3。
+英：+3 mult per scoring Sol card.
+日：採点する日輪の札一枚ごとに倍率 +3。
+
+[D10]　位置：src/folio.js deployed 10
+中：每张计分的荆棘牌，倍率 ×1.15。
+英：×1.15 mult per scoring Spina card.
+日：採点する荊棘の札一枚ごとに倍率 ×1.15。
+
+[D11]　位置：src/folio.js deployed 11
+中：Q、K 计分时，光值 +15，倍率 +2。
+英：Scoring queens and kings add 15 light and 2 mult each.
+日：Q、K が採点されると光値 +15、倍率 +2。
+
+[D12]　位置：src/folio.js deployed 12
+中：一次打出 5 张时倍率 ×1.3。
+英：×1.3 mult when playing 5 cards.
+日：一度に 5 枚出すと倍率 ×1.3。
+
+[D13]　位置：src/folio.js deployed 13
+中：每持有 8 余火，倍率 +1。
+英：+1 mult per 8 fire held.
+日：余火 8 につき倍率 +1。
+
+
+==================== 四、诅咒 ====================
+
+[C00]　位置：src/folio.js curses 0
+中：目标 +10%
+英：Target +10%
+日：目標 +10%
+
+[C01]　位置：src/folio.js curses 1
+中：两对、葫芦减半
+英：Two pair / full house halved
+日：ツーペア・フルハウス半減
+
+[C02]　位置：src/folio.js curses 2
+中：弃牌 −1
+英：−1 discard
+日：捨て −1
+
+[C03]　位置：src/folio.js curses 3
+中：日轮失光
+英：Sol muted
+日：日輪が失光
+
+[C04]　位置：src/folio.js curses 4
+中：荆棘失光
+英：Spina muted
+日：荊棘が失光
+
+[C05]　位置：src/folio.js curses 5
+中：Q、K 失光
+英：Q and K muted
+日：Q・K が失光
+
+[C06]　位置：src/folio.js curses 6
+中：打出五张减半
+英：Five played halved
+日：5 枚出すと半減
+
+[C07]　位置：src/folio.js curses 7
+中：开场 −3 余火
+英：Pay 3 fire
+日：開始時 余火 −3
+
+[C08]　位置：src/folio.js curses 8
+中：顺子、同花及同花顺减半
+英：Straights & flushes halved
+日：ストレート・フラッシュ系半減
+
+[C09]　位置：src/folio.js curses 9
+中：目标 +10%
+英：Target +10%
+日：目標 +10%
+
+[C10]　位置：src/folio.js curses 10
+中：新月失光
+英：Luna muted
+日：新月が失光
+
+[C11]　位置：src/folio.js curses 11
+中：带印牌失光
+英：Sealed cards muted
+日：印付きの札が失光
+
+[C12]　位置：src/folio.js curses 12
+中：添火 +1
+英：Stoke +1
+日：添火 +1
+
+[C13]　位置：src/folio.js curses 13
+中：圣骸失光
+英：Ossa muted
+日：聖骸が失光
+
+[C14]　位置：src/folio.js curses 14
+中：增弃 +2
+英：Extra discard +2
+日：捨て追加 +2
+
+[C15]　位置：src/folio.js curses 15
+中：重复首项或目标 +15%
+英：Echo first or target +15%
+日：最初の呪いを繰り返す、なければ目標 +15%
+
+[C16]　位置：src/folio.js curses 16
+中：开场 −2 余火
+英：Pay 2 fire
+日：開始時 余火 −2
+
+[C17]　位置：src/folio.js curses 17
+中：顺子、同花减半
+英：Straight / flush halved
+日：ストレート・フラッシュ半減
+
+[C18]　位置：src/folio.js curses 18
+中：日轮、荆棘失光
+英：Sol & Spina muted
+日：日輪・荊棘が失光
+
+[C19]　位置：src/folio.js curses 19
+中：目标 +15%
+英：Target +15%
+日：目標 +15%
+
+[C20]　位置：src/folio.js curses 20
+中：顺子减半
+英：Straight halved
+日：ストレート半減
+
+[C21]　位置：src/folio.js curses 21
+中：两对减半
+英：Two pair halved
+日：ツーペア半減
+
+[C22]　位置：src/folio.js curses 22
+中：开场 −2 余火
+英：Pay 2 fire
+日：開始時 余火 −2
+
+[C23]　位置：src/folio.js curses 23
+中：目标 +15%
+英：Target +15%
+日：目標 +15%
+
+[C24]　位置：src/folio.js curses 24
+中：目标 +20%
+英：Target +20%
+日：目標 +20%
+
+[C25]　位置：src/folio.js curses 25
+中：开场 −4 余火
+英：Pay 4 fire
+日：開始時 余火 −4
+
+[C26]　位置：src/folio.js curses 26
+中：目标 +15%
+英：Target +15%
+日：目標 +15%
+
+[C27]　位置：src/folio.js curses 27
+中：K 失光
+英：Kings muted
+日：K が失光
+
+[C28]　位置：src/folio.js curses 28
+中：出牌 −1
+英：−1 hand
+日：プレイ −1
+
+[C29]　位置：src/folio.js curses 29
+中：目标 +10%
+英：Target +10%
+日：目標 +10%
+
+
+==================== 五、卡牌标题（52 张） ====================
+
+[K00]　位置：cards.json 0（英文界面显示花色与点数）
+中：双生灯盏
+英：日轮 2
+日：双子の灯
+
+[K01]　位置：cards.json 1（英文界面显示花色与点数）
+中：驿路风车
+英：日轮 3
+日：駅路の風車
+
+[K02]　位置：cards.json 2（英文界面显示花色与点数）
+中：琥珀鹿
+英：日轮 4
+日：琥珀の鹿
+
+[K03]　位置：cards.json 3（英文界面显示花色与点数）
+中：天穹钟楼
+英：日轮 5
+日：天穹の鐘楼
+
+[K04]　位置：cards.json 4（英文界面显示花色与点数）
+中：落日鲸
+英：日轮 6
+日：落日の鯨
+
+[K05]　位置：cards.json 5（英文界面显示花色与点数）
+中：烬羽
+英：日轮 7
+日：燼羽
+
+[K06]　位置：cards.json 6（英文界面显示花色与点数）
+中：黑日长桥
+英：日轮 8
+日：黒日の長橋
+
+[K07]　位置：cards.json 7（英文界面显示花色与点数）
+中：浮空方舟
+英：日轮 9
+日：浮空の方舟
+
+[K08]　位置：cards.json 8（英文界面显示花色与点数）
+中：黄金城
+英：日轮 10
+日：黄金の都
+
+[K09]　位置：cards.json 9（英文界面显示花色与点数）
+中：逐日者
+英：日轮 J
+日：日を追う者
+
+[K10]　位置：cards.json 10（英文界面显示花色与点数）
+中：晨曦女皇
+英：日轮 Q
+日：曙光の女帝
+
+[K11]　位置：cards.json 11（英文界面显示花色与点数）
+中：狮心君主
+英：日轮 K
+日：獅子心の君主
+
+[K12]　位置：cards.json 12（英文界面显示花色与点数）
+中：初火之种
+英：日轮 A
+日：初火の種
+
+[K13]　位置：cards.json 13（英文界面显示花色与点数）
+中：镜湖双舟
+英：新月 2
+日：鏡湖の双舟
+
+[K14]　位置：cards.json 14（英文界面显示花色与点数）
+中：星轨仪
+英：新月 3
+日：星軌儀
+
+[K15]　位置：cards.json 15（英文界面显示花色与点数）
+中：睡莲庭院
+英：新月 4
+日：睡蓮の庭
+
+[K16]　位置：cards.json 16（英文界面显示花色与点数）
+中：银狐
+英：新月 5
+日：銀狐
+
+[K17]　位置：cards.json 17（英文界面显示花色与点数）
+中：冬夜列车
+英：新月 6
+日：冬夜の列車
+
+[K18]　位置：cards.json 18（英文界面显示花色与点数）
+中：潮汐之井
+英：新月 7
+日：潮汐の井戸
+
+[K19]　位置：cards.json 19（英文界面显示花色与点数）
+中：海上灯塔
+英：新月 8
+日：海の灯台
+
+[K20]　位置：cards.json 20（英文界面显示花色与点数）
+中：银翼鸮
+英：新月 9
+日：銀翼の梟
+
+[K21]　位置：cards.json 21（英文界面显示花色与点数）
+中：长夜教堂
+英：新月 10
+日：長夜の教会
+
+[K22]　位置：cards.json 22（英文界面显示花色与点数）
+中：观星学徒
+英：新月 J
+日：星見の弟子
+
+[K23]　位置：cards.json 23（英文界面显示花色与点数）
+中：无眼圣女
+英：新月 Q
+日：目なき聖女
+
+[K24]　位置：cards.json 24（英文界面显示花色与点数）
+中：霜誓之王
+英：新月 K
+日：霜誓の王
+
+[K25]　位置：cards.json 25（英文界面显示花色与点数）
+中：月之门
+英：新月 A
+日：月の門
+
+[K26]　位置：cards.json 26（英文界面显示花色与点数）
+中：双面契约
+英：荆棘 2
+日：双面の契約
+
+[K27]　位置：cards.json 27（英文界面显示花色与点数）
+中：猩红圣杯
+英：荆棘 3
+日：緋の聖杯
+
+[K28]　位置：cards.json 28（英文界面显示花色与点数）
+中：蔷薇迷宫
+英：荆棘 4
+日：薔薇の迷宮
+
+[K29]　位置：cards.json 29（英文界面显示花色与点数）
+中：夜巡黑猫
+英：荆棘 5
+日：夜回りの黒猫
+
+[K30]　位置：cards.json 30（英文界面显示花色与点数）
+中：血棘信使
+英：荆棘 6
+日：血棘の使者
+
+[K31]　位置：cards.json 31（英文界面显示花色与点数）
+中：烛影舞会
+英：荆棘 7
+日：燭影の舞踏会
+
+[K32]　位置：cards.json 32（英文界面显示花色与点数）
+中：囚鸟
+英：荆棘 8
+日：囚われの鳥
+
+[K33]　位置：cards.json 33（英文界面显示花色与点数）
+中：赤鳞长蛇
+英：荆棘 9
+日：赤鱗の大蛇
+
+[K34]　位置：cards.json 34（英文界面显示花色与点数）
+中：永夜古堡
+英：荆棘 10
+日：永夜の古城
+
+[K35]　位置：cards.json 35（英文界面显示花色与点数）
+中：绯色乐师
+英：荆棘 J
+日：緋色の楽師
+
+[K36]　位置：cards.json 36（英文界面显示花色与点数）
+中：蔷薇女侯
+英：荆棘 Q
+日：薔薇の女侯
+
+[K37]　位置：cards.json 37（英文界面显示花色与点数）
+中：黑棘大公
+英：荆棘 K
+日：黒棘の大公
+
+[K38]　位置：cards.json 38（英文界面显示花色与点数）
+中：荆棘之心
+英：荆棘 A
+日：荊棘の心臓
+
+[K39]　位置：cards.json 39（英文界面显示花色与点数）
+中：引魂双烛
+英：圣骸 2
+日：魂導きの双燭
+
+[K40]　位置：cards.json 40（英文界面显示花色与点数）
+中：遗忘之书
+英：圣骸 3
+日：忘却の書
+
+[K41]　位置：cards.json 41（英文界面显示花色与点数）
+中：守墓犬
+英：圣骸 4
+日：墓守の犬
+
+[K42]　位置：cards.json 42（英文界面显示花色与点数）
+中：翡翠沙漏
+英：圣骸 5
+日：翡翠の砂時計
+
+[K43]　位置：cards.json 43（英文界面显示花色与点数）
+中：冥河摆渡
+英：圣骸 6
+日：冥河の渡し
+
+[K44]　位置：cards.json 44（英文界面显示花色与点数）
+中：龙骨山谷
+英：圣骸 7
+日：竜骨の谷
+
+[K45]　位置：cards.json 45（英文界面显示花色与点数）
+中：千年古树
+英：圣骸 8
+日：千年の古木
+
+[K46]　位置：cards.json 46（英文界面显示花色与点数）
+中：亡灵战马
+英：圣骸 9
+日：亡霊の軍馬
+
+[K47]　位置：cards.json 47（英文界面显示花色与点数）
+中：地下王座
+英：圣骸 10
+日：地下の玉座
+
+[K48]　位置：cards.json 48（英文界面显示花色与点数）
+中：执灯修士
+英：圣骸 J
+日：灯持ちの修道士
+
+[K49]　位置：cards.json 49（英文界面显示花色与点数）
+中：翡翠祭司
+英：圣骸 Q
+日：翡翠の祭司
+
+[K50]　位置：cards.json 50（英文界面显示花色与点数）
+中：青焰古王
+英：圣骸 K
+日：青焔の古王
+
+[K51]　位置：cards.json 51（英文界面显示花色与点数）
+中：不灭圣匣
+英：圣骸 A
+日：不滅の聖匣
+
+
+==================== 六、配乐与卡面套装 ====================
+
+[M0]　位置：src/soundtrack.js
+中：12A · 空王座
+英：12A · The Vacant Throne
+日：12A · 空の玉座
+
+[M1]　位置：src/soundtrack.js
+中：12B · 王旗进军
+英：12B · Banner of Ash
+日：12B · 灰の軍旗
+
+[M2]　位置：src/soundtrack.js
+中：12C · 赤鬃疾驰
+英：12C · Scarlet Pursuit
+日：12C · 緋の疾走
+
+[M3]　位置：src/soundtrack.js
+中：12D · 焚冠之战
+英：12D · Crown in Flames
+日：12D · 焔の冠
+
+[M4]　位置：src/soundtrack.js
+中：12E · 余烬挽歌
+英：12E · Vigil by the Fire
+日：12E · 余燼の挽歌
+
+[M5]　位置：src/soundtrack.js
+中：12 · Fantasy Choir 2
+英：12 · Fantasy Choir 2
+日：12 · Fantasy Choir 2
+
+[S0]　位置：skins.js
+中：灰烬圣堂
+英：Ashen Cathedral
+日：灰  燼  聖  堂
+
+[S1]　位置：skins.js
+中：花庭绘卷
+英：Garden Court
+日：花庭の絵巻
+
+[S2]　位置：skins.js
+中：星轨仪
+英：Orrery
+日：星軌儀
+
+[S3]　位置：skins.js
+中：蚀夜绘卷
+英：Eclipse Ink
+日：蝕夜の絵巻
+
+[S4]　位置：skins.js
+中：鎏金圣银
+英：Gilded Silver
+日：鍍金の聖銀
+
+
+==================== 七、官方网站 ====================
+
+[W-nav.trailer]　位置：site/index.html · site/site.js
+中：预告
+英：Trailer
+日：予告編
+
+[W-nav.world]　位置：site/index.html · site/site.js
+中：世界
+英：World
+日：世界
+
+[W-nav.play]　位置：site/index.html · site/site.js
+中：玩法
+英：How to play
+日：遊び方
+
+[W-nav.modes]　位置：site/index.html · site/site.js
+中：模式
+英：Modes
+日：モード
+
+[W-nav.chain]　位置：site/index.html · site/site.js
+中：链上
+英：On chain
+日：オンチェーン
+
+[W-nav.gallery]　位置：site/index.html · site/site.js
+中：画廊
+英：Gallery
+日：ギャラリー
+
+[W-nav.music]　位置：site/index.html · site/site.js
+中：原声
+英：Music
+日：音楽
+
+[W-nav.faq]　位置：site/index.html · site/site.js
+中：问答
+英：FAQ
+日：Q&A
+
+[W-cta.play]　位置：site/index.html · site/site.js
+中：开始游戏
+英：Play
+日：プレイ
+
+[W-hero.kicker]　位置：site/index.html · site/site.js
+中：灰烬圣堂 · 卡牌构筑
+英：The Ashen Cathedral · a deckbuilder
+日：灰燼の聖堂 · デッキ構築
+
+[W-hero.tagline]　位置：site/index.html · site/site.js
+中：在长夜尽头的圣堂里，一副牌，是你与讨债人之间唯一的东西。
+英：In a cathedral at the end of the night, a single deck is all that stands between you and the Collector.
+日：夜の果ての聖堂で、一組の札だけがあなたと取り立て人のあいだに立つ。
+
+[W-cta.trailer]　位置：site/index.html · site/site.js
+中：观看预告
+英：Watch the trailer
+日：予告編を見る
+
+[W-hero.fine]　位置：site/index.html · site/site.js
+中：免费 · 浏览器即玩 · 游戏从 CKB 区块链上读取
+英：Free · in your browser · the game is read from the CKB blockchain
+日：無料 · ブラウザで遊べる · ゲームは CKB ブロックチェーンから読み込まれます
+
+[W-hero.fast]　位置：site/index.html · site/site.js
+中：快速版本
+英：Quick copy
+日：簡易版
+
+[W-trailer.kicker]　位置：site/index.html · site/site.js
+中：预告片
+英：Trailer
+日：予告編
+
+[W-trailer.title]　位置：site/index.html · site/site.js
+中：点燃长夜
+英：Kindle the night
+日：長夜に火を
+
+[W-world.kicker]　位置：site/index.html · site/site.js
+中：世界
+英：The world
+日：世界
+
+[W-world.title]　位置：site/index.html · site/site.js
+中：余烬未熄
+英：The embers are not out
+日：余燼はまだ消えていない
+
+[W-world.p1]　位置：site/index.html · site/site.js
+中：灰烬圣堂建在长夜的尽头。守窗人看守着每一扇彩窗，讨债人记着每一笔账。
+英：The Ashen Cathedral stands at the end of the night. The Wardens keep every stained-glass window; the Collector keeps every account.
+日：灰燼の聖堂は夜の果てに建っている。守窓人はすべての薔薇窓を守り、取り立て人はすべての勘定を覚えている。
+
+[W-world.p2]　位置：site/index.html · site/site.js
+中：你手里只有一副五十二张的牌，和一点余火。打出牌型，点亮光值，在九场之内还清账额——否则，火就灭了。
+英：All you hold is a deck of fifty-two cards and a little fire. Play hands, kindle light, and pay what you owe within nine fights. Or the fire goes out.
+日：手にあるのは五十二枚の札と、わずかな余火だけ。役を作り、光値を灯し、九戦のうちに借りを返せ。さもなくば火は消える。
+
+[W-world.quote]　位置：site/index.html · site/site.js
+中：「长夜很长，火还没灭。」
+英：“The night is long; the fire is not out.”
+日：「夜は長い、火はまだ消えていない。」
+
+[W-play.kicker]　位置：site/index.html · site/site.js
+中：玩法
+英：How to play
+日：遊び方
+
+[W-play.title]　位置：site/index.html · site/site.js
+中：一手牌，一场夜
+英：One hand, one night
+日：ひと手、ひと夜
+
+[W-play.s1.t]　位置：site/index.html · site/site.js
+中：组出牌型
+英：Build a hand
+日：役を作る
+
+[W-play.s1.p]　位置：site/index.html · site/site.js
+中：从八张手牌里选出最多五张：对子、顺子、同花……牌型决定这一手的基础光值与倍率。
+英：Pick up to five of your eight cards: a pair, a straight, a flush… The hand sets this play's base light and mult.
+日：八枚の手札から最大五枚を選ぶ。ペア、ストレート、フラッシュ……役がこの手の基礎光値と倍率を決める。
+
+[W-play.s2.t]　位置：site/index.html · site/site.js
+中：光值 × 倍率
+英：Light × Mult
+日：光値 × 倍率
+
+[W-play.s2.p]　位置：site/index.html · site/site.js
+中：每张牌、每页契页都会添上光值或倍率，两者相乘就是这一手的分数。达到守窗人的目标，这一场就过了。
+英：Every card and every page adds light or mult, and the two multiply into the hand's score. Reach the Warden's target and the fight is won.
+日：札と契頁が光値や倍率を加え、二つを掛け合わせたものがこの手の得点。守窓人の目標に届けば勝ち。
+
+[W-play.s3.t]　位置：site/index.html · site/site.js
+中：契页改写规则
+英：Pages bend the rules
+日：契頁がルールを書き換える
+
+[W-play.s3.p]　位置：site/index.html · site/site.js
+中：开局选三页本命契页，在拍卖行里再添。它们依次生效，组合起来会改写整局的算法。
+英：Choose three pages to start, and buy more at auction. They take effect in order, and together they rewrite how a run adds up.
+日：最初に三枚の契頁を選び、競売でさらに加える。順に効果を発揮し、組み合わせで一局の計算を書き換える。
+
+[W-play.s4.t]　位置：site/index.html · site/site.js
+中：午夜拍卖行
+英：The midnight auction
+日：真夜中の競売
+
+[W-play.s4.p]　位置：site/index.html · site/site.js
+中：过关后剩下的出牌次数化为余火。在拍卖行里用余火买契页、消烬痕，为下一场做准备。
+英：Plays you did not need become fire. At auction, spend it on pages and on clearing Cinder Marks before the next fight.
+日：使わなかった手番は余火になる。競売で余火を使って契頁を買い、燼痕を消して次の戦いに備える。
+
+[W-modes.kicker]　位置：site/index.html · site/site.js
+中：模式
+英：Modes
+日：モード
+
+[W-modes.title]　位置：site/index.html · site/site.js
+中：六种入夜的方式
+英：Six ways into the night
+日：夜に入る六つの道
+
+[W-modes.m1.t]　位置：site/index.html · site/site.js
+中：长夜契约
+英：Nocturne
+日：長夜の契約
+
+[W-modes.m1.p]　位置：site/index.html · site/site.js
+中：三夜九场的完整旅程。藏家的咒印、守窗人的封印，过了第九场还有永夜。
+英：The full journey: three nights, nine fights. Curses, the Raven Collector, the Wardens' seals, and past the ninth, the endless night.
+日：三夜九戦の旅。呪印、仮面の収集家、守窓人の封印、そして九戦の先には永夜。
+
+[W-modes.m2.t]　位置：site/index.html · site/site.js
+中：经典快局
+英：Classic
+日：クラシック
+
+[W-modes.m2.p]　位置：site/index.html · site/site.js
+中：九场、三位守窗人、午夜拍卖行。与链上对局相同的规则，随开随玩。
+英：Nine fights, three Wardens, the midnight auction. The same rules as a run on chain, ready whenever you are.
+日：九戦、三人の守窓人、真夜中の競売。オンチェーン対局と同じルールで、すぐに遊べる。
+
+[W-modes.m3.t]　位置：site/index.html · site/site.js
+中：朝圣 · CKB
+英：Pilgrimage · CKB
+日：巡礼 · CKB
+
+[W-modes.m3.p]　位置：site/index.html · site/site.js
+中：把一局记在 CKB 上：种子来自区块，结果任何人都能复算。
+英：Record a run on CKB: its seed comes from a block, and anyone can replay the result.
+日：一局を CKB に記録する。シードはブロックから生まれ、結果は誰でも再計算できる。
+
+[W-modes.m4.t]　位置：site/index.html · site/site.js
+中：神选试炼 · PvP
+英：Trial · PvP
+日：神選の試練 · PvP
+
+[W-modes.m4.p]　位置：site/index.html · site/site.js
+中：两位玩家打同一个种子，在链上提交、揭示、结算，以卡牌为注。
+英：Two players play the same seed, commit, reveal and settle on chain, with cards at stake.
+日：二人が同じシードで遊び、チェーン上でコミット、公開、精算する。賭けるのは札。
+
+[W-modes.m5.t]　位置：site/index.html · site/site.js
+中：卡面工坊
+英：Atelier
+日：カード工房
+
+[W-modes.m5.p]　位置：site/index.html · site/site.js
+中：花庭绘卷、星轨仪、蚀夜绘卷、鎏金圣银——四套卡面，带视差全息与闪箔。
+英：Garden Court, Orrery, Eclipse Ink, Gilded Silver: four card sets, with parallax holo and foil.
+日：花庭の絵巻、星軌儀、蝕夜の絵巻、鍍金の聖銀。視差ホロと箔押しの四つのカードセット。
+
+[W-modes.m6.t]　位置：site/index.html · site/site.js
+中：新手教学
+英：Tutorial
+日：チュートリアル
+
+[W-modes.m6.p]　位置：site/index.html · site/site.js
+中：一步一步认识牌型、契页与守窗人，几分钟就能入局。
+英：Learn hands, pages and Wardens step by step, and be at the table in minutes.
+日：役、契頁、守窓人を一歩ずつ。数分で卓につける。
+
+[W-chain.kicker]　位置：site/index.html · site/site.js
+中：链上
+英：On chain
+日：オンチェーン
+
+[W-chain.title]　位置：site/index.html · site/site.js
+中：整个游戏，都在链上
+英：The whole game lives on chain
+日：ゲームのすべてがチェーン上に
+
+[W-chain.p1.t]　位置：site/index.html · site/site.js
+中：每一局都可验证
+英：Every run can be checked
+日：すべての対局を検証できる
+
+[W-chain.p1.p]　位置：site/index.html · site/site.js
+中：规则引擎在链上的合约里复算你的对局，分数无法作假。
+英：The rules engine replays your run inside a contract on chain. A score cannot be faked.
+日：ルールエンジンがチェーン上のコントラクトで対局を再計算する。得点は偽れない。
+
+[W-chain.p2.t]　位置：site/index.html · site/site.js
+中：你的契页属于你
+英：Your pages are yours
+日：契頁はあなたのもの
+
+[W-chain.p2.p]　位置：site/index.html · site/site.js
+中：契页与卡面是你钱包里的链上资产，可以交易、对决、收藏。
+英：Pages and card sets are assets in your wallet, to trade, to stake in a duel, to keep.
+日：契頁とカードセットはウォレットの中のオンチェーン資産。交換も、対決の賭けも、収集もできる。
+
+[W-chain.p3.t]　位置：site/index.html · site/site.js
+中：网站本身也在链上
+英：The site itself is on chain
+日：サイトそのものもチェーン上に
+
+[W-chain.p3.p]　位置：site/index.html · site/site.js
+中：全部 274 个文件存于 CKBFS，点「开始游戏」后逐笔从区块读出、校验指纹再运行。
+英：All 274 files live in CKBFS. Press Play and they are read block by block, checked against their fingerprints, and run.
+日：274 個のファイルすべてが CKBFS にある。「プレイ」を押すと、ブロックから一件ずつ読み出し、指紋を照合して動かす。
+
+[W-chain.p4.t]　位置：site/index.html · site/site.js
+中：不想用钱包也能玩
+英：No wallet? Play anyway
+日：ウォレットなしでも遊べる
+
+[W-chain.p4.p]　位置：site/index.html · site/site.js
+中：本地练习、长夜契约、新手教学都不需要钱包。
+英：Practice, Nocturne and the tutorial need no wallet.
+日：練習、長夜の契約、チュートリアルにウォレットは要らない。
+
+[W-chain.note]　位置：site/index.html · site/site.js
+中：目前运行在 CKB 测试网，测试币没有价值。
+英：Running on CKB testnet for now; test coins have no value.
+日：現在は CKB テストネットで稼働中。テストコインに価値はありません。
+
+[W-gallery.kicker]　位置：site/index.html · site/site.js
+中：画廊
+英：Gallery
+日：ギャラリー
+
+[W-gallery.title]　位置：site/index.html · site/site.js
+中：圣堂里的一夜
+英：A night in the cathedral
+日：聖堂の一夜
+
+[W-gallery.faces]　位置：site/index.html · site/site.js
+中：五十二张牌面，四种花色：日轮、新月、荆棘、圣骸。
+英：Fifty-two faces in four suits: Sol, Luna, Spina, Ossa.
+日：五十二枚の札、四つの紋：日輪、新月、荊棘、聖骸。
+
+[W-music.kicker]　位置：site/index.html · site/site.js
+中：原声
+英：Soundtrack
+日：サウンドトラック
+
+[W-music.title]　位置：site/index.html · site/site.js
+中：十二号变奏
+英：Variations on No. 12
+日：十二番の変奏
+
+[W-music.credit]　位置：site/index.html · site/site.js
+中：基于 César da Rocha《Fantasy Choir 2》（CC0）编配，配乐随场景无缝切换。
+英：Arranged from “Fantasy Choir 2” by César da Rocha (CC0); the score moves with every scene.
+日：César da Rocha「Fantasy Choir 2」（CC0）をもとに編曲。音楽は場面ごとに途切れなく移り変わる。
+
+[W-faq.kicker]　位置：site/index.html · site/site.js
+中：问答
+英：FAQ
+日：Q&A
+
+[W-faq.title]　位置：site/index.html · site/site.js
+中：入夜之前
+英：Before nightfall
+日：夜が来る前に
+
+[W-faq.q1]　位置：site/index.html · site/site.js
+中：需要钱包吗？
+英：Do I need a wallet?
+日：ウォレットは必要？
+
+[W-faq.a1]　位置：site/index.html · site/site.js
+中：本地练习、长夜契约、新手教学都不需要。上链对局、对决和卡面购买需要一个 CKB 钱包，例如 JoyID 或 MetaMask。
+英：Not for practice, Nocturne or the tutorial. Runs on chain, duels and card sets need a CKB wallet such as JoyID or MetaMask.
+日：練習、長夜の契約、チュートリアルには不要です。オンチェーン対局、対決、カードセットの購入には JoyID や MetaMask などの CKB ウォレットが必要です。
+
+[W-faq.q2]　位置：site/index.html · site/site.js
+中：要花钱吗？
+英：Does it cost anything?
+日：お金はかかる？
+
+[W-faq.a2]　位置：site/index.html · site/site.js
+中：游戏免费。目前运行在 CKB 测试网上，测试币没有价值，可以在水龙头免费领取，新玩家还能领到一笔赞助。
+英：The game is free. It runs on CKB testnet, where coins have no value and come free from a faucet; new players can claim a starter grant too.
+日：ゲームは無料です。CKB テストネットで動いており、テストコインに価値はなく、フォーセットで無料でもらえます。新しいプレイヤーには支援金もあります。
+
+[W-faq.q3]　位置：site/index.html · site/site.js
+中：为什么第一次打开要等几秒？
+英：Why does it take a few seconds the first time?
+日：初回に数秒かかるのはなぜ？
+
+[W-faq.a3]　位置：site/index.html · site/site.js
+中：游戏是从 CKB 区块链上一笔一笔读出来的，每个文件都要校验指纹。读过的文件会缓存，下次几乎立即打开。也可以先玩快速版本。
+英：The game is read from the CKB blockchain a transaction at a time, and every file's fingerprint is checked. What has been read is cached, so the next visit opens almost at once. The quick copy is there too.
+日：ゲームは CKB ブロックチェーンから一件ずつ読み出され、すべてのファイルの指紋を照合しているからです。読んだファイルはキャッシュされ、次回はほぼすぐに開きます。簡易版もあります。
+
+[W-faq.q4]　位置：site/index.html · site/site.js
+中：手机能玩吗？
+英：Can I play on a phone?
+日：スマホで遊べる？
+
+[W-faq.a4]　位置：site/index.html · site/site.js
+中：横屏可以玩；推荐使用电脑浏览器以获得最佳体验。
+英：In landscape, yes; a desktop browser gives the best experience.
+日：横向きなら遊べます。最良の体験にはパソコンのブラウザをおすすめします。
+
+[W-faq.q5]　位置：site/index.html · site/site.js
+中：开源吗？
+英：Is it open source?
+日：オープンソース？
+
+[W-faq.a5]　位置：site/index.html · site/site.js
+中：规则引擎、链上合约和网站代码都在 GitHub 上开源（Apache-2.0）。
+英：The rules engine, the contracts and the site are open source on GitHub (Apache-2.0).
+日：ルールエンジン、コントラクト、サイトのコードは GitHub で公開しています（Apache-2.0）。
+
+[W-final.title]　位置：site/index.html · site/site.js
+中：火还没灭
+英：The fire is not out
+日：火はまだ消えていない
+
+[W-foot.docs]　位置：site/index.html · site/site.js
+中：链上原理
+英：How it lives on chain
+日：オンチェーンの仕組み
+
+[W-foot.credits]　位置：site/index.html · site/site.js
+中：致谢
+英：Credits
+日：クレジット
+
+[W-foot.fine]　位置：site/index.html · site/site.js
+中：© 2026 EMBERS · 灰烬圣堂。代码以 Apache-2.0 开源。
+英：© 2026 EMBERS · The Ashen Cathedral. Code under Apache-2.0.
+日：© 2026 EMBERS · 灰燼の聖堂。コードは Apache-2.0 で公開。
+
+
+==================== 八、链上加载页 ====================
+
+[L-title]　位置：game/public/ckbfs/loader.js
+中：EMBERS · 灰烬圣堂
+英：EMBERS · The Ashen Cathedral
+日：EMBERS · 灰燼の聖堂
+
+[L-word]　位置：game/public/ckbfs/loader.js
+中：余烬
+英：EMBERS
+日：余燼
+
+[L-go]　位置：game/public/ckbfs/loader.js
+中：入　局
+英：Enter
+日：入　場
+
+[L-home]　位置：game/public/ckbfs/loader.js
+中：官网
+英：Website
+日：公式サイト
+
+[L-hosted]　位置：game/public/ckbfs/loader.js
+中：快速版本
+英：Quick copy
+日：簡易版
+
+[L-docs]　位置：game/public/ckbfs/loader.js
+中：原理
+英：How it works
+日：仕組み
+
+[L-facts]　位置：game/public/ckbfs/loader.js
+中：链上凭据
+英：On-chain record
+日：チェーン上の記録
+
+[L-lead]　位置：game/public/ckbfs/loader.js
+中：此页不含游戏本体：每一个文件都存在 CKB 测试网上，逐笔读出、校验后运行
+英：This page holds no game: every file lives on CKB testnet, read a transaction at a time, checked, then run
+日：このページにゲーム本体はありません。すべてのファイルは CKB テストネット上にあり、一件ずつ読み出し検証してから動かします
+
+[L-find]　位置：game/public/ckbfs/loader.js
+中：在链上寻找余烬
+英：Seeking the embers on chain
+日：チェーン上で余燼を探しています
+
+[L-ready]　位置：game/public/ckbfs/loader.js
+中：余火已燃起
+英：The embers are lit
+日：余火が灯りました
+
+[L-again]　位置：game/public/ckbfs/loader.js
+中：再试一次
+英：Try again
+日：もう一度
+
+[L-warm]　位置：game/public/ckbfs/loader.js
+中：余温尚在
+英：Still warm from last time
+日：前回の余熱が残っています
+
+[L-lore.0]　位置：game/public/ckbfs/loader.js
+中：守窗人点亮了第一盏灯
+英：The Warden lights the first lamp
+日：守窓人が最初の灯をともす
+
+[L-lore.1]　位置：game/public/ckbfs/loader.js
+中：契页从灰里浮起
+英：Pages rise out of the ash
+日：契頁が灰から浮かびあがる
+
+[L-lore.2]　位置：game/public/ckbfs/loader.js
+中：讨债人还在来的路上
+英：The Collector is still on the road
+日：取り立て人はまだ道の途中
+
+[L-lore.3]　位置：game/public/ckbfs/loader.js
+中：每一页都对过它的指纹
+英：Every page checked against its fingerprint
+日：すべての頁を指紋で照合した
+
+[L-lore.4]　位置：game/public/ckbfs/loader.js
+中：长夜很长，火还没灭
+英：The night is long; the fire is not out
+日：夜は長い、火はまだ消えていない
+
+[L-lore.5]　位置：game/public/ckbfs/loader.js
+中：彩窗记得每一位来客
+英：The rose window remembers every guest
+日：薔薇窓はすべての客を覚えている
+
+[L-lore.6]　位置：game/public/ckbfs/loader.js
+中：圣骸不语，烛火作答
+英：The relics keep silent; the candles answer
+日：聖骸は語らず、燭火が答える
+
+[L-lore.7]　位置：game/public/ckbfs/loader.js
+中：不经人手，只经区块
+英：No hand between you and the blocks
+日：人の手を介さず、ブロックだけを通る
+
+[L-nosw]　位置：game/public/ckbfs/loader.js
+中：这个浏览器不支持 Service Worker 或 DecompressionStream。
+英：This browser lacks service workers or DecompressionStream.
+日：このブラウザは Service Worker か DecompressionStream に対応していません。

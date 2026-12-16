@@ -23,6 +23,7 @@
 | 钱包、交易、Fiber | [`../game/src`](../game/src)：`chain/*.ts` 和对局控制器 `game.ts`，由 `chain/index.ts` 打包到 `web/chain/`（需要先在 `../game` 运行 `npm ci`）。 |
 | CKBFS 镜像加载页 | [`../game/public/ckbfs`](../game/public/ckbfs)，复制到 `web/ckbfs/`。 |
 | 日文 | `src/lang-ja.js`，以英文文本为键；缺少词条时 `qa/lang.mjs` 会失败。 |
+| 全部文案 | `node qa/copy-export.mjs ../docs/copy` 把玩家能看到的全部文字（游戏、契页、诅咒、卡牌标题、配乐、卡面套装、官网、链上加载页）按编号导出为一份中英日对照的纯文本 `docs/copy/embers-copy.txt`，供润色；`embers-copy.map.json` 记录每个编号在哪个文件。 |
 
 同一张牌桌跑两套规则：带扩展的 v4（长夜契约），以及已部署的 v0.3 规则，也就是对局合约校验的规则。开局数据中利率字节的第 7 位选择 v0.3（见 bridge 的注释）。
 
