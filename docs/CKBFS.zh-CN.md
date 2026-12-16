@@ -12,9 +12,9 @@
 
 | | |
 | --- | --- |
-| 内容 | commit `7ce55fb` 构建出的 4.6 页面：274 个文件，链上共 41.3 MB（代码和音效 gzip 压缩，图片和音乐保持原样） |
+| 内容 | commit `bd11528` 构建出的 4.6 页面：274 个文件，链上共 42.0 MB（代码和音效 gzip 压缩，图片和音乐保持原样） |
 | CKBFS 文件 | 8 个，并行写入（见[发布](#发布)）；第一个是 `0x79256146…0347`。全部 type id 都在 [mirror.json](../game/public/ckbfs/mirror.json) 里（CKBFS v3，使用协议方自己的测试网部署） |
-| 交易 | 206 笔承载内容，每次发布另有 1 笔索引交易；当前索引是 [`0x99d07fc9…a596`](https://testnet.explorer.nervos.org/transaction/0x99d07fc919d2fe72230f917156a47002eca9b91a5df09916a080970bb634a596) |
+| 交易 | 210 笔承载内容，每次发布另有 1 笔索引交易；当前索引是 [`0x2af143fd…a74b`](https://testnet.explorer.nervos.org/transaction/0x2af143fdd33d8a4512f09bb325c3cd8b71428fbe60e1a588b2fa17389330a74b) |
 | 成本 | 8 个 CKBFS Cell 各占用 193 CKB；整站手续费约 0.45 CKB |
 | 校验 | 每个文件的 sha256 都记在索引里，索引本身的 sha256 记在 mirror.json 里 |
 | 记录 | [reports/ckbfs-site.json](../reports/ckbfs-site.json) |
