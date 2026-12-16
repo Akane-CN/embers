@@ -12,6 +12,7 @@ import * as duel from "./chain/duel";
 import * as fiber from "./chain/fiber";
 import * as swap from "./chain/swap";
 import { argsTooLong, MAX_LOCK_ARGS } from "./chain/locks";
+import type { CosmeticKind } from "./cosmetics";
 import { DEFAULT_PROFILE, useStore, type MarketOffer, type ChainOp, type ChainRecord, type ChainRun, type Commission, type DuelRun, type Payout, type Profile, type TapeRecord } from "./store";
 
 export interface Board {
@@ -308,7 +309,7 @@ export async function refreshCosmetics() {
 }
 
 /** Equips a cosmetic the wallet holds, or takes one kind off. Only how the table looks changes. */
-export async function equipCosmetic(kind: "ember" | "table" | "frame", id: number | undefined) {
+export async function equipCosmetic(kind: CosmeticKind, id: number | undefined) {
   if (id !== undefined && !st().ownedCosmetics.includes(id)) return;
   const eq = { ...(st().profile.cosmetics ?? {}) };
   if (id === undefined) delete eq[kind];

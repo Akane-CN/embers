@@ -44,7 +44,7 @@ if(web){
  write('embers.wasm',fs.readFileSync(fs.existsSync(fresh)?fresh:'../game/public/embers.wasm'))
 }
 const init='const A='+JSON.stringify(A)+',CATALOG='+JSON.stringify(JSON.parse(read('cards.json')))+',bgmFiles='+JSON.stringify(bgmFiles)
- +',HOSTED='+web+(web?',BRIDGE='+JSON.stringify(hashed('engine',bridge))+',CHAIN='+JSON.stringify('./'+await chainModule()):'')+';\n'
+ +',HOSTED='+web+',UNLOCK_SKINS='+(process.env.EMBERS_UNLOCK_SKINS==='1')+(web?',BRIDGE='+JSON.stringify(hashed('engine',bridge))+',CHAIN='+JSON.stringify('./'+await chainModule()):'')+';\n'
 const join=list=>list.map(m=>read(m+'.js')).join('\n')
 
 // The chain (web only): chain/index.ts and the project's chain code in ../game/src, one module the page imports the

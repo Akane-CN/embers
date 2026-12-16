@@ -23,6 +23,7 @@ Do the full deployment unless your user asked for site only.
 | --- | --- | --- |
 | git | 2.42 or newer | the repository uses the SHA-256 object format |
 | Node.js | 22 | the game, the deploy scripts |
+| Bun | 1.4 | the game page (`client/`): its build and QA scripts |
 | Rust | stable, with targets `riscv64imac-unknown-none-elf` and `wasm32-unknown-unknown` | the engine and the scripts |
 | clang and llvm-ar | 18 | `ckb-std` compiles some C for RISC-V |
 | Chromium with Playwright | any | optional, for the browser tests |
@@ -59,15 +60,19 @@ Run the script tests in CKB-VM:
 (cd contracts/tests && cargo test --release)
 ```
 
-Install and test the root scripts and the game:
+Install and test the root scripts and the game, then build and test the game page (`client/`, the 4.6 art client;
+its chain screens bundle `game/src`, so `game` is installed first):
 
 ```bash
 npm ci
 (cd game && npm ci && npm test)
+(cd engine && cargo build -p embers-bridge --release --target wasm32-unknown-unknown)
+(cd client && bun install && bun run test)
 ```
 
 **Check:**
-- 36 engine tests, 134 script tests (and 5 ignored on purpose: known cases, see [SECURITY.md](SECURITY.md#known-not-fixed)) and 179 game tests pass.
+- 36 engine tests, 134 script tests (and 5 ignored on purpose: known cases, see [SECURITY.md](SECURITY.md#known-not-fixed)) and 203 game tests pass.
+- `bun run test` in `client/` prints five lines ending in `OK` or `passed`, the last `… texts and 52 card titles have Japanese.`
 - The six binaries exist under `contracts/*/target/riscv64imac-unknown-none-elf/release/`.
 
 ## 2. A testnet key and testnet CKB (full deployment only)
@@ -191,10 +196,21 @@ JOYID_TEST_KEY_FILE=~/.embers/joyid-test.pem NODE_USE_ENV_PROXY=1 npx tsx script
 ## 5. Build and publish the site
 
 ```bash
-(cd game && npm run build)
+(cd client && bun build.mjs --web)
 ```
 
-The result is a plain static folder, `game/dist/`. Serve it from any static host, under any path.
+The result is a plain static folder, `client/web/` (about 36 MB: every picture, sound and the engine is its own file,
+fetched only when a scene needs it; the first screen needs about 5 MB). Serve it from any static host, under any path.
+
+Set these when building, as needed:
+
+| Variable | Effect |
+| --- | --- |
+| `VITE_OPERATOR_URL` | The operator's API (step 7): Fiber bounties, the card market and the card-set shop. Empty: those screens say the operator is not set. |
+| `VITE_PUBLIC_URL` | Where the site is hosted. |
+| `VITE_COIN_ARGS`, `VITE_COSMETIC_ARGS` | Only for your own coin or cosmetics (step 7). |
+| `EMBERS_UNLOCK_SKINS=1` | For an event: every card set is unlocked, with no wallet and no purchase. |
+| `VITE_MOCK_CHAIN=1` | A simulated wallet and chain, for demos and browser tests with no network. |
 
 To publish with **GitHub Pages**, use the included workflow `.github/workflows/pages.yml`:
 1. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. If your tools can call the GitHub API, this does the same:
@@ -203,19 +219,28 @@ To publish with **GitHub Pages**, use the included workflow `.github/workflows/p
    gh api -X POST repos/OWNER/REPO/pages -f build_type=workflow
    ```
 
-2. Push to `main`, or run the "Pages" workflow by hand. It builds the engine and the game, runs the tests, and publishes `game/dist` at `https://OWNER.github.io/REPO/`.
+2. Push to `main`, or run the "Pages" workflow by hand. It builds the engine (both WebAssembly modules), installs `game`, runs the game page's QA scripts, and publishes `client/web` at `https://OWNER.github.io/REPO/`. Set the repository variable `OPERATOR_URL` to pass `VITE_OPERATOR_URL`.
 3. Commit the updated `contracts/deployments/testnet.json` first, so that the site uses your scripts.
 
 The workflow clones with plain `git`, because `actions/checkout` cannot fetch a SHA-256 repository.
 
-After the build, the workflow runs `npm run budget`: it fails if the first load (gzip) is over its size budget (`game/scripts/check-budget.mjs`).
-
 **Check:**
-- The site loads.
-- The title page shows "Connect wallet (testnet)".
-- In the Black Ledger, a wallet with too little CKB is offered the **starter grant**.
+- The site loads to the hall, and the language button cycles 中文 → EN → 日本語.
+- The hall's bar shows **连接钱包 / Connect wallet**; connecting opens CCC's wallet list.
+- **朝圣 · CKB** (Pilgrimage) lists the checks; a wallet with too little CKB is offered the **starter grant**.
+- A table opens from **长夜契约** (Nocturne) and from **经典快局** (Quick play).
 
-**Optional: put the site on chain too.** This stores the build as one CKBFS file and serves it through the loader at `ckbfs/`. It needs about 200 CKB, and every step is described in [docs/CKBFS.md](docs/CKBFS.md):
+**For an event (a hackathon demo).**
+- The parallax holographic finish (视差全息) is every player's default, on every card set: nothing to unlock.
+- To let players try every card set as well, build with `EMBERS_UNLOCK_SKINS=1` (no wallet, no purchase); build
+  without it for the normal site.
+- A player with no CKB starts from the **starter grant**: check the sponsor pool's balance (steps 3–4) holds a grant per
+  expected player.
+- Without the operator (`VITE_OPERATOR_URL` empty) runs on chain, recording, claiming and duels still work; Fiber
+  bounties, the market and the card-set shop say the operator is not set.
+- With no network at all, `VITE_MOCK_CHAIN=1` builds a simulated wallet and chain for a demo.
+
+**Optional: put the site on chain too.** This stores the build as one CKBFS file and serves it through the loader at `ckbfs/`. The earlier 2.3 MB page needed about 200 CKB; the 4.6 page is about 36 MB, and the cost grows with the archive, so decide what goes in first. Every step is described in [docs/CKBFS.md](docs/CKBFS.md):
 
 ```bash
 (cd scripts/ckbfs && npm ci && npx tsx pack.mts && TESTNET_KEY_FILE=$TESTNET_KEY_FILE npx tsx publish.mts && npx tsx verify.mts)
@@ -319,7 +344,8 @@ Steps:
    Offers on L1 need `embers-offer` in `contracts/deployments/testnet.json` (step 3). The board scans the chain for offer cells and lists every one with standard terms: nobody posts a listing, and there is no market secret to configure.
 6. **Optional: the shop and cosmetics.**
    - The shop buys back cards listed at or under its buy-back price and resells them, through offer cells, with its own L1 wallet. It mints nothing: its stock is only what it buys back. Make a key with `scripts/chain/new-key.mts`, fund its address with CKB and EMB from the issuer (the test env gives it 20,000), and add `SHOP_KEY_FILE=~/.embers/shop.key` to the operator API's command. Each of its offer cells holds about 292 CKB, so give it enough CKB for the offers it keeps (up to `SHOP_MAX_OFFER_CKB`, default 1,500, about five offers) plus fees. The test env funds it once with 3,000 CKB; for the testnet runs after the second round of adversarial testing it was topped up with 3,000 CKB. Prices are `SHOP_PRICES` in `operator/shop.ts`.
-   - To sell cosmetics, issue them once from the coin's issuer key: adapt `scripts/fiber/cosmetics.mts`, which mints 10 of each of the 8 cosmetics to the shop's wallet and writes `embers-cosmetics.json`. Add `EMBERS_COSMETICS=embers-cosmetics.json` to the operator API's command. The shop keeps one offer of each, and `/api/info` lists the catalog.
+   - To sell cosmetics, issue them from the coin's issuer key with `scripts/fiber/cosmetics.mts`: it mints 10 of each cosmetic to the shop's wallet and writes `embers-cosmetics.json`. Add `EMBERS_COSMETICS=embers-cosmetics.json` to the operator API's command. The shop keeps one offer of each, and `/api/info` lists the catalog.
+   - **The card sets of the 4.6 page are cosmetics 8–11** (Garden Court 480, Orrery 420, Eclipse Ink 580, Gilded Silver 720 EMB). If the cosmetics were issued before, run the script again: it issues only the ids its file does not list, and adds them. `npx tsx scripts/fiber/cosmetics.mts --args` prints every id's token args without a transaction; ids 8–11 must match `game/src/chain/pinned.ts`. Restart the operator API so the shop lists them. The atelier then sells each set for EMB in one L1 transaction, and reads the sets a wallet holds from CKB.
 7. Put both APIs behind HTTPS: browsers call the operator API (`/api/info`, `/api/bounty`, `/api/market`) and the LSP API. Both send CORS headers for any origin and use no cookies.
 8. Build the site with `VITE_OPERATOR_URL=https://operator.example.org`. With GitHub Pages, set a repository variable `OPERATOR_URL`; the workflow passes it to the build.
 9. **If you issued your own coin or cosmetics**, build the site with `VITE_COIN_ARGS` (the coin's xUDT args) and `VITE_COSMETIC_ARGS` (the cosmetics' xUDT args, comma-separated, by id). The page pins them (`game/src/chain/pinned.ts`; the defaults are the testnet issue in `reports/embers-coin.json` and `reports/cosmetics.json`) and refuses an operator whose `/api/info` names anything else. Nothing on the page or in the URL can change them.

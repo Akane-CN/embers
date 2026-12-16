@@ -11,7 +11,8 @@ import * as chain from "../../game/src/chain/chain";
 import * as fiber from "../../game/src/chain/fiber";
 import * as swap from "../../game/src/chain/swap";
 import { DUELS, D, duelId, sideOf, type DuelCell } from "../../game/src/chain/duel";
-import { COIN_NAME } from "../../game/src/chain/pinned";
+import { COIN_NAME, pinnedCosmetic } from "../../game/src/chain/pinned";
+import { COSMETICS } from "../../game/src/cosmetics";
 import * as G from "../../game/src/game";
 import { useStore, type TapeRecord } from "../../game/src/store";
 import mirror from "../../game/public/ckbfs/mirror.json";
@@ -165,6 +166,36 @@ const api = {
     buy: (o: Parameters<typeof G.buyOffer>[0]) => G.buyOffer(o),
     buyOnL1: (o: Parameters<typeof G.buyOfferOnL1>[0]) => G.buyOfferOnL1(o),
     MIN_PRICE: G.MIN_PRICE,
+  },
+  /**
+   * The card atelier's sets 1–4: cosmetics 8–11, tokens on CKB. What the wallet holds is read with the page's own
+   * pinned token types (no operator needed); a set is bought from the operator's shop, which lists one of each.
+   */
+  cardSets: {
+    prices: Object.fromEntries(COSMETICS.filter((c) => c.kind === "cards").map((c) => [c.skin!, c.price])) as Record<number, number>,
+    async held(): Promise<number[]> {
+      const signer = chain.getSigner();
+      if (chain.MOCK || !signer) return [];
+      const lock = (await signer.getRecommendedAddressObj()).script;
+      const sets = COSMETICS.filter((c) => c.kind === "cards");
+      const items = sets.flatMap((c) => (pinnedCosmetic(c.id) ? [{ id: c.id, script: pinnedCosmetic(c.id)! }] : []));
+      const owned = await fiber.ownedCosmetics(chain.client, lock, { items, cellDeps: [] });
+      return sets.filter((c) => owned.includes(c.id)).map((c) => c.skin!);
+    },
+    /** The shop's open offer of a set, if it has one on sale (after `market.refresh`). */
+    offer: (skin: number) => {
+      const id = COSMETICS.find((c) => c.kind === "cards" && c.skin === skin)?.id;
+      return st().market.offers.find((o) => o.item === id && o.state === "open");
+    },
+    async buy(skin: number) {
+      if (!fiber.enabled()) return "no-operator" as const;
+      if (!chain.getSigner() && !chain.MOCK) return "no-wallet" as const;
+      await G.refreshMarket();
+      const o = api.cardSets.offer(skin);
+      if (!o) return "none" as const;
+      await (swap.offersOnL1() && o.l1 ? G.buyOfferOnL1(o) : G.buyOffer(o));
+      return "sent" as const;
+    },
   },
   duel: {
     rows: () => duelRows,

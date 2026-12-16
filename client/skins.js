@@ -1,25 +1,27 @@
-// Skin licenses are separate from run state, game currency and replay data.
+// Card sets. Set 0 is everyone's; sets 1–4 are tokens on CKB (cosmetics 8–11, game/src/cosmetics.ts), bought for
+// EMB in the operator's shop and read from the wallet (pilgrim.js). A build for an event can unlock them all
+// (UNLOCK_SKINS, build.mjs). They change how the cards look and nothing else.
 const suites=[
  ['灰烬圣堂','Ashen Cathedral',0],['花庭绘卷','Garden Court',480],
  ['星轨仪','Orrery',420],['蚀夜绘卷','Eclipse Ink',580],['鎏金圣银','Gilded Silver',720]
 ]
 const skinName=n=>lang==='zh'?suites[n][0]:tr(suites[n][1])
-const grant=2200
-function account(raw){
- const owns=[0]
- if(Array.isArray(raw?.owns))for(let id of raw.owns)if(Number.isInteger(id)&&suites[id]&&!owns.includes(id))owns.push(id)
- return {owns,active:owns.includes(raw?.active)?raw.active:0}
+const unlockAll=typeof UNLOCK_SKINS!=='undefined'&&UNLOCK_SKINS
+// The sets the wallet held when last read, kept on this device so the equipped set survives a reload.
+let chainSets=(read('cardSets',[])||[]).filter(i=>Number.isInteger(i)&&suites[i])
+const wallet={
+ get owns(){return unlockAll?[0,1,2,3,4]:[0,...chainSets.filter(i=>i>0)]},
+ active:0
 }
-let wallet=account(read('collectionV2',null))
-const credit=()=>grant-wallet.owns.reduce((n,k)=>n+suites[k][2],0)
-function equipSkin(id,pay=false){
- if(!suites[id])return false
- if(!wallet.owns.includes(id)){
-  if(!pay||credit()<suites[id][2])return false
-  wallet.owns.push(id)
- }
+wallet.active=(()=>{const a=read('cardSet',read('collectionV2',null)?.active??0);return wallet.owns.includes(a)?a:0})()
+function setsHeld(list){
+ chainSets=list.filter(i=>Number.isInteger(i)&&suites[i]);save('cardSets',chainSets)
+ if(!wallet.owns.includes(wallet.active))equipSkin(0)
+}
+function equipSkin(id){
+ if(!suites[id]||!wallet.owns.includes(id))return false
  wallet.active=id
- save('collectionV2',wallet)
+ save('cardSet',id)
  handCache.clear();painters.clear();spotlight=null;showcaseCache.clear()
  return true
 }

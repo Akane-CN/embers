@@ -78,9 +78,9 @@ function hall(){
  hit('collection',t('卡面工坊 · 预览、解锁与装备','Card Atelier'),x,548,312,166)
  bar('',null)
  art('fire',53,36,29,29)
- txt(credit()+t('  体验币','  Tokens'),78,37,17,'#eed7ac',187,'left')
+ txt(pilgrim.coinText(),78,37,17,'#eed7ac',187,'left')
  // The wallet: the chain code loads on the first click (or at boot, to restore a connection made before).
- pilgrim.chip(340,36)
+ pilgrim.chip(340,36);pilgrim.readSets()
  engraving(640,643,1240,false)
  for(let [j,k] of ['relics','scroll','fiber','fs','album'].entries()){
   const x=101+167*j

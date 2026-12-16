@@ -23,6 +23,7 @@
 | --- | --- | --- |
 | git | 2.42 或更新 | 仓库使用 SHA-256 对象格式 |
 | Node.js | 22 | 游戏和部署脚本 |
+| Bun | 1.4 | 游戏页面（`client/`）的构建和 QA 脚本 |
 | Rust | stable，带 `riscv64imac-unknown-none-elf` 和 `wasm32-unknown-unknown` 两个 target | 引擎和脚本 |
 | clang 和 llvm-ar | 18 | `ckb-std` 要为 RISC-V 编译少量 C 代码 |
 | Chromium 加 Playwright | 任意 | 可选，用于浏览器测试 |
@@ -59,15 +60,18 @@ for s in embers-run embers-mint embers-sponsor embers-duel embers-result embers-
 (cd contracts/tests && cargo test --release)
 ```
 
-安装并测试根目录脚本和游戏：
+安装并测试根目录脚本和游戏，再构建并测试游戏页面（`client/`，美术组 4.6 版客户端；它的链上界面打包了 `game/src`，所以要先安装 `game`）：
 
 ```bash
 npm ci
 (cd game && npm ci && npm test)
+(cd engine && cargo build -p embers-bridge --release --target wasm32-unknown-unknown)
+(cd client && bun install && bun run test)
 ```
 
 **检查：**
-- 引擎 36 项、脚本 134 项（另有 5 项特意忽略：已知情形，见 [SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）、游戏 179 项测试全部通过；
+- 引擎 36 项、脚本 134 项（另有 5 项特意忽略：已知情形，见 [SECURITY.zh-CN.md](SECURITY.zh-CN.md#已知未修复)）、游戏 203 项测试全部通过；
+- 在 `client/` 运行 `bun run test` 会打印五行，都以 `OK` 或 `passed` 结尾，最后一行是 `… texts and 52 card titles have Japanese.`；
 - 六个二进制都在 `contracts/*/target/riscv64imac-unknown-none-elf/release/` 下。
 
 ## 2. 测试网私钥和测试网 CKB（仅全部部署）
@@ -191,10 +195,20 @@ JOYID_TEST_KEY_FILE=~/.embers/joyid-test.pem NODE_USE_ENV_PROXY=1 npx tsx script
 ## 5. 构建并发布网站
 
 ```bash
-(cd game && npm run build)
+(cd client && bun build.mjs --web)
 ```
 
-产物 `game/dist/` 是普通的静态文件夹，可以放在任何静态托管、任何路径下。
+产物 `client/web/` 是普通的静态文件夹（约 36 MB：每张图、每个音效和引擎都是单独的文件，场景用到时才请求；第一屏约 5 MB），可以放在任何静态托管、任何路径下。
+
+构建时按需设置：
+
+| 变量 | 作用 |
+| --- | --- |
+| `VITE_OPERATOR_URL` | 运营方 API（第 7 步）：Fiber 赏金、卡牌交易所和卡面套装商店。留空时这些界面会提示未配置运营方。 |
+| `VITE_PUBLIC_URL` | 网站所在的地址。 |
+| `VITE_COIN_ARGS`、`VITE_COSMETIC_ARGS` | 只在发行了自己的游戏币或外观时需要（第 7 步）。 |
+| `EMBERS_UNLOCK_SKINS=1` | 活动用：所有卡面套装直接解锁，不需要钱包也不需要购买。 |
+| `VITE_MOCK_CHAIN=1` | 模拟钱包和链，用于演示和不联网的浏览器测试。 |
 
 用 **GitHub Pages** 发布时，使用仓库自带的工作流 `.github/workflows/pages.yml`：
 1. 在仓库设置里，把 **Pages → Build and deployment → Source** 设为 **GitHub Actions**。如果你的工具能调用 GitHub API，下面这条命令效果相同：
@@ -203,19 +217,25 @@ JOYID_TEST_KEY_FILE=~/.embers/joyid-test.pem NODE_USE_ENV_PROXY=1 npx tsx script
    gh api -X POST repos/OWNER/REPO/pages -f build_type=workflow
    ```
 
-2. 推送到 `main`，或手动运行 “Pages” 工作流。它会构建引擎和游戏、跑测试，并把 `game/dist` 发布到 `https://OWNER.github.io/REPO/`。
+2. 推送到 `main`，或手动运行 “Pages” 工作流。它会构建引擎（两个 WebAssembly 模块），安装 `game`，跑游戏页面的 QA 脚本，并把 `client/web` 发布到 `https://OWNER.github.io/REPO/`。设置仓库变量 `OPERATOR_URL` 即可传入 `VITE_OPERATOR_URL`。
 3. 先提交更新后的 `contracts/deployments/testnet.json`，网站才会用你部署的脚本。
 
 工作流用普通的 `git` 克隆，因为 `actions/checkout` 拉不了 SHA-256 仓库。
 
-构建之后，工作流还会运行 `npm run budget`：首次加载（gzip 后）超出体积预算就失败（`game/scripts/check-budget.mjs`）。
-
 **检查：**
-- 网站能打开；
-- 标题页显示 “Connect wallet (testnet)”；
-- 在黑色账本里，CKB 不足的钱包会出现**领取新手赞助**。
+- 网站打开后进入主厅，语言按钮依次切换 中文 → EN → 日本語；
+- 主厅顶栏显示**连接钱包**，点开是 CCC 的钱包列表；
+- **朝圣 · CKB** 列出各项检查，CKB 不足的钱包会出现**新手赞助**；
+- **长夜契约**和**经典快局**都能打开牌桌。
 
-**可选：把网站也放上链。** 这会把构建结果存成一个 CKBFS 文件，并通过 `ckbfs/` 下的加载页提供。约需 200 CKB，每一步的说明见 [docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)：
+**活动用（黑客松演示）。**
+- 视差全息是所有玩家的默认材质，每套卡面都能用，不需要解锁。
+- 想让玩家把每套卡面也试个遍，构建时加 `EMBERS_UNLOCK_SKINS=1`（不需要钱包，不需要购买）；正式网站不加。
+- 没有 CKB 的玩家从**新手赞助**开始：确认赞助池余额（第 3–4 步）够每位预计玩家领一次。
+- 不接运营方时（`VITE_OPERATOR_URL` 留空），链上开局、记录、领取和对决照常；Fiber 赏金、交易所和卡面套装商店会提示未配置运营方。
+- 完全没有网络时，用 `VITE_MOCK_CHAIN=1` 构建模拟钱包和链来演示。
+
+**可选：把网站也放上链。** 这会把构建结果存成一个 CKBFS 文件，并通过 `ckbfs/` 下的加载页提供。此前 2.3 MB 的页面约需 200 CKB；4.6 版页面约 36 MB，花费随归档大小增长，先决定放进哪些内容。每一步的说明见 [docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)：
 
 ```bash
 (cd scripts/ckbfs && npm ci && npx tsx pack.mts && TESTNET_KEY_FILE=$TESTNET_KEY_FILE npx tsx publish.mts && npx tsx verify.mts)
@@ -319,7 +339,8 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    L1 挂单要求 `contracts/deployments/testnet.json` 里有 `embers-offer`（第 3 步）。公告板扫描链上的挂单 Cell，把条款标准的每一个都列出来：没人需要贴挂单，也没有要配置的市场密钥。
 6. **可选：商店与外观。**
    - 商店回收价格不高于它回收价的挂单卡，再转卖出去，全部经挂单 Cell，用它自己的 L1 钱包。它不铸任何东西：库存只来自回收。用 `scripts/chain/new-key.mts` 生成一把私钥，给它的地址转入 CKB 和发行方的 EMB（测试环境给 20,000），然后在运营方 API 的命令里加上 `SHOP_KEY_FILE=~/.embers/shop.key`。它的每个挂单 Cell 约 292 CKB，所以要给够它保持的挂单所需的 CKB（最多 `SHOP_MAX_OFFER_CKB`，默认 1,500，约五张挂单），再加上手续费。测试环境一开始给它 3,000 CKB；第二轮对抗测试之后的测试网运行前，又给它充了 3,000 CKB。价格在 `operator/shop.ts` 的 `SHOP_PRICES` 里。
-   - 要卖外观，先用游戏币的发行私钥发行一次：参照 `scripts/fiber/cosmetics.mts`，它给商店的钱包把 8 种外观各铸 10 个，并写出 `embers-cosmetics.json`。在运营方 API 的命令里加上 `EMBERS_COSMETICS=embers-cosmetics.json`。商店每种保持一张挂单，`/api/info` 会列出目录。
+   - 要卖外观，用游戏币的发行私钥运行 `scripts/fiber/cosmetics.mts`：它给商店的钱包把每种外观各铸 10 个，并写出 `embers-cosmetics.json`。在运营方 API 的命令里加上 `EMBERS_COSMETICS=embers-cosmetics.json`。商店每种保持一张挂单，`/api/info` 会列出目录。
+   - **4.6 版页面的卡面套装是外观 8–11**（花庭绘卷 480、星轨仪 420、蚀夜绘卷 580、鎏金圣银 720 EMB）。如果之前已经发行过外观，再运行一次脚本：它只发行文件里还没有的 id，并追加进去。`npx tsx scripts/fiber/cosmetics.mts --args` 不发交易，打印每个 id 的代币 args；8–11 必须与 `game/src/chain/pinned.ts` 一致。重启运营方 API，商店就会挂出它们。之后卡面工坊用 EMB 一笔 L1 交易出售每套卡面，并从 CKB 读取钱包持有的套装。
 7. 给两个 API 都加上 HTTPS：浏览器会调用运营方 API（`/api/info`、`/api/bounty`、`/api/market`）和 LSP 的 API。两者都对任意来源返回 CORS 头，不使用 cookie。
 8. 构建网站时设置 `VITE_OPERATOR_URL=https://operator.example.org`。用 GitHub Pages 的话，设置仓库变量 `OPERATOR_URL`，工作流会把它传给构建。
 9. **如果你发行了自己的游戏币或外观**，构建网站时设置 `VITE_COIN_ARGS`（游戏币的 xUDT args）和 `VITE_COSMETIC_ARGS`（各外观的 xUDT args，逗号分隔，按 id 排列）。页面把它们钉死（`game/src/chain/pinned.ts`；默认值是测试网上的那次发行，见 `reports/embers-coin.json` 和 `reports/cosmetics.json`），`/api/info` 给出别的值时页面拒绝这个运营方。页面上和 URL 里都改不了它们。

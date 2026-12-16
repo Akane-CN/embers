@@ -134,16 +134,17 @@ function setupBook(){
  $('#applySet').onclick=()=>{
   if(wallet.owns.includes(preview)){equipSkin(preview);browseSkin(preview);return}
   $('#orderName').textContent=skinName(preview)+t(' · 全套 52 张',' · Full set of 52')
-  $('#orderPrice').textContent=t('花费 ','Costs ')+suites[preview][2]+t(' 枚体验币，购买后剩余 ',' trial tokens; left after: ')+(credit()-suites[preview][2])+t(' 枚','')
+  $('#orderPrice').textContent=suites[preview][2]+' EMB'+t('　·　运营方商店，L1 一笔交易','  ·  the operator\'s shop, one L1 transaction')
   $('#purchaseArt').replaceChildren(...[6,chosen,chosen===36?22:36].map(c=>portrait(c,184,0,preview)()))
   $('#order').showModal();$('#reject').focus()
  }
  $('#reject').onclick=()=>$('#order').close()
  $('#buy').onclick=()=>{
   if(!$('#order').open)return
-  const ok=equipSkin(preview,true);$('#order').close()
-  if(ok){browseSkin(preview);$('#license').textContent=t('已解锁并装备整套卡面。','Unlocked and equipped the full set.')}
-  else $('#license').textContent=t('体验币不足','Not enough trial tokens')
+  $('#order').close()
+  const set=preview
+  $('#license').textContent=t('正在连接链上商店…','Reaching the shop on chain…')
+  pilgrim.buySet(set,z=>{$('#license').textContent=z}).then(ok=>{if(ok&&wallet.owns.includes(set)){equipSkin(set);browseSkin(set)}})
  }
  $('#order').onclose=()=>($('#applySet').disabled?document.querySelectorAll("#books button")[preview]:$('#applySet')).focus()
  $('main').inert=false
@@ -174,9 +175,9 @@ function browseSkin(i){
  preview=i;section=-1;finishTerms()
  const owned=wallet.owns.includes(i),used=i===wallet.active
  $$('#books button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
- $('#credit').textContent='✦  '+credit()+t(' 体验币',' trial tokens')
+ $('#credit').textContent=pilgrim.coinText()
  $('#license').textContent=(used?t('已装备','Equipped'):owned?t('已拥有','Owned'):t('试穿中','Trying on'))+'  ·  '+skinName(i)+'  /  52'+t(' 张','')
- $('#applySet').textContent=used?t('使用中','In use'):owned?t('装备整套','Equip set'):t('解锁整套  ✦ ','Unlock set  ✦ ')+suites[i][2]
+ $('#applySet').textContent=used?t('使用中','In use'):owned?t('装备整套','Equip set'):t('购买整套  ','Buy the set  ')+suites[i][2]+' EMB'
  $('#applySet').disabled=used
  pickCard(chosen)
 }
@@ -191,8 +192,8 @@ function bookText(){
  set('#playGame',(screen==='board'||screen==='night')?t('返回牌桌 →','Back to the table →'):t('返回主厅 →','Back to the hall →'))
  const foot=$$('#collection footer span')
  if(foot[0])foot[0].textContent=t('移动指针或滑动大图查看材质　·　← → 切换卡牌','Move the pointer or swipe the card to see its finish  ·  ← → to change cards')
- const note=$$('#order p');if(note[1])note[1].textContent=t('仅使用本机体验币，不涉及现金或链上交易。','Uses this device\'s trial tokens only: no money, nothing on chain.')
- set('#reject',t('取消','Cancel'));set('#buy',t('购买并装备','Buy and equip'))
+ const note=$$('#order p');if(note[1])note[1].textContent=t('卡面以代币形式存进你的钱包，只改变卡牌外观，不影响规则。','The set is a token in your wallet. It changes how the cards look, never the rules.')
+ set('#reject',t('取消','Cancel'));set('#buy',t('用 EMB 购买','Buy with EMB'))
  if(editions[0])editions[0].textContent=t('普通','Plain');if(editions[1])editions[1].textContent=t('闪箔','Foil')
  const corner=$('#corner');if(corner){corner.textContent=t('极限倾角','Extreme tilt');corner.title=t('依次查看四个最大倾角','Show the four largest tilts in turn')}
  for(const [q,z] of [['#previous',t('上一张','Previous')],['#following',t('下一张','Next')],['#face',t('大图','Large view')],['#books',t('卡面系列','Card sets')],['#collection .suits',t('选择花色','Choose a suit')],['#collection .editions',t('材质','Finish')]])$(q)?.setAttribute('aria-label',z)

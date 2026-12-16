@@ -35,7 +35,7 @@ const doc={documentElement:{},addEventListener(){},createElement:el,querySelecto
 let fakeTime=2000
 const idle=[]
 const env={performance:{now:()=>fakeTime},document:doc,window:{addEventListener(){},AudioContext:Mixer,setTimeout,requestIdleCallback:fn=>idle.push(fn)},Audio:Music,localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},requestAnimationFrame:fn=>loop=fn,Image,innerWidth:1440,innerHeight:900,devicePixelRatio:1,matchMedia:()=>({matches:false})}
-const state=Function(...Object.keys(env),code+'\nreturn ()=>({night,ledgerVM,wallet,s,screen,chosen,preview,wardrobe,credit:credit(),fxBank,mute,voices,orchestra,scorePlan,fxMode,musicOn,hover,shown:shownHand,painters})')(...Object.values(env))
+const state=Function(...Object.keys(env),code+'\nreturn ()=>({night,ledgerVM,wallet,s,screen,chosen,preview,wardrobe,owns:wallet.owns,fxBank,mute,voices,orchestra,scorePlan,fxMode,musicOn,hover,shown:shownHand,painters})')(...Object.values(env))
 let timer;await Promise.race([ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Boot failed')),12000)})]);clearTimeout(timer)
 loop(2000)
 const press=k=>find('#hits').children.find(b=>b.dataset.k===k).onclick()

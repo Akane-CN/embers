@@ -95,7 +95,8 @@ const night=(()=>{
   }
   chainCtx=null
   if(mode==='classic'){open(VM.opening(load,0,128,VM.unique()));return}
-  if(mode==='tutorial'){open(VM.opening([0],0,128,VM.daily('tutorial')));sheet='help';return}
+  // The tutorial opens with its guide, once the engine is in (opening a run closes any sheet).
+  if(mode==='tutorial'){VM.ready().then(()=>{open(VM.opening([0],0,128,VM.daily('tutorial')));sheet='help'});return}
   const daily=which==='day',date=daily?VM.day():''
   const data=daily?VM.opening([0,1,2],0,0,VM.daily(date)):VM.opening(load,deck,rate,VM.unique())
   open(data,date)
@@ -993,8 +994,18 @@ const night=(()=>{
   const rules=[23,24,25,26].filter((p,i)=>r.rules&(1<<i)).map(id=>F.name(id))
   txt(rules.length?rules.join('   /   '):t('基础规则   ·   同花、顺子需要五张','Five cards for ordinary straights and flushes'),640,585,20,gold,820)
  }
+ // The deployed rules (v0.3, docs/RULES.md) have no resonance, Raven, Last Stand or endless night, and their own Embers
+ // and Debt numbers: their guide is its own.
+ const deployedGuide=()=>[
+   [t('出牌','Play'),t('选 1 至 5 张。光值乘倍率，再计入守窗人的限制。结算前可直接看到本手得分。','Choose 1–5 cards. Preview light × mult under the Warden\'s rule before playing.')],
+   [t('余火','Fire'),t('添火每次本手倍率 +3，每手至多三次（2、3、4 余火）。增弃 3 余火每场两次，增手 5 余火每场一次。','Stoke for +3 mult this play, up to three times (2, 3, 4 fire). An extra discard costs 3, twice a fight; an extra hand 5, once a fight.')],
+   [t('利息','Interest'),t('过关后，每持有 10 余火再得 1 点，最多 3 点。','After a clear, 1 more fire per 10 held, at most 3.')],
+   [t('烬痕','Marks'),t('余火不够时借火，差额记为烬痕，上限 15。每场开局增加 ⌈烬痕 ÷ 5⌉。5 层起目标 +10%，10 层起 +25% 且一张牌失光。拍卖行里 1 余火消 1 层。','Short of fire, you borrow: the gap becomes marks, at most 15. Each fight adds ⌈marks ÷ 5⌉. From 5 marks targets rise 10%; from 10, 25% and a card is tainted. At auction, 1 fire clears 1 mark.')],
+   [t('本命契页','Ledger cards'),t('最多带三张；每带一张，所有目标 +5%。带着烬痕通关，奖励降一档。','Bring up to three; each raises every target by 5%. A clear with marks left drops the reward one tier.')],
+   [t('链上','On chain'),t('链上对局由种子抽出本局委托：九场全过即得这张本命契页。残卷记上链后，由合约重放验证。','A run on chain draws its commission from the seed: clear all nine fights to earn that Ledger card. The recorded tape is replayed by the contract.')],
+   [t('快捷键','Keys'),t('1–8 选牌，Enter 出牌，D 弃牌，S 添火，R / T 排序，I 看牌，Esc 返回。','1–8 pick, Enter play, D discard, S stoke, R / T sort, I inspect, Esc back.')]]
  function help(){
-  cover(t('长 夜 手 记','Field notes'),t('三夜九场   ·   第九场结算或继续永夜','Three nights, nine fights. Cash out or go endless.'),1064,645)
+  if(deployed())return helpLines(t('经 典 手 记','Classic notes'),t('三夜九场   ·   第九场后结束','Three nights, nine fights. The run ends after the ninth.'),deployedGuide())
   const lines=[
    [t('出牌','Play'),t('选 1 至 5 张。光值乘倍率，再计入诅咒。结算前可直接看到本手得分。','Choose 1–5 cards. Preview light × mult after curses before playing.')],
    [t('余火','Fire'),t('添火给下一手加 3 倍率，最多三次。增弃买一次弃牌，增手每场限一次。','Stoke up to 3 times for +3 mult each. Buy discards, or one extra hand per fight.')],
@@ -1003,6 +1014,10 @@ const night=(()=>{
    [t('共鸣','Resonance'),t('同契页可加强本命契页。契页从左至右生效，拍卖时可调整顺序。','Related pages strengthen cores. Resolve left to right. Rearrange at auction.')],
    [t('鸦面藏家','Raven'),t('藏家拿走未售最贵的契页。在守窗人战中，收走的每张契页都会施加诅咒。','The Raven takes the priciest unsold page each auction. Each curses the next Warden fight.')],
    [t('快捷键','Keys'),t('1–8 选牌，Enter 出牌，D 弃牌，S 添火，R / T 排序，I 看牌，Esc 返回。','1–8 pick, Enter play, D discard, S stoke, R / T sort, I inspect, Esc back.')]]
+  helpLines(t('长 夜 手 记','Field notes'),t('三夜九场   ·   第九场结算或继续永夜','Three nights, nine fights. Cash out or go endless.'),lines)
+ }
+ function helpLines(title,sub,lines){
+  cover(title,sub,1064,645)
   for(let [j,[name,body]] of lines.entries()){
    const y=184+j*63
    txt(name,213,y,20,gold,143);prose(body,704,y,834,18,bone,23,2)

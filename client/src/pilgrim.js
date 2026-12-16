@@ -27,6 +27,7 @@ const pilgrim=(()=>{
  }
  // The page's toasts follow the chain code's notices.
  function notices(){
+  readSets()
   const n=S()?.toast
   if(n&&n!==lastToast){lastToast=n;flash(tr(n.text),3200)}
  }
@@ -315,8 +316,43 @@ const pilgrim=(()=>{
    if(r)return k==='p:record'?a.submit(r):a.bounty(r)
   }
  }
+ // ------------------------------------------------------------ the atelier's card sets (cosmetics 8–11)
+ // The hall's coin line: EMB in the wallet once one is connected.
+ function coinText(){
+  const w=wallet()
+  if(!w)return t('卡面套装 · 链上','Card sets · on chain')
+  return units(coinBalance())+' '+(C()?.COIN_NAME||'EMB')
+ }
+ // What the wallet holds, read again whenever it changes.
+ let setsStamp=-1
+ function readSets(){
+  if(!api||stamp===setsStamp)return
+  setsStamp=stamp
+  if(!wallet())return
+  api.cardSets.held().then(setsHeld,()=>{})
+ }
+ // Buys a set from the operator's shop; `say` reports progress in the atelier (which covers the canvas).
+ async function buySet(set,say){
+  const a=await load().catch(()=>null)
+  if(!a){say(t('网页版才有链上功能','Chain features are on the hosted page'));return false}
+  if(!a.state().wallet){a.connect(chainLang());say(t('请先连接钱包，再点购买','Connect a wallet, then press Buy again'));return false}
+  const off=a.subscribe(()=>{const op=a.state().op;if(op){const step=op.steps.find(s=>s.state==='active');say(lt(op.title)+(step?'　·　'+lt(step.label):'')+(op.error?'　·　'+lt(op.error):''))}})
+  try{
+   const r=await a.cardSets.buy(set)
+   if(r==='no-operator'){say(t('卡面套装由运营方商店出售，本站未配置运营方。','Card sets are sold by the operator\'s shop; this site has no operator set.'));return false}
+   if(r==='none'){say(t('商店暂时没有这套卡面在售，稍后再试。','The shop has none of this set on sale right now; try later.'));return false}
+   if(r==='no-wallet'){say(t('请先连接钱包','Connect a wallet first'));return false}
+   await a.refresh()
+   setsHeld(await a.cardSets.held())
+   const op=a.state().op
+   if(op?.error){say(lt(op.error));return false}
+   a.dismiss()
+   say(wallet.owns.includes(set)?t('已买下并装备整套卡面。','Bought and equipped the full set.'):t('交易已发出，确认后即可装备。','Sent; equip it once it confirms.'))
+   return true
+  }finally{off()}
+ }
  const owns=k=>typeof k==='string'&&k.startsWith('p:')
- return {load,ready,chip,startPanel,openRun,resumeRun,mirror,endPanel,record,open,draw,overlay,act,owns,owned,hex,
+ return {coinText,buySet,readSets,load,ready,chip,startPanel,openRun,resumeRun,mirror,endPanel,record,open,draw,overlay,act,owns,owned,hex,
   get api(){return api},get failed(){return failed},get busy(){return !!S()?.op},get sheet(){return sheet},
   sheetOpen(name){sheet=name;load().catch(()=>{})},drawSheet(){if(sheet==='wallet')walletSheet();else if(sheet==='fs')fsSheet()}}
 })()

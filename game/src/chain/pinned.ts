@@ -16,6 +16,11 @@ const COSMETIC_ARGS = [
   "0x0e440eb62dc5848d43c53a46fe153b9ca0b34342c24091265503dbe7c9753304",
   "0xaf9a41bf0ddbf4657734a1dd2e43357722bd8d82a5dcf4cf716d5918f68d872e",
   "0x6d00583e2b04aad9c6cfc6345a856b994be05e0ba06630ce94a3e5ce354d71b8",
+  // 8–11: the 4.6 page's card sets (scripts/fiber/cosmetics.mts --args derives them; issuing mints them).
+  "0x08c6c83b4085424ce77da649c487972d77e3d79fe1477b378499eb886b1025e3",
+  "0xa52f21b88ca859794413611f1b5040ce97d01d1b2fbdd9c1fbd12f2ff1f9926e",
+  "0x042b9b109a534ce70f62c01146eaa457028eb7a5a8c46abf73a791fd4a2db678",
+  "0xe73e466779d7aadeebc9040228c1b9c2dd97e7ce1dea35f9e83175e102afbb54",
 ];
 
 const xudt = (args: string) => ccc.Script.from({ codeHash: deployment.xudt.codeHash, hashType: "type", args });

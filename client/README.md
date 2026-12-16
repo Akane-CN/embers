@@ -62,6 +62,12 @@ forwards to the earlier page's code:
 `VITE_MOCK_CHAIN=1 bun build.mjs --web` builds against the simulated chain (no network), as the earlier page's
 browser tests do; `VITE_OPERATOR_URL` turns on the operator's market and Fiber bounties.
 
+## Card sets
+
+Set 0 (Ashen Cathedral) is everyone's; sets 1–4 are cosmetics 8–11 on CKB (`game/src/cosmetics.ts`), sold for EMB by
+the operator's shop and read from the wallet with the page's pinned token types. The parallax holographic finish is
+the default on every set. `EMBERS_UNLOCK_SKINS=1 bun build.mjs --web` unlocks every set, for an event.
+
 ## Languages
 
 Chinese and English are 4.6's; Japanese is `src/lang-ja.js`, keyed by the English. The language button cycles

@@ -2,7 +2,7 @@
 // a token of its own and sells it for EMB; the page applies what the wallet holds and the player
 // equips. No cosmetic touches the rules, the tape or what a run earns.
 
-export type CosmeticKind = "ember" | "table" | "frame";
+export type CosmeticKind = "ember" | "table" | "frame" | "cards";
 
 export type Cosmetic = {
   id: number;
@@ -14,6 +14,8 @@ export type Cosmetic = {
   hue?: number;
   /** In whole EMB, the shop's price. */
   price: number;
+  /** Card sets (the 4.6 page's card atelier, client/skins.js): which set the token unlocks. */
+  skin?: number;
 };
 
 export const COSMETICS: Cosmetic[] = [
@@ -25,12 +27,18 @@ export const COSMETICS: Cosmetic[] = [
   { id: 5, kind: "table", name: { zh: "血月", en: "Blood moon" }, color: 0xff9a8a, price: 400 },
   { id: 6, kind: "frame", name: { zh: "金边牌框", en: "Gilt card frame" }, color: 0xd9b45a, price: 200 },
   { id: 7, kind: "frame", name: { zh: "黑曜牌框", en: "Obsidian card frame" }, color: 0x6a5a8f, price: 200 },
+  // The 4.6 page's card sets (its atelier); set 0, Ashen Cathedral, is everyone's.
+  { id: 8, kind: "cards", skin: 1, name: { zh: "花庭绘卷", en: "Garden Court" }, color: 0xe9b87a, price: 480 },
+  { id: 9, kind: "cards", skin: 2, name: { zh: "星轨仪", en: "Orrery" }, color: 0x7fa8ff, price: 420 },
+  { id: 10, kind: "cards", skin: 3, name: { zh: "蚀夜绘卷", en: "Eclipse Ink" }, color: 0x2b2833, price: 580 },
+  { id: 11, kind: "cards", skin: 4, name: { zh: "鎏金圣银", en: "Gilded Silver" }, color: 0xf3d598, price: 720 },
 ];
 
 export const KIND_NAMES: Record<CosmeticKind, { zh: string; en: string }> = {
   ember: { zh: "余烬特效", en: "Ember effect" },
   table: { zh: "牌桌", en: "Table" },
   frame: { zh: "牌框", en: "Card frame" },
+  cards: { zh: "卡面套装", en: "Card set" },
 };
 
 /** What is equipped, by kind: a cosmetic id, or nothing. */

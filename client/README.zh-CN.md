@@ -48,6 +48,10 @@
 
 `VITE_MOCK_CHAIN=1 bun build.mjs --web` 构建模拟链版本（不联网），与此前页面的浏览器测试相同；`VITE_OPERATOR_URL` 开启运营方的交易所和 Fiber 赏金。
 
+## 卡面套装
+
+套装 0（灰烬圣堂）人人都有；套装 1–4 是 CKB 上的外观 8–11（`game/src/cosmetics.ts`），由运营方商店以 EMB 出售，页面用钉死的代币类型从钱包读取持有情况。每套卡面默认都是视差全息材质。活动时可用 `EMBERS_UNLOCK_SKINS=1 bun build.mjs --web` 解锁全部套装。
+
 ## 语言
 
 中文和英文是 4.6 写的；日文在 `src/lang-ja.js`，以英文为键。语言按钮依次切换 中文 → EN → 日本語。链上代码自身的提示只有中英文；日文界面下按英文查词条，没有词条的提示显示英文。
