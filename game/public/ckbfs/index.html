@@ -3,78 +3,99 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>EMBERS · 从链上燃起</title>
+<meta name="theme-color" content="#05040a" />
+<title>EMBERS · 灰烬圣堂</title>
 <style>
-  :root { color-scheme: dark; --gold: #fed99f; --ember: #f0a04b; --deep: #8b532c; }
+  :root { color-scheme: dark; --gold: #f3d39a; --pale: #fbe8c4; --ember: #f0a04b; --deep: #8b532c; --ink: #05040a; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #07060b; color: #f3e3c6; overflow: hidden; }
-  body { font: 15px/1.55 Georgia, "Songti SC", "Noto Serif CJK SC", "Hiragino Mincho ProN", serif; }
-  #sky { position: fixed; inset: 0; width: 100%; height: 100%; }
-  .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 42%, transparent 35%, #000a 100%); }
-  main { position: relative; height: 100%; display: grid; grid-template-columns: 100%; grid-template-rows: 1fr auto auto auto auto auto 1fr auto; justify-items: center; padding: 3vh 4vw; gap: 1.6vh; }
-  .ring { grid-row: 2; position: relative; width: min(46vh, 74vw); aspect-ratio: 1; }
-  .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .runes { transform-origin: 50% 50%; animation: turn 60s linear infinite; }
-  .runes2 { transform-origin: 50% 50%; animation: turn 90s linear infinite reverse; }
-  @keyframes turn { to { transform: rotate(360deg); } }
-  #arc { transition: stroke-dashoffset .45s cubic-bezier(.3,.7,.3,1); filter: url(#glow); }
-  .core { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-  .glyph { font-size: min(8.4vh, 13vw); letter-spacing: .12em; color: var(--gold); text-shadow: 0 0 18px #f0a04b88, 0 0 44px #f0a04b44; animation: breathe 3.2s ease-in-out infinite; }
-  .sub { font-size: min(1.7vh, 3vw); letter-spacing: .62em; color: #d9b98a; margin-top: .4em; padding-left: .62em; }
-  #pct { font: min(2vh, 3.6vw) ui-monospace, Menlo, Consolas, monospace; color: #e9c58e; margin-top: 1.1em; letter-spacing: .1em; }
-  .glyph.latin { font-size: min(4.6vh, 7.4vw); letter-spacing: .24em; padding-left: .24em; }
-  @keyframes breathe { 50% { text-shadow: 0 0 26px #ffb45fbb, 0 0 70px #f0a04b66; } }
-  #phase { grid-row: 3; margin: 0; font-size: min(2.3vh, 4.2vw); letter-spacing: .14em; color: #f7dfb5; text-align: center; min-height: 1.6em; }
-  #count { grid-row: 4; margin: 0; font: min(1.7vh, 3.3vw) ui-monospace, Menlo, Consolas, monospace; color: #b59d7c; letter-spacing: .04em; text-align: center; }
-  #feed { grid-row: 6; align-self: start; list-style: none; margin: .6vh 0 0; padding: 0; width: min(560px, 92vw); font: min(1.55vh, 3vw) ui-monospace, Menlo, Consolas, monospace; color: #c8ab82; mask-image: linear-gradient(#000 40%, transparent); -webkit-mask-image: linear-gradient(#000 40%, transparent); }
-  #feed li { display: flex; gap: 1.2em; justify-content: center; white-space: nowrap; padding: 1px 0; animation: rise .5s ease-out both; }
-  #feed li b { color: var(--gold); font-weight: normal; }
-  #feed li i { font-style: normal; color: #8fcf7a; }
-  #feed a { color: inherit; text-decoration: none; }
-  #feed a:hover { color: var(--gold); }
-  @keyframes rise { from { opacity: 0; transform: translateY(-8px); filter: blur(3px); } }
-  #go { grid-row: 5; align-self: start; display: none; margin-top: 1vh; font: inherit; font-size: min(2.3vh, 4.4vw); letter-spacing: .4em; padding: .7em 2.2em .7em 2.6em; color: #2a160b; background: linear-gradient(180deg, #ffe2a8, #e59a4b); border: 0; border-radius: 2px; cursor: pointer; box-shadow: 0 0 24px #f0a04b88; }
-  #go.show { display: block; animation: rise .5s ease-out both; }
-  footer { grid-row: 8; text-align: center; font-size: min(1.45vh, 2.9vw); color: #8e7a63; max-width: 720px; }
-  footer a { color: #d8a565; }
-  details { margin-top: .5em; text-align: left; }
-  summary { cursor: pointer; text-align: center; list-style: none; }
-  #facts { white-space: pre-wrap; font: 11px/1.6 ui-monospace, Menlo, monospace; max-height: 30vh; overflow: auto; background: #0008; padding: 8px 10px; }
-  .bad #phase { color: #ff8f7d; }
-  #veil { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .8s ease; }
-  #veil.on { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { .runes, .runes2, .glyph { animation: none; } }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--pale); overflow: hidden; }
+  body { font: 15px/1.6 Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "Hiragino Mincho ProN", serif; -webkit-font-smoothing: antialiased; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #art { opacity: 0; transition: opacity 1.2s ease; }
+  #art.on { opacity: 1; }
+  #art.flat { background-size: cover; background-position: 65% center; }
+  /* The same reading shade as the game's own curtain: dark at the left, where the words are. */
+  .shade { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(90deg, #040408f2 0%, #040408c0 30%, #04040800 62%), linear-gradient(0deg, #040408cc, #04040800 38%), radial-gradient(ellipse at 70% 45%, transparent 40%, #000a 100%); }
+  .foyer { position: fixed; top: 50%; transform: translateY(-50%); left: max(4vw, calc(48vw - 83vh)); width: min(39vw, 75vh); display: grid; justify-items: center; gap: clamp(10px, 2.2vh, 26px); text-align: center; }
+  .mark { position: relative; width: 92%; aspect-ratio: 2.35; display: grid; place-items: center; }
+  #logo { width: 100%; opacity: 0; filter: drop-shadow(0 14px 22px #000c); transition: opacity 1.4s ease .25s; -webkit-mask-image: linear-gradient(100deg, #000 0 40%, #000a 50%, #000 60%); mask-image: linear-gradient(100deg, #000 0 40%, #000a 50%, #000 60%); -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  #logo.on { opacity: 1; animation: shimmer 2.6s ease .2s 1 both; }
+  #logo.flare { animation: shimmer 1.6s ease 1 both; }
+  @keyframes shimmer { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+  #word { position: absolute; font-size: clamp(34px, 6.4vh, 70px); letter-spacing: .32em; padding-left: .32em; color: var(--gold); text-shadow: 0 0 24px #f0a04b55; transition: opacity .35s ease, filter .35s ease; }
+  #word.gone { filter: blur(6px); }
+  #word.gone { opacity: 0; }
+  #rail { width: 100%; height: auto; overflow: visible; }
+  #rail .base { stroke: #c9a46a3a; stroke-width: 1; }
+  #rail .lit { stroke: url(#gild); stroke-width: 1.4; filter: url(#halo); transition: stroke-dashoffset .5s cubic-bezier(.3,.7,.3,1); }
+  #rail .orn { fill: none; stroke: #c9a46a80; stroke-width: 1; }
+  #rail .node { fill: #05040a; stroke: #c9a46a66; stroke-width: 1; transition: fill .5s ease, stroke .5s ease; transform-box: fill-box; transform-origin: center; }
+  #rail .node.on { fill: #ffd99a; stroke: #fff1cf; filter: url(#halo); animation: pop .6s cubic-bezier(.2,1.6,.4,1) both; }
+  #rail .ring { fill: none; stroke: #ffd99a; stroke-width: 1; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  #rail .ring.go { animation: ring .9s ease-out both; }
+  #rail #head { fill: #fff6df; filter: url(#halo); opacity: 0; transition: opacity .4s; }
+  #rail.flare .lit { stroke-width: 2.4; }
+  @keyframes pop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+  @keyframes ring { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(3.2); } }
+  #phase { margin: 0; font-size: clamp(14px, 1.35vw, 21px); letter-spacing: .26em; padding-left: .26em; color: #f7dfb5; min-height: 1.6em; }
+  #lore { margin: 0; display: flex; align-items: center; gap: 1em; width: 100%; font-size: clamp(12px, 1.02vw, 16px); font-style: italic; letter-spacing: .12em; color: #d9bf93c0; min-height: 1.7em; }
+  #lore::before, #lore::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #c9a46a55); }
+  #lore::after { background: linear-gradient(270deg, transparent, #c9a46a55); }
+  #lore span { transition: opacity .7s ease, filter .7s ease; white-space: nowrap; }
+  #lore span.out { opacity: 0; filter: blur(4px); }
+  #ledger { margin: 0; font: clamp(10px, .78vw, 12.5px) ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .08em; color: #a8916c; min-height: 1.6em; transition: opacity .4s; }
+  #ledger b { color: var(--gold); font-weight: normal; }
+  #ledger a { color: inherit; text-decoration: none; border-bottom: 1px dotted #a8916c66; }
+  #go { display: none; font: inherit; font-size: clamp(14px, 1.3vw, 20px); letter-spacing: .5em; padding: .7em 2em .7em 2.5em; color: #fbe8c4; background: #140e12a6; border: 1px solid #d3af6b8a; border-radius: 2px; cursor: pointer; }
+  #go:hover, #go:focus-visible { border-color: #ffdc99; background: #382220bf; }
+  #go.show { display: block; animation: rise .6s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  footer { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); text-align: center; font-size: clamp(10px, .74vw, 12px); color: #7d6b55; letter-spacing: .06em; padding: 0 4vw; }
+  footer a { color: #b98d58; text-decoration: none; }
+  footer a:hover { color: var(--gold); }
+  details { display: inline; }
+  summary { display: inline; cursor: pointer; list-style: none; color: #b98d58; }
+  summary::-webkit-details-marker { display: none; }
+  #facts { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); width: min(760px, 92vw); max-height: 42vh; overflow: auto; white-space: pre; text-align: left; font: 11px/1.6 ui-monospace, Menlo, monospace; color: #cbb38d; background: #07060cf2; border: 1px solid #c9a46a33; padding: 12px 14px; }
+  .bad #phase { color: #ff9c87; }
+  #black { position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none; transition: opacity 1.1s ease; }
+  #black.open { opacity: 0; }
+  #black.close { opacity: 1; transition-duration: .5s; }
+  @media (orientation: portrait) {
+    .foyer { left: 50%; transform: translate(-50%, -50%); width: min(86vw, 440px); }
+    .shade { background: linear-gradient(0deg, #040408f0, #040408a0 60%, #04040860), radial-gradient(ellipse at 50% 40%, transparent 30%, #000b 100%); }
+  }
+  @media (prefers-reduced-motion: reduce) { #logo.on, #logo.flare { animation: none; } }
 </style>
 </head>
 <body>
+<canvas id="art" aria-hidden="true"></canvas>
+<div class="shade"></div>
 <canvas id="sky" aria-hidden="true"></canvas>
-<div class="vignette"></div>
-<main id="main">
-  <div class="ring" aria-hidden="true">
-    <svg viewBox="-150 -150 300 300">
-      <defs>
-        <linearGradient id="fire" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8b532c" /><stop offset=".6" stop-color="#f0a04b" /><stop offset="1" stop-color="#fff1c9" /></linearGradient>
-        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-      </defs>
-      <g class="runes"><circle r="138" fill="none" stroke="#d3af6b2e" stroke-width="1" stroke-dasharray="2 9" /></g>
-      <g class="runes2"><circle r="126" fill="none" stroke="#d3af6b40" stroke-width=".8" stroke-dasharray="30 6 2 6" /></g>
-      <circle r="112" fill="none" stroke="#a78c5f22" stroke-width="5" />
-      <circle id="arc" r="112" fill="none" stroke="url(#fire)" stroke-width="5" stroke-linecap="round" transform="rotate(-90)" stroke-dasharray="703.7" stroke-dashoffset="703.7" />
-      <circle id="head" r="5" fill="#fff4d6" filter="url(#glow)" opacity="0" />
-    </svg>
-    <div class="core"><div class="glyph" id="glyph">余烬</div><div class="sub" id="sub">EMBERS</div><div id="pct">0%</div></div>
-  </div>
-  <p id="phase" role="status" aria-live="polite">…</p>
-  <p id="count"></p>
-  <ol id="feed"></ol>
+<section class="foyer" role="status" aria-live="polite">
+  <div class="mark"><img id="logo" alt="EMBERS" /><div id="word">余烬</div></div>
+  <svg id="rail" viewBox="0 0 600 44" aria-hidden="true">
+    <defs>
+      <linearGradient id="gild" x1="0" x2="1"><stop offset="0" stop-color="#8b532c" /><stop offset=".55" stop-color="#f0b86a" /><stop offset="1" stop-color="#fff1cf" /></linearGradient>
+      <filter id="halo" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+    </defs>
+    <g id="ornaments"></g>
+    <line class="base" x1="40" y1="22" x2="560" y2="22" />
+    <line class="lit" id="lit" x1="40" y1="22" x2="560" y2="22" stroke-dasharray="520" stroke-dashoffset="520" />
+    <g id="nodes"></g>
+    <circle id="head" cx="40" cy="22" r="2.6" />
+  </svg>
+  <p id="phase">…</p>
+  <p id="lore"><span></span></p>
+  <p id="ledger"></p>
   <button id="go" type="button">入局</button>
-  <footer>
-    <span id="lead">这个页面不含游戏本体。游戏的每一个文件都存在 CKB 测试网上，一笔一笔读出、校验后在你的浏览器里运行。</span><br />
-    <a href="../" id="hosted">GitHub Pages 上的常规版本</a> · <a href="https://github.com/Akane-CN/embers/blob/main/docs/CKBFS.zh-CN.md" id="docs">原理说明</a>
-    <details><summary id="factsum">校验详情</summary><div id="facts"></div></details>
-  </footer>
-</main>
-<div id="veil"></div>
+</section>
+<footer>
+  <span id="lead">此页不含游戏本体：每一个文件都存在 CKB 测试网上，逐笔读出、校验后运行</span>
+  · <a href="../" id="hosted">常规版本</a> · <a href="https://github.com/Akane-CN/embers/blob/main/docs/CKBFS.zh-CN.md" id="docs">原理</a>
+  · <details><summary id="factsum">链上凭据</summary><div id="facts"></div></details>
+</footer>
+<div id="black"></div>
 <script src="./core.js"></script>
 <script src="./loader.js"></script>
 </body>

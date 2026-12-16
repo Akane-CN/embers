@@ -1,5 +1,7 @@
-// The CKBFS loader: reads the site index from CKB, then the files the hall needs, a transaction at a
-// time, and enters the game. The service worker serves everything else from chain as the game asks.
+// The CKBFS loader: reads the site index from CKB, then the files the hall needs, and enters the game.
+// The first files it reads are the logo and the hall's painting, so that the page becomes the game's own
+// curtain as the chain delivers it: the painting burns in, the logo takes its gold, and each transaction
+// read lights one jewel of the divider. The service worker serves everything else from chain.
 (function () {
   "use strict";
   const { Site, readIndex, latestIndex } = window.EmbersCKBFS;
@@ -7,156 +9,275 @@
   const EXPLORER = "https://testnet.explorer.nervos.org/transaction/";
   const CACHE = "embers-ckbfs-v2";
   const params = new URLSearchParams(location.search);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---- words: the game's own language choice first, then the browser's ----
-  let lang = "en";
+  let lang = "";
   try { lang = JSON.parse(localStorage.getItem("embers.offline.lang")) || ""; } catch {}
   if (!["zh", "en", "ja"].includes(lang)) {
     const n = (navigator.language || "en").toLowerCase();
     lang = n.startsWith("zh") ? "zh" : n.startsWith("ja") ? "ja" : "en";
   }
+  const roman = (n) => { let s = "", v = n; for (const [k, r] of [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]) while (v >= k) { s += r; v -= k; } return s; };
   const W = {
     zh: {
-      title: "EMBERS · 从链上燃起", glyph: "余烬", sub: "EMBERS", go: "入局", hosted: "GitHub Pages 上的常规版本", docs: "原理说明", facts: "校验详情",
-      lead: "这个页面不含游戏本体。游戏的每一个文件都存在 CKB 测试网上，一笔一笔读出、校验后在你的浏览器里运行。",
-      find: "正在 CKB 上寻找余烬的索引…", index: (n, mb, b) => `索引在区块 #${b}：${n} 个文件、${mb} MB，全部在链上`,
-      read: "从区块里拾起余火", ready: "余火已燃起", enter: "正在入局…", again: "再试一次",
-      count: (a, b, x, y) => `${a} / ${b} 笔交易 · ${x} / ${y} MB`, cached: "上次读过的余火还在：直接入局",
-      lines: ["守窗人点亮第一盏灯", "契页从区块深处浮起", "每一个字节都对过 sha256", "灰烬里还有火", "不经服务器，只经链"],
+      title: "EMBERS · 灰烬圣堂", word: "余烬", go: "入　局", hosted: "常规版本", docs: "原理", facts: "链上凭据",
+      lead: "此页不含游戏本体：每一个文件都存在 CKB 测试网上，逐笔读出、校验后运行",
+      find: "在链上寻找余烬", kindle: (p) => `燃起余火　${p}%`, ready: "余火已燃起", again: "再试一次", warm: "余温尚在",
+      page: (i, b, h) => [`第 ${roman(i)} 页　区块 `, `#${b}`, `　${h}`],
+      lore: ["守窗人点亮了第一盏灯", "契页从灰里浮起", "讨债人还在来的路上", "每一页都对过它的指纹", "长夜很长，火还没灭", "彩窗记得每一位来客", "圣骸不语，烛火作答", "不经人手，只经区块"],
       nosw: "这个浏览器不支持 Service Worker 或 DecompressionStream。",
     },
     en: {
-      title: "EMBERS · kindled from chain", glyph: "Embers", sub: "ON CKB", go: "Enter", hosted: "The usual copy on GitHub Pages", docs: "How this works", facts: "Checks",
-      lead: "This page holds no game. Every file of the game lives on CKB testnet; it is read a transaction at a time, checked, and run in your browser.",
-      find: "Looking for the Embers index on CKB…", index: (n, mb, b) => `Index in block #${b}: ${n} files, ${mb} MB, all on chain`,
-      read: "Gathering embers from the blocks", ready: "The embers are lit", enter: "Entering…", again: "Try again",
-      count: (a, b, x, y) => `${a} / ${b} transactions · ${x} / ${y} MB`, cached: "Embers from last time are still warm: entering",
-      lines: ["The Warden lights the first lamp", "Pages rise from deep in the blocks", "Every byte checked against its sha256", "There is still fire in the ash", "No server, only the chain"],
+      title: "EMBERS · The Ashen Cathedral", word: "EMBERS", go: "Enter", hosted: "The usual copy", docs: "How it works", facts: "On-chain record",
+      lead: "This page holds no game: every file lives on CKB testnet, read a transaction at a time, checked, then run",
+      find: "Seeking the embers on chain", kindle: (p) => `Kindling　${p}%`, ready: "The embers are lit", again: "Try again", warm: "Still warm from last time",
+      page: (i, b, h) => [`Page ${roman(i)} · block `, `#${b}`, ` · ${h}`],
+      lore: ["The Warden lights the first lamp", "Pages rise out of the ash", "The Collector is still on the road", "Every page checked against its fingerprint", "The night is long; the fire is not out", "The rose window remembers every guest", "The relics keep silent; the candles answer", "No hand between you and the blocks"],
       nosw: "This browser lacks service workers or DecompressionStream.",
     },
     ja: {
-      title: "EMBERS · 鎖から灯す", glyph: "余燼", sub: "EMBERS", go: "入場", hosted: "GitHub Pages の通常版", docs: "仕組み", facts: "検証の詳細",
-      lead: "このページにゲーム本体はありません。ゲームのすべてのファイルは CKB テストネット上にあり、一件ずつ読み出して検証し、ブラウザで動かします。",
-      find: "CKB 上で余燼の索引を探しています…", index: (n, mb, b) => `索引はブロック #${b}：${n} ファイル、${mb} MB、すべてチェーン上`,
-      read: "ブロックから余火を拾い集めています", ready: "余火が灯りました", enter: "入場しています…", again: "もう一度",
-      count: (a, b, x, y) => `${a} / ${b} トランザクション · ${x} / ${y} MB`, cached: "前回の余火がまだ温かい：そのまま入場",
-      lines: ["守窓人が最初の灯をともす", "契頁がブロックの奥から浮かぶ", "すべてのバイトを sha256 で照合", "灰の中にまだ火がある", "サーバーを通さず、チェーンだけ"],
+      title: "EMBERS · 灰燼の聖堂", word: "余燼", go: "入　場", hosted: "通常版", docs: "仕組み", facts: "チェーン上の記録",
+      lead: "このページにゲーム本体はありません。すべてのファイルは CKB テストネット上にあり、一件ずつ読み出し検証してから動かします",
+      find: "チェーン上で余燼を探しています", kindle: (p) => `余火を灯す　${p}%`, ready: "余火が灯りました", again: "もう一度", warm: "前回の余熱が残っています",
+      page: (i, b, h) => [`第 ${roman(i)} 頁　ブロック `, `#${b}`, `　${h}`],
+      lore: ["守窓人が最初の灯をともす", "契頁が灰から浮かびあがる", "取り立て人はまだ道の途中", "すべての頁を指紋で照合した", "夜は長い、火はまだ消えていない", "薔薇窓はすべての客を覚えている", "聖骸は語らず、燭火が答える", "人の手を介さず、ブロックだけを通る"],
       nosw: "このブラウザは Service Worker か DecompressionStream に対応していません。",
     },
   }[lang];
   document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
   document.title = W.title;
-  $("glyph").textContent = W.glyph;
-  if (lang === "en") $("glyph").classList.add("latin");
-  $("sub").textContent = W.sub;
+  $("word").textContent = W.word;
   $("go").textContent = W.go;
   $("hosted").textContent = W.hosted;
   $("docs").textContent = W.docs;
   if (lang !== "zh") $("docs").href = "https://github.com/Akane-CN/embers/blob/main/docs/CKBFS.md";
   $("factsum").textContent = W.facts;
   $("lead").textContent = W.lead;
+  requestAnimationFrame(() => $("black").classList.add("open"));
 
-  // ---- the sky: embers rising, and a burst wherever a transaction lands ----
-  const sky = $("sky"), g = sky.getContext("2d");
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let dpr = 1, wide = 0, high = 0, progress = 0, shown = 0, flare = 0;
-  const motes = [];
-  function size() {
-    dpr = Math.min(2, devicePixelRatio || 1);
-    wide = innerWidth; high = innerHeight;
-    sky.width = wide * dpr; sky.height = high * dpr;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  addEventListener("resize", size);
-  size();
-  const mote = (x, y, burst) => {
-    const a = burst ? Math.random() * Math.PI * 2 : -Math.PI / 2 + (Math.random() - 0.5) * 0.7;
-    const v = burst ? 1.2 + Math.random() * 3.2 : 0.25 + Math.random() * 0.7;
-    motes.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: burst ? 0.8 + Math.random() * 1.8 : 0.6 + Math.random() * 2.2, life: 1, fade: burst ? 0.012 + Math.random() * 0.02 : 0.0025 + Math.random() * 0.004, hue: 22 + Math.random() * 22, wob: Math.random() * 6.28 });
-  };
-  const ringAt = () => {
-    const r = document.querySelector(".ring").getBoundingClientRect();
-    const a = -Math.PI / 2 + shown * Math.PI * 2;
-    const rad = (r.width / 2) * (112 / 150);
-    return [r.left + r.width / 2 + Math.cos(a) * rad, r.top + r.height / 2 + Math.sin(a) * rad, r];
-  };
-  function burst(n = 26) {
-    const [x, y] = ringAt();
-    for (let i = 0; i < n; i++) mote(x, y, true);
-  }
-  function frame() {
-    shown += (progress - shown) * 0.08;
-    const arc = $("arc"), head = $("head");
-    arc.setAttribute("stroke-dashoffset", String(703.7 * (1 - shown)));
-    const a = -Math.PI / 2 + shown * Math.PI * 2;
-    head.setAttribute("cx", String(Math.cos(a) * 112));
-    head.setAttribute("cy", String(Math.sin(a) * 112));
-    head.setAttribute("opacity", shown > 0.004 && shown < 0.999 ? "1" : "0");
-    $("pct").textContent = Math.round(shown * 100) + "%";
-    g.globalCompositeOperation = "source-over";
-    g.fillStyle = "#07060b";
-    g.fillRect(0, 0, wide, high);
-    const glow = g.createRadialGradient(wide / 2, high * 0.42, 0, wide / 2, high * 0.42, Math.max(wide, high) * 0.6);
-    glow.addColorStop(0, `rgba(120,52,18,${0.22 + flare * 0.5})`);
-    glow.addColorStop(1, "rgba(7,6,11,0)");
-    g.fillStyle = glow;
-    g.fillRect(0, 0, wide, high);
-    if (!still && motes.length < 170 && Math.random() < 0.7) mote(Math.random() * wide, high + 10, false);
-    if (!still && shown > 0.004 && shown < 0.999 && Math.random() < 0.5) { const [x, y] = ringAt(); mote(x, y, true); motes[motes.length - 1].fade *= 2.4; }
-    g.globalCompositeOperation = "lighter";
-    for (let i = motes.length - 1; i >= 0; i--) {
-      const m = motes[i];
-      m.wob += 0.03;
-      m.x += m.vx + Math.sin(m.wob) * 0.25;
-      m.y += m.vy;
-      m.vy -= 0.004;
-      m.life -= m.fade;
-      if (m.life <= 0 || m.y < -20) { motes.splice(i, 1); continue; }
-      const r = m.r * (0.6 + m.life * 0.6);
-      const grd = g.createRadialGradient(m.x, m.y, 0, m.x, m.y, r * 5);
-      grd.addColorStop(0, `hsla(${m.hue + 18},100%,82%,${m.life})`);
-      grd.addColorStop(0.25, `hsla(${m.hue},100%,58%,${m.life * 0.55})`);
-      grd.addColorStop(1, `hsla(${m.hue},100%,40%,0)`);
-      g.fillStyle = grd;
-      g.beginPath();
-      g.arc(m.x, m.y, r * 5, 0, Math.PI * 2);
-      g.fill();
+  // ---- the painting: burnt in from the candle outward (WebGL), then a slow push in ----
+  function painting(canvas) {
+    const gl = canvas.getContext("webgl", { alpha: false, antialias: false, premultipliedAlpha: false });
+    let img = null, start = 0, flareAt = -1e9, raf = 0, last = 0;
+    const flat = (src) => { canvas.classList.add("flat"); canvas.style.backgroundImage = `url(${src})`; canvas.classList.add("on"); };
+    if (!gl) return { show: (_, src) => flat(src), flare() {} };
+    const vs = "attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
+    const fs = `precision mediump float;varying vec2 v;uniform sampler2D img;uniform vec2 off,sc;uniform float t,time,ra,fl;
+      float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);}
+      float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+      void main(){
+        vec2 q=v*vec2(ra,1.);
+        float g=fbm(q*2.4+vec2(0.,-time*.035));
+        float d=length(q-vec2(.56*ra,.5))*.62+g*.46;
+        float e=t*1.3-d;
+        float a=smoothstep(0.,.035,e);
+        float rim=smoothstep(.042,0.,abs(e-.012));
+        float charr=smoothstep(.0,-.11,e)*0.+smoothstep(-.13,.0,e)*step(e,.0);
+        vec3 c=texture2D(img,off+v*sc).rgb;
+        float lum=dot(c,vec3(.3,.59,.11));
+        c=mix(vec3(lum),c,.92)*vec3(1.02,.97,.9);
+        vec3 hot=mix(vec3(1.,.93,.7),vec3(1.,.36,.06),smoothstep(.0,.03,abs(e-.012)));
+        float vig=smoothstep(1.25,.35,length((v-vec2(.6,.5))*vec2(ra*.8,1.)));
+        vec3 o=c*a*(.82+.18*vig)+vec3(.09,.035,.015)*charr*(1.-a)*(.6+.8*g)+hot*rim*(1.-a*.5)*1.45;
+        o+=vec3(1.,.55,.2)*fl*a*.18;
+        gl_FragColor=vec4(o*mix(.55,1.,vig),1.);
+      }`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    let prog;
+    try {
+      prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("link");
+    } catch { return { show: (_, src) => flat(src), flare() {} }; }
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = Object.fromEntries(["img", "off", "sc", "t", "time", "ra", "fl"].map((k) => [k, gl.getUniformLocation(prog, k)]));
+    function size() {
+      const d = Math.min(2, devicePixelRatio || 1);
+      canvas.width = innerWidth * d; canvas.height = innerHeight * d;
+      gl.viewport(0, 0, canvas.width, canvas.height);
     }
-    flare *= 0.95;
-    requestAnimationFrame(frame);
+    addEventListener("resize", size);
+    size();
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      const age = (now - start) / 1000;
+      // After the burn, 30 frames a second is plenty for a push this slow.
+      if (age > 3 && now - last < 33) return;
+      last = now;
+      const ra = innerWidth / innerHeight, ia = img.width / img.height;
+      const zoom = 1.07 - 0.07 * Math.min(1, age / 40);
+      let sx = ra > ia ? 1 : ra / ia, sy = ra > ia ? ia / ra : 1;
+      sx /= zoom; sy /= zoom;
+      const fx = Math.min(1 - sx / 2, Math.max(sx / 2, 0.62)), fy = 0.5;
+      gl.uniform2f(U.off, fx - sx / 2, fy - sy / 2);
+      gl.uniform2f(U.sc, sx, sy);
+      gl.uniform1f(U.t, still ? 2 : Math.min(2, age / 2.4));
+      gl.uniform1f(U.time, now / 1000);
+      gl.uniform1f(U.ra, ra);
+      gl.uniform1f(U.fl, Math.max(0, 1 - (now - flareAt) / 900));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    return {
+      show(bitmap) {
+        img = bitmap;
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, bitmap);
+        for (const [k, val] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, val);
+        gl.uniform1i(U.img, 0);
+        start = performance.now();
+        canvas.classList.add("on");
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      },
+      flare() { flareAt = performance.now(); },
+    };
   }
-  requestAnimationFrame(frame);
 
-  // ---- words while waiting ----
-  const phase = (text) => { $("phase").textContent = text; };
-  let lineAt = 0, lineTimer = 0;
-  function murmur(base) {
-    clearInterval(lineTimer);
-    phase(base);
-    lineTimer = setInterval(() => phase(`${base} · ${W.lines[lineAt++ % W.lines.length]}`), 2600);
+  // ---- embers in three depths: far motes, near sparks, and a few soft bokeh ----
+  function embers(canvas) {
+    const g = canvas.getContext("2d");
+    const sprite = (stops) => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), q = x.createRadialGradient(32, 32, 0, 32, 32, 32); stops.forEach(([o, col]) => q.addColorStop(o, col)); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return c; };
+    const spark = [20, 28, 36, 44].map((h) => sprite([[0, `hsla(${h + 20},100%,90%,1)`], [0.18, `hsla(${h + 8},100%,66%,.75)`], [0.5, `hsla(${h},100%,48%,.18)`], [1, `hsla(${h},100%,40%,0)`]]));
+    const bokeh = sprite([[0, "hsla(32,90%,70%,.35)"], [0.72, "hsla(32,90%,62%,.22)"], [0.86, "hsla(36,95%,74%,.3)"], [1, "hsla(32,90%,60%,0)"]]);
+    const list = [];
+    let w = 0, h = 0, last = 0;
+    const fit = () => { const d = Math.min(2, devicePixelRatio || 1); w = innerWidth; h = innerHeight; canvas.width = w * d; canvas.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); };
+    addEventListener("resize", fit);
+    fit();
+    function add(kind, x, y, power = 1) {
+      const far = kind === "far", near = kind === "spark", soft = kind === "bokeh";
+      const a = near && power > 1 ? Math.random() * 6.283 : -1.571 + (Math.random() - 0.5) * (near ? 1.4 : 0.6);
+      const v = (near ? 0.6 + Math.random() * 2.2 * power : far ? 0.12 + Math.random() * 0.25 : 0.08 + Math.random() * 0.12);
+      list.push({ kind, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: far ? 0.5 + Math.random() * 1.1 : near ? 0.9 + Math.random() * 1.9 : 10 + Math.random() * 18, life: 1, fade: near ? 0.008 + Math.random() * 0.014 : far ? 0.0016 + Math.random() * 0.0024 : 0.0012 + Math.random() * 0.0015, wob: Math.random() * 6.3, flick: 3 + Math.random() * 6, hue: Math.floor(Math.random() * 4) });
+    }
+    for (let i = 0; i < 60; i++) add("far", Math.random() * innerWidth, Math.random() * innerHeight);
+    function frame(now) {
+      requestAnimationFrame(frame);
+      if (now - last < 16) return;
+      const dt = Math.min(3, (now - last) / 16.7);
+      last = now;
+      g.clearRect(0, 0, w, h);
+      if (!still) {
+        if (list.length < 150 && Math.random() < 0.35) add("far", Math.random() * w, h + 6);
+        if (Math.random() < 0.05) add("spark", w * (0.45 + Math.random() * 0.5), h + 6);
+        if (list.filter((m) => m.kind === "bokeh").length < 7 && Math.random() < 0.01) add("bokeh", Math.random() * w, h + 30);
+      }
+      g.globalCompositeOperation = "lighter";
+      for (let i = list.length - 1; i >= 0; i--) {
+        const m = list[i];
+        m.wob += 0.02 * dt;
+        m.x += (m.vx + Math.sin(m.wob) * (m.kind === "far" ? 0.18 : 0.3)) * dt;
+        m.y += m.vy * dt;
+        if (m.kind === "spark") { m.vy -= 0.006 * dt; m.vx *= 0.995; }
+        m.life -= m.fade * dt;
+        if (m.life <= 0 || m.y < -40 || m.x < -40 || m.x > w + 40) { list.splice(i, 1); continue; }
+        const flick = 0.72 + 0.28 * Math.sin(now / 1000 * m.flick + m.wob);
+        const r = m.kind === "bokeh" ? m.r : m.r * 5 * (0.6 + 0.4 * m.life);
+        g.globalAlpha = Math.min(1, m.life * 1.4) * (m.kind === "bokeh" ? 0.5 : flick);
+        g.drawImage(m.kind === "bokeh" ? bokeh : spark[m.hue], m.x - r, m.y - r, r * 2, r * 2);
+      }
+      g.globalAlpha = 1;
+    }
+    requestAnimationFrame(frame);
+    return { burst(x, y, n = 18, power = 1.4) { if (!still) for (let i = 0; i < n; i++) add("spark", x, y, power); } };
   }
-  const short = (h) => h.slice(0, 8) + "…" + h.slice(-4);
-  const feed = (t) => {
-    const li = document.createElement("li");
-    const a = document.createElement("a");
-    a.href = EXPLORER + t.hash; a.target = "_blank"; a.rel = "noopener"; a.textContent = short(t.hash);
-    const b = document.createElement("b"); b.textContent = "#" + t.block.toLocaleString("en-US");
-    const kb = document.createElement("span"); kb.textContent = Math.round(t.bytes / 1024) + " KB";
-    const ok = document.createElement("i"); ok.textContent = "✓";
-    li.append(b, a, kb, ok);
-    $("feed").prepend(li);
-    while ($("feed").children.length > 6) $("feed").lastChild.remove();
+
+  // ---- the divider: a gilded line with one jewel per transaction ----
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const rail = {
+    x0: 40, x1: 560, nodes: [], at: 0,
+    ornaments() {
+      const o = $("ornaments");
+      for (const [x, s] of [[40, -1], [560, 1]]) {
+        o.append(el("path", { class: "orn", d: `M${x} 22 l${s * 9} -6 l${s * 9} 6 l${-s * 9} 6 z` }));
+        o.append(el("path", { class: "orn", d: `M${x + s * 18} 22 q${s * 7} -9 ${s * 15} -5 M${x + s * 18} 22 q${s * 7} 9 ${s * 15} 5` }));
+        o.append(el("circle", { class: "orn", cx: x + s * 36, cy: 22, r: 1.6 }));
+      }
+      o.append(el("path", { class: "orn", d: "M300 9 l4 4 l-4 4 l-4 -4 z" }));
+    },
+    build(n) {
+      const g = $("nodes");
+      g.replaceChildren();
+      this.nodes = [];
+      for (let i = 0; i < n; i++) {
+        const x = 70 + (460 * (n === 1 ? 0.5 : i / (n - 1)));
+        const ring = el("circle", { class: "ring", cx: x, cy: 22, r: 5 });
+        const gem = el("path", { class: "node", d: `M${x} 16.5 l5.5 5.5 l-5.5 5.5 l-5.5 -5.5 z` });
+        g.append(ring, gem);
+        this.nodes.push({ x, gem, ring });
+      }
+    },
+    screen(x) {
+      const m = $("rail").getScreenCTM();
+      return m ? [m.a * x + m.e, m.d * 22 + m.f] : [0, 0];
+    },
+    progress(f) {
+      const len = this.x1 - this.x0;
+      $("lit").setAttribute("stroke-dashoffset", String(len * (1 - f)));
+      $("head").setAttribute("cx", String(this.x0 + len * f));
+      $("head").style.opacity = f > 0.005 && f < 0.995 ? 1 : 0;
+    },
+    light() {
+      const node = this.nodes[this.at++];
+      if (!node) return;
+      node.gem.classList.add("on");
+      node.ring.classList.add("go");
+      const [x, y] = this.screen(node.x);
+      sky.burst(x, y, 7, 1);
+    },
+    flare() {
+      $("rail").classList.add("flare");
+      for (const n of this.nodes) { n.ring.classList.remove("go"); void n.ring.getBBox(); n.ring.classList.add("go"); const [x, y] = this.screen(n.x); sky.burst(x, y, 6, 1.6); }
+    },
   };
+
+  // ---- lore, one line at a time ----
+  let loreTimer = 0;
+  function lore() {
+    const span = $("lore").firstElementChild;
+    let i = Math.floor(Math.random() * W.lore.length);
+    const show = () => { span.classList.add("out"); setTimeout(() => { span.textContent = W.lore[i++ % W.lore.length]; span.classList.remove("out"); }, 700); };
+    span.textContent = W.lore[i++ % W.lore.length];
+    loreTimer = setInterval(show, 4200);
+  }
+  function ledger(t, page) {
+    const [a, b, c] = W.page(page, t.block.toLocaleString("en-US"), `${t.hash.slice(0, 8)}…${t.hash.slice(-4)}`);
+    const l = $("ledger");
+    const strong = document.createElement("b"); strong.textContent = b;
+    const link = document.createElement("a"); link.href = EXPLORER + t.hash; link.target = "_blank"; link.rel = "noopener"; link.textContent = c.trim();
+    l.replaceChildren(a, strong, c.startsWith("　") ? "　" : " · ", link);
+  }
+
+  const art = painting($("art"));
+  const sky = embers($("sky"));
+  rail.ornaments();
+  lore();
 
   async function enter(app) {
-    clearInterval(lineTimer);
-    phase(W.enter);
-    flare = 1;
-    burst(80);
+    clearInterval(loreTimer);
+    $("phase").textContent = W.ready;
+    rail.flare();
+    art.flare();
+    $("logo").classList.remove("on");
+    void $("logo").offsetWidth;
+    $("logo").classList.add("on", "flare");
     navigator.serviceWorker.controller?.postMessage({ type: "ckbfs-prefetch", groups: ["hall", "table"] });
-    await new Promise((r) => setTimeout(r, 700));
-    $("veil").classList.add("on");
-    await new Promise((r) => setTimeout(r, 800));
+    await new Promise((r) => setTimeout(r, 1300));
+    $("black").classList.replace("open", "close");
+    await new Promise((r) => setTimeout(r, 520));
     location.assign(app);
   }
 
@@ -167,7 +288,7 @@
     const sw = () => navigator.serviceWorker.controller || reg.active;
     const app = new URL("./app/", location.href).href;
 
-    murmur(W.find);
+    $("phase").textContent = W.find;
     const pinned = await fetch("./mirror.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const rpcUrl = params.get("rpc") || pinned?.rpc || "https://testnet.ckb.dev/";
     let found;
@@ -176,9 +297,6 @@
     else throw new Error("mirror.json names no site index (format 2)");
     const { index } = found;
     const mb = (n) => (n / 1e6).toFixed(2);
-    progress = 0.04;
-    burst(18);
-    phase(W.index(Object.keys(index.files).length, mb(index.length), found.block.toLocaleString("en-US")));
 
     // The service worker serves from this index from now on.
     await new Promise((resolve) => {
@@ -188,47 +306,66 @@
       setTimeout(resolve, 4000);
     });
 
-    // The hall's critical files, read here (to show each transaction) into the worker's cache.
-    const site = new Site({ rpc: rpcUrl, index, onTx: (t) => { feed(t); burst(); } });
     const cache = await caches.open(CACHE);
     const keyOf = (p) => new URL(p, app).href;
+    const critical = Object.entries(index.files).filter(([, f]) => f.g === "critical").sort((a, b) => a[1].o - b[1].o).map(([p]) => p);
     const want = [];
-    for (const p of site.group("critical")) if (!(await cache.match(keyOf(p)))) want.push(p);
+    for (const p of critical) if (!(await cache.match(keyOf(p)))) want.push(p);
+    let page = 0;
+    const site = new Site({ rpc: rpcUrl, index, onTx: (t) => { page++; ledger(t, page); rail.light(); } });
     const txs = new Set(want.flatMap((p) => site.txsFor(index.files[p].o, index.files[p].n)));
     const total = [...txs].reduce((n, i) => n + index.txs[i].n, 0);
-    const counter = () => { $("count").textContent = W.count(site.read.txs, txs.size, mb(site.read.bytes), mb(total)); };
-    counter();
-    if (want.length) murmur(W.read);
-    else phase(W.cached);
-    const tick = setInterval(() => { counter(); progress = 0.04 + 0.96 * (total ? site.read.bytes / total : 1); }, 120);
-    await Promise.all(want.map(async (p) => {
-      const { bytes, type } = await site.file(p);
-      await cache.put(keyOf(p), new Response(bytes, { headers: { "content-type": type, "content-length": String(bytes.length), "x-sha256": index.files[p].h } }));
-    }));
+    rail.build(Math.max(1, txs.size || 12));
+    let shown = 0;
+    const tick = setInterval(() => {
+      const f = total ? site.read.bytes / total : 1;
+      shown += (f - shown) * 0.25;
+      rail.progress(shown);
+      $("phase").textContent = W.kindle(Math.min(100, Math.round(shown * 100)));
+    }, 60);
+
+    // A file as a blob URL: from the worker's cache if it is there, else read from chain and cached.
+    async function take(path) {
+      const hit = await cache.match(keyOf(path));
+      if (hit) return hit.blob();
+      const { bytes, type } = await site.file(path);
+      await cache.put(keyOf(path), new Response(bytes, { headers: { "content-type": type, "content-length": String(bytes.length), "x-sha256": index.files[path].h } }));
+      return new Blob([bytes], { type });
+    }
+    const logoPath = critical.find((p) => /^art\/logo\./.test(p));
+    const paintPath = critical.find((p) => /^art\/keeper\./.test(p));
+    // The logo and the painting first: the page becomes the hall's curtain as they arrive.
+    const first = [
+      logoPath && take(logoPath).then((b) => { const im = $("logo"); $("word").classList.add("gone"); im.onload = () => im.classList.add("on"); im.src = URL.createObjectURL(b); }),
+      paintPath && take(paintPath).then(async (b) => art.show(await createImageBitmap(b), URL.createObjectURL(b))),
+    ];
+    if (!want.length) $("ledger").textContent = W.warm;
+    await Promise.all([...first, ...want.filter((p) => p !== logoPath && p !== paintPath).map(take)]);
     clearInterval(tick);
-    counter();
-    progress = 1;
-    clearInterval(lineTimer);
-    phase(W.ready);
+    for (let i = rail.at; i < rail.nodes.length; i++) rail.light();
+    rail.progress(1);
+    $("phase").textContent = W.kindle(100);
 
     $("facts").textContent = [
-      `CKBFS type id ${index.typeId}`,
-      `index tx ${pinned?.v === 2 && !params.get("id") ? pinned.index.tx : "(latest on chain)"} · sha256 ${found.sha256}${pinned?.v === 2 && !params.get("id") ? " = mirror.json ✓" : ""}`,
+      `CKBFS ${(index.lanes || [index.typeId]).length} files · first type id ${index.typeId}`,
+      `index tx ${pinned?.v === 2 && !params.get("id") ? pinned.index.tx : "(newest on chain)"}`,
+      `index sha256 ${found.sha256}${pinned?.v === 2 && !params.get("id") ? "  = mirror.json ✓" : ""}`,
       `${Object.keys(index.files).length} files · ${mb(index.length)} MB · ${index.txs.length} transactions · commit ${String(index.commit || "").slice(0, 7)}`,
-      `critical: ${want.length} files read now, each checked against its sha256 ✓`,
+      `read now: ${want.length} files in ${site.read.txs} transactions, each file checked against its sha256 ✓`,
       "",
-      ...index.txs.map((t, i) => `${String(i + 1).padStart(3)} ${t.h}  ${t.n} B`),
+      ...index.txs.map((t, i) => `${String(i + 1).padStart(3)}  ${t.h}  ${t.n} B`),
     ].join("\n");
     window.__ckbfs = { typeId: index.typeId, files: Object.keys(index.files).length, critical: want.length, read: site.read, sha256: found.sha256 };
 
-    if (params.has("stay")) { $("go").classList.add("show"); $("go").onclick = () => enter(app); }
+    await new Promise((r) => setTimeout(r, 500));
+    if (params.has("stay")) { $("phase").textContent = W.ready; $("go").classList.add("show"); $("go").onclick = () => enter(app); }
     else await enter(app);
   }
 
   main().catch((e) => {
-    clearInterval(lineTimer);
+    clearInterval(loreTimer);
     document.body.classList.add("bad");
-    phase(String((e && e.message) || e));
+    $("phase").textContent = String((e && e.message) || e);
     $("go").textContent = W.again;
     $("go").classList.add("show");
     $("go").onclick = () => location.reload();

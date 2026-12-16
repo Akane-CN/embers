@@ -1,135 +1,212 @@
-// Waiting, made into part of the night (the web build). Three things:
-//  · the boot curtain gets rising embers, a line of lore that changes while it fills, and, when the
-//    game is read from CKB (ckbfs/app/), each transaction as it lands;
-//  · a veil — embers, a turning sigil, the same lines — when a new scene's pictures have not arrived
-//    within a moment of entering it, lifted as soon as they have;
-//  · a small sigil in the corner when a picture inside a scene takes long.
+// Waiting, made part of the night (the web build), in the language of the CKBFS loader:
+//  · the boot curtain: embers in three depths, a gilded divider whose jewels light as the hall's
+//    pictures arrive, a line of lore between hairlines, and on chain (ckbfs/app/) a ledger line naming
+//    each transaction read;
+//  · a veil over a newly entered scene whose pictures have not come within a moment: the scene blurred
+//    and dimmed, a card back turning in the light, the same lore; lifted as soon as they come;
+//  · a small jewel pulsing in the corner when a picture inside a scene takes long.
 const veil=(()=>{
  const onChain=/\/ckbfs\/app\//.test(location.pathname)
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
  const lore=()=>[
-  t('守窗人点亮第一盏灯','The Warden lights the first lamp'),
+  t('守窗人点亮了第一盏灯','The Warden lights the first lamp'),
   t('契页从灰里浮起','Pages rise out of the ash'),
+  t('讨债人还在来的路上','The Collector is still on the road'),
+  t('每一页都对过它的指纹','Every page checked against its fingerprint'),
+  t('长夜很长，火还没灭','The night is long; the fire is not out'),
+  t('彩窗记得每一位来客','The rose window remembers every guest'),
+  t('圣骸不语，烛火作答','The relics keep silent; the candles answer'),
   t('余火在牌桌下等你','The embers wait beneath the table'),
-  t('讨债人还在路上','The Collector is still on the road'),
-  t('每一张牌都对过它的指纹','Every card checked against its fingerprint'),
  ]
+ const roman=n=>{let s='';for(const [k,r] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=k){s+=r;n-=k}return s}
  const css=document.createElement('style')
  css.textContent=`
 #boot .motes,#veil .motes{position:absolute;inset:0;pointer-events:none}
 #boot .motes{z-index:0}#boot .foyer{position:relative;z-index:1}
-#boot .lore,#veil .lore{font:clamp(12px,1.05vw,16px) Georgia,'Songti SC',serif;letter-spacing:.14em;color:#e9cfa0b8;min-height:1.6em;transition:opacity .5s}
-#boot .chain,#veil .chain{font:clamp(10px,.82vw,13px) ui-monospace,Menlo,Consolas,monospace;color:#c8ab82;min-height:1.5em;letter-spacing:.04em;white-space:nowrap}
-#boot .chain b,#veil .chain b{color:#fed99f;font-weight:normal}#boot .chain i,#veil .chain i{color:#8fcf7a;font-style:normal}
-#veil{position:fixed;inset:0;z-index:25;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse at 50% 45%,#1b0f0ccc,#05040aee 70%);opacity:0;pointer-events:none;transition:opacity .35s ease}
+#boot .rail{display:none}
+.gild{width:100%;height:auto;overflow:visible;display:block}
+.gild .base{stroke:#c9a46a3a;stroke-width:1}
+.gild .lit{stroke:url(#veilGild);stroke-width:1.4;filter:url(#veilHalo);transition:stroke-dashoffset .5s cubic-bezier(.3,.7,.3,1)}
+.gild .orn{fill:none;stroke:#c9a46a80;stroke-width:1}
+.gild .node{fill:#05040a;stroke:#c9a46a66;stroke-width:1;transition:fill .5s,stroke .5s;transform-box:fill-box;transform-origin:center}
+.gild .node.on{fill:#ffd99a;stroke:#fff1cf;filter:url(#veilHalo);animation:gildpop .6s cubic-bezier(.2,1.6,.4,1) both}
+.gild .ring{fill:none;stroke:#ffd99a;stroke-width:1;opacity:0;transform-box:fill-box;transform-origin:center}
+.gild .ring.go{animation:gildring .9s ease-out both}
+.gild .head{fill:#fff6df;filter:url(#veilHalo);transition:opacity .4s}
+@keyframes gildpop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+@keyframes gildring{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(3.2)}}
+.lore{display:flex;align-items:center;gap:1em;width:100%;font:italic clamp(12px,1.02vw,16px) Georgia,'Songti SC',serif;letter-spacing:.12em;color:#d9bf93c0;min-height:1.7em}
+.lore::before,.lore::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#c9a46a55)}
+.lore::after{background:linear-gradient(270deg,transparent,#c9a46a55)}
+.lore span,#boot .lore span{font:inherit;letter-spacing:inherit;color:inherit;transition:opacity .7s ease,filter .7s ease;white-space:nowrap}
+.lore span.out{opacity:0;filter:blur(4px)}
+.ledger{font:clamp(10px,.78vw,12.5px) ui-monospace,'SF Mono',Menlo,Consolas,monospace;letter-spacing:.08em;color:#a8916c;min-height:1.6em;white-space:nowrap}
+.ledger b{color:#f3d39a;font-weight:normal}
+#veil{position:fixed;inset:0;z-index:25;display:grid;place-content:center;justify-items:center;gap:clamp(14px,2.6vh,30px);background:radial-gradient(ellipse at 50% 46%,#1a0e0a99,#05040ad9 72%);-webkit-backdrop-filter:blur(10px) saturate(.7) brightness(.75);backdrop-filter:blur(10px) saturate(.7) brightness(.75);opacity:0;pointer-events:none;transition:opacity .45s ease}
 #veil.on{opacity:1;pointer-events:auto}
-#veil .sigil{position:relative;width:min(16vh,120px);aspect-ratio:1;border-radius:50%;background:conic-gradient(from 0deg,#fed99f00,#f0a04b 25%,#fed99f00 50%,#8b532c88 75%,#fed99f00);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:veilspin 1.6s linear infinite;filter:drop-shadow(0 0 10px #f0a04b)}
-#veil .glyph{position:absolute;margin-top:calc(min(16vh,120px)/2 - .62em);font:min(6vh,44px) Georgia,'Songti SC',serif;color:#fed99f;text-shadow:0 0 18px #f0a04b99;animation:veilbreathe 2.4s ease-in-out infinite}
-#veil .stack{position:relative;display:grid;place-items:center}
-@keyframes veilspin{to{transform:rotate(360deg)}}@keyframes veilbreathe{50%{opacity:.55}}
-#waitmark{position:fixed;right:14px;bottom:14px;z-index:24;width:26px;height:26px;border-radius:50%;background:conic-gradient(#f0a04b,#fed99f00 70%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));animation:veilspin 1.1s linear infinite;opacity:0;transition:opacity .3s;pointer-events:none}
-#waitmark.on{opacity:.85}
-@media (prefers-reduced-motion: reduce){#veil .sigil,#waitmark{animation-duration:6s}}`
+#veil .stage{position:relative;width:min(20vh,150px);aspect-ratio:2/3;perspective:900px}
+#veil .card{position:absolute;inset:0;border-radius:7px;background:#1a0e0e center/cover no-repeat;box-shadow:0 0 0 1px #d3af6b55,0 0 36px #f0a04b40,0 24px 40px #000c;transform-style:preserve-3d;animation:veilturn 3.2s cubic-bezier(.45,.05,.55,.95) infinite}
+#veil .card::after{content:"";position:absolute;inset:0;border-radius:7px;background:linear-gradient(115deg,transparent 30%,#fff3d055 46%,#ffd99a33 52%,transparent 66%);background-size:250% 100%;mix-blend-mode:screen;animation:veilsheen 3.2s ease-in-out infinite}
+#veil .floor{position:absolute;left:-30%;right:-30%;bottom:-22%;height:18%;border-radius:50%;background:radial-gradient(ellipse,#f0a04b38,transparent 70%);filter:blur(6px);animation:veilfloor 3.2s ease-in-out infinite}
+#veil .lore,#veil .ledger{width:min(520px,80vw)}#veil .ledger{text-align:center}
+@keyframes veilturn{0%{transform:translateY(0) rotateY(0)}50%{transform:translateY(-7%) rotateY(180deg)}100%{transform:translateY(0) rotateY(360deg)}}
+@keyframes veilsheen{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
+@keyframes veilfloor{0%,100%{opacity:1;transform:scaleX(1)}50%{opacity:.55;transform:scaleX(.8)}}
+#waitmark{position:fixed;right:18px;bottom:18px;z-index:24;width:12px;height:12px;transform:rotate(45deg);background:#ffd99a;box-shadow:0 0 10px #f0a04b,0 0 24px #f0a04b88;opacity:0;transition:opacity .3s;pointer-events:none;animation:gildbeat 1.4s ease-in-out infinite}
+#waitmark.on{opacity:.9}
+@keyframes gildbeat{0%,100%{transform:rotate(45deg) scale(.75)}50%{transform:rotate(45deg) scale(1.05)}}
+@media (prefers-reduced-motion: reduce){#veil .card,#veil .card::after,#veil .floor,#waitmark{animation:none}}`
  document.head.append(css)
 
- // ---- embers on a canvas, drawn only while it is shown ----
- // The canvas lives in a shadow root: the game finds its own table with querySelector('canvas'), and
- // the boot curtain comes before it in the page.
+ // ---- embers in three depths, on a canvas in a shadow root (the game finds its table with
+ // querySelector('canvas'), and the boot curtain comes before it in the page) ----
  function sky(){
   const host=document.createElement('div');host.className='motes'
   const c=document.createElement('canvas');c.style.cssText='display:block;width:100%;height:100%'
   host.attachShadow({mode:'open'}).append(c)
   return {host,canvas:c}
  }
- // One soft glow per hue, drawn once: each ember is a stamp of it, not a gradient made every frame.
- const glows=[22,30,38,46].map(h=>{
-  const c=document.createElement('canvas');c.width=c.height=64
-  const x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32)
-  q.addColorStop(0,`hsla(${h+18},100%,82%,1)`);q.addColorStop(.25,`hsla(${h},100%,58%,.5)`);q.addColorStop(1,`hsla(${h},100%,40%,0)`)
-  x.fillStyle=q;x.fillRect(0,0,64,64);return c
- })
- function motes(canvas){
+ const sprite=stops=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);for(const [o,col] of stops)q.addColorStop(o,col);x.fillStyle=q;x.fillRect(0,0,64,64);return c}
+ const sparks=[20,28,36,44].map(h=>sprite([[0,`hsla(${h+20},100%,90%,1)`],[.18,`hsla(${h+8},100%,66%,.75)`],[.5,`hsla(${h},100%,48%,.18)`],[1,`hsla(${h},100%,40%,0)`]]))
+ const bokeh=sprite([[0,'hsla(32,90%,70%,.35)'],[.72,'hsla(32,90%,62%,.22)'],[.86,'hsla(36,95%,74%,.3)'],[1,'hsla(32,90%,60%,0)']])
+ function motes(canvas,{density=1}={}){
   const g=canvas.getContext('2d'),list=[]
-  let on=false,w=0,h=0,raf=0
+  let on=false,w=0,h=0,raf=0,last=0
   const fit=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);w=r.width;h=r.height;canvas.width=w*d;canvas.height=h*d;g.setTransform(d,0,0,d,0,0)}
-  const add=(x,y,burst)=>{const a=burst?Math.random()*6.283:-1.571+(Math.random()-.5)*.7,v=burst?1+Math.random()*2.6:.3+Math.random()*.7
-   list.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:.6+Math.random()*2,life:1,fade:burst?.015+Math.random()*.02:.003+Math.random()*.004,hue:22+Math.random()*22,wob:Math.random()*6.3})}
-  let last=0
-  function draw(time){
+  function add(kind,x,y,power=1){
+   const near=kind==='spark',far=kind==='far'
+   const a=near&&power>1?Math.random()*6.283:-1.571+(Math.random()-.5)*(near?1.4:.6)
+   const v=near?.6+Math.random()*2.2*power:far?.12+Math.random()*.25:.08+Math.random()*.12
+   list.push({kind,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:far?.5+Math.random()*1.1:near?.9+Math.random()*1.9:10+Math.random()*18,life:1,fade:near?.008+Math.random()*.014:far?.0016+Math.random()*.0024:.0012+Math.random()*.0015,wob:Math.random()*6.3,flick:3+Math.random()*6,hue:Math.floor(Math.random()*4)})
+  }
+  function draw(now){
    // A canvas that has left the page (the boot curtain, once lifted) stops on its own.
    if(!on||!canvas.isConnected){on=false;return}
    raf=requestAnimationFrame(draw)
-   if(time-last<32)return
-   last=time
+   if(now-last<30)return
+   const dt=Math.min(3,(now-last)/16.7);last=now
    g.clearRect(0,0,w,h)
-   if(!still&&list.length<90&&Math.random()<.6)add(Math.random()*w,h+8,false)
+   if(!still){
+    if(list.length<110*density&&Math.random()<.35*density)add('far',Math.random()*w,h+6)
+    if(Math.random()<.05*density)add('spark',w*(.3+Math.random()*.7),h+6)
+    if(Math.random()<.008&&list.filter(m=>m.kind==='bokeh').length<5*density)add('bokeh',Math.random()*w,h+30)
+   }
    g.globalCompositeOperation='lighter'
    for(let i=list.length-1;i>=0;i--){
-    const m=list[i];m.wob+=.05;m.x+=(m.vx+Math.sin(m.wob)*.25)*2;m.y+=m.vy*2;m.vy-=.008;m.life-=m.fade*1.1
-    if(m.life<=0||m.y<-20){list.splice(i,1);continue}
-    const r=m.r*(.6+m.life*.6)*5
-    g.globalAlpha=Math.min(1,m.life);g.drawImage(glows[Math.min(3,Math.floor((m.hue-22)/6))],m.x-r,m.y-r,r*2,r*2)
+    const m=list[i]
+    m.wob+=.02*dt;m.x+=(m.vx+Math.sin(m.wob)*(m.kind==='far'?.18:.3))*dt;m.y+=m.vy*dt
+    if(m.kind==='spark'){m.vy-=.006*dt;m.vx*=.995}
+    m.life-=m.fade*dt
+    if(m.life<=0||m.y<-40){list.splice(i,1);continue}
+    const r=m.kind==='bokeh'?m.r:m.r*5*(.6+.4*m.life)
+    g.globalAlpha=Math.min(1,m.life*1.4)*(m.kind==='bokeh'?.5:.72+.28*Math.sin(now/1000*m.flick+m.wob))
+    g.drawImage(m.kind==='bokeh'?bokeh:sparks[m.hue],m.x-r,m.y-r,r*2,r*2)
    }
    g.globalAlpha=1
   }
   addEventListener('resize',()=>on&&fit())
   return {
-   start(){if(on)return;on=true;fit();raf=requestAnimationFrame(draw)},
-   stop(){on=false;cancelAnimationFrame(raf);g.clearRect(0,0,w,h)},
-   burst(x,y,n=20){for(let i=0;i<n;i++)add(x??w/2,y??h/2,true)},
+   start(){if(on)return;on=true;fit();for(let i=0;i<40*density;i++)add('far',Math.random()*w,Math.random()*h);raf=requestAnimationFrame(draw)},
+   stop(){on=false;cancelAnimationFrame(raf);list.length=0;g.clearRect(0,0,w,h)},
+   burst(x,y,n=8,power=1){if(!still&&on)for(let i=0;i<n;i++)add('spark',x??w/2,y??h/2,power)},
   }
  }
 
- // ---- lines that change ----
- function murmur(el){
-  let i=Math.floor(Math.random()*5),timer=0
-  const show=()=>{el.style.opacity=0;setTimeout(()=>{el.textContent=lore()[i++%5];el.style.opacity=1},300)}
-  return {start(){if(!timer){show();timer=setInterval(show,2600)}},stop(){clearInterval(timer);timer=0}}
+ // ---- the gilded divider: one jewel per thing awaited ----
+ const NS='http://www.w3.org/2000/svg'
+ const node=(tag,attrs)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
+ function gild(n,onLight){
+  const svg=node('svg',{class:'gild',viewBox:'0 0 600 44','aria-hidden':'true'})
+  svg.innerHTML='<defs><linearGradient id="veilGild" x1="0" x2="1"><stop offset="0" stop-color="#8b532c"/><stop offset=".55" stop-color="#f0b86a"/><stop offset="1" stop-color="#fff1cf"/></linearGradient><filter id="veilHalo" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
+  for(const [x,s] of [[40,-1],[560,1]]){
+   svg.append(node('path',{class:'orn',d:`M${x} 22 l${s*9} -6 l${s*9} 6 l${-s*9} 6 z`}),node('path',{class:'orn',d:`M${x+s*18} 22 q${s*7} -9 ${s*15} -5 M${x+s*18} 22 q${s*7} 9 ${s*15} 5`}),node('circle',{class:'orn',cx:x+s*36,cy:22,r:1.6}))
+  }
+  svg.append(node('path',{class:'orn',d:'M300 9 l4 4 l-4 4 l-4 -4 z'}),node('line',{class:'base',x1:40,y1:22,x2:560,y2:22}))
+  const lit=node('line',{class:'lit',x1:40,y1:22,x2:560,y2:22,'stroke-dasharray':520,'stroke-dashoffset':520});svg.append(lit)
+  const gems=[]
+  for(let i=0;i<n;i++){
+   const x=70+460*(n===1?.5:i/(n-1)),ring=node('circle',{class:'ring',cx:x,cy:22,r:5}),gem=node('path',{class:'node',d:`M${x} 16.5 l5.5 5.5 l-5.5 5.5 l-5.5 -5.5 z`})
+   svg.append(ring,gem);gems.push({x,gem,ring})
+  }
+  const head=node('circle',{class:'head',cx:40,cy:22,r:2.6,opacity:0});svg.append(head)
+  let litCount=0
+  return {svg,set(f){
+   f=Math.max(0,Math.min(1,f))
+   lit.setAttribute('stroke-dashoffset',String(520*(1-f)));head.setAttribute('cx',String(40+520*f));head.setAttribute('opacity',f>.005&&f<.995?1:0)
+   const want=Math.min(n,Math.floor(f*n+1e-6))
+   while(litCount<want){
+    const g=gems[litCount++];g.gem.classList.add('on');g.ring.classList.add('go')
+    const m=svg.getScreenCTM();if(m)onLight?.(m.a*g.x+m.e,m.d*22+m.f)
+   }
+  }}
  }
 
- // ---- transactions read from CKB, as the service worker reports them ----
- const chainLines=new Set()
- function chainLine(m){
-  const b=document.createElement('b');b.textContent='#'+Number(m.block).toLocaleString('en-US')
-  const frag=[b,` · ${m.hash.slice(0,8)}…${m.hash.slice(-4)} · ${Math.round(m.bytes/1024)} KB `]
-  const ok=document.createElement('i');ok.textContent='✓';frag.push(ok)
-  for(const el of chainLines)el.replaceChildren(...frag.map(x=>typeof x==='string'?x:x.cloneNode(true)))
+ // ---- lore, one line at a time, between hairlines ----
+ function murmur(el){
+  const span=document.createElement('span');el.replaceChildren(span)
+  let i=Math.floor(Math.random()*8),timer=0
+  const next=()=>{const all=lore();return all[i++%all.length]}
+  const show=()=>{span.classList.add('out');setTimeout(()=>{span.textContent=next();span.classList.remove('out')},700)}
+  return {start(){if(!timer){span.textContent=next();timer=setInterval(show,4200)}},stop(){clearInterval(timer);timer=0}}
+ }
+
+ // ---- on chain, the transactions the service worker reads ----
+ const ledgers=new Set()
+ let page=0
+ function ledger(m){
+  page++
+  const head=lang==='zh'?`第 ${roman(page)} 页　区块 `:lang==='ja'?`第 ${roman(page)} 頁　ブロック `:`Page ${roman(page)} · block `
+  const sep=lang==='en'?' · ':'　'
+  for(const el of ledgers){const b=document.createElement('b');b.textContent='#'+Number(m.block).toLocaleString('en-US');el.replaceChildren(head,b,sep+`${m.hash.slice(0,8)}…${m.hash.slice(-4)}`)}
  }
  if(onChain&&navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{
   const m=e.data||{}
-  if(m.type==='ckbfs-tx'){chainLine(m);bootMotes?.burst(undefined,undefined,10);veilMotes?.burst(undefined,undefined,10)}
+  if(m.type==='ckbfs-tx')ledger(m)
  })
 
  // ---- the boot curtain ----
- let bootMotes=null
  const boot=document.querySelector('#boot')
  if(boot){
   const {host,canvas}=sky();boot.prepend(host)
-  bootMotes=motes(canvas);bootMotes.start()
-  const foyer=boot.querySelector('.foyer'),line=document.createElement('div');line.className='lore'
-  foyer?.append(line)
+  const bootMotes=motes(canvas);bootMotes.start()
+  const foyer=boot.querySelector('.foyer'),rail=boot.querySelector('.rail'),fill=boot.querySelector('#loadingFill')
+  const divider=gild(assets.boot.length,(x,y)=>bootMotes.burst(x,y,7,1))
+  rail?rail.after(divider.svg):foyer?.append(divider.svg)
+  // The page's own progress (src/intro.js) still drives the rail; the divider follows it.
+  const follow=()=>divider.set((parseFloat(fill?.style.width)||0)/100)
+  if(fill)new MutationObserver(follow).observe(fill,{attributes:true,attributeFilter:['style']})
+  follow()
+  const line=document.createElement('div');line.className='lore';foyer?.append(line)
   const words=murmur(line);words.start()
-  if(onChain){const ch=document.createElement('div');ch.className='chain';ch.textContent=t('正在从 CKB 读取…','Reading from CKB…');foyer?.append(ch);chainLines.add(ch)}
+  if(onChain){
+   const l=document.createElement('div');l.className='ledger';foyer?.append(l);ledgers.add(l)
+   // Coming from the loader, which faded to black: the curtain rises out of it.
+   boot.animate([{opacity:0},{opacity:1}],{duration:900,easing:'ease-out'})
+  }
   new MutationObserver((_,obs)=>{if(!boot.isConnected){bootMotes.stop();words.stop();obs.disconnect()}}).observe(document.body,{childList:true})
  }
 
  // ---- the veil and the corner mark ----
  const el=document.createElement('div');el.id='veil';el.setAttribute('role','status');el.setAttribute('aria-live','polite')
- const vsky=sky(),stack=document.createElement('div');stack.className='stack'
- const sig=document.createElement('div');sig.className='sigil';const gl=document.createElement('div');gl.className='glyph';gl.textContent='烬'
- stack.append(sig,gl)
+ const vsky=sky(),stage=document.createElement('div');stage.className='stage'
+ const card=document.createElement('div');card.className='card'
+ const floor=document.createElement('div');floor.className='floor'
+ stage.append(floor,card)
  const vline=document.createElement('div');vline.className='lore'
- const vchain=document.createElement('div');vchain.className='chain'
- el.append(vsky.host,stack,vline);if(onChain){el.append(vchain);chainLines.add(vchain)}
+ el.append(vsky.host,stage,vline)
+ if(onChain){const l=document.createElement('div');l.className='ledger';el.append(l);ledgers.add(l)}
  const mark=document.createElement('div');mark.id='waitmark';mark.setAttribute('aria-hidden','true')
- const veilMotes=motes(vsky.canvas),vwords=murmur(vline)
+ const veilMotes=motes(vsky.canvas,{density:.5}),vwords=murmur(vline)
  let mounted=false,shown=false,since=0,clearSince=0,shownAt=0,lastScreen=null,changedAt=-1e9,giveUp=0
  function mount(){if(!mounted){document.body.append(el,mark);mounted=true}}
  function setShown(on){
   if(on===shown)return
   shown=on;el.classList.toggle('on',on)
-  if(on){shownAt=performance.now();veilMotes.start();vwords.start()}
-  else setTimeout(()=>{if(!shown){veilMotes.stop();vwords.stop()}},400)
+  if(on){
+   shownAt=performance.now()
+   if(typeof A!=='undefined'&&A.back)card.style.backgroundImage=`url("${A.back}")`
+   veilMotes.start();vwords.start()
+  }else setTimeout(()=>{if(!shown){veilMotes.stop();vwords.stop()}},500)
  }
  function tick(){
   if(document.querySelector('#boot'))return
@@ -142,7 +219,7 @@ const veil=(()=>{
   if(n){if(!since)since=now;clearSince=0}else{since=0;if(!clearSince)clearSince=now}
   // A new scene still waiting for its pictures after a moment: veil it until they come.
   if(!shown&&n&&since-changedAt<1800&&now-since>320)setShown(true)
-  if(shown&&((!n&&now-clearSince>220)||now-shownAt>14000)){if(n)giveUp=now+20000;setShown(false)}
+  if(shown&&((!n&&now-clearSince>260)||now-shownAt>14000)){if(n)giveUp=now+20000;setShown(false)}
   mark.classList.toggle('on',!shown&&!!n&&now-since>900)
  }
  setInterval(tick,100)

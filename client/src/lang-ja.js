@@ -1,12 +1,15 @@
 // Japanese, keyed by the English text (main.js `t` and `tr`). Card titles by card id. Regenerate the list of keys
 // with every t(…) pair in the client when text changes; a missing key shows the English.
 const JA={
+"Every page checked against its fingerprint":"すべての頁を指紋で照合した",
+"The night is long; the fire is not out":"夜は長い、火はまだ消えていない",
+"The rose window remembers every guest":"薔薇窓はすべての客を覚えている",
+"The relics keep silent; the candles answer":"聖骸は語らず、燭火が答える",
 "The Warden lights the first lamp":"守窓人が最初の灯をともす",
 "Pages rise out of the ash":"契頁が灰から浮かびあがる",
 "The embers wait beneath the table":"余火が卓の下で待っている",
 "The Collector is still on the road":"取り立て人はまだ道の途中",
-"Every card checked against its fingerprint":"すべての札を指紋で照合した",
-"Reading from CKB…":"CKB から読み込み中…","Ashen Cathedral":"灰  燼  聖  堂",
+"Ashen Cathedral":"灰  燼  聖  堂",
 "Nocturne":"長  夜  の  契  約",
 "Resume classic":"前回の続き",
 "Quick play":"クラシック",

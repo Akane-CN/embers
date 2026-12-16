@@ -6,7 +6,7 @@ The whole Embers site (the 4.6 page: code, every picture, the music and the soun
 
 **Open it:** https://akane-cn.github.io/embers/ckbfs/
 
-![The loader while it reads the hall's files from testnet](devlog/img/2026-12-16-ckbfs-loader-v2.png)
+![The loader: the hall's painting, just read from testnet, burns in](devlog/img/2026-12-16-ckbfs-loader-v2.png)
 
 ## What is on chain
 
@@ -46,8 +46,11 @@ The loader is four static files in [game/public/ckbfs/](../game/public/ckbfs/), 
 
 1. [core.js](../game/public/ckbfs/core.js) is the reader: plain JSON-RPC over `fetch`, a classic script that runs in the page, in the service worker (`importScripts`) and in Node 22 (the verify script).
 2. [loader.js](../game/public/ckbfs/loader.js) reads `mirror.json`, then the index transaction it names, and checks the index against the pinned sha256. `?id=<type id>` reads the newest index of any site's first CKBFS file instead, from the chain alone; `?rpc=` uses another CKB node.
-3. It hands the index to the service worker ([sw.js](../game/public/ckbfs/sw.js)), reads the `critical` files itself, so as to show each transaction as it lands, and puts them in the worker's cache.
-4. It enters `ckbfs/app/`. The worker serves every request there: from its cache, or else from the chain. It reads the file's transactions, checks the file's sha256, caches it and serves it. Meanwhile it reads the `hall` and `table` groups ahead, a file at a time.
+3. It hands the index to the service worker ([sw.js](../game/public/ckbfs/sw.js)), reads the `critical` files itself and puts them in the worker's cache. It reads the logo and the hall's painting first, so that the page becomes the game's own curtain as the chain delivers it:
+   - the painting burns in from the candle outward (a WebGL shader), then drifts in a slow push;
+   - the logo takes its gold;
+   - each transaction read lights one jewel of a gilded divider, and a ledger line names its block and hash.
+4. The divider flares, the page fades to black, and it enters `ckbfs/app/`, where the game's curtain rises out of the black in the same composition. The worker serves every request there: from its cache, or else from the chain. It reads the file's transactions, checks the file's sha256, caches it and serves it. Meanwhile it reads the `hall` and `table` groups ahead, a file at a time.
 
 Measured from a server in the cloud through the public node `testnet.ckb.dev`:
 - The loader read the index and 13 transactions (2.6 MB) and was ready in 3–5 s, and the hall was up 6–8 s after opening the page.
@@ -59,8 +62,8 @@ The node answers with brotli, so the hex of the witnesses costs little on the wi
 ## Waiting
 
 On chain, a scene's pictures can take a second or two. The game shows the wait instead of half-drawn scenes ([client/src/veil.js](../client/src/veil.js), web build only):
-- **The boot curtain** gets rising embers and changing lines of lore. When the game runs from the chain, it also shows each transaction being read (block, hash, size).
-- **A veil** covers a newly entered scene whose pictures have not arrived within a moment: embers, a turning sigil, the same lines. It lifts as soon as they arrive. A picture that takes long inside a scene gets only a small sigil in the corner.
+- **The boot curtain** gets embers in three depths, the same gilded divider (a jewel for each of the hall's pictures) and a line of lore between hairlines. When the game runs from the chain, a ledger line also names each transaction read.
+- **A veil** covers a newly entered scene whose pictures have not arrived within a moment. It blurs and dims the scene, turns a card back in the light, and shows the same lore. It lifts as soon as they arrive. A picture that takes long inside a scene gets only a small jewel pulsing in the corner.
 - **Background prefetches never veil anything.** That includes the hall's fan, which shows card backs until its sheets arrive. The first scene, the hall, is never veiled either.
 
 On GitHub Pages the pictures usually arrive before the veil's delay, so it seldom shows.
