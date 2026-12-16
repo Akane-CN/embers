@@ -269,8 +269,11 @@ export class Shop {
           this.deps.log?.(`shop: listing L${token + 1} failed: ${(err as Error).message}`);
         }
       }
-      // Cosmetics: one of each on sale while the shop holds any.
-      for (const item of this.deps.cosmetics ?? []) {
+      // Cosmetics: one of each on sale while the shop holds any. The card sets first: they are what the game page
+      // (client/, the 4.6 page) sells; the earlier page's effects follow as room allows.
+      const kindOf = (id: number) => COSMETICS.find((c) => c.id === id)?.kind;
+      const order = [...(this.deps.cosmetics ?? [])].sort((a, b) => Number(kindOf(b.id) === "cards") - Number(kindOf(a.id) === "cards") || a.id - b.id);
+      for (const item of order) {
         if (listed(`i${item.id}`) > 0) continue;
         if (!room()) break;
         const stock = await this.cells(ccc.Script.from(item.script));
