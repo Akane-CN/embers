@@ -12,9 +12,9 @@ The whole Embers site (the 4.6 page: code, every picture, the music and the soun
 
 | | |
 | --- | --- |
-| Content | The 4.6 page as built from commit `bd11528`: 274 files, 42.0 MB on chain (code and sound effects gzipped, pictures and music as they are) |
+| Content | The 4.6 page as built from commit `27a26af`: 274 files, 42.8 MB on chain (code and sound effects gzipped, pictures and music as they are) |
 | CKBFS files | 8, written side by side (see [Publishing](#publishing)); the first is `0x79256146…0347`. All type ids are in [mirror.json](../game/public/ckbfs/mirror.json) (CKBFS v3, the protocol's own testnet deployment) |
-| Transactions | 210 carrying content, plus one index transaction per publish; the current index is [`0x2af143fd…a74b`](https://testnet.explorer.nervos.org/transaction/0x2af143fdd33d8a4512f09bb325c3cd8b71428fbe60e1a588b2fa17389330a74b) |
+| Transactions | 215 carrying content, plus one index transaction per publish; the current index is [`0x990427f9…df27`](https://testnet.explorer.nervos.org/transaction/0x990427f9ab36e475a1b02f0894b21d374ece6288b03269fc11942d94a8ebdf27) |
 | Cost | 8 × 193 CKB held by the CKBFS cells, plus about 0.45 CKB of fees for the whole site |
 | Checks | Every file's sha256 is in the index; the index's sha256 is pinned in mirror.json |
 | Record | [reports/ckbfs-site.json](../reports/ckbfs-site.json) |
