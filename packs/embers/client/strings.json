@@ -1043,6 +1043,7 @@
     "Card sets · on chain": "カードセット · CKB",
     "Reaching the shop on chain…": "オンチェーンの店に接続中…",
     "  ·  the operator's shop, one L1 transaction": "　·　運営の店、L1 の取引一つ",
+    "  ·  the operator's shop: one L1 transaction, or pay over Fiber from your node": "　·　運営の店：L1 の取引一つ、またはあなたのノードから Fiber で支払い",
     "The set is a token in your wallet. It changes how the cards look, never the rules.": "セットはウォレット内のトークンです。カードの見た目だけを変え、ルールには影響しません。",
     "Buy with EMB": "EMB で購入",
     "Buy the set  ": "セットを購入  ",

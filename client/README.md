@@ -43,7 +43,7 @@ run contract checks. Bit 7 of an opening's Rate byte selects v0.3 (see the bridg
 | Quick play, Loadout, Tutorial | The deployed rules (v0.3) on the same table. Local. |
 | Pilgrimage · CKB | A run on CKB testnet: the wallet signs a run cell, the block gives the seed, the table plays it, and the result is recorded and claimed. |
 | Trial · PvP | Duels on L1: offer, accept, play the shared seed, commit, reveal, settle. |
-| Relics, Rewards, CKBFS | Ledger cards held and the operator's market; recorded runs, commissions and Fiber bounties; the CKBFS mirror. |
+| Relics, Rewards, CKBFS | Ledger cards held and the operator's market, bought on L1 or over Fiber from the player's own node (set in the wallet sheet); recorded runs, commissions and Fiber bounties; the CKBFS mirror. |
 
 4.6's own classic board (`src/engine.js`, `src/salon.js` and its screens in `src/views.js`) played rules of its own;
 it is no longer reachable from the hall, since every mode plays the engine's rules.

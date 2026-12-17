@@ -96,6 +96,7 @@ git clone https://github.com/Akane-CN/embers.git /opt/embers
 
    以下变量可选（括号里是默认值）：
    - `SHOP_MAX_OFFER_CKB`（3000）
+   - `SHOP_FIBER`（1）、`SHOP_FIBER_ON_NODE`（1）
    - `LSP_MAX_EXPOSURE_CKB`（3000）
    - `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB`（1000）
    - `LSP_MAX_EXPOSURE_PER_PEER_CKB`（2000）
@@ -162,6 +163,8 @@ LSP 模块用 `lsp/lsp.key` 支付认领 Cell 的费用。一笔走路径 B 的 
    ```
 
 商店的钱包用同样的方法补充：在 `operator` 容器里用 `--address-of /data/shop.key` 查地址。商店最多把 `SHOP_MAX_OFFER_CKB` 的 CKB 放在挂单 Cell 里，每个挂单约 292 CKB。
+
+商店也经 Fiber 出售。货款收进运营方节点的 EMB 通道，这条通道能收进的只有 LSP 那一侧的余额，而经它付出的赏金正是填满那一侧的钱；不够时，LSP 改在 L1 上付给商店。商店经 Fiber 的交易及其原像保存在 `operator` 目录下的 `state/operator-state-shop-fiber.json`，所以下面的备份会包含它。设 `SHOP_FIBER=0` 可以关掉（[docs/FIBER.zh-CN.md](../docs/FIBER.zh-CN.md#商店经-fiber-出售)）。
 
 ## 日常维护
 

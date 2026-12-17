@@ -13,6 +13,8 @@
  *   TWAKE_SECONDS         how long the LSP waits for a player's node before going on chain (default 20)
  *   SHOP=1                run the operator's card shop with its own L1 wallet (FIBER_E2E_DIR/shop.key),
  *                         funded from TESTNET_PRIVATE_KEY with CKB and EMB on first use
+ *   SHOP_FIBER=0          its offers are bought on L1 only (otherwise over Fiber too)
+ *   SHOP_FIBER_ON_NODE=0  it is paid on L1 with claim cells (otherwise over the operator node's channel)
  *
  * Node keys, channels and LSP state live in FIBER_E2E_DIR (default /home/user/.fiber-e2e) and
  * are reused across runs.
@@ -164,6 +166,7 @@ export async function startFiberSide(opts: { claimExpirySeconds?: bigint; tWakeS
     coin,
     shopSigner: opts.shop ? await shopSigner(client, funder, coin) : undefined,
     shopMaxOfferCapacity: process.env.SHOP_MAX_OFFER_CKB ? BigInt(process.env.SHOP_MAX_OFFER_CKB) * 100_000_000n : undefined,
+    shopFiber: { enabled: process.env.SHOP_FIBER !== "0", onNode: process.env.SHOP_FIBER_ON_NODE !== "0" },
     cosmetics: existsSync(join(WORK_DIR, "embers-cosmetics.json")) ? JSON.parse(readFileSync(join(WORK_DIR, "embers-cosmetics.json"), "utf8")) : undefined,
     log: (m) => log(`operator: ${m}`),
   });

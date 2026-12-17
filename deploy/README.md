@@ -89,7 +89,7 @@ Every line should read `ok`. The script refuses to write over a node that is alr
    | `FIBER_ANNOUNCED_ADDR` | `/ip4/<the server's public IPv4>/tcp/8228` |
    | `EMBERS_DATA` | `/srv/embers` (the default) |
 
-   Optional, with their defaults: `SHOP_MAX_OFFER_CKB` (3000), `LSP_MAX_EXPOSURE_CKB` (3000), `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB` (1000), `LSP_MAX_EXPOSURE_PER_PEER_CKB` (2000), `LSP_COIN_PER_CKB` (1), `CKB_RPC_URL` (`https://testnet.ckb.dev/`). The other limits in [DEPLOY.md](../DEPLOY.md#7-fiber-bounties-optional) can be added to `compose.yml`.
+   Optional, with their defaults: `SHOP_MAX_OFFER_CKB` (3000), `SHOP_FIBER` (1), `SHOP_FIBER_ON_NODE` (1), `LSP_MAX_EXPOSURE_CKB` (3000), `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB` (1000), `LSP_MAX_EXPOSURE_PER_PEER_CKB` (2000), `LSP_COIN_PER_CKB` (1), `CKB_RPC_URL` (`https://testnet.ckb.dev/`). The other limits in [DEPLOY.md](../DEPLOY.md#7-fiber-bounties-optional) can be added to `compose.yml`.
 4. Domains: give the service **`operator`** `https://operator.example.org:18400`, and the service **`lsp`** `https://lsp.example.org:18300`. The `:port` tells Coolify's proxy which container port to use; the public URL has no port.
 5. **Deploy.** The first build takes a few minutes (`npm ci`). The `lsp` container starts first. `operator` waits until it is healthy. Each container needs up to a minute for its node.
 
@@ -149,6 +149,8 @@ The LSP module pays for claim cells from `lsp/lsp.key`: a path-B payment in EMB 
    ```
 
 Top up the shop the same way: its address is `--address-of /data/shop.key` in the `operator` container. It keeps up to `SHOP_MAX_OFFER_CKB` in offer cells, about 292 CKB per offer.
+
+The shop also sells over Fiber. It is paid into the operator node's EMB channel, which can take in only what the LSP's side of it holds, and the bounties paid out over it are what fill that side; when it is short, the LSP pays the shop on L1 instead. The shop's Fiber sales, with their preimages, are in `state/operator-state-shop-fiber.json` in the `operator` directory, so the backup below includes them. `SHOP_FIBER=0` turns this off ([docs/FIBER.md](../docs/FIBER.md#the-shop-sells-over-fiber)).
 
 ## Day to day
 

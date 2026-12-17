@@ -13,7 +13,7 @@ The bounty reaches every player:
 - **Without one:** on L1. This includes players with no node, no channel or no CKB at all.
 - **Unclaimed:** it returns to the operator.
 
-Players can also trade Ledger cards for EMB. A listed card waits on L1 in an offer cell, and the buyer pays with EMB wherever it is: on L1 in one transaction, or over Fiber from their channel. Either way the card and the payment move together or not at all ([Card trades](#card-trades-buy-on-l1-or-over-fiber)). The operator's shop buys cards back and sells them again, and sells cosmetics that change looks only ([The operator's shop](#the-operators-shop), [Cosmetics](#cosmetics)). Duels stay on L1, where the chain referees them ([why](#why-duels-and-ledger-cards-stay-on-l1)).
+Players can also trade Ledger cards for EMB. A listed card waits on L1 in an offer cell, and the buyer pays with EMB wherever it is: on L1 in one transaction, or over Fiber from their channel. Either way the card and the payment move together or not at all ([Card trades](#card-trades-buy-on-l1-or-over-fiber)). The operator's shop buys cards back and sells them again, and sells cosmetics that change looks only; its offers too can be bought on L1 or over Fiber ([The operator's shop](#the-operators-shop), [Cosmetics](#cosmetics)). Duels stay on L1, where the chain referees them ([why](#why-duels-and-ledger-cards-stay-on-l1)).
 
 **Videos.** All have Chinese and English captions.
 
@@ -31,7 +31,7 @@ Players can also trade Ledger cards for EMB. A listed card waits on L1 in an off
 | --- | --- | --- |
 | The game | static site (GitHub Pages) | Unchanged. It calls the operator API for bounties and the market board |
 | Operator API | the game's operator | [operator/](../operator/): checks a result on chain, then pays from the operator's node; the market board |
-| The shop | the game's operator | [operator/shop.ts](../operator/shop.ts): buys cards back and resells them, sells cosmetics, all through offer cells, with its own L1 wallet |
+| The shop | the game's operator | [operator/shop.ts](../operator/shop.ts): buys cards back and resells them, sells cosmetics, all through offer cells, with its own L1 wallet; [operator/shopfiber.ts](../operator/shopfiber.ts) sells them over Fiber too |
 | Operator Fiber node | the game's operator | Pays bounties; has a channel to the LSP |
 | LSP | a liquidity provider; on testnet the operator, as a stand-in ([below](#deployment-shape-an-independent-lsp)) | An always-online Fiber node running the [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell) LSP module (RFC 0001: async receive) |
 | Player | browser + wallet; a Fiber node is optional (for bounties over a channel, and to buy over Fiber) | Holds the preimages; claims on L1 or receives over a channel; buys with EMB on L1 or over Fiber |
@@ -150,7 +150,15 @@ Offers on L1, the shop and cosmetics, through the real pages, on the offer lock 
 | Bought over Fiber | An L2 at 250 EMB in an [offer cell](https://testnet.explorer.nervos.org/transaction/0x41994474dd07a624ade6251b36d14c49a3bd56a91bdeec7b3e2a1b58d29bc86c) → the seller's page [moved it into the claim lock](https://testnet.explorer.nervos.org/transaction/0x20675f64d90b858a42b493b177bc37e3fb43b94778cb0cfd34ea72bd2dab4d1c) for the buyer → the buyer paid over Fiber and [claimed it with the preimage](https://testnet.explorer.nervos.org/transaction/0x40d73285d8b7112887c1e5712fef553aef8013f2d17fa5b9d0eddcd9e06ccdd8) | 5/5 |
 | The shop and a cosmetic | The shop showed on the board with its prices. The player listed an L4 at the buy-back price and the shop [bought it on L1 at 400 EMB](https://testnet.explorer.nervos.org/transaction/0xc67dd2a978cbaae731c01f772ff2a3b1443835e27534c9ac8bde3266775f150c), then listed it again at 600 EMB. The player bought Cold flame on L1; it showed in the wallet, was equipped, and a practice run showed it. No page errors. The 8 cosmetics were [minted](https://testnet.explorer.nervos.org/transaction/0x4546c2ca7fb9070c3c6af6300c6ba0fc11f91df188bda0b4ca31a744c8e51e6c) to the shop's wallet beforehand | 7/7 |
 
-Each bounty ending in CKB ran twice: once as a test, once for the video. The operator's own logic has 100 unit tests (`npm run test:operator`). Five cover bounties: decoding a real result cell, the table, one payment per result to the player who played it, confirmations and the daily cap, and retry after a failed payment. Ten cover the board: a listing is the offer cell on chain, the scan finds cells nobody posted, one cell is one listing, non-standard terms are not listed, an L1 purchase is recorded only if it paid the seller in full, a withdrawn cell is closed by the sweep, the cancel route answers 410, and the board reloads from its file. The other 85 are attacks on the API, the board, the shop and bounties, from five rounds ([SECURITY.md](../SECURITY.md#adversarial-testing-2026-12-13)).
+The shop selling over Fiber, through the test build of the 4.6 page with a JoyID wallet, against a local operator, LSP and three Fiber nodes on testnet (`scripts/fiber/env.mts` with `SHOP=1`), 2026-12-17:
+
+| What | What happened | Time |
+| --- | --- | --- |
+| A card, path A | The shop's Star Shard at 300 EMB, **Over Fiber** in Relics: the shop [locked it for the buyer](https://testnet.explorer.nervos.org/transaction/0xc9692b201b23a535c3e3645d6de83fcdcae53f45ee345212e7e6cf54e079c940), the page paid from the player's node, the LSP handed the payment to the operator's node, which took 299.7 EMB into its channel; the page claimed the card and showed "The card is yours" | 75 s from the take to the card |
+| A card set, path A | Garden Court at 480 EMB, **Pay over Fiber** in the atelier: [locked](https://testnet.explorer.nervos.org/transaction/0x694291011ca19b46b787395649ec8708598399cb4ffbd786a316daca459138b7), paid, collected over the operator's channel, claimed; the atelier equipped the set | under a minute |
+| A card, path B | With `SHOP_FIBER_ON_NODE=0`: [locked](https://testnet.explorer.nervos.org/transaction/0xd331e60bdf8246a39eeabb64cacc45c12c4aa9c8ec53accb54bc6659e9b9f0b3), paid, the LSP put up a [claim cell](https://testnet.explorer.nervos.org/transaction/0x7beba4c86eba1e9975e44528ec72b54a82e851d81de1aee44c45b32318ca29ba), the shop [claimed it](https://testnet.explorer.nervos.org/transaction/0xf9a4457117d6828ac06fc14117296a28948d394c34d2603d261dbbf92351e7dc), which revealed the preimage; the page claimed the card | 2.5 min |
+
+Each bounty ending in CKB ran twice: once as a test, once for the video. The operator's own logic has 115 unit tests (`npm run test:operator`). Five cover bounties: decoding a real result cell, the table, one payment per result to the player who played it, confirmations and the daily cap, and retry after a failed payment. Ten cover the board: a listing is the offer cell on chain, the scan finds cells nobody posted, one cell is one listing, non-standard terms are not listed, an L1 purchase is recorded only if it paid the seller in full, a withdrawn cell is closed by the sweep, the cancel route answers 410, and the board reloads from its file. Seven cover the shop's sales over Fiber: the lock and the board's acceptance, collection over the operator's node, a wrong amount or coin, the refund at expiry and none once paid, a restart, a foreign invoice and an oversized buyer, and registering for L1 only. The rest are attacks on the API, the board, the shop and bounties, from five rounds ([SECURITY.md](../SECURITY.md#adversarial-testing-2026-12-13)).
 
 ## The bounty table
 
@@ -214,7 +222,7 @@ A Ledger card can be sold for EMB. A player's EMB may be in either of two places
 
 **Buy over Fiber.** For a buyer whose EMB is in a channel, from the buyer's own node. The steps are those of the earlier swap, except that the card comes out of the offer cell:
 
-1. **Take.** The buyer takes the offer on the board. The page first reads the offer cell on chain and records the terms on this device (below). The board lets one buyer lock hold one open take, and one client address make 3 takes per 15 minutes. The shop's offers cannot be taken: it sells on L1 only.
+1. **Take.** The buyer takes the offer on the board. The page first reads the offer cell on chain and records the terms on this device (below). The board lets one buyer lock hold one open take, and one client address make 3 takes per 15 minutes. The shop's offers can be taken too; the shop locks them by itself ([The shop sells over Fiber](#the-shop-sells-over-fiber)).
 2. **Lock.** The seller's market screen shows the taken offer with a button, **Lock for buyer · \<price\> EMB**. Nothing happens until the seller clicks it. The page then draws a random preimage r for this sale and keeps it in the sale's record on this device, so only the seller holds it. It registers its hash H with the LSP and asks for an invoice of the price on that hash (`payment_hash`, with the seller's own token). A seller with a Fiber node also parses the invoice there (hash, amount, coin, hash algorithm `ckb_hash`). The page then spends the offer cell, with one of the seller's own inputs to release it, and locks the card in an async-claim-lock cell under `ckb_hash`: with r it can only go to this buyer's lock, after 48 hours only back to the seller, and neither needs a signature. One more signature from the seller; the offer cell's spare CKB comes back to the seller. The page reports the lock and the invoice to the board, which checks both (below).
 3. **Check, then pay.** The buyer's page reads the lock cell back from the chain and checks every term against its own record: the card, the buyer, H, the refund to the seller, that the lock cell can really pay the claim and its change, that the lock transaction spent the offer cell it took, and the time left. It parses the invoice on the buyer's node: payable to the LSP's node, on H, for the price, in the coin, with hash algorithm `ckb_hash` like the lock. Only then does it pay the invoice from the buyer's own Fiber node. It limits the payment to expire 12 hours before the card's lock does. It records the payment as being sent before calling `send_payment`, and pays again only if the node reports that payment Failed: an error from `get_payment` is not taken as "not paid".
 4. **Collect.** The seller is paid through the LSP: over a channel, or by claiming an L1 claim cell with no node and no CKB. Being paid reveals r, and r comes back along the payment's route to the buyer's node as its proof of payment.
@@ -255,7 +263,7 @@ The seller's page claims as soon as the cell is confirmed while it is open, so i
 What it costs and needs:
 - **The seller.** An offer cell of about 292 CKB, and no Fiber node. A sale on L1 gives the seller back a 142 CKB cell holding the payment; the other 150 CKB go with the card. A withdrawal gives it all back, less the fee. A sale over Fiber moves the card into a lock cell of about 211 CKB, of which 142 go with the card and 69 come back.
 - **A buyer on L1.** EMB on L1. No node, no channel, and no spare CKB.
-- **A buyer over Fiber.** A Fiber node with an EMB channel to the LSP, which the page reaches through its RPC (CORS), as for path A. And a seller who is online to click **Lock for buyer**.
+- **A buyer over Fiber.** A Fiber node with an EMB channel to the LSP, which the page reaches through its RPC (CORS), as for path A. And a seller who is online to click **Lock for buyer**; the shop locks by itself.
 - **A Fiber buyer who never pays.** The card stays locked for up to 48 hours. Then the seller's page refunds it by itself, with no signature.
 
 ## The operator's shop
@@ -264,10 +272,28 @@ What it costs and needs:
 
 - **It creates no card.** Ledger cards are minted only by the keyless mint lock, for results recorded on chain. The shop's stock is what it bought back, or what the operator won playing. If the operator could mint cards, players' cards would not sell.
 - **Buy-back.** Any open offer at or under the shop's buy-back price for that card is bought at once, on L1, if its offer cell has the standard 150 CKB allowance and enough CKB for the seller's coin cell. The board refuses other offers too.
-- **Resale.** It keeps one offer of each card it holds, at its selling price. Its offers are bought on L1 only: they cannot be taken over Fiber. It counts its own offer cells on chain, taken and locked ones included, and `SHOP_MAX_OFFER_CKB` caps the CKB it keeps in them (default 1,500). Each offer cell holds about 292 CKB, so the shop's wallet needs that much CKB for each offer it keeps.
+- **Resale.** It keeps one offer of each card it holds, at its selling price. Its offers are bought on L1, or over Fiber (below). It counts its own offer cells on chain, taken and locked ones included, and `SHOP_MAX_OFFER_CKB` caps the CKB it keeps in them (default 1,500). Each offer cell holds about 292 CKB, so the shop's wallet needs that much CKB for each offer it keeps.
 - **The board shows it.** `/api/market` returns the shop's lock hash and prices. The market screen tags the shop's offers and offers a "Sell to the operator (buy-back N EMB)" button.
 
 ![The market screen: the shop's prices, an equipped cosmetic and the open offers](devlog/img/2026-12-12-shop.png)
+
+### The shop sells over Fiber
+
+A player whose EMB is in a channel buys from the shop as from anyone: **Over Fiber** on the shop's row in Relics, or **Pay over Fiber** for a card set in the atelier. The steps are those of [Buy over Fiber](#card-trades-buy-on-l1-or-over-fiber); the shop plays the seller, with no one to click **Lock for buyer**. [operator/shopfiber.ts](../operator/shopfiber.ts) holds its side.
+
+- **It locks by itself.** Every 10 seconds the shop looks for its own offers that a buyer took. It checks the buyer's lock (no larger than a standard lock, and a card cell no larger than the offer's allowance) and that the offer cell on chain is its own, at its own price. Then it draws a preimage, registers its hash with the LSP and asks for an invoice of the price on it. It checks that invoice on the operator's node: payable to the LSP's node, on that hash, for the price, in the coin, under `ckb_hash`. Then it locks the card for the buyer in the same claim-lock cell as a player's page (`lockForBuyerTx` in [game/src/chain/offerTx.ts](../game/src/chain/offerTx.ts), shared with the page) and reports the lock to the board.
+- **It is paid two ways.** By default the shop's receiver names the operator's own Fiber node, so the LSP forwards a held payment over the operator's channel (path A): the operator's node creates the invoice with the preimage, and the payment settles at once. The EMB lands in the channel the operator pays bounties from, so sales top up what bounties spend. With `SHOP_FIBER_ON_NODE=0`, or with no room in that channel, the LSP pays it on L1 in a claim cell (path B) and the shop claims it. Path B costs the shop the coin cell's CKB, about 142 EMB at the LSP's rate, out of each sale: path A is the one to run.
+- **It never loses a card unpaid.** It reveals the preimage only to collect the price, so a buyer who never pays gets nothing: the card comes back at the lock's expiry (48 hours), and the shop refunds it by itself 15 minutes later. It does not refund a card the operator's node shows as paid, or whose claim is on chain. A take that the shop never locked is dropped after 30 minutes.
+- **It survives restarts.** Every sale is written to a file before each step that depends on it: before asking the LSP for the invoice, before sending the lock, before handing a payment over. A restart picks every sale up where it was. The file holds the preimages, so keep it private (it is written with mode 600). Ended sales are dropped after 30 days.
+- **The board lets it.** Takes of the shop's offers are accepted only while the shop sells over Fiber (`shop.fiber` in `/api/market`). The page shows **Over Fiber** on the shop's rows, and the atelier's **Pay over Fiber**, only then, and only once the player has set a node.
+
+Settings (operator API):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `SHOP_FIBER` | on | `0`: the shop's offers are bought on L1 only |
+| `SHOP_FIBER_ON_NODE` | on | `0`: the shop is paid on L1 in claim cells (path B) instead of over the operator node's channel |
+| `SHOP_FIBER_STATE` | beside `OPERATOR_STATE` (`-shop-fiber.json`) | the shop's Fiber sales, preimages included |
 
 Prices in EMB, by rarity (`SHOP_PRICES` in operator/shop.ts):
 

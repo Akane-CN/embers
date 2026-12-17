@@ -305,8 +305,8 @@ const pilgrim=(()=>{
   const s=S(),k=C()
   if(!k.fiber){txt(t('交易所需要运营方服务（本站未配置）。持有数量来自 CKB 测试网。','The market needs the operator (not set for this site). Holdings are read from CKB testnet.'),640,500,18,pale,940);return}
   const me=s.wallet?.lockHash,shop=s.market.shop
-  // This wallet's own trades first (bought or sold over Fiber, still under way), then the open listings.
-  const ours=s.market.offers.filter(o=>o.token>=0&&(o.state==='taken'||o.state==='locked')&&(o.seller.lockHash===me||o.buyer?.lockHash===me))
+  // This wallet's own trades first (bought or sold over Fiber: under way, or finished this session), then the open listings.
+  const ours=s.market.offers.filter(o=>o.token>=0&&(o.state==='taken'||o.state==='locked'||(o.state==='done'&&s.market.status[o.id]))&&(o.seller.lockHash===me||o.buyer?.lockHash===me))
   const open=s.market.offers.filter(o=>o.token>=0&&o.state==='open')
   const rows=[...ours,...open]
   txt(t('交易所　·　','Market  ·  ')+open.length+t(' 件挂单',' listings'),640,470,19,gold)

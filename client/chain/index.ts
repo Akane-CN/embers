@@ -247,10 +247,13 @@ const api = {
       const owned = await fiber.ownedCosmetics(chain.client, lock, { items, cellDeps: [] });
       return sets.filter((c) => owned.includes(c.id)).map((c) => c.skin!);
     },
-    /** The shop's open offer of a set, if it has one on sale (after `market.refresh`). */
-    offer: (skin: number) => {
+    /** An open offer of a set, the shop's first (after `market.refresh`); `shopOnly` for the shop's alone. */
+    offer: (skin: number, shopOnly = false) => {
       const id = COSMETICS.find((c) => c.kind === "cards" && c.skin === skin)?.id;
-      return st().market.offers.find((o) => o.item === id && o.state === "open");
+      // The board also shows sets other wallets put up on the same offer contract: the shop's own offer first.
+      const open = st().market.offers.filter((o) => o.item === id && o.state === "open");
+      const shop = st().market.shop?.lockHash;
+      return open.find((o) => o.seller.lockHash === shop) ?? (shopOnly ? undefined : open[0]);
     },
     async buy(skin: number) {
       if (!fiber.enabled()) return "no-operator" as const;
@@ -268,7 +271,8 @@ const api = {
       if (!st().profile.fiberNode) return { error: "no-node" };
       await G.refreshMarket();
       if (!st().market.shop?.fiber) return { error: "l1-only" };
-      const o = api.cardSets.offer(skin);
+      // Only the shop locks a set for a Fiber buyer on its own; another seller would have to be online to do it.
+      const o = api.cardSets.offer(skin, true);
       if (!o) return { error: "none" };
       await G.buyOffer(o);
       return { id: o.id };

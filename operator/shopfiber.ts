@@ -456,7 +456,7 @@ export class ShopReceiver {
     s.endedAtMs = Date.now();
     delete s.note;
     this.persist();
-    this.deps.log?.(`shop: sold L${s.token + 1}${s.item !== undefined ? ` (cosmetic ${s.item})` : ""} over Fiber for ${BigInt(s.price) / 100_000_000n} ${this.deps.coin.name} (path ${via})`);
+    this.deps.log?.(`shop: sold ${s.item !== undefined ? `cosmetic ${s.item}` : `L${s.token + 1}`} over Fiber for ${BigInt(s.price) / 100_000_000n} ${this.deps.coin.name} (path ${via})`);
   }
 
   /** The lock's own fate: confirmed, or never sent; refunded once expired and unpaid; claimed by the buyer. */

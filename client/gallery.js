@@ -134,10 +134,10 @@ function setupBook(){
  $('#applySet').onclick=()=>{
   if(wallet.owns.includes(preview)){equipSkin(preview);browseSkin(preview);return}
   $('#orderName').textContent=skinName(preview)+t(' · 全套 52 张',' · Full set of 52')
-  $('#orderPrice').textContent=suites[preview][2]+' EMB'+t('　·　运营方商店，L1 一笔交易','  ·  the operator\'s shop, one L1 transaction')
-  $('#purchaseArt').replaceChildren(...[6,chosen,chosen===36?22:36].map(c=>portrait(c,184,0,preview)()))
   // Over Fiber too, when the player has a node and the shop sells that way: the shop locks the set for this wallet.
   const fiberOk=pilgrim.fiberReady();$('#buyFiber').hidden=!fiberOk;$('#buyFiber').textContent=t('经 Fiber 付款','Pay over Fiber')
+  $('#orderPrice').textContent=suites[preview][2]+' EMB'+(fiberOk?t('　·　运营方商店：L1 一笔交易，或从你的节点经 Fiber 付款','  ·  the operator\'s shop: one L1 transaction, or pay over Fiber from your node'):t('　·　运营方商店，L1 一笔交易','  ·  the operator\'s shop, one L1 transaction'))
+  $('#purchaseArt').replaceChildren(...[6,chosen,chosen===36?22:36].map(c=>portrait(c,184,0,preview)()))
   $('#order').showModal();$('#reject').focus()
  }
  $('#reject').onclick=()=>$('#order').close()

@@ -60,6 +60,8 @@ services:
       CKB_RPC_URL: ${CKB_RPC_URL:-https://testnet.ckb.dev/}
       LSP_PUBLIC_URL: ${LSP_PUBLIC_URL:?set LSP_PUBLIC_URL, e.g. https://lsp.example.org}
       SHOP_MAX_OFFER_CKB: ${SHOP_MAX_OFFER_CKB:-3000}
+      SHOP_FIBER: ${SHOP_FIBER:-1}
+      SHOP_FIBER_ON_NODE: ${SHOP_FIBER_ON_NODE:-1}
     volumes:
       - ${EMBERS_DATA:-/srv/embers}/operator:/data
       - ${EMBERS_DATA:-/srv/embers}/shared:/shared:ro
