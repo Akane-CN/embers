@@ -19,13 +19,13 @@
     "depGroup": "0x47cfa8d554cccffe7796f93b58437269de1f98f029d0a52b6b146381f3e95e61"
   },
   "index": {
-    "tx": "0x83caac63f078845776fba0c9c973d21a07c3916a473b21df8bafb9e71c548f61",
+    "tx": "0xf2d39c717859a93a0e0291b10324f7ea30451af6c6fa64ef3a925dce5a5d4256",
     "witness": 1,
-    "sha256": "0x7571e14a4867028d84195b63f959e0d3be07e1b5e4b9dec564fd16a207176bd9",
-    "size": 25293
+    "sha256": "0x9df5ce37dee47abeeeb7ba9af6e5c14502302c7e98f829c70cfa0c08092311a5",
+    "size": 25454
   },
   "files": 274,
-  "bytes": 45758331,
-  "commit": "830fd0f6b865b0e1c3929494b4f635246cc16bf7aaa2588f515ce6fc42050a24",
-  "publishedAt": "2026-12-17T04:17:46.449Z"
+  "bytes": 46542346,
+  "commit": "f07eee27733ef18f248da5eeb5066266d118992bf4ec70eff81b975b85ab23fe",
+  "publishedAt": "2026-12-17T06:58:49.274Z"
 }
