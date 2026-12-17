@@ -425,6 +425,8 @@
     "Done": "完了",
     "Confirm in your wallet and keep this page open.": "ウォレットで承認し、このページを開いたままにしてください。",
     "No signature needed: keep this page open until it is on chain.": "署名は不要です。チェーンに載るまでこのページを開いたままにしてください。",
+    " (in a ": "（",
+    " CKB cell)": " CKB のセル内）",
     "The chain code did not load. Please reload.": "オンチェーン機能を読み込めませんでした。再読み込みしてください。",
     "Loading the chain…": "オンチェーン機能を読み込み中…",
     "Wallet": "ウォレット",

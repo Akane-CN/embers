@@ -23,9 +23,9 @@ const pilgrim=(()=>{
  function bountyStep(r){
   const v=api.bountyView(r)
   if(!v)return api.pending(r)?{act:'ask',label:t('领取赏金','Collect bounty'),short:t('赏金','Bounty')}:null
-  // What reaches the player: after the LSP's fee, and on path B with the coin cell's CKB, which the player keeps.
+  // What reaches the player: after the LSP's fee; on path B, in a coin cell whose CKB the player owns (occupied by the EMB, not free CKB).
   const got=v.net!=null&&(v.path==='A'||v.path==='B')
-  const amt=units(got?v.net:v.amount)+' '+(v.unit||'EMB')+(got&&v.path==='B'&&v.ckb?' + '+units(v.ckb)+' CKB':'')
+  const amt=units(got?v.net:v.amount)+' '+(v.unit||'EMB')+(got&&v.path==='B'&&v.ckb?t('（装在 ',' (in a ')+units(v.ckb)+t(' CKB 的 Cell 里）',' CKB cell)'):'')
   if(v.done||v.status==='arrived')return {text:t('赏金已到账　','Bounty arrived  ')+amt}
   switch(v.status){
    case 'ready':return {act:'claim',hash:v.paymentHash,label:t('在链上领取 ','Claim ')+amt,short:t('领取赏金','Claim'),text:t('赏金 ','Bounty ')+amt+t(' 已到，可在链上领取',' ready to claim on chain')+(v.left?t('　·　剩余 ','  ·  ')+Math.max(1,Math.round(v.left/3600))+t(' 小时',' h left'):'')}
