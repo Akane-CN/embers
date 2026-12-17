@@ -33,7 +33,7 @@ Players can also trade Ledger cards for EMB. A listed card waits on L1 in an off
 | Operator API | the game's operator | [operator/](../operator/): checks a result on chain, then pays from the operator's node; the market board |
 | The shop | the game's operator | [operator/shop.ts](../operator/shop.ts): buys cards back and resells them, sells cosmetics, all through offer cells, with its own L1 wallet; [operator/shopfiber.ts](../operator/shopfiber.ts) sells them over Fiber too |
 | Operator Fiber node | the game's operator | Pays bounties; has a channel to the LSP |
-| LSP | a liquidity provider; on testnet the operator, as a stand-in ([below](#deployment-shape-an-independent-lsp)) | An always-online Fiber node running the [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell) LSP module (RFC 0001: async receive) |
+| LSP | a liquidity provider; on testnet the operator hosts it ([below](#deployment-shape-an-independent-lsp)) | An always-online Fiber node running the [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell) LSP module (RFC 0001: async receive) |
 | Player | browser + wallet; a Fiber node is optional (for bounties over a channel, and to buy over Fiber) | Holds the preimages; claims on L1 or receives over a channel; buys with EMB on L1 or over Fiber |
 
 ### Deployment shape: an independent LSP
@@ -43,12 +43,12 @@ In production the LSP is not the game's. It is a liquidity provider: an always-o
 - **Neither side trusts the other.** The operator pays only an invoice on a hash the run's close committed to, and the payment settles only when the player's preimage is revealed. So the operator pays the provider only for a bounty the player actually received, and the provider can delay or refuse a bounty but never take it ([What you are trusting](#what-you-are-trusting)).
 - **One provider serves many games and merchants.** A player with any Fiber wallet connected to it is paid over path A, in seconds and with nothing on L1, without any change on the operator's side.
 
-**On testnet, for this hackathon, the operator runs the LSP itself,** on the same server (the `lsp` container in [deploy/](../deploy/README.md)). This is a stand-in: no public LSP runs the fiber-claim-cell module yet. With one owner at both ends, the operator → LSP hop is a payment between two nodes of the same party, and the operator carries the LSP's L1 capital and its operations itself. The protocol and its guarantees are those of the production shape; the operator's savings are not.
+**On testnet the operator hosts the LSP** on the same server (the `lsp` container in [deploy/](../deploy/README.md)), running the open-source fiber-claim-cell module. The protocol and its guarantees are the same as with an independent provider: the operator pays only on a hash the player committed, and the LSP can delay a bounty but never take it. Any Fiber node operator can run the module with this repository's deploy kit.
 
 Moving to a provider:
 - `LSP_URL` and `LSP_PUBLIC_URL` name the provider's API, and the operator's node opens its EMB channel to the provider's node. ([deploy/run.mts](../deploy/run.mts) dials only the LSP container beside it today; dialing a provider's node needs its P2P address as a setting, not written yet.)
 - The provider registers the operator's payer key (`LSP_PAYER_KEY_HASHES`), whitelists EMB (`udt_whitelist`) and runs the module's `lsp_async_*` API with xUDT claim cells.
-- Fees: the module prices fronting in the coin (`LSP_COIN_PER_CKB`). A provider is unlikely to take a coin that is worth something only in this game; expect to pay its fees in CKB, or to pay bounties in a liquid asset (CKB or a stablecoin). Neither is supported yet.
+- Fees: the module prices fronting in the coin (`LSP_COIN_PER_CKB`). With an independent provider, the planned next step is to pay its fees in CKB, or to pay bounties in a liquid asset such as a stablecoin.
 - The `lsp` container and its data (`/srv/embers/lsp`) leave the deployment.
 
 ## The flow

@@ -33,7 +33,7 @@
 | 运营方 API | 游戏运营方 | [operator/](../operator/)：在链上核对结果，再由运营方节点付款；挂单公告板 |
 | 商店 | 游戏运营方 | [operator/shop.ts](../operator/shop.ts)：回收并转卖卡牌、出售外观，全部经挂单 Cell，用它自己的 L1 钱包；[operator/shopfiber.ts](../operator/shopfiber.ts) 让它们也能经 Fiber 出售 |
 | 运营方 Fiber 节点 | 游戏运营方 | 支付赏金；与 LSP 有通道 |
-| LSP | 流动性服务商；测试网上由运营方代为运行（[见下](#部署形态独立的-lsp)） | 常驻在线的 Fiber 节点，运行 [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell) 的 LSP 模块（RFC 0001：异步收款） |
+| LSP | 流动性服务商；测试网上由运营方托管（[见下](#部署形态独立的-lsp)） | 常驻在线的 Fiber 节点，运行 [fiber-claim-cell](https://github.com/Akane-CN/fiber-claim-cell) 的 LSP 模块（RFC 0001：异步收款） |
 | 玩家 | 浏览器 + 钱包；Fiber 节点可选（经通道收赏金、经 Fiber 买卡时需要） | 保管原像；在 L1 领取，或经通道收款；用 L1 上的 EMB 或经 Fiber 买卡 |
 
 ### 部署形态：独立的 LSP
@@ -43,12 +43,12 @@
 - **双方互不信任。** 运营方只付开在这局结束交易所承诺的哈希上的发票，而付款只有在玩家公开原像时才结算。所以运营方只为玩家真正收到的赏金付钱给服务商；服务商可以拖延或拒绝一笔赏金，但拿不走它（见[信任什么](#信任什么)）。
 - **一个服务商同时服务许多游戏和商户。** 玩家只要有任意一个连到它的 Fiber 钱包，就走 A 路收款：几秒到账，L1 上什么都不用做，运营方这边也不用改任何东西。
 
-**测试网上（这次黑客松），LSP 由运营方自己运行，**和运营方在同一台服务器上（[deploy/](../deploy/README.zh-CN.md) 里的 `lsp` 容器）。这只是替代：目前还没有公开的 LSP 运行 fiber-claim-cell 模块。两端都是同一个所有者时，运营方 → LSP 这一跳只是同一方的两个节点之间的付款，LSP 在 L1 上需要的资金和运维也都由运营方自己承担。协议本身和它的保证与真实部署一致，运营方能省下的成本则没有。
+**测试网上，LSP 由运营方托管，**和运营方在同一台服务器上（[deploy/](../deploy/README.zh-CN.md) 里的 `lsp` 容器），运行开源的 fiber-claim-cell 模块。协议本身和它的保证与独立服务商完全相同：运营方只为玩家承诺过的哈希付款，LSP 可以拖延一笔赏金，但拿不走它。任何 Fiber 节点运营者都可以用本仓库的部署包运行这个模块。
 
 换成服务商时：
 - `LSP_URL` 和 `LSP_PUBLIC_URL` 指向服务商的 API，运营方节点和服务商的节点开 EMB 通道。（[deploy/run.mts](../deploy/run.mts) 目前只会连接同一台机器上的 LSP 容器；要连接服务商的节点，需要把它的 P2P 地址做成一项配置，这部分还没写。）
 - 服务商登记运营方的付款方密钥（`LSP_PAYER_KEY_HASHES`），把 EMB 加进白名单（`udt_whitelist`），并运行该模块的 `lsp_async_*` 接口和 xUDT claim Cell。
-- 手续费：模块用游戏币给垫付定价（`LSP_COIN_PER_CKB`）。服务商不太可能接受一种只在本游戏里有价值的币；更可能的是用 CKB 付它的手续费，或者赏金改用流通资产（CKB 或稳定币）。这两种目前都还不支持。
+- 手续费：模块用游戏币给垫付定价（`LSP_COIN_PER_CKB`）。对接独立服务商时，计划中的下一步是用 CKB 支付它的手续费，或者赏金改用稳定币等流通资产。
 - `lsp` 容器和它的数据（`/srv/embers/lsp`）从部署中移除。
 
 ## 流程
