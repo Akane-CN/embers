@@ -2,7 +2,9 @@
 // names and texts, the curses, the music and the card sets. A missing entry would show English to a Japanese reader.
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
-const files=[...fs.readdirSync('src').map(f=>'src/'+f),...fs.readdirSync('.').filter(f=>f.endsWith('.js'))].filter(f=>f.endsWith('.js')&&!f.endsWith('lang-ja.js'))
+import {loadPack} from '../pack.mjs'
+const P=loadPack()
+const files=[...fs.readdirSync('src').map(f=>'src/'+f),...fs.readdirSync('.').filter(f=>f.endsWith('.js'))].filter(f=>f.endsWith('.js'))
 const pairs=new Map(); let dynamic=0
 function lit(src,i){ // parse a JS string literal at i, return [value,end]
  const q=src[i]; if(q!=="'"&&q!=='"'&&q!=='`')return null
@@ -23,11 +25,12 @@ for(const f of files){
   zs.forEach((z,i)=>{ if(es[i]!=null&&String(es[i]).trim()) pairs.set(es[i]+'\u0000'+z,{en:es[i],zh:z,file:f}) })
  }
 }
-const ja=Function(fs.readFileSync('src/lang-ja.js','utf8')+';return {JA,JA_TITLES}')()
+// The pack's Japanese (client/strings.json) and its cards' titles; the catalog, the deployed texts and the curses
+// are the pack's (client/content.json).
+const ja={JA:P.strings.ja||{},JA_TITLES:P.cards.map(c=>c.ja)}
 const english=new Set([...pairs.values()].map(p=>p.en))
-const folio=fs.readFileSync('src/folio.js','utf8')
-for(const m of folio.matchAll(/\['[^']*','([^']*)','[^']*','([^']*)'\]/g)){english.add(m[1]);english.add(m[2])}
-for(const m of folio.matchAll(/\['[^']*','([^']*)'\]/g))english.add(m[1])
+for(const r of P.content.catalog){english.add(r[1]);if(r[3])english.add(r[3])}
+for(const r of [...P.content.deployed,...P.content.curses])english.add(r[1])
 for(const m of fs.readFileSync('src/soundtrack.js','utf8').matchAll(/\['\w+','[^']*','([^']*)'\]/g))english.add(m[1])
 for(const m of fs.readFileSync('skins.js','utf8').matchAll(/\['[^']*','([^']*)',\d+\]/g))english.add(m[1])
 const missing=[...english].filter(e=>e.trim()&&!(e in ja.JA)&&!/^(keydown|pointerup)$/.test(e))

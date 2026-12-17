@@ -16,6 +16,12 @@
 //!   cargo run -p embers-pack -- ../packs/x         another pack, into the same file (what its builds use)
 //!   cargo run -p embers-pack -- ../packs/x --out f write somewhere else
 //!   cargo run -p embers-pack -- --check            fail if generated.rs is not what the pack gives
+//!   ... --json f                                   also write the resolved rules as JSON (what the page reads)
+//!
+//! A pack whose pack.json says `"extends": "<other pack>"` takes that pack's rules and changes only what its own
+//! rules/ files say: numbers.json is merged key by key; in v3.json and v4.json every key replaces the base's, except
+//! `"pages"`, which may be an object of patches by page key (`{"B1": {"price": 4}}`, merged into that page; a
+//! page's `clauses` list is replaced whole) instead of the whole list.
 
 use serde_json::{Map, Value};
 use std::fmt::Write as _;
@@ -30,10 +36,15 @@ fn main() {
     let mut pack = tidy(here.join("../../../packs/embers"));
     let mut out = tidy(here.join("../embers-core/src/generated.rs"));
     let mut check = false;
+    let mut json: Option<PathBuf> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
             "--check" => check = true,
+            "--json" => {
+                i += 1;
+                json = Some(PathBuf::from(args.get(i).expect("--json needs a path")));
+            }
             "--out" => {
                 i += 1;
                 out = PathBuf::from(args.get(i).expect("--out needs a path"));
@@ -42,7 +53,7 @@ fn main() {
         }
         i += 1;
     }
-    let code = match generate(&pack) {
+    let code = match generate(&pack, json.as_deref()) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("embers-pack: {}: {e}", pack.display());
@@ -572,6 +583,9 @@ fn ruleset(code: &mut String, slot: u8, file: &Value, shared: &Map<String, Value
     let at = format!("rules/v{slot}.json");
     let o = obj(file, &at)?;
     keys(o, &["version", "about", "name", "numbers", "seals", "wardens", "ledger_due_percent", "features", "rates", "decks", "pages"], &at)?;
+    if !o.get("pages").map(|p| p.is_array()).unwrap_or(false) {
+        return Err(format!("{at}: \"pages\" must be the list of pages (patches by key need a pack to extend)"));
+    }
     let version = uint(field(o, "version", &at)?, &at, 255)?;
     if version != slot as u64 {
         return Err(format!("{at}: \"version\" is {version}; this file is the v{slot} slot"));
@@ -664,19 +678,116 @@ fn ruleset(code: &mut String, slot: u8, file: &Value, shared: &Map<String, Value
     Ok(())
 }
 
-fn generate(pack: &Path) -> R<String> {
+/// Merges `top` into `base`: objects key by key, anything else replaced.
+fn merge(base: &mut Value, top: &Value) {
+    match (base, top) {
+        (Value::Object(a), Value::Object(b)) => {
+            for (k, v) in b {
+                match a.get_mut(k) {
+                    Some(x) => merge(x, v),
+                    None => {
+                        a.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+        (a, b) => *a = b.clone(),
+    }
+}
+
+/// A ruleset file laid over its base's (see the header): pages may be patched by key.
+fn merge_ruleset(base: &mut Value, top: &Value, at: &str) -> R<()> {
+    let top = obj(top, at)?;
+    let base = base.as_object_mut().ok_or_else(|| format!("{at}: the base ruleset is not an object"))?;
+    for (k, v) in top {
+        if k == "pages" && v.is_object() {
+            let pages = base.get_mut("pages").and_then(|p| p.as_array_mut()).ok_or_else(|| format!("{at}: the base has no pages to patch"))?;
+            for (key, patch) in obj(v, at)? {
+                let page = pages
+                    .iter_mut()
+                    .find(|p| p.get("key").and_then(|k| k.as_str()) == Some(key.as_str()))
+                    .ok_or_else(|| format!("{at}: no page \"{key}\" in the base to patch"))?;
+                // A clause list is replaced whole: merging clauses one by one would mix two cards.
+                if let Some(c) = patch.get("clauses") {
+                    page.as_object_mut().unwrap().insert("clauses".into(), c.clone());
+                }
+                let mut rest = patch.clone();
+                if let Some(o) = rest.as_object_mut() {
+                    o.remove("clauses");
+                }
+                merge(page, &rest);
+            }
+        } else if k == "numbers" {
+            merge(base.entry(k.clone()).or_insert(Value::Object(Map::new())), v);
+        } else {
+            base.insert(k.clone(), v.clone());
+        }
+    }
+    Ok(())
+}
+
+/// A pack's rules with what it extends resolved: (shared numbers, v3, v4).
+fn resolve(pack: &Path, depth: u8) -> R<(Value, Value, Value)> {
+    if depth > 8 {
+        return Err("packs extend each other in a loop".into());
+    }
+    let manifest = pack.join("pack.json");
+    let base = match std::fs::metadata(&manifest) {
+        Ok(_) => match read(&manifest)?.get("extends").and_then(|e| e.as_str()) {
+            Some(b) => Some(resolve(&pack.join("..").join(b), depth + 1)?),
+            None => None,
+        },
+        Err(_) => None,
+    };
     let dir = pack.join("rules");
-    let shared = read(&dir.join("numbers.json"))?;
-    let shared = obj(&shared, "rules/numbers.json")?.clone();
+    let file = |name: &str| -> R<Option<Value>> {
+        let p = dir.join(name);
+        if p.exists() {
+            read(&p).map(Some)
+        } else {
+            Ok(None)
+        }
+    };
+    let (mut numbers, mut v3, mut v4) = match base {
+        Some(b) => b,
+        None => (Value::Null, Value::Null, Value::Null),
+    };
+    match (file("numbers.json")?, numbers.is_null()) {
+        (Some(n), true) => numbers = n,
+        (Some(n), false) => merge(&mut numbers, &n),
+        (None, true) => return Err(format!("{}: no rules/numbers.json, and the pack extends none", pack.display())),
+        (None, false) => {}
+    }
+    for (slot, v) in [(3u8, &mut v3), (4u8, &mut v4)] {
+        let name = format!("v{slot}.json");
+        match (file(&name)?, v.is_null()) {
+            (Some(f), true) => *v = f,
+            (Some(f), false) => merge_ruleset(v, &f, &format!("rules/{name}"))?,
+            (None, true) => return Err(format!("{}: no rules/{name}, and the pack extends none", pack.display())),
+            (None, false) => {}
+        }
+    }
+    Ok((numbers, v3, v4))
+}
+
+fn generate(pack: &Path, json: Option<&Path>) -> R<String> {
+    let (numbers, v3, v4) = resolve(pack, 0)?;
+    if let Some(j) = json {
+        let all = serde_json::json!({ "numbers": numbers, "v3": v3, "v4": v4 });
+        if let Some(d) = j.parent() {
+            std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+        }
+        std::fs::write(j, serde_json::to_string_pretty(&all).unwrap() + "\n").map_err(|e| format!("{}: {e}", j.display()))?;
+    }
+    let shared = obj(&numbers, "rules/numbers.json")?.clone();
     let mut code = String::new();
     let name = pack.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let _ = writeln!(
         code,
-        "//! @generated by embers-pack from packs/{name}/rules (numbers.json, v3.json, v4.json). Do not edit: edit the\n//! JSON and run `cargo run -p embers-pack` in engine/ (docs/FRAMEWORK.md).\n\n#![allow(clippy::all)]\nuse crate::defs::{{Amount, Clause, Cond, Covenant, Curse, Effect, PageDef, RuleMods, SealDef, Special, Timing, Var, WardenDef}};\nuse crate::ruleset::{{DeckDef, Numbers, RateDef, Ruleset}};\n\n/// The pack these tables come from.\npub const PACK: &str = {name:?};"
+        "// @generated by embers-pack from packs/{name}/rules (numbers.json, v3.json, v4.json). Do not edit: edit the\n// JSON and run `cargo run -p embers-pack` in engine/ (docs/FRAMEWORK.md).\n\nuse crate::defs::{{Amount, Clause, Cond, Covenant, Curse, Effect, PageDef, RuleMods, SealDef, Special, Timing, Var, WardenDef}};\nuse crate::ruleset::{{DeckDef, Numbers, RateDef, Ruleset}};\n\n/// The pack these tables come from.\npub const PACK: &str = {name:?};"
     );
-    for slot in [3u8, 4] {
-        let file = read(&dir.join(format!("v{slot}.json")))?;
-        ruleset(&mut code, slot, &file, &shared)?;
+    for (slot, file) in [(3u8, &v3), (4u8, &v4)] {
+        ruleset(&mut code, slot, file, &shared)?;
     }
     let _ = writeln!(
         code,

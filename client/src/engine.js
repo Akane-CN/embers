@@ -1,7 +1,9 @@
 const R=c=>2+c%13, U=c=>Math.floor(c/13), V=c=>R(c)==14?11:Math.min(R(c),10), rank=c=>['J','Q','K','A'][R(c)-11]||String(R(c))
-const suit=['sol','luna','spina','ossa'],types=[[5,1],[12,2],[22,2],[32,3],[36,4],[40,4],[48,4],[70,7],[110,8]],goals=[300,500,700],testHand=[2,16,30,44,6,20,46,37],costs=[2,3,4]
+// The tutorial's and challenge's numbers are the pack's deployed rules (rules/v3.json, numbers.json).
+const N3=RULES.v3.numbers,handNames=['HighCard','Pair','TwoPair','Three','Straight','Flush','FullHouse','Four','StraightFlush']
+const suit=['sol','luna','spina','ossa'],types=handNames.map(h=>N3.hand_table[h].slice(0,2)),goals=N3.dues.slice(0,3),testHand=[2,16,30,44,6,20,46,37],costs=Array.from({length:N3.stoke.per_play},(_,i)=>N3.stoke.cost+i)
 function fresh(mode,gear=[],seed=109){
- let s={mode,gear:[...gear],seed,room:0,e:mode=='tutorial'?3:20,total:0,prayer:0,vow:false,pages:0,ashes:[],log:[],outcomes:[],phase:'board'}
+ let s={mode,gear:[...gear],seed,room:0,e:mode=='tutorial'?3:N3.start_embers,total:0,prayer:0,vow:false,pages:0,ashes:[],log:[],outcomes:[],phase:'board'}
  roomStart(s);return s
 }
 function roomStart(s){
@@ -28,7 +30,7 @@ function score(s,cards,real=false){
  let full=max==3&&counts.includes(2)
  let t=straight&&flush?8:max==4?7:full?6:flush?5:straight?4:max==3?3:counts.filter(c=>c==2).length==4?2:max==2?1:0
  let use=cards.filter(c=>t==0?R(c)==ranks.at(-1):[1,2,3,7].includes(t)?counts[ranks.indexOf(R(c))]==max:true)
- let base=types[t][0]+use.reduce((a,c)=>a+V(c),0),m=100*(types[t][1]+s.burn*3),lamp=s.lamp,fx=[]
+ let base=types[t][0]+use.reduce((a,c)=>a+V(c),0),m=100*(types[t][1]+s.burn*N3.stoke.mult),lamp=s.lamp,fx=[]
  for(let id of s.gear){
  if(id===0){if(use.filter(c=>U(c)==0).length>=2)lamp=Math.min(3,lamp+1);if(lamp){m+=lamp*100;fx.push([0,'+'+lamp+'×'])}}
  if(id===1){base+=V(use[0]);fx.push([1,'+'+V(use[0])])}
@@ -50,8 +52,8 @@ function possible(s){
 }
 function log(s,act,meta={}){s.log.push({room:s.room,act,e:s.e,...meta})}
 function spend(s,a){
- let cost=a=='burn'?costs[s.burn]:a=='extra'?5:3
- if(s.e<cost||cost==null||a=='extra'&&s.extra||a=='stoke'&&s.stoke>=2||s.hands<1||s.mode=='tutorial'&&a!='burn')return false
+ let cost=a=='burn'?costs[s.burn]:a=='extra'?N3.extra_hand.cost:N3.rake.cost
+ if(s.e<cost||cost==null||a=='extra'&&s.extra||a=='stoke'&&s.stoke>=N3.rake.per_fight||s.hands<1||s.mode=='tutorial'&&a!='burn')return false
  s.e-=cost;s[a]++;if(a=='extra')s.hands++;if(a=='stoke')s.dis++
  log(s,a,{cost});return true
 }
@@ -66,7 +68,7 @@ function commit(s,a){
  log(s,a,{cards:cs,...(a=='play'?{score:v}:{})})
  s.hand=s.hand.filter(c=>!cs.includes(c));s.dark=s.dark.filter(c=>!cs.includes(c));s.pick=[]
  if(s.pts>=goals[s.room]){
- s.e+=s.room==2?5:3;s.outcomes.push(s.pts);s.phase=s.mode=='tutorial'||s.room==2?'won':'altar'
+ s.e+=s.room==2?N3.clear_reward.warden:s.room==1?N3.clear_reward.major:N3.clear_reward.minor;s.outcomes.push(s.pts);s.phase=s.mode=='tutorial'||s.room==2?'won':'altar'
  log(s,'clear',{pts:s.pts})
  }else{
  if(a!='page')refill(s)

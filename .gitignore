@@ -21,3 +21,7 @@ deploy/handoff/check-report.txt
 
 # The assembled Pages site (site/assemble.sh)
 /public/
+
+# Game packs: what packs/build.mjs makes
+/packs/*/build/
+/packs/*/dist/

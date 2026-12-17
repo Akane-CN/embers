@@ -1,0 +1,10 @@
+{
+  "name": "embers",
+  "about": "EMBERS · The Ashen Cathedral: the game this repository ships. Other packs extend it (docs/FRAMEWORK.md).",
+  "page": {
+    "title": "EMBERS · 灰烬圣堂 · 4.6",
+    "short": "EMBERS",
+    "boot": "燃起余火",
+    "file": "Embers-V4.6.html"
+  }
+}

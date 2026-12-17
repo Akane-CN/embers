@@ -3,8 +3,13 @@
 // changed text is written where that text lives: the t(zh, en) pairs, the Japanese dictionary, the pages and
 // curses, the card titles, the official site and the CKBFS loader. Numbers in a changed text must stay the same.
 //   cd client && node qa/copy-import.mjs edited.txt [../docs/copy/embers-copy.txt]  (then re-run copy-export)
+// The game's texts are written where they live: the t(zh, en) pairs in the code; the cards' texts, the Japanese and
+// the card titles in the pack (PACK, default packs/embers: client/content.json, strings.json, cards.json).
 import fs from 'node:fs'
 import path from 'node:path'
+import { loadPack, writeCards, writeContent, writeStrings } from '../pack.mjs'
+// The pack the edit goes into (PACK, default packs/embers): its own client files are rewritten.
+const P = loadPack(), own = (f, empty) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : empty)
 
 const [edited, baseFile = '../docs/copy/embers-copy.txt'] = process.argv.slice(2)
 if (!edited) { console.error('usage: node qa/copy-import.mjs edited.txt [base.txt]'); process.exit(2) }
@@ -60,7 +65,7 @@ function vals(s, i) {
 // G: every t(zh, en) whose pair at some index is the entry's (zh, en); a changed English is renamed in each of them
 // (and its Japanese key follows below).
 const games = new Map(changes.filter((c) => c.id[0] === 'G').map((c) => [c.old.en + '\0' + c.old.zh, c]))
-const files = [...fs.readdirSync('src').map((f) => 'src/' + f), ...fs.readdirSync('.').filter((f) => f.endsWith('.js'))].filter((f) => f.endsWith('.js') && !f.endsWith('lang-ja.js'))
+const files = [...fs.readdirSync('src').map((f) => 'src/' + f), ...fs.readdirSync('.').filter((f) => f.endsWith('.js'))].filter((f) => f.endsWith('.js'))
 for (const f of files) {
   const s = src(f), re = /(?<![\w$.])t\(/g; let m
   while ((m = re.exec(s))) {
@@ -76,20 +81,17 @@ for (const f of files) {
   }
 }
 
-// P, D, C: rows of the tables in folio.js, by index; a P row is [zh name, en name, zh effect, en effect, …].
-const folio = src('src/folio.js')
-const table = (name) => {
-  const i = folio.indexOf(`const ${name}=[`); let d = 0, j = folio.indexOf('[', i)
-  for (; j < folio.length; j++) { if (folio[j] === '[') d++; else if (folio[j] === ']' && !--d) break }
-  const from = folio.indexOf('[', i) + 1, body = folio.slice(from, j)
-  return [...body.matchAll(/\[((?:'(?:[^'\\]|\\.)*'\s*,?\s*)+)\]/g)].map((r) => [...r[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((x) => ({ v: x[1].replace(/\\'/g, "'"), start: from + r.index + 1 + x.index, end: from + r.index + 1 + x.index + x[0].length })))
-}
-const tables = { P: table('catalog'), D: table('deployed'), C: table('curses') }
+// P, D, C: rows of the pack's client/content.json, by index; a P row is [zh name, en name, zh effect, en effect].
+const content = own(P.files.content, {})
+const lists = { P: 'catalog', D: 'deployed', C: 'curses' }
 for (const c of changes.filter((c) => 'PDC'.includes(c.id[0]))) {
-  const [, n, part] = c.id.match(/^[PDC](\d+)(?:-(.))?/), row = tables[c.id[0]][+n]
+  const [, n, part] = c.id.match(/^[PDC](\d+)(?:-(.))?/), list = lists[c.id[0]], row = P.content[list]?.[+n]
   const at = c.id[0] === 'P' && part === '效' ? 2 : 0
-  if (!row || row[at]?.v !== c.old.zh || row[at + 1]?.v !== c.old.en) { miss(c, 'row in src/folio.js no longer matches'); continue }
-  for (const [f, o] of [['zh', 0], ['en', 1]]) if (c.now[f] !== c.old[f]) edit('src/folio.js', row[at + o].start, row[at + o].end, quote("'", c.now[f]))
+  if (!row || row[at] !== c.old.zh || row[at + 1] !== c.old.en) { miss(c, `row ${n} of ${list} no longer matches`); continue }
+  const next = row.slice(); next[at] = c.now.zh; next[at + 1] = c.now.en
+  // A pack's own full list is edited in place; a pack that patches its base's list gets this row in its patch.
+  if (Array.isArray(content[list])) content[list][+n] = next
+  else content[list] = { ...(content[list] || {}), [n]: next }
   done.add(c.id)
 }
 
@@ -99,9 +101,13 @@ for (const c of changes.filter((c) => 'KMS'.includes(c.id[0]))) {
   if (c.id[0] !== 'K') done.add(c.id)
 }
 
-// Japanese: keyed by English, so it follows a renamed English text; card titles by card id.
-const ja = src('src/lang-ja.js'), jaLines = ja.split('\n'), keyAt = new Map()
-jaLines.forEach((l, i) => { const m = l.match(/^("(?:[^"\\]|\\.)*"):("(?:[^"\\]|\\.)*"),?$/); if (m) keyAt.set(JSON.parse(m[1]), i) })
+// Japanese: keyed by English, so it follows a renamed English text; card titles by card id. The pack's own
+// client/strings.json "ja", kept in its order (a new key goes first).
+const strings = own(P.files.strings, { zh: {}, en: {}, ja: {} })
+let ja = Object.entries(strings.ja || {})
+const keyAt = { has: (k) => ja.some(([x]) => x === k) }
+const renameKey = (from, to) => { ja = ja.map(([k, v]) => [k === from ? to : k, v]) }
+const dropKey = (k) => { ja = ja.filter(([x]) => x !== k) }
 // Entries that share an English text share its Japanese; where the edit gives one of them its own, that one gets
 // an "English@Chinese" key (main.js looks that up first).
 const groups = new Map()
@@ -111,28 +117,29 @@ for (const b of base.values()) {
   if (!groups.has(now.en)) groups.set(now.en, []); groups.get(now.en).push({ b, c, now })
 }
 const setKey = (key, value) => {
-  const line = JSON.stringify(key) + ':' + JSON.stringify(value) + ','
-  if (keyAt.has(key)) jaLines[keyAt.get(key)] = line
-  else { const i = jaLines.indexOf('const JA={') + 1; jaLines.splice(i, 0, line); for (const [k, at] of keyAt) if (at >= i) keyAt.set(k, at + 1); keyAt.set(key, i) }
+  if (keyAt.has(key)) ja = ja.map(([k, v]) => [k, k === key ? value : v])
+  else ja = [[key, value], ...ja]
 }
 for (const [en, list] of groups) {
   if (!list.some((x) => x.c && (x.c.now.ja !== x.c.old.ja || x.c.now.en !== x.c.old.en || x.c.now.zh !== x.c.old.zh))) continue
   const plain = list[0].now.ja
   const renamed = list.find((x) => x.c && x.c.old.en !== en)
-  if (renamed && !keyAt.has(en) && keyAt.has(renamed.c.old.en) && !groups.has(renamed.c.old.en)) { const at = keyAt.get(renamed.c.old.en); keyAt.delete(renamed.c.old.en); keyAt.set(en, at) }
+  if (renamed && !keyAt.has(en) && keyAt.has(renamed.c.old.en) && !groups.has(renamed.c.old.en)) renameKey(renamed.c.old.en, en)
   if (plain) setKey(en, plain)
   for (const x of list) {
     const ctx = en + '@' + x.now.zh, old = en + '@' + (x.c ? x.c.old.zh : x.now.zh)
-    if (old !== ctx && keyAt.has(old)) { const at = keyAt.get(old); keyAt.delete(old); keyAt.set(ctx, at) }
+    if (old !== ctx && keyAt.has(old)) renameKey(old, ctx)
     if (x.now.ja !== plain && x.now.ja) setKey(ctx, x.now.ja)
-    else if (keyAt.has(ctx)) { jaLines[keyAt.get(ctx)] = null; keyAt.delete(ctx) }
+    else if (keyAt.has(ctx)) dropKey(ctx)
   }
 }
+// Card titles: the pack's client/cards.json ("ja" of each card).
 const titles = changes.filter((c) => c.id[0] === 'K' && c.now.ja !== c.old.ja)
-if (titles.length) {
-  const i = jaLines.findIndex((l) => l.startsWith('const JA_TITLES=')), list = JSON.parse(jaLines[i].slice('const JA_TITLES='.length))
-  for (const c of titles) list[+c.id.slice(1)] = c.now.ja
-  jaLines[i] = 'const JA_TITLES=' + JSON.stringify(list).replace(/","/g, '", "')
+const cards = own(P.files.cards, null)
+for (const c of titles) {
+  const i = +c.id.slice(1)
+  if (Array.isArray(cards)) cards[i] = { ...cards[i], ja: c.now.ja }
+  else miss(c, 'this pack has no cards.json of its own to write the title into')
 }
 for (const c of changes.filter((c) => c.id[0] === 'K')) done.add(c.id)
 
@@ -185,8 +192,12 @@ const after = new Set([...groups.keys()]), sources = files.map(src).join('\n')
 for (const c of changes) {
   const was = c.old.en
   if (was === c.now.en || after.has(was) || !keyAt.has(was) || sources.includes(JSON.stringify(was)) || sources.includes(quote("'", was))) continue
-  jaLines[keyAt.get(was)] = null; keyAt.delete(was)
+  dropKey(was)
 }
-fs.writeFileSync('src/lang-ja.js', jaLines.filter((l) => l !== null).join('\n'))
+const written = [...edits.keys()].map((f) => path.normalize(f))
+if (changes.some((c) => 'PDC'.includes(c.id[0]))) { writeContent(P.files.content, content); written.push(P.files.content) }
+strings.ja = Object.fromEntries(ja)
+writeStrings(P.files.strings, strings); written.push(P.files.strings)
+if (titles.length && cards) { writeCards(P.files.cards, cards); written.push(P.files.cards) }
 const by = {}; for (const c of changes) by[c.id[0]] = (by[c.id[0]] || 0) + 1
-console.log(JSON.stringify({ changed: changes.length, by, files: [...edits.keys(), 'src/lang-ja.js'].map((f) => path.normalize(f)) }))
+console.log(JSON.stringify({ changed: changes.length, by, files: written.map((f) => path.relative(process.cwd(), f)) }))

@@ -4,13 +4,15 @@
 //   cd client && node qa/copy-export.mjs ../docs/copy
 import fs from 'node:fs'
 import path from 'node:path'
+import { loadPack } from '../pack.mjs'
+const P = loadPack(), packRel = (f) => path.relative(path.resolve('..'), f)
 
 const out = process.argv[2] || '../docs/copy'
 const here = process.cwd()
 const read = (f) => fs.readFileSync(path.join(here, f), 'utf8')
 
 // ---- t(zh, en) pairs in the game's sources (the same reader as qa/lang.mjs) ----
-const files = [...fs.readdirSync('src').map((f) => 'src/' + f), ...fs.readdirSync('.').filter((f) => f.endsWith('.js'))].filter((f) => f.endsWith('.js') && !f.endsWith('lang-ja.js'))
+const files = [...fs.readdirSync('src').map((f) => 'src/' + f), ...fs.readdirSync('.').filter((f) => f.endsWith('.js'))].filter((f) => f.endsWith('.js'))
 function lit(src, i) {
   const q = src[i]; if (q !== "'" && q !== '"' && q !== '`') return null
   let j = i + 1, v = ''
@@ -33,19 +35,15 @@ for (const f of files) {
     zs.forEach((z, i) => { const e = es[i]; if (e == null || !String(e).trim()) return; const key = e + '\u0000' + z; if (!game.has(key)) game.set(key, { zh: z, en: e, where: `${f}:${lineOf(src, m.index)}` }) })
   }
 }
-const { JA, JA_TITLES } = Function(read('src/lang-ja.js') + ';return {JA,JA_TITLES}')()
+const JA = P.strings.ja || {}, JA_TITLES = P.cards.map((c) => c.ja || '')
 const ja = (e, z) => JA[e + '@' + z] ?? JA[e] ?? ''
 
-// ---- the pages (契页), the v0.3 pages, the curses ----
-const folio = read('src/folio.js')
-const block = (name) => { const i = folio.indexOf(`const ${name}=[`); let d = 0, j = folio.indexOf('[', i); const s = j; for (; j < folio.length; j++) { if (folio[j] === '[') d++; else if (folio[j] === ']' && !--d) break } return folio.slice(s, j + 1) }
-const rows = (src) => [...src.matchAll(/\[((?:'(?:[^'\\]|\\.)*'\s*,?\s*)+)\]/g)].map((m) => [...m[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((x) => x[1].replace(/\\'/g, "'")))
-const catalog = rows(block('catalog'))
-const deployed = rows(block('deployed'))
-const curses = rows(block('curses'))
+// ---- the pages (契页), the v0.3 pages, the curses: the pack's client/content.json ----
+const catalog = P.content.catalog, deployed = P.content.deployed, curses = P.content.curses
+const contentFile = packRel(P.files.content), cardsFile = packRel(P.files.cards)
 
 // ---- card titles, music, card sets ----
-const cards = JSON.parse(read('cards.json'))
+const cards = P.cards
 const tunes = [...read('src/soundtrack.js').matchAll(/\['(\w+)','(12[^']*)','([^']*)'\]/g)].map((m) => [m[2], m[3]])
 const sets = [...read('skins.js').matchAll(/\['([^']*)','([^']*)',\d+\]/g)].map((m) => [m[1], m[2]])
 
@@ -63,10 +61,10 @@ const entries = []
 const add = (section, id, zh, en, jaText, where) => entries.push({ section, id, zh, en, ja: jaText, where })
 let n = 0
 for (const p of game.values()) add('一、游戏界面', 'G' + String(++n).padStart(4, '0'), p.zh, p.en, ja(p.en, p.zh), p.where)
-catalog.forEach((r, i) => { add('二、契页（长夜契约规则）', `P${String(i).padStart(2, '0')}-名`, r[0], r[1], ja(r[1]), `src/folio.js catalog ${i}`); if (r[2]) add('二、契页（长夜契约规则）', `P${String(i).padStart(2, '0')}-效`, r[2], r[3], ja(r[3]), `src/folio.js catalog ${i}`) })
-deployed.forEach((r, i) => add('三、契页效果（v0.3 已部署规则）', `D${String(i).padStart(2, '0')}`, r[0], r[1], ja(r[1]), `src/folio.js deployed ${i}`))
-curses.forEach((r, i) => add('四、诅咒', `C${String(i).padStart(2, '0')}`, r[0], r[1], ja(r[1]), `src/folio.js curses ${i}`))
-cards.forEach((c, i) => add('五、卡牌标题（52 张）', `K${String(i).padStart(2, '0')}`, c.title, `${c.suit} ${c.rank}`, JA_TITLES[i] || '', `cards.json ${i}（英文界面显示花色与点数）`))
+catalog.forEach((r, i) => { add('二、契页（长夜契约规则）', `P${String(i).padStart(2, '0')}-名`, r[0], r[1], ja(r[1]), `${contentFile} catalog ${i}`); if (r[2]) add('二、契页（长夜契约规则）', `P${String(i).padStart(2, '0')}-效`, r[2], r[3], ja(r[3]), `${contentFile} catalog ${i}`) })
+deployed.forEach((r, i) => add('三、契页效果（v0.3 已部署规则）', `D${String(i).padStart(2, '0')}`, r[0], r[1], ja(r[1]), `${contentFile} deployed ${i}`))
+curses.forEach((r, i) => add('四、诅咒', `C${String(i).padStart(2, '0')}`, r[0], r[1], ja(r[1]), `${contentFile} curses ${i}`))
+cards.forEach((c, i) => add('五、卡牌标题（52 张）', `K${String(i).padStart(2, '0')}`, c.title, `${c.suit} ${c.rank}`, JA_TITLES[i] || '', `${cardsFile} ${i}（英文界面显示花色与点数）`))
 tunes.forEach((r, i) => add('六、配乐与卡面套装', `M${i}`, r[0], r[1], ja(r[1]), 'src/soundtrack.js'))
 sets.forEach((r, i) => add('六、配乐与卡面套装', `S${i}`, r[0], r[1], ja(r[1]), 'skins.js'))
 for (const [k, zh] of siteZh) add('七、官方网站', 'W-' + k, zh, siteEn[k] ?? '', siteJa[k] ?? '', 'site/index.html · site/site.js')
