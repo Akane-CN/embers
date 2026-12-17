@@ -7,7 +7,8 @@
 | Crate | 内容 |
 | --- | --- |
 | `crates/embers-core` | 引擎本体：牌与牌型判定、对局状态机、随机流、磁带编码与重放；每张页卡、每种印封、每位守窗人做什么，写成数据（[`defs.rs`](#内容即数据)） |
-| `crates/embers-sim` | 机器人与批量模拟的库，用来调平衡：命令行工具 `embers-sim` 和组合审计 `embers-audit`（[见下文](#模拟器与机器人)） |
+| `crates/embers-sim` | 机器人与批量模拟的库，用来调平衡：命令行工具 `embers-sim` 和组合审计 `embers-audit`（[见下文](#模拟器与机器人)）；以及 `embers-fingerprint`：所有规则集、档位、起卷、开局配置和两个机器人下种子对局的哈希（规则不变则哈希不变） |
+| `crates/embers-pack` | 把游戏包的规则（`packs/<name>/rules/*.json`）转成引擎的表 `embers-core/src/generated.rs`（`cargo run -p embers-pack`；CI 用 `--check` 检查）。构建时可用 `EMBERS_RULES` 换成另一个游戏包的表。见 [docs/FRAMEWORK.zh-CN.md](../docs/FRAMEWORK.zh-CN.md) |
 | `crates/embers-wasm` | 给游戏用的绑定（WebAssembly），以及原生工具 `embers-defs`，它为页面写出一份 defs |
 
 由引擎构建的链上脚本在 [contracts/](../contracts/README.zh-CN.md)。
@@ -46,7 +47,7 @@ cargo run -p embers-sim --release --bin embers-audit -- audits/current-pages.tom
 - `SealDef`：`on_score`、`shatter_one_in`、`held_at_fight_end`。
 - `WardenDef`：`blank_suit`、`discard_rightmost_after_play`、`exact_play`、`stoke_surcharge`。
 
-**新增一张卡。** 词汇能表达的卡，只是某套规则页卡表里的一个新条目（`PAGES_V4`，再加上它在 `ruleset.rs` 里的价格和拍卖行稀有度），不用写新代码。新机制要写代码：在词汇里加一个新词，并在 `run.rs` 里加上读它的地方。新的秘术也要写代码。新卡就是规则改动，要做什么见[黄金快照](#测试)。它在页面上的名称和规则文字来自皮肤和 defs（[docs/RESKIN.zh-CN.md](../docs/RESKIN.zh-CN.md)）。
+**新增一张卡。** 词汇能表达的卡，只是某套规则契页列表里的一个新条目（`packs/embers/rules/v4.json`，连同它的价格和拍卖行稀有度），不用写新代码；`cargo run -p embers-pack` 会重新生成引擎的表。新机制要写代码：在词汇里加一个新词，并在 `run.rs` 里加上读它的地方。新的秘术也要写代码。新卡就是规则改动，要做什么见[黄金快照](#测试)。它在页面上的名称和规则文字来自皮肤和 defs（[docs/RESKIN.zh-CN.md](../docs/RESKIN.zh-CN.md)）。
 
 **结果没有变。** 把内容挪成数据是单纯的重构：
 - 黄金快照和 200 局语料的摘要都没有变；

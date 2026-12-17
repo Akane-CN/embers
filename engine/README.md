@@ -7,7 +7,8 @@ The rules of [docs/RULES.md](../docs/RULES.md) as a deterministic Rust library: 
 | Crate | What |
 | --- | --- |
 | `crates/embers-core` | The engine: cards and hand evaluation, the run state machine, RNG streams, tape encoding and replay; what each Page card, Seal and Warden does, as data ([`defs.rs`](#content-as-data)) |
-| `crates/embers-sim` | A library of bots and batch simulation, for balancing: the `embers-sim` CLI and the combination audit `embers-audit` ([below](#simulator-and-bots)) |
+| `crates/embers-sim` | A library of bots and batch simulation, for balancing: the `embers-sim` CLI, the combination audit `embers-audit` ([below](#simulator-and-bots)), and `embers-fingerprint`, a hash of seeded runs over every ruleset, Rate, starting ledger, loadout and two bots (unchanged unless a rule changed) |
+| `crates/embers-pack` | Turns a game pack's rules (`packs/<name>/rules/*.json`) into the engine's tables, `embers-core/src/generated.rs` (`cargo run -p embers-pack`; CI runs it with `--check`). A build takes another pack's tables from `EMBERS_RULES`. See [docs/FRAMEWORK.md](../docs/FRAMEWORK.md) |
 | `crates/embers-wasm` | The bindings for the game (WebAssembly), and `embers-defs`, the native tool that writes the page's copy of the defs |
 
 The on-chain scripts built from the engine are in [contracts/](../contracts/README.md).
@@ -46,7 +47,7 @@ The vocabulary:
 - `SealDef`: `on_score`, `shatter_one_in`, `held_at_fight_end`.
 - `WardenDef`: `blank_suit`, `discard_rightmost_after_play`, `exact_play`, `stoke_surcharge`.
 
-**Adding a card.** A card the vocabulary can say is a new entry in a ruleset's page table (`PAGES_V4`, and its prices and auction rarity in `ruleset.rs`), not new code. A new mechanic needs code: a new word in the vocabulary, and the place in `run.rs` that reads it. So does a new Arcana. A new card is a rules change: see [the golden snapshots](#tests) for what that requires. Its names and rule text on the page come from the skin and the defs ([docs/RESKIN.md](../docs/RESKIN.md)).
+**Adding a card.** A card the vocabulary can say is a new entry in a ruleset's pages (`packs/embers/rules/v4.json`, with its price and auction rarity), not new code; `cargo run -p embers-pack` regenerates the tables. A new mechanic needs code: a new word in the vocabulary, and the place in `run.rs` that reads it. So does a new Arcana. A new card is a rules change: see [the golden snapshots](#tests) for what that requires. Its names and rule text on the page come from the skin and the defs ([docs/RESKIN.md](../docs/RESKIN.md)).
 
 **The results did not change.** Moving the content into data is a pure refactor:
 - the golden snapshots and the 200-run corpus digest are unchanged;
