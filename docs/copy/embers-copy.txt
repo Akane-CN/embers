@@ -5317,7 +5317,7 @@
 日：無料 · ブラウザで遊べる · ゲームは CKB ブロックチェーンから読み込まれます
 
 [W-hero.fast]　位置：site/index.html · site/site.js
-中：快速版本
+中：高速版
 英：Fast load
 日：高速版
 
@@ -5399,7 +5399,7 @@
 [W-play.s4.t]　位置：site/index.html · site/site.js
 中：午夜拍卖行
 英：The midnight auction
-日：煉金の競売
+日：燼金の競売
 
 [W-play.s4.p]　位置：site/index.html · site/site.js
 中：渡过一关后，尚余的出牌次数皆化作余火。步入拍卖行，以余火购入契页、涤去烬痕，备战下一场试炼。
