@@ -50,8 +50,9 @@ jobs:
         working-directory: client
         env:
           VITE_PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/play/
-          # Optional: the operator's Fiber bounty API (repository variable OPERATOR_URL). Empty: no Fiber entry.
-          VITE_OPERATOR_URL: ${{ vars.OPERATOR_URL }}
+          # The operator's API (deploy/: Fiber bounties, the market, the shop). The repository variable OPERATOR_URL
+          # overrides it; the default is the operator deployed on 2026-12-17. It is public: every player's browser calls it.
+          VITE_OPERATOR_URL: ${{ vars.OPERATOR_URL || 'https://operator.war.md' }}
         run: |
           npm install -g bun@1.4.4
           bun install && bun run test && bun build.mjs --web

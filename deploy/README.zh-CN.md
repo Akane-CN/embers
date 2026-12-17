@@ -141,6 +141,8 @@ docker exec $(docker ps -qf name=operator) fnn-cli channel list_channels
 
 **所有者：** 在 GitHub 仓库的 **Settings → Secrets and variables → Actions → Variables** 里新增 `OPERATOR_URL` = `https://operator.example.org`，再手动运行一次 **Pages** 工作流（Actions → Pages → Run workflow）。之后游戏里的链上功能会接入运营方：「朝圣 · CKB」的对局记录可以领取 Fiber 赏金，「圣物匣」里出现交易所，「卡面工坊」可以用 EMB 购买卡面套装。从链上加载的副本（CKBFS）是单独构建的：要用同样的 `VITE_OPERATOR_URL` 重新构建并发布（docs/CKBFS.zh-CN.md），它才会有这些功能。
 
+本仓库的 Pages 工作流默认连接 2026-12-17 部署的运营方（`https://operator.war.md`），设置该变量即可覆盖。
+
 ### 7. 给 LSP 模块的钱包注资
 
 LSP 模块用 `lsp/lsp.key` 支付认领 Cell 的费用。一笔走路径 B 的 EMB 支付，会占用约 211 CKB，直到被领取或退回。按默认限额，给它 3,000 CKB 和一些 EMB。

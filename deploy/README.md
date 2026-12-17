@@ -128,6 +128,8 @@ There should be two channels to the LSP node, one in CKB and one in EMB, both `C
 
 **Owner:** in the GitHub repository, **Settings → Secrets and variables → Actions → Variables**, add `OPERATOR_URL` = `https://operator.example.org`. Then run the **Pages** workflow again (Actions → Pages → Run workflow). The game's chain screens then use the operator: the records under Pilgrimage · CKB offer Fiber bounties, Relics shows the market, and the Card Atelier sells card sets for EMB. The copy that loads from chain (CKBFS) is built separately: rebuild and republish it with the same `VITE_OPERATOR_URL` (docs/CKBFS.md) so that it has them too.
 
+This repository's Pages workflow defaults to the operator deployed on 2026-12-17 (`https://operator.war.md`); the variable overrides it.
+
 ### 7. Fund the LSP module's wallet
 
 The LSP module pays for claim cells from `lsp/lsp.key`: a path-B payment in EMB ties up about 211 CKB until it is claimed or refunded. With the default limits, give it 3,000 CKB and some EMB.
