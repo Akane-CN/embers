@@ -18,12 +18,13 @@
 | 部分 | 来源 |
 |---|---|
 | 规则 | `engine/bridge.wasm`，即 [`../engine`](../engine/crates/embers-bridge) 中的 `embers-bridge` crate，由 `embers-core` 编译。本地重新运行 `cargo build -p embers-bridge --release --target wasm32-unknown-unknown` 后，下次构建会替换已提交的副本。 |
-| 文案 | V4.6 的措辞（`src/folio.js` 和所有 `t(…)`），其中每个数字以仓库为准（`embers-core/src/defs.rs`）。 |
+| 游戏包 | 页面由游戏包构建（[docs/FRAMEWORK.zh-CN.md](../docs/FRAMEWORK.zh-CN.md)），默认是 `../packs/embers`（用 `PACK=` 指定别的）。游戏包提供：规则数值；卡牌和对局上的文字（`client/content.json`）；日文和各种覆盖（`client/strings.json`）；52 张牌（`client/cards.json`）；叠加在 `assets/`、`audio/` 之上的图片和音乐。`pack.mjs` 负责读取游戏包；`qa/pack-check.mjs` 逐个核对卡牌说明里的数字与规则是否一致。 |
+| 文案 | 界面措辞是代码里的所有 `t(…)`；卡牌和对局上的文字来自游戏包。 |
 | 图像、音效、配乐 | `assets/`、`audio/`（见 `credits.txt`）。 |
 | 钱包、交易、Fiber | [`../game/src`](../game/src)：`chain/*.ts` 和对局控制器 `game.ts`，由 `chain/index.ts` 打包到 `web/chain/`（需要先在 `../game` 运行 `npm ci`）。 |
 | CKBFS 镜像加载页 | [`../game/public/ckbfs`](../game/public/ckbfs)，复制到 `web/ckbfs/`。 |
-| 日文 | `src/lang-ja.js`，以英文文本为键；缺少词条时 `qa/lang.mjs` 会失败。 |
-| 全部文案 | `node qa/copy-export.mjs ../docs/copy` 把玩家能看到的全部文字（游戏、契页、诅咒、卡牌标题、配乐、卡面套装、官网、链上加载页）按编号导出为一份中英日对照的纯文本 `docs/copy/embers-copy.txt`，供润色；`embers-copy.map.json` 记录每个编号在哪个文件。`node qa/copy-import.mjs 改好的.txt` 把润色稿写回源码：按编号对照它所据的那份已提交导出稿（编号随文字顺序而定，所以先导入再重新导出）；改动了数字的条目会被拒绝。日文以英文为键；`src/lang-ja.js` 里的 `"English@中文"` 可让某一处有自己的日文。 |
+| 日文 | 游戏包的 `client/strings.json`（`ja`），以英文文本为键；缺少词条时 `qa/lang.mjs` 会失败。 |
+| 全部文案 | `node qa/copy-export.mjs ../docs/copy` 把玩家能看到的全部文字（游戏、契页、诅咒、卡牌标题、配乐、卡面套装、官网、链上加载页）按编号导出为一份中英日对照的纯文本 `docs/copy/embers-copy.txt`，供润色；`embers-copy.map.json` 记录每个编号在哪个文件。`node qa/copy-import.mjs 改好的.txt` 把润色稿写回源码：按编号对照它所据的那份已提交导出稿（编号随文字顺序而定，所以先导入再重新导出）；改动了数字的条目会被拒绝。日文以英文为键；游戏包 `strings.json` 里的 `"English@中文"` 可让某一处有自己的日文。卡牌文字、日文和卡牌标题写入游戏包（`PACK=`，默认 `packs/embers`）。 |
 
 同一张牌桌跑两套规则：带扩展的 v4（长夜契约），以及已部署的 v0.3 规则，也就是对局合约校验的规则。开局数据中利率字节的第 7 位选择 v0.3（见 bridge 的注释）。
 
@@ -55,7 +56,7 @@
 
 ## 语言
 
-中文和英文是 4.6 写的；日文在 `src/lang-ja.js`，以英文为键。语言按钮依次切换 中文 → EN → 日本語。链上代码自身的提示只有中英文；日文界面下按英文查词条，没有词条的提示显示英文。
+中文和英文是 4.6 写的；日文在游戏包的 `client/strings.json`，以英文为键。语言按钮依次切换 中文 → EN → 日本語。链上代码自身的提示只有中英文；日文界面下按英文查词条，没有词条的提示显示英文。
 
 ## 加载
 

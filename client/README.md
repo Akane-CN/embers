@@ -24,12 +24,13 @@ Run with [Bun](https://bun.sh) in this folder.
 | Part | Source |
 |---|---|
 | Rules | `engine/bridge.wasm`, the `embers-bridge` crate in [`../engine`](../engine/crates/embers-bridge), built from `embers-core`. A fresh `cargo build -p embers-bridge --release --target wasm32-unknown-unknown` replaces the committed copy at the next build. |
-| Text | V4.6's wording (`src/folio.js` and every `t(…)`), with each number the repository's (`embers-core/src/defs.rs`). |
+| Game pack | The page is built from a game pack ([docs/FRAMEWORK.md](../docs/FRAMEWORK.md)), `../packs/embers` by default (`PACK=` another): its rules' numbers, what the cards and the run say (`client/content.json`), the Japanese and any overrides (`client/strings.json`), the 52 cards (`client/cards.json`), and art and music laid over `assets/` and `audio/`. `pack.mjs` reads a pack; `qa/pack-check.mjs` checks every number in the cards' texts against their rules. |
+| Text | The interface's wording is every `t(…)` in the code; the cards' and the run's texts are the pack's. |
 | Pictures, sounds, music | `assets/`, `audio/` (see `credits.txt`). |
 | Wallet, transactions, Fiber | [`../game/src`](../game/src): `chain/*.ts` and the run controller `game.ts`, bundled by `chain/index.ts` into `web/chain/` (needs `npm ci` in `../game`). |
 | CKBFS mirror loader | [`../game/public/ckbfs`](../game/public/ckbfs), copied into `web/ckbfs/`. |
-| Japanese | `src/lang-ja.js`, keyed by the English text; `qa/lang.mjs` fails when a text lacks it. |
-| All copy | `node qa/copy-export.mjs ../docs/copy` exports every text a player can read (the game, pages, curses, card titles, music, card sets, the site, the CKBFS loader) under ids, Chinese, English and Japanese side by side, as plain text: `docs/copy/embers-copy.txt`, for editing; `embers-copy.map.json` records where each id lives. `node qa/copy-import.mjs edited.txt` writes an edited file back into the sources, matching each id against the committed export it was edited from (so import before re-exporting: ids follow the order of the texts); it refuses changed numbers. Japanese is keyed by English; `"English@Chinese"` in `src/lang-ja.js` gives one context its own Japanese. |
+| Japanese | The pack's `client/strings.json` (`ja`), keyed by the English text; `qa/lang.mjs` fails when a text lacks it. |
+| All copy | `node qa/copy-export.mjs ../docs/copy` exports every text a player can read (the game, pages, curses, card titles, music, card sets, the site, the CKBFS loader) under ids, Chinese, English and Japanese side by side, as plain text: `docs/copy/embers-copy.txt`, for editing; `embers-copy.map.json` records where each id lives. `node qa/copy-import.mjs edited.txt` writes an edited file back into the sources, matching each id against the committed export it was edited from (so import before re-exporting: ids follow the order of the texts); it refuses changed numbers. Japanese is keyed by English; `"English@Chinese"` in the pack's `strings.json` gives one context its own Japanese. The cards' texts, the Japanese and the card titles are written into the pack (`PACK=`, default `packs/embers`). |
 
 Two rulesets run on the same table: v4 with the expansion (the Long Night), and the deployed v0.3 rules, the ones the
 run contract checks. Bit 7 of an opening's Rate byte selects v0.3 (see the bridge's comment).
@@ -71,7 +72,7 @@ the default on every set. `EMBERS_UNLOCK_SKINS=1 bun build.mjs --web` unlocks ev
 
 ## Languages
 
-Chinese and English are 4.6's; Japanese is `src/lang-ja.js`, keyed by the English. The language button cycles
+Chinese and English are 4.6's; Japanese is the pack's `client/strings.json`, keyed by the English. The language button cycles
 中文 → EN → 日本語. The chain code's own messages exist in Chinese and English; in Japanese they are looked up from
 the English, and a message without an entry shows the English.
 

@@ -127,6 +127,7 @@ cell dep、对局 type 的 args、代币 type hash、赞助池都在 [contracts/
 | [scripts/chain/](scripts/chain/) | 测试网部署与端到端脚本 |
 | [operator/](operator/) | 运营方 API（Fiber 赏金、卡牌市场公告板、商店）和 LSP 启动程序（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md)） |
 | [scripts/fiber/](scripts/fiber/) | 连测试网的本地 Fiber 节点，供测试和演示；发行游戏币和外观；视频拼接脚本和原理动画 |
+| [packs/](packs/) | 游戏包：数据形式的余烬规则、文字和卡牌，以及示例《灯市夜话》（[docs/FRAMEWORK.zh-CN.md](docs/FRAMEWORK.zh-CN.md)） |
 | [scripts/ckbfs/](scripts/ckbfs/) | 把网站按文件增量发布到 CKBFS，并读回校验（[docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md)） |
 | [docs/](docs/) | [规则](docs/RULES.zh-CN.md)、[产品需求](docs/PRD.zh-CN.md)、[开发日志](docs/devlog/) |
 | [DEPLOY.zh-CN.md](DEPLOY.zh-CN.md) | 完整部署说明，写给 AI Agent |
@@ -137,7 +138,9 @@ cell dep、对局 type 的 args、代币 type hash、赞助池都在 [contracts/
 
 **只调此前的界面**只需要 Node：`cd game && npm ci && npm run dev`。`npm run dev:mock` 会模拟钱包和链，所有界面都能离线调（[详情](game/README.zh-CN.md#调试界面)）。
 
-**换皮**（名称、风味文字、美术、音效）不必碰规则：[docs/RESKIN.zh-CN.md](docs/RESKIN.zh-CN.md)。
+**用它做你自己的游戏。** 规则（数值，以及用一套小词汇写成的每张卡的作用）、三种语言的文字、美术和音乐都是数据，即 [packs/](packs/) 下的一个游戏包。`node packs/build.mjs <name>` 会把游戏包构建成引擎、用机器人跑一遍规则，再构建页面；[packs/lantern](packs/lantern) 是只用约 100 行 JSON 做成的完整示例。指南：[docs/FRAMEWORK.zh-CN.md](docs/FRAMEWORK.zh-CN.md)。
+
+**给像素版客户端换皮**（`game/`）（名称、风味文字、美术、音效）不必碰规则：[docs/RESKIN.zh-CN.md](docs/RESKIN.zh-CN.md)。
 
 ## 限制
 

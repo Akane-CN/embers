@@ -1,0 +1,23 @@
+{
+  "about": "Only what differs from Embers' Long Night (packs/embers/rules/v4.json). The deployed rules (v3) stay Embers': changing them means deploying your own scripts.",
+  "numbers": {
+    "start_embers": 24,
+    "stoke": {"mult": 4},
+    "interest": {"cap": 4}
+  },
+  "pages": {
+    "L1": {
+      "name": "Star Lantern",
+      "clauses": [{"when": "Play", "if": {"HandIn": ["Straight", "Flush", "StraightFlush"]}, "then": [{"Mult": 4}], "else": [{"Mult": 1}]}]
+    },
+    "B1": {
+      "name": "Lantern Oil",
+      "clauses": [{"when": "Play", "then": [{"Mult": 4}]}]
+    },
+    "B7": {
+      "name": "Firecracker String",
+      "price": 8,
+      "clauses": [{"when": "Play", "if": {"CardsPlayed": 5}, "then": [{"Times": 150}]}]
+    }
+  }
+}

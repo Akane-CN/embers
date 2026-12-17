@@ -1,0 +1,11 @@
+{
+  "name": "lantern",
+  "about": "The framework's example (docs/FRAMEWORK.md): a night market of paper lanterns, built on Embers. It changes a few numbers of the Long Night, three pages, the names of the fire and of three cards, and the logo and two paintings; everything else is Embers'.",
+  "extends": "embers",
+  "page": {
+    "title": "LANTERN FAIR · 灯市夜话",
+    "short": "LANTERN FAIR",
+    "boot": "点亮灯笼",
+    "file": "Lantern-Fair.html"
+  }
+}

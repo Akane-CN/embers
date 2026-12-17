@@ -1,0 +1,8 @@
+{
+  "about": "Only the rows that differ from Embers' (packs/embers/client/content.json), by id.",
+  "catalog": {
+    "0": ["星灯", "Star Lantern", "顺子、同花、同花顺倍率 +4，其余牌型 +1。", "Straights, flushes and straight flushes gain +4 mult. Other hands gain +1."],
+    "6": ["灯油壶", "Lantern Oil", "倍率 +4。", "+4 mult."],
+    "12": ["爆竹串", "Firecracker String", "一次打出 5 张时，倍率 ×1.5。", "×1.5 mult when playing 5 cards."]
+  }
+}

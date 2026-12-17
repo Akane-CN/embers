@@ -127,6 +127,7 @@ The art is stored as indexed-colour PNGs, the font is cut to the characters the 
 | [scripts/chain/](scripts/chain/) | Deploy and end-to-end scripts for testnet |
 | [operator/](operator/) | The operator's API (Fiber bounties, the card market's board, the shop) and LSP runner ([docs/FIBER.md](docs/FIBER.md)) |
 | [scripts/fiber/](scripts/fiber/) | Local Fiber nodes against testnet for tests and demos; issuing the game coin and the cosmetics; the video stitcher and explainers |
+| [packs/](packs/) | Game packs: Embers' rules, texts and cards as data, and the example *Lantern Fair* ([docs/FRAMEWORK.md](docs/FRAMEWORK.md)) |
 | [scripts/ckbfs/](scripts/ckbfs/) | Publish the site to CKBFS a file at a time, incrementally, and read it back ([docs/CKBFS.md](docs/CKBFS.md)) |
 | [docs/](docs/) | [Rules](docs/RULES.md), [product requirements](docs/PRD.md), [devlog](docs/devlog/) |
 | [DEPLOY.md](DEPLOY.md) | Full deployment, written for an AI agent |
@@ -137,7 +138,9 @@ The art is stored as indexed-colour PNGs, the font is cut to the characters the 
 
 **Work on the earlier UI** with Node only: `cd game && npm ci && npm run dev`. `npm run dev:mock` simulates the wallet and the chain, so every screen works offline ([details](game/README.md#working-on-the-ui)).
 
-**Reskin it** (names, flavour text, art, sounds) without touching the rules: [docs/RESKIN.md](docs/RESKIN.md).
+**Make your own game with it.** The rules (numbers, and what each card does in a small vocabulary), the texts in three languages, the art and the music are data: a game pack under [packs/](packs/). `node packs/build.mjs <name>` turns one into its engine, plays the bots over it and builds its page; [packs/lantern](packs/lantern) is a worked example in about 100 lines of JSON. The guide: [docs/FRAMEWORK.md](docs/FRAMEWORK.md).
+
+**Reskin the pixel client** (`game/`) (names, flavour text, art, sounds) without touching the rules: [docs/RESKIN.md](docs/RESKIN.md).
 
 ## Limits
 

@@ -1,0 +1,55 @@
+{
+  "about": "Terms: words replaced in every text the page shows. ja: the Japanese of the texts this pack adds (keyed by their English); the rest is Embers'.",
+  "terms": {
+    "zh": [
+      [
+        "灰  烬  圣  堂",
+        "灯  市  夜  话"
+      ],
+      [
+        "余火",
+        "灯油"
+      ],
+      [
+        "灰烬圣堂",
+        "灯市"
+      ]
+    ],
+    "en": [
+      [
+        "Fire",
+        "Oil"
+      ],
+      [
+        "fire",
+        "oil"
+      ],
+      [
+        "Ashen Cathedral",
+        "Lantern Fair"
+      ]
+    ],
+    "ja": [
+      [
+        "灰  燼  聖  堂",
+        "灯  市  夜  話"
+      ],
+      [
+        "余火",
+        "灯油"
+      ],
+      [
+        "灰燼聖堂",
+        "灯市"
+      ]
+    ]
+  },
+  "ja": {
+    "Star Lantern": "星灯",
+    "Straights, flushes and straight flushes gain +4 mult. Other hands gain +1.": "ストレート、フラッシュ、ストレートフラッシュで倍率 +4、それ以外の役は +1。",
+    "Lantern Oil": "灯油の壺",
+    "+4 mult.": "倍率 +4。",
+    "Firecracker String": "爆竹の連なり",
+    "×1.5 mult when playing 5 cards.": "5 枚出すと倍率 ×1.5。"
+  }
+}
