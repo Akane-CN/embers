@@ -17,6 +17,8 @@ Two containers from one image ([Dockerfile](Dockerfile), [compose.yml](compose.y
 
 [run.mts](run.mts) starts both processes in a container. It writes the node's config from Fiber's testnet config, with EMB whitelisted. It keeps the operator node connected to the LSP node, where the operator's channels are. If either process stops, it stops the other, and Docker restarts the container.
 
+**The `lsp` container is a stand-in.** In production the LSP is an independent liquidity provider, and this server runs only the `operator` container. No public LSP runs the fiber-claim-cell module yet, so on testnet the operator runs one here ([docs/FIBER.md](../docs/FIBER.md#deployment-shape-an-independent-lsp): what moving to a provider changes).
+
 Keys and state stay on the host, in `EMBERS_DATA` (default `/srv/embers`). They never go into the image or into this repository:
 
 ```
