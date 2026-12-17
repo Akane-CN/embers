@@ -23,6 +23,7 @@
     <a href="#play" data-t="nav.play">戒律</a>
     <a href="#modes" data-t="nav.modes">模式</a>
     <a href="#chain" data-t="nav.chain">链上</a>
+    <a href="#framework" data-t="nav.framework">框架</a>
     <a href="#gallery" data-t="nav.gallery">画廊</a>
     <a href="#music" data-t="nav.music">圣咏</a>
     <a href="#faq" data-t="nav.faq">问询</a>
@@ -109,6 +110,30 @@
         <li><b data-t="chain.p4.t">不用钱包亦能入局</b><span data-t="chain.p4.p">本地练习、长夜契约、入夜指引都不需要钱包。</span></li>
       </ul>
       <p class="fine" data-t="chain.note">目前运行在 CKB 测试网，测试币没有价值。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec chain framework" id="framework">
+  <div class="split">
+    <figure class="frame reveal"><img loading="lazy" src="media/shot-framework-960.webp" data-full="media/shot-framework.webp" alt="" /></figure>
+    <div class="copy reveal">
+      <p class="kicker" data-t="fw.kicker">游戏框架</p>
+      <h2 data-t="fw.title">用数据，铸你自己的长夜</h2>
+      <div class="gild left"><i></i><b></b><i></i></div>
+      <p class="lede" data-t="fw.lede">余烬本身就是一个「游戏包」。换一套数值、机制、文字与美术，便是另一款同类游戏，无需改动一行代码。</p>
+      <ul class="points">
+        <li><b data-t="fw.p1.t">数值即数据</b><span data-t="fw.p1.p">起始余火、牌型表、九场账额、添火与增弃的耗费、利息、拍卖概率，全都写在 JSON 里。</span></li>
+        <li><b data-t="fw.p2.t">机制即词汇</b><span data-t="fw.p2.p">每张契页都以「何时 · 是否 · 做什么」写成；规则文件写错一字，构建便会指出是哪张卡、哪一栏。</span></li>
+        <li><b data-t="fw.p3.t">素材按名替换</b><span data-t="fw.p3.p">放入同名的图片与音乐即可替换；中英日三语文字、术语替换（如「余火」改作「灯油」）亦在包内。</span></li>
+        <li><b data-t="fw.p4.t">一条命令，从规则到网页</b><span data-t="fw.p4.p">构建引擎、让机器人在每个难度下试玩、生成页面，一步完成；还会核对卡面上的数字与规则是否一致。</span></li>
+      </ul>
+      <p class="cmd"><code>node packs/build.mjs mygame --sim 200</code></p>
+      <div class="actions">
+        <a class="cta" href="lantern/"><span data-t="fw.demo">试玩《灯市夜话》</span></a>
+        <a class="ghost" href="https://github.com/Akane-CN/embers/blob/main/docs/FRAMEWORK.zh-CN.md" data-href-zh="https://github.com/Akane-CN/embers/blob/main/docs/FRAMEWORK.zh-CN.md" data-href-en="https://github.com/Akane-CN/embers/blob/main/docs/FRAMEWORK.md" data-t="fw.guide">阅读框架指南</a>
+      </div>
+      <p class="fine" data-t="fw.note">《灯市夜话》是框架的示例：约 100 行 JSON 与三张图，建立在余烬之上。</p>
     </div>
   </div>
 </section>

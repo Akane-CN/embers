@@ -229,199 +229,199 @@
  },
  {
   "id": "G0039",
-  "where": "src/folio.js:71",
+  "where": "src/folio.js:8",
   "zh": "游离",
   "en": "Free"
  },
  {
   "id": "G0040",
-  "where": "src/folio.js:71",
+  "where": "src/folio.js:8",
   "zh": "星轨",
   "en": "Astral"
  },
  {
   "id": "G0041",
-  "where": "src/folio.js:71",
+  "where": "src/folio.js:8",
   "zh": "铸月",
   "en": "Forge"
  },
  {
   "id": "G0042",
-  "where": "src/folio.js:71",
+  "where": "src/folio.js:8",
   "zh": "血棘",
   "en": "Thorn"
  },
  {
   "id": "G0043",
-  "where": "src/folio.js:71",
+  "where": "src/folio.js:8",
   "zh": "碑铭",
   "en": "Epitaph"
  },
  {
   "id": "G0044",
-  "where": "src/folio.js:71",
+  "where": "src/folio.js:8",
   "zh": "镜誓",
   "en": "Mirror"
  },
  {
   "id": "G0045",
-  "where": "src/folio.js:71",
+  "where": "src/folio.js:8",
   "zh": "无名",
   "en": "Nameless"
  },
  {
   "id": "G0046",
-  "where": "src/folio.js:94",
+  "where": "src/folio.js:17",
   "zh": "本命",
   "en": "Core"
  },
  {
   "id": "G0047",
-  "where": "src/folio.js:94",
+  "where": "src/folio.js:17",
   "zh": "稀有",
   "en": "Rare"
  },
  {
   "id": "G0048",
-  "where": "src/folio.js:94",
+  "where": "src/folio.js:17",
   "zh": "契页",
   "en": "Page"
  },
  {
   "id": "G0049",
-  "where": "src/folio.js:94",
+  "where": "src/folio.js:17",
   "zh": "传说",
   "en": "Legend"
  },
  {
   "id": "G0050",
-  "where": "src/folio.js:94",
+  "where": "src/folio.js:17",
   "zh": "秘术",
   "en": "Arcana"
  },
  {
   "id": "G0051",
-  "where": "src/folio.js:94",
+  "where": "src/folio.js:17",
   "zh": "起卷",
   "en": "Deck"
  },
  {
   "id": "G0052",
-  "where": "src/folio.js:94",
+  "where": "src/folio.js:17",
   "zh": "封包",
   "en": "Pack"
  },
  {
   "id": "G0053",
-  "where": "src/folio.js:94",
+  "where": "src/folio.js:17",
   "zh": "夜幕",
   "en": "Night"
  },
  {
   "id": "G0054",
-  "where": "src/folio.js:95",
+  "where": "src/folio.js:18",
   "zh": "素本",
   "en": "Plain"
  },
  {
   "id": "G0055",
-  "where": "src/folio.js:95",
+  "where": "src/folio.js:18",
   "zh": "鎏金",
   "en": "Gilt"
  },
  {
   "id": "G0056",
-  "where": "src/folio.js:95",
+  "where": "src/folio.js:18",
   "zh": "虹箔",
   "en": "Prism"
  },
  {
   "id": "G0057",
-  "where": "src/folio.js:95",
+  "where": "src/folio.js:18",
   "zh": "彩绘",
   "en": "Painted"
  },
  {
   "id": "G0058",
-  "where": "src/folio.js:95",
+  "where": "src/folio.js:18",
   "zh": "留白",
   "en": "Blank"
  },
  {
   "id": "G0059",
-  "where": "src/folio.js:96",
+  "where": "src/folio.js:19",
   "zh": "光值",
   "en": "light"
  },
  {
   "id": "G0060",
-  "where": "src/folio.js:96",
+  "where": "src/folio.js:19",
   "zh": "倍率",
   "en": "mult"
  },
  {
   "id": "G0061",
-  "where": "src/folio.js:96",
+  "where": "src/folio.js:19",
   "zh": "契页位 +1",
   "en": "+1 slot"
  },
  {
   "id": "G0062",
-  "where": "src/folio.js:97",
+  "where": "src/folio.js:20",
   "zh": "无印",
   "en": "Unsealed"
  },
  {
   "id": "G0063",
-  "where": "src/folio.js:97",
+  "where": "src/folio.js:20",
   "zh": "余烬印",
   "en": "Ember"
  },
  {
   "id": "G0064",
-  "where": "src/folio.js:97",
+  "where": "src/folio.js:20",
   "zh": "铜印",
   "en": "Copper"
  },
  {
   "id": "G0065",
-  "where": "src/folio.js:97",
+  "where": "src/folio.js:20",
   "zh": "琉璃印",
   "en": "Glass"
  },
  {
   "id": "G0066",
-  "where": "src/folio.js:97",
+  "where": "src/folio.js:20",
   "zh": "蜡印",
   "en": "Wax"
  },
  {
   "id": "G0067",
-  "where": "src/folio.js:98",
+  "where": "src/folio.js:21",
   "zh": "计分时倍率 +4",
   "en": "+4 mult on score"
  },
  {
   "id": "G0068",
-  "where": "src/folio.js:98",
+  "where": "src/folio.js:21",
   "zh": "计分时光值 +30",
   "en": "+30 light on score"
  },
  {
   "id": "G0069",
-  "where": "src/folio.js:98",
+  "where": "src/folio.js:21",
   "zh": "计分时倍率 ×1.5，计分后 1/4 概率碎裂",
   "en": "×1.5 mult on score, 1 in 4 shatter risk"
  },
  {
   "id": "G0070",
-  "where": "src/folio.js:98",
+  "where": "src/folio.js:21",
   "zh": "场末留在手中，余火 +1",
   "en": "Hold at fight end for 1 fire"
  },
  {
   "id": "G0071",
-  "where": "src/folio.js:101",
+  "where": "src/folio.js:23",
   "zh": "目标 +15%",
   "en": "Target +15%"
  },
@@ -469,265 +469,265 @@
  },
  {
   "id": "G0079",
-  "where": "src/main.js:17",
+  "where": "src/main.js:25",
   "zh": "初晨灯盏",
   "en": "Dawn Lamp"
  },
  {
   "id": "G0080",
-  "where": "src/main.js:17",
+  "where": "src/main.js:25",
   "zh": "双生镜",
   "en": "Twin Mirror"
  },
  {
   "id": "G0081",
-  "where": "src/main.js:17",
+  "where": "src/main.js:25",
   "zh": "荆棘冠",
   "en": "Thorn Crown"
  },
  {
   "id": "G0082",
-  "where": "src/main.js:17",
+  "where": "src/main.js:25",
   "zh": "暮祷",
   "en": "Vespers"
  },
  {
   "id": "G0083",
-  "where": "src/main.js:17",
+  "where": "src/main.js:25",
   "zh": "焚页",
   "en": "Burn a Page"
  },
  {
   "id": "G0084",
-  "where": "src/main.js:17",
+  "where": "src/main.js:25",
   "zh": "蒙眼礼",
   "en": "Blind Vow"
  },
  {
   "id": "G0085",
-  "where": "src/main.js:17",
+  "where": "src/main.js:25",
   "zh": "离开祭坛",
   "en": "Pass"
  },
  {
   "id": "G0086",
-  "where": "src/main.js:18",
+  "where": "src/main.js:26",
   "zh": "每手计分日轮至少两张，灯盏叠一层。本场每层 +1 倍率，至多三层。",
   "en": "Score two Suns to gain a stack. +1 mult per stack this room, up to three."
  },
  {
   "id": "G0087",
-  "where": "src/main.js:18",
+  "where": "src/main.js:26",
   "zh": "首张计分牌的面值再计一次。每手一次，依择牌顺序而定。",
   "en": "Count the first scoring value twice, once per hand, in pick order."
  },
  {
   "id": "G0088",
-  "where": "src/main.js:18",
+  "where": "src/main.js:26",
   "zh": "本手已然添火，且出牌时余火 ≤ 3 E，倍率再乘 1.5。",
   "en": "After stoking, multiply mult by 1.5 if you play with 3 E or less."
  },
  {
   "id": "G0089",
-  "where": "src/main.js:18",
+  "where": "src/main.js:26",
   "zh": "本局每打出恰好五张，倍率 +2。占去一格祝福位。",
   "en": "Play exactly five cards for +2 mult this run. Uses a blessing slot."
  },
  {
   "id": "G0090",
-  "where": "src/main.js:18",
+  "where": "src/main.js:26",
   "zh": "一次性神迹。将一至两张明牌焚出本局，此后不再抽到，当下亦不补牌。",
   "en": "Once, remove 1–2 visible cards for this run. No immediate draw."
  },
  {
   "id": "G0091",
-  "where": "src/main.js:18",
+  "where": "src/main.js:26",
   "zh": "普通同花光值翻倍（同花顺除外）。每次发牌与补牌时，遮蔽最右新牌。",
   "en": "Double flushes, except straight flushes. Hide the last card of each deal and draw."
  },
  {
   "id": "G0092",
-  "where": "src/main.js:19",
+  "where": "src/main.js:27",
   "zh": "高牌",
   "en": "High card"
  },
  {
   "id": "G0093",
-  "where": "src/main.js:19",
+  "where": "src/main.js:27",
   "zh": "对子",
   "en": "Pair"
  },
  {
   "id": "G0094",
-  "where": "src/main.js:19",
+  "where": "src/main.js:27",
   "zh": "两对",
   "en": "Two pair"
  },
  {
   "id": "G0095",
-  "where": "src/main.js:19",
+  "where": "src/main.js:27",
   "zh": "三条",
   "en": "Three of a kind"
  },
  {
   "id": "G0096",
-  "where": "src/main.js:19",
+  "where": "src/main.js:27",
   "zh": "顺子",
   "en": "Straight"
  },
  {
   "id": "G0097",
-  "where": "src/main.js:19",
+  "where": "src/main.js:27",
   "zh": "同花",
   "en": "Flush"
  },
  {
   "id": "G0098",
-  "where": "src/main.js:19",
+  "where": "src/main.js:27",
   "zh": "葫芦",
   "en": "Full house"
  },
  {
   "id": "G0099",
-  "where": "src/main.js:19",
+  "where": "src/main.js:27",
   "zh": "四条",
   "en": "Four of a kind"
  },
  {
   "id": "G0100",
-  "where": "src/main.js:19",
+  "where": "src/main.js:27",
   "zh": "同花顺",
   "en": "Straight flush"
  },
  {
   "id": "G0101",
-  "where": "src/main.js:20",
+  "where": "src/main.js:28",
   "zh": "守门人",
   "en": "The Gatekeeper"
  },
  {
   "id": "G0102",
-  "where": "src/main.js:20",
+  "where": "src/main.js:28",
   "zh": "失声修士",
   "en": "The Mute Monk"
  },
  {
   "id": "G0103",
-  "where": "src/main.js:20",
+  "where": "src/main.js:28",
   "zh": "无眼圣女",
   "en": "The Eyeless Saint"
  },
  {
   "id": "G0104",
-  "where": "src/main.js:21",
+  "where": "src/main.js:29",
   "zh": "日轮",
   "en": "Sol"
  },
  {
   "id": "G0105",
-  "where": "src/main.js:21",
+  "where": "src/main.js:29",
   "zh": "新月",
   "en": "Luna"
  },
  {
   "id": "G0106",
-  "where": "src/main.js:21",
+  "where": "src/main.js:29",
   "zh": "荆棘",
   "en": "Spina"
  },
  {
   "id": "G0107",
-  "where": "src/main.js:21",
+  "where": "src/main.js:29",
   "zh": "圣骸",
   "en": "Ossa"
  },
  {
   "id": "G0108",
-  "where": "src/main.js:24",
+  "where": "src/main.js:32",
   "zh": "模拟",
   "en": "SIM"
  },
  {
   "id": "G0109",
-  "where": "src/main.js:24",
+  "where": "src/main.js:32",
   "zh": "无钱包练习",
   "en": "Practice"
  },
  {
   "id": "G0110",
-  "where": "src/main.js:52",
+  "where": "src/main.js:60",
   "zh": "歇息",
   "en": "Pause"
  },
  {
   "id": "G0111",
-  "where": "src/main.js:52",
+  "where": "src/main.js:60",
   "zh": "残卷",
   "en": "Tape"
  },
  {
   "id": "G0112",
-  "where": "src/main.js:52",
+  "where": "src/main.js:60",
   "zh": "主厅",
   "en": "Hall"
  },
  {
   "id": "G0113",
-  "where": "src/main.js:55",
+  "where": "src/main.js:63",
   "zh": "视角",
   "en": "View"
  },
  {
   "id": "G0114",
-  "where": "src/main.js:55",
+  "where": "src/main.js:63",
   "zh": "自由",
   "en": "Free"
  },
  {
   "id": "G0115",
-  "where": "src/main.js:55",
+  "where": "src/main.js:63",
   "zh": "斜俯",
   "en": "High"
  },
  {
   "id": "G0116",
-  "where": "src/main.js:55",
+  "where": "src/main.js:63",
   "zh": "侧席",
   "en": "Side"
  },
  {
   "id": "G0117",
-  "where": "src/main.js:55",
+  "where": "src/main.js:63",
   "zh": "俯视",
   "en": "Top"
  },
  {
   "id": "G0118",
-  "where": "src/main.js:56",
+  "where": "src/main.js:64",
   "zh": "鉴牌  ◇",
   "en": "Inspect"
  },
  {
   "id": "G0119",
-  "where": "src/main.js:58",
+  "where": "src/main.js:66",
   "zh": "卡面工坊",
   "en": "Atelier"
  },
  {
   "id": "G0120",
-  "where": "src/main.js:60",
+  "where": "src/main.js:68",
   "zh": "静默",
   "en": "Muted"
  },
  {
   "id": "G0121",
-  "where": "src/main.js:60",
+  "where": "src/main.js:68",
   "zh": "回响",
   "en": "Sound"
  },
  {
   "id": "G0122",
-  "where": "src/main.js:61",
+  "where": "src/main.js:69",
   "zh": "设置",
   "en": "Options"
  },
@@ -4843,1345 +4843,1345 @@
  },
  {
   "id": "P00-名",
-  "where": "src/folio.js catalog 0",
+  "where": "packs/embers/client/content.json catalog 0",
   "zh": "星图残页",
   "en": "Star Shard"
  },
  {
   "id": "P00-效",
-  "where": "src/folio.js catalog 0",
+  "where": "packs/embers/client/content.json catalog 0",
   "zh": "顺子、同花、同花顺倍率 +3，其余牌型 +1。",
   "en": "Straights, flushes and straight flushes gain +3 mult. Other hands gain +1."
  },
  {
   "id": "P01-名",
-  "where": "src/folio.js catalog 1",
+  "where": "packs/embers/client/content.json catalog 1",
   "zh": "新月机芯",
   "en": "Lunar Gear"
  },
  {
   "id": "P01-效",
-  "where": "src/folio.js catalog 1",
+  "where": "packs/embers/client/content.json catalog 1",
   "zh": "计分的新月牌光值 +16，若带印记再 +8。",
   "en": "Scoring Luna cards gain 16 light, plus 8 more if sealed."
  },
  {
   "id": "P02-名",
-  "where": "src/folio.js catalog 2",
+  "where": "packs/embers/client/content.json catalog 2",
   "zh": "长明烛",
   "en": "Vigil Flame"
  },
  {
   "id": "P02-效",
-  "where": "src/folio.js catalog 2",
+  "where": "packs/embers/client/content.json catalog 2",
   "zh": "添火耗费 −1，每次添火额外 +5 倍率。",
   "en": "Stoking costs 1 less and adds 5 extra mult."
  },
  {
   "id": "P03-名",
-  "where": "src/folio.js catalog 3",
+  "where": "packs/embers/client/content.json catalog 3",
   "zh": "亡者名录",
   "en": "The Departed"
  },
  {
   "id": "P03-效",
-  "where": "src/folio.js catalog 3",
+  "where": "packs/embers/client/content.json catalog 3",
   "zh": "本场每弃置 3 张牌，倍率 +1。",
   "en": "+1 mult per 3 cards discarded this fight."
  },
  {
   "id": "P04-名",
-  "where": "src/folio.js catalog 4",
+  "where": "packs/embers/client/content.json catalog 4",
   "zh": "双生镜契",
   "en": "Twin Mirrors"
  },
  {
   "id": "P04-效",
-  "where": "src/folio.js catalog 4",
+  "where": "packs/embers/client/content.json catalog 4",
   "zh": "首张计分牌再计一次。每另持两张镜契，便多覆映一张。",
   "en": "Retrigger the first scoring card, and one more per two other Mirror pages."
  },
  {
   "id": "P05-名",
-  "where": "src/folio.js catalog 5",
+  "where": "packs/embers/client/content.json catalog 5",
   "zh": "无名残卷",
   "en": "The Nameless"
  },
  {
   "id": "P05-效",
-  "where": "src/folio.js catalog 5",
+  "where": "packs/embers/client/content.json catalog 5",
   "zh": "倍率 ×1.5；若身负烬痕，则 ×1.8。每场启幕献出 2 余火。",
   "en": "×1.5 mult, or ×1.8 with Cinder Marks. Pay 2 fire at the start of each fight."
  },
  {
   "id": "P06-名",
-  "where": "src/folio.js catalog 6",
+  "where": "packs/embers/client/content.json catalog 6",
   "zh": "灰烬抄本",
   "en": "Ash Manuscript"
  },
  {
   "id": "P06-效",
-  "where": "src/folio.js catalog 6",
+  "where": "packs/embers/client/content.json catalog 6",
   "zh": "每持一种不同的契约，倍率 +2。",
   "en": "+2 mult per distinct covenant."
  },
  {
   "id": "P07-名",
-  "where": "src/folio.js catalog 7",
+  "where": "packs/embers/client/content.json catalog 7",
   "zh": "午夜星轨表",
   "en": "Midnight Timetable"
  },
  {
   "id": "P07-效",
-  "where": "src/folio.js catalog 7",
+  "where": "packs/embers/client/content.json catalog 7",
   "zh": "打出两对或葫芦，光值 +30，弃牌次数 +1。",
   "en": "Two pair or full house gives +30 light and one discard."
  },
  {
   "id": "P08-名",
-  "where": "src/folio.js catalog 8",
+  "where": "packs/embers/client/content.json catalog 8",
   "zh": "铜钥遗契",
   "en": "Brass Key"
  },
  {
   "id": "P08-效",
-  "where": "src/folio.js catalog 8",
+  "where": "packs/embers/client/content.json catalog 8",
   "zh": "每尚余一次弃牌，倍率 +3。",
   "en": "+3 mult for each remaining discard."
  },
  {
   "id": "P09-名",
-  "where": "src/folio.js catalog 9",
+  "where": "packs/embers/client/content.json catalog 9",
   "zh": "雾城星图",
   "en": "Mist Atlas"
  },
  {
   "id": "P09-效",
-  "where": "src/folio.js catalog 9",
+  "where": "packs/embers/client/content.json catalog 9",
   "zh": "每张计分的日轮牌，倍率 +3。",
   "en": "+3 mult per scoring Sol card."
  },
  {
   "id": "P10-名",
-  "where": "src/folio.js catalog 10",
+  "where": "packs/embers/client/content.json catalog 10",
   "zh": "绯红烛泪",
   "en": "Red Tears"
  },
  {
   "id": "P10-效",
-  "where": "src/folio.js catalog 10",
+  "where": "packs/embers/client/content.json catalog 10",
   "zh": "每张计分的荆棘牌，余火 +1。每手至多 +2。",
   "en": "Scoring Spina cards earn 1 fire each, up to 2 per play."
  },
  {
   "id": "P11-名",
-  "where": "src/folio.js catalog 11",
+  "where": "packs/embers/client/content.json catalog 11",
   "zh": "发条之眼",
   "en": "Clockwork Eye"
  },
  {
   "id": "P11-效",
-  "where": "src/folio.js catalog 11",
+  "where": "packs/embers/client/content.json catalog 11",
   "zh": "Q、K 计分时，光值 +10，倍率 +2。",
   "en": "Scoring queens and kings add 10 light and 2 mult each."
  },
  {
   "id": "P12-名",
-  "where": "src/folio.js catalog 12",
+  "where": "packs/embers/client/content.json catalog 12",
   "zh": "墓园晚钟",
   "en": "Last Bell"
  },
  {
   "id": "P12-效",
-  "where": "src/folio.js catalog 12",
+  "where": "packs/embers/client/content.json catalog 12",
   "zh": "一次打出 5 张时，倍率 ×1.3。",
   "en": "×1.3 mult when playing 5 cards."
  },
  {
   "id": "P13-名",
-  "where": "src/folio.js catalog 13",
+  "where": "packs/embers/client/content.json catalog 13",
   "zh": "月下密约",
   "en": "Midnight Pact"
  },
  {
   "id": "P13-效",
-  "where": "src/folio.js catalog 13",
+  "where": "packs/embers/client/content.json catalog 13",
   "zh": "每存有 4 余火，倍率 +1。",
   "en": "+1 mult per 4 fire held."
  },
  {
   "id": "P14-名",
-  "where": "src/folio.js catalog 14",
+  "where": "packs/embers/client/content.json catalog 14",
   "zh": "天球仪",
   "en": "Armillary"
  },
  {
   "id": "P14-效",
-  "where": "src/folio.js catalog 14",
+  "where": "packs/embers/client/content.json catalog 14",
   "zh": "以顺子、同花或同花顺偿清目标，该牌型晋升一级。",
   "en": "Clear with a straight, flush or straight flush to level that hand up."
  },
  {
   "id": "P15-名",
-  "where": "src/folio.js catalog 15",
+  "where": "packs/embers/client/content.json catalog 15",
   "zh": "星轨注疏",
   "en": "Star Notes"
  },
  {
   "id": "P15-效",
-  "where": "src/folio.js catalog 15",
+  "where": "packs/embers/client/content.json catalog 15",
   "zh": "光值增加当前牌型等级 ×15。",
   "en": "+15 light per level of your played hand."
  },
  {
   "id": "P16-名",
-  "where": "src/folio.js catalog 16",
+  "where": "packs/embers/client/content.json catalog 16",
   "zh": "铸月风箱",
   "en": "Bellows"
  },
  {
   "id": "P16-效",
-  "where": "src/folio.js catalog 16",
+  "where": "packs/embers/client/content.json catalog 16",
   "zh": "倍率 +1。每手首张计分且无印的新月牌，烙上铜印。",
   "en": "+1 mult. Stamp the first unsealed scoring Luna each play with copper."
  },
  {
   "id": "P17-名",
-  "where": "src/folio.js catalog 17",
+  "where": "packs/embers/client/content.json catalog 17",
   "zh": "铆钉手札",
   "en": "Rivet Book"
  },
  {
   "id": "P17-效",
-  "where": "src/folio.js catalog 17",
+  "where": "packs/embers/client/content.json catalog 17",
   "zh": "倍率 +2；整副牌组每有 4 张带印之牌，再 +1。",
   "en": "+2 mult and 1 more per 4 sealed cards in the deck."
  },
  {
   "id": "P18-名",
-  "where": "src/folio.js catalog 18",
+  "where": "packs/embers/client/content.json catalog 18",
   "zh": "余烬风箱",
   "en": "Ember Bellows"
  },
  {
   "id": "P18-效",
-  "where": "src/folio.js catalog 18",
+  "where": "packs/embers/client/content.json catalog 18",
   "zh": "添火耗费 −1，额外 +5 倍率。超出目标每 25% 获 2 余火，每场至多 8。",
   "en": "Stoke costs 1 less, gives 5 extra mult. Earn 2 fire per 25% over target, up to 8."
  },
  {
   "id": "P19-名",
-  "where": "src/folio.js catalog 19",
+  "where": "packs/embers/client/content.json catalog 19",
   "zh": "青石碑铭",
   "en": "Epitaph"
  },
  {
   "id": "P19-效",
-  "where": "src/folio.js catalog 19",
+  "where": "packs/embers/client/content.json catalog 19",
   "zh": "每弃置一张圣骸牌，下一手倍率 +3。",
   "en": "Discarding an Ossa card banks +3 mult for the next hand."
  },
  {
   "id": "P20-名",
-  "where": "src/folio.js catalog 20",
+  "where": "packs/embers/client/content.json catalog 20",
   "zh": "守墓人",
   "en": "Gravekeeper"
  },
  {
   "id": "P20-效",
-  "where": "src/folio.js catalog 20",
+  "where": "packs/embers/client/content.json catalog 20",
   "zh": "增弃耗费 −2，上限 +1。光值 +3，本场每弃置一张再 +1。",
   "en": "An extra discard costs 2 less. Raise its limit by one. +3 light, and 1 more per card discarded this fight."
  },
  {
   "id": "P21-名",
-  "where": "src/folio.js catalog 21",
+  "where": "packs/embers/client/content.json catalog 21",
   "zh": "回声镜",
   "en": "Echo Glass"
  },
  {
   "id": "P21-效",
-  "where": "src/folio.js catalog 21",
+  "where": "packs/embers/client/content.json catalog 21",
   "zh": "复映右邻契页之力，不可连续复映回声镜。保留本页品相。",
   "en": "Copy the ability to the right, except another Echo. Keep this edition."
  },
  {
   "id": "P22-名",
-  "where": "src/folio.js catalog 22",
+  "where": "packs/embers/client/content.json catalog 22",
   "zh": "空白契书",
   "en": "Blank Deed"
  },
  {
   "id": "P22-效",
-  "where": "src/folio.js catalog 22",
+  "where": "packs/embers/client/content.json catalog 22",
   "zh": "烬痕上限 +5。每层烬痕使倍率 +1。",
   "en": "Mark limit +5. Gain +1 mult per Cinder Mark."
  },
  {
   "id": "P23-名",
-  "where": "src/folio.js catalog 23",
+  "where": "packs/embers/client/content.json catalog 23",
   "zh": "缺角星盘",
   "en": "Broken Sky"
  },
  {
   "id": "P23-效",
-  "where": "src/folio.js catalog 23",
+  "where": "packs/embers/client/content.json catalog 23",
   "zh": "顺子与同花仅需 4 张，同花顺亦然。",
   "en": "Straights and flushes require just four cards, including straight flushes."
  },
  {
   "id": "P24-名",
-  "where": "src/folio.js catalog 24",
+  "where": "packs/embers/client/content.json catalog 24",
   "zh": "双生手札",
   "en": "Twin Journals"
  },
  {
   "id": "P24-效",
-  "where": "src/folio.js catalog 24",
+  "where": "packs/embers/client/content.json catalog 24",
   "zh": "判定同花时，荆棘牌视作日轮牌（其余契页仍依原花色）。计分的日轮与荆棘牌倍率 +1，每手至多 2 张。",
   "en": "In flushes, Spina cards count as Sol. Other pages still read the printed suit. Scoring Sol and Spina cards gain +1 mult, up to 2 per play."
  },
  {
   "id": "P25-名",
-  "where": "src/folio.js catalog 25",
+  "where": "packs/embers/client/content.json catalog 25",
   "zh": "金珠算盘",
   "en": "Abacus"
  },
  {
   "id": "P25-效",
-  "where": "src/folio.js catalog 25",
+  "where": "packs/embers/client/content.json catalog 25",
   "zh": "打出的每张牌皆纳入计分（陪牌亦然）。每张计分牌倍率 +1，每手至多 2 张。",
   "en": "Every card played scores, even kickers. Scoring cards gain +1 mult, up to 2 per play."
  },
  {
   "id": "P26-名",
-  "where": "src/folio.js catalog 26",
+  "where": "packs/embers/client/content.json catalog 26",
   "zh": "飞页",
   "en": "Loose Leaf"
  },
  {
   "id": "P26-效",
-  "where": "src/folio.js catalog 26",
+  "where": "packs/embers/client/content.json catalog 26",
   "zh": "顺子可越过一个点数，每手限一次。",
   "en": "A straight may skip one rank, once."
  },
  {
   "id": "P27-名",
-  "where": "src/folio.js catalog 27",
+  "where": "packs/embers/client/content.json catalog 27",
   "zh": "孳息枯木",
   "en": "Grafting Tree"
  },
  {
   "id": "P27-效",
-  "where": "src/folio.js catalog 27",
+  "where": "packs/embers/client/content.json catalog 27",
   "zh": "每打出一次两对，此页便永久铭刻 +1 倍率，直至本局终结。",
   "en": "Each two pair adds 1 mult to this page for the rest of this run."
  },
  {
   "id": "P28-名",
-  "where": "src/folio.js catalog 28",
+  "where": "packs/embers/client/content.json catalog 28",
   "zh": "残烛",
   "en": "Last Wick"
  },
  {
   "id": "P28-效",
-  "where": "src/folio.js catalog 28",
+  "where": "packs/embers/client/content.json catalog 28",
   "zh": "初携 9 段烛芯，每段 +1 倍率。每场启幕燃尽一段，耗尽便化灰消逝。",
   "en": "9 wick segments, +1 mult each. Burns one as each fight begins. Lost at zero."
  },
  {
   "id": "P29-名",
-  "where": "src/folio.js catalog 29",
+  "where": "packs/embers/client/content.json catalog 29",
   "zh": "守夜名册",
   "en": "Night Watch"
  },
  {
   "id": "P29-效",
-  "where": "src/folio.js catalog 29",
+  "where": "packs/embers/client/content.json catalog 29",
   "zh": "每次携此页击溃守窗人，乘数便增 0.3，初始 ×1。",
   "en": "Starts at ×1 mult. Add 0.3 for each Warden cleared while held."
  },
  {
   "id": "P30-名",
-  "where": "src/folio.js catalog 30",
+  "where": "packs/embers/client/content.json catalog 30",
   "zh": "将熄之火",
   "en": "Fading Flame"
  },
  {
   "id": "P30-效",
-  "where": "src/folio.js catalog 30",
+  "where": "packs/embers/client/content.json catalog 30",
   "zh": "倍率 ×2。每场终了有 1/6 的概率彻底熄灭。",
   "en": "×2 mult. A 1 in 6 chance to go out after each fight."
  },
  {
   "id": "P31-名",
-  "where": "src/folio.js catalog 31",
+  "where": "packs/embers/client/content.json catalog 31",
   "zh": "流金怀表",
   "en": "Gilded Watch"
  },
  {
   "id": "P31-效",
-  "where": "src/folio.js catalog 31",
+  "where": "packs/embers/client/content.json catalog 31",
   "zh": "携持期间每渡过一场，此页典当价增 2 余火。每携持 3 场，倍率 +2。",
   "en": "Resale value rises by 2 fire after each fight. +2 mult for every 3 fights held."
  },
  {
   "id": "P32-名",
-  "where": "src/folio.js catalog 32",
+  "where": "packs/embers/client/content.json catalog 32",
   "zh": "献祭之庭",
   "en": "Offering"
  },
  {
   "id": "P32-效",
-  "where": "src/folio.js catalog 32",
+  "where": "packs/embers/client/content.json catalog 32",
   "zh": "启幕时吞噬右邻可典当的契页，将其典当价的三倍永久铭刻为倍率。",
   "en": "At fight start consume the sellable page on the right. Bank three times its sale value as mult for the rest of the run."
  },
  {
   "id": "P33-名",
-  "where": "src/folio.js catalog 33",
+  "where": "packs/embers/client/content.json catalog 33",
   "zh": "匣中之冠",
   "en": "Hidden Crown"
  },
  {
   "id": "P33-效",
-  "where": "src/folio.js catalog 33",
+  "where": "packs/embers/client/content.json catalog 33",
   "zh": "掌中每留存一张 Q 或 K，倍率 ×1.3。",
   "en": "Each queen or king held in hand gives ×1.3 mult."
  },
  {
   "id": "P34-名",
-  "where": "src/folio.js catalog 34",
+  "where": "packs/embers/client/content.json catalog 34",
   "zh": "终夜催命函",
   "en": "Final Notice"
  },
  {
   "id": "P34-效",
-  "where": "src/folio.js catalog 34",
+  "where": "packs/embers/client/content.json catalog 34",
   "zh": "本场最后一次出牌，倍率 ×3。",
   "en": "×3 mult on your last hand of the fight."
  },
  {
   "id": "P35-名",
-  "where": "src/folio.js catalog 35",
+  "where": "packs/embers/client/content.json catalog 35",
   "zh": "假面牙侩",
   "en": "The Broker"
  },
  {
   "id": "P35-效",
-  "where": "src/folio.js catalog 35",
+  "where": "packs/embers/client/content.json catalog 35",
   "zh": "携持期间每更易一次拍卖行，此页便铭刻 +1.5 倍率（向下取整）。",
   "en": "Gain 1.5 mult for each auction reroll while held, rounded down."
  },
  {
   "id": "P36-名",
-  "where": "src/folio.js catalog 36",
+  "where": "packs/embers/client/content.json catalog 36",
   "zh": "无尽书阶",
   "en": "Infinite Tome"
  },
  {
   "id": "P36-效",
-  "where": "src/folio.js catalog 36",
+  "where": "packs/embers/client/content.json catalog 36",
   "zh": "契页位 +1，每场出牌次数 +1。",
   "en": "One extra page slot and one extra hand each fight."
  },
  {
   "id": "P37-名",
-  "where": "src/folio.js catalog 37",
+  "where": "packs/embers/client/content.json catalog 37",
   "zh": "永夜日蚀",
   "en": "Eclipse"
  },
  {
   "id": "P37-效",
-  "where": "src/folio.js catalog 37",
+  "where": "packs/embers/client/content.json catalog 37",
   "zh": "每场首次出牌，所有计分牌皆再计一次。",
   "en": "Retrigger all scoring cards on the first play of each fight."
  },
  {
   "id": "P38-名",
-  "where": "src/folio.js catalog 38",
+  "where": "packs/embers/client/content.json catalog 38",
   "zh": "焚书风暴",
   "en": "Book Pyre"
  },
  {
   "id": "P38-效",
-  "where": "src/folio.js catalog 38",
+  "where": "packs/embers/client/content.json catalog 38",
   "zh": "本局每弃置过 6 张牌，每张计分牌光值 +1。",
   "en": "Scoring cards gain 1 light per 6 cards discarded this run."
  },
  {
   "id": "P39-名",
-  "where": "src/folio.js catalog 39",
+  "where": "packs/embers/client/content.json catalog 39",
   "zh": "天平执掌者",
   "en": "Keeper of Scales"
  },
  {
   "id": "P39-效",
-  "where": "src/folio.js catalog 39",
+  "where": "packs/embers/client/content.json catalog 39",
   "zh": "烬痕上限 +5。每层烬痕使本页乘数增 0.2，初始 ×1。",
   "en": "Mark limit +5. Starts at ×1 mult. Add 0.2 per Cinder Mark."
  },
  {
   "id": "P40-名",
-  "where": "src/folio.js catalog 40",
+  "where": "packs/embers/client/content.json catalog 40",
   "zh": "群星共轨",
   "en": "Convergence"
  },
  {
   "id": "P40-效",
-  "where": "src/folio.js catalog 40",
+  "where": "packs/embers/client/content.json catalog 40",
   "zh": "所有牌型皆依高一级的数值计分。每场启幕献出 1 余火。",
   "en": "All hand types count one level higher. Pay 1 fire at the start of each fight."
  },
  {
   "id": "P41-名",
-  "where": "src/folio.js catalog 41",
+  "where": "packs/embers/client/content.json catalog 41",
   "zh": "北辰",
   "en": "Polaris"
  },
  {
   "id": "P41-效",
-  "where": "src/folio.js catalog 41",
+  "where": "packs/embers/client/content.json catalog 41",
   "zh": "择定一种牌型，使其晋升一级。",
   "en": "Raise a chosen hand by one level."
  },
  {
   "id": "P42-名",
-  "where": "src/folio.js catalog 42",
+  "where": "packs/embers/client/content.json catalog 42",
   "zh": "换季",
   "en": "Turning Seasons"
  },
  {
   "id": "P42-效",
-  "where": "src/folio.js catalog 42",
+  "where": "packs/embers/client/content.json catalog 42",
   "zh": "择取 1 至 2 张手牌，改铸为指定花色。",
   "en": "Change the suit of 1 or 2 selected cards."
  },
  {
   "id": "P43-名",
-  "where": "src/folio.js catalog 43",
+  "where": "packs/embers/client/content.json catalog 43",
   "zh": "焚页",
   "en": "Burn a Page"
  },
  {
   "id": "P43-效",
-  "where": "src/folio.js catalog 43",
+  "where": "packs/embers/client/content.json catalog 43",
   "zh": "将 1 至 2 张择中的手牌焚出牌组，当下亦不补牌。",
   "en": "Remove 1 or 2 selected cards from the deck. No immediate draw."
  },
  {
   "id": "P44-名",
-  "where": "src/folio.js catalog 44",
+  "where": "packs/embers/client/content.json catalog 44",
   "zh": "蝶影",
   "en": "Butterfly Echo"
  },
  {
   "id": "P44-效",
-  "where": "src/folio.js catalog 44",
+  "where": "packs/embers/client/content.json catalog 44",
   "zh": "择取一张牌，连同印记复写进牌组。",
   "en": "Copy a selected card and its seal into your deck."
  },
  {
   "id": "P45-名",
-  "where": "src/folio.js catalog 45",
+  "where": "packs/embers/client/content.json catalog 45",
   "zh": "烙印",
   "en": "Imprint"
  },
  {
   "id": "P45-效",
-  "where": "src/folio.js catalog 45",
+  "where": "packs/embers/client/content.json catalog 45",
   "zh": "择取一张手牌，随机烙上一种印记，覆去原印。",
   "en": "Replace the seal on a selected card with a random one."
  },
  {
   "id": "P46-名",
-  "where": "src/folio.js catalog 46",
+  "where": "packs/embers/client/content.json catalog 46",
   "zh": "断契",
   "en": "Release"
  },
  {
   "id": "P46-效",
-  "where": "src/folio.js catalog 46",
+  "where": "packs/embers/client/content.json catalog 46",
   "zh": "涤去至多 3 层烬痕。",
   "en": "Clear up to 3 Cinder Marks."
  },
  {
   "id": "P47-名",
-  "where": "src/folio.js catalog 47",
+  "where": "packs/embers/client/content.json catalog 47",
   "zh": "灵魂碎晶",
   "en": "Soul Shard"
  },
  {
   "id": "P47-效",
-  "where": "src/folio.js catalog 47",
+  "where": "packs/embers/client/content.json catalog 47",
   "zh": "唯可于拍卖行中施用。自尚未现世的传说页中择取一张，须留有空位。",
   "en": "At auction, choose one unseen legendary page. Keep a slot free."
  },
  {
   "id": "P48-名",
-  "where": "src/folio.js catalog 48",
+  "where": "packs/embers/client/content.json catalog 48",
   "zh": "初火之书",
   "en": "First Flame"
  },
  {
   "id": "P48-效",
-  "where": "src/folio.js catalog 48",
+  "where": "packs/embers/client/content.json catalog 48",
   "zh": "四种花色各 13 张，共 52 张。",
   "en": "The classic deck of 52. Four suits, 13 cards each."
  },
  {
   "id": "P49-名",
-  "where": "src/folio.js catalog 49",
+  "where": "packs/embers/client/content.json catalog 49",
   "zh": "日月双卷",
   "en": "Sun & Moon"
  },
  {
   "id": "P49-效",
-  "where": "src/folio.js catalog 49",
+  "where": "packs/embers/client/content.json catalog 49",
   "zh": "唯留日轮与新月，每张两份，共 52 张。",
   "en": "Two copies each of Sol and Luna, 52 cards."
  },
  {
   "id": "P50-名",
-  "where": "src/folio.js catalog 50",
+  "where": "packs/embers/client/content.json catalog 50",
   "zh": "铜铸纪事",
   "en": "Copper Codex"
  },
  {
   "id": "P50-效",
-  "where": "src/folio.js catalog 50",
+  "where": "packs/embers/client/content.json catalog 50",
   "zh": "剔除所有 2、3、4，余下 40 张皆烙有铜印。",
   "en": "No 2s, 3s or 4s. All 40 cards carry copper seals."
  },
  {
   "id": "P51-名",
-  "where": "src/folio.js catalog 51",
+  "where": "packs/embers/client/content.json catalog 51",
   "zh": "烬痕之书",
   "en": "Book of Cinders"
  },
  {
   "id": "P51-效",
-  "where": "src/folio.js catalog 51",
+  "where": "packs/embers/client/content.json catalog 51",
   "zh": "初入夜即携 5 层烬痕与 22 余火，上限 +10。第二场起开始蔓延。",
   "en": "Start with 5 Cinder Marks and 22 fire. Limit +10. Marks spread from fight two."
  },
  {
   "id": "P52-名",
-  "where": "src/folio.js catalog 52",
+  "where": "packs/embers/client/content.json catalog 52",
   "zh": "观星手札",
   "en": "Astrolabe"
  },
  {
   "id": "P52-效",
-  "where": "src/folio.js catalog 52",
+  "where": "packs/embers/client/content.json catalog 52",
   "zh": "顺子、同花、同花顺皆自 2 级起算；高牌与对子永不晋升。",
   "en": "Straights, flushes and straight flushes start at level 2. High card and pair cannot level up."
  },
  {
   "id": "P53-名",
-  "where": "src/folio.js catalog 53",
+  "where": "packs/embers/client/content.json catalog 53",
   "zh": "契页封包",
   "en": "Page Pack"
  },
  {
   "id": "P53-效",
-  "where": "src/folio.js catalog 53",
+  "where": "packs/embers/client/content.json catalog 53",
   "zh": "启封 3 张契页，择取 1 张。须留有契页空位。",
   "en": "Choose one of three pages. Requires a free page slot."
  },
  {
   "id": "P54-名",
-  "where": "src/folio.js catalog 54",
+  "where": "packs/embers/client/content.json catalog 54",
   "zh": "秘术封包",
   "en": "Arcana Pack"
  },
  {
   "id": "P54-效",
-  "where": "src/folio.js catalog 54",
+  "where": "packs/embers/client/content.json catalog 54",
   "zh": "启封 3 道秘术，择取 1 道。须留有秘术空位。",
   "en": "Choose one of three arcana. Requires a free arcana slot."
  },
  {
   "id": "P55-名",
-  "where": "src/folio.js catalog 55",
+  "where": "packs/embers/client/content.json catalog 55",
   "zh": "印记封包",
   "en": "Seal Pack"
  },
  {
   "id": "P55-效",
-  "where": "src/folio.js catalog 55",
+  "where": "packs/embers/client/content.json catalog 55",
   "zh": "自 4 张带印之牌中择取至多 2 张纳入牌组。",
   "en": "Add up to two of four sealed cards to your deck."
  },
  {
   "id": "P56-名",
-  "where": "src/folio.js catalog 56",
+  "where": "packs/embers/client/content.json catalog 56",
   "zh": "引路人",
   "en": "The Guide"
  },
  {
   "id": "P56-效",
-  "where": "src/folio.js catalog 56",
+  "where": "packs/embers/client/content.json catalog 56",
   "zh": "偿清目标后，尚余的出牌次数皆化作余火。",
   "en": "Reach the target to earn fire for unused hands."
  },
  {
   "id": "P57-名",
-  "where": "src/folio.js catalog 57",
+  "where": "packs/embers/client/content.json catalog 57",
   "zh": "司库女爵",
   "en": "The Treasurer"
  },
  {
   "id": "P57-效",
-  "where": "src/folio.js catalog 57",
+  "where": "packs/embers/client/content.json catalog 57",
   "zh": "下一场便将直面今夜的守窗人。",
   "en": "A Warden awaits in the next fight."
  },
  {
   "id": "P58-名",
-  "where": "src/folio.js catalog 58",
+  "where": "packs/embers/client/content.json catalog 58",
   "zh": "守门人",
   "en": "The Gatekeeper"
  },
  {
   "id": "P58-效",
-  "where": "src/folio.js catalog 58",
+  "where": "packs/embers/client/content.json catalog 58",
   "zh": "圣骸牌的基础光值归零，印记与契页之力依然显效。",
   "en": "Ossa cards grant no base light. Seals and pages still work."
  },
  {
   "id": "P59-名",
-  "where": "src/folio.js catalog 59",
+  "where": "packs/embers/client/content.json catalog 59",
   "zh": "失声修士",
   "en": "The Mute Monk"
  },
  {
   "id": "P59-效",
-  "where": "src/folio.js catalog 59",
+  "where": "packs/embers/client/content.json catalog 59",
   "zh": "每次出牌后，残存手牌中最后入掌的一张亦将随之消逝。",
   "en": "After each play, lose the last dealt card still held."
  },
  {
   "id": "P60-名",
-  "where": "src/folio.js catalog 60",
+  "where": "packs/embers/client/content.json catalog 60",
   "zh": "无眼圣女",
   "en": "The Eyeless Saint"
  },
  {
   "id": "P60-效",
-  "where": "src/folio.js catalog 60",
+  "where": "packs/embers/client/content.json catalog 60",
   "zh": "每手须出满 5 张，手牌不足则尽数打出。添火耗费 +1。",
   "en": "Play five cards, or all if fewer remain. Stoking costs 1 more."
  },
  {
   "id": "P61-名",
-  "where": "src/folio.js catalog 61",
+  "where": "packs/embers/client/content.json catalog 61",
   "zh": "鸦面藏家",
   "en": "Raven Hoarder"
  },
  {
   "id": "P61-效",
-  "where": "src/folio.js catalog 61",
+  "where": "packs/embers/client/content.json catalog 61",
   "zh": "离场时攫走余下最贵重的契页（同价取左）。守窗人将因此背负相应咒印。",
   "en": "Takes the most expensive remaining page, leftmost on ties. It curses the next Warden fight."
  },
  {
   "id": "P62-名",
-  "where": "src/folio.js catalog 62",
+  "where": "packs/embers/client/content.json catalog 62",
   "zh": "烬金拍卖行",
   "en": "Ash Auction"
  },
  {
   "id": "P62-效",
-  "where": "src/folio.js catalog 62",
+  "where": "packs/embers/client/content.json catalog 62",
   "zh": "契页自左向右依序显效。可典当、易位，或以余火涤去烬痕。",
   "en": "Pages resolve left to right. Reorder, sell or spend fire to clear marks."
  },
  {
   "id": "P63-名",
-  "where": "src/folio.js catalog 63",
+  "where": "packs/embers/client/content.json catalog 63",
   "zh": "永夜沙漏",
   "en": "Endless Night"
  },
  {
   "id": "P63-效",
-  "where": "src/folio.js catalog 63",
+  "where": "packs/embers/client/content.json catalog 63",
   "zh": "渡尽第九场后，可即刻封卷，亦可踏入无尽永夜。",
   "en": "After nine fights, cash out or enter the endless nights."
  },
  {
   "id": "D00",
-  "where": "src/folio.js deployed 0",
+  "where": "packs/embers/client/content.json deployed 0",
   "zh": "顺子、同花、同花顺倍率 +12，其余牌型 +1。",
   "en": "Straights, flushes and straight flushes gain +12 mult. Other hands gain +1."
  },
  {
   "id": "D01",
-  "where": "src/folio.js deployed 1",
+  "where": "packs/embers/client/content.json deployed 1",
   "zh": "计分的新月牌光值 +16。",
   "en": "Scoring Luna cards gain 16 light."
  },
  {
   "id": "D02",
-  "where": "src/folio.js deployed 2",
+  "where": "packs/embers/client/content.json deployed 2",
   "zh": "倍率 +1，本局每添火 3 次再 +1。",
   "en": "+1 mult, and 1 more per 3 stokes this run."
  },
  {
   "id": "D03",
-  "where": "src/folio.js deployed 3",
+  "where": "packs/embers/client/content.json deployed 3",
   "zh": "本场每弃置 1 张牌，光值 +2。",
   "en": "+2 light per card discarded this fight."
  },
  {
   "id": "D04",
-  "where": "src/folio.js deployed 4",
+  "where": "packs/embers/client/content.json deployed 4",
   "zh": "首张计分牌再计一次。",
   "en": "Retrigger the first scoring card."
  },
  {
   "id": "D05",
-  "where": "src/folio.js deployed 5",
+  "where": "packs/embers/client/content.json deployed 5",
   "zh": "倍率 ×2。每场启幕献出 2 余火。",
   "en": "×2 mult. Pay 2 fire at the start of each fight."
  },
  {
   "id": "D06",
-  "where": "src/folio.js deployed 6",
+  "where": "packs/embers/client/content.json deployed 6",
   "zh": "倍率 +3。",
   "en": "+3 mult."
  },
  {
   "id": "D07",
-  "where": "src/folio.js deployed 7",
+  "where": "packs/embers/client/content.json deployed 7",
   "zh": "打出两对或葫芦，光值 +30。",
   "en": "Two pair or full house gives +30 light."
  },
  {
   "id": "D08",
-  "where": "src/folio.js deployed 8",
+  "where": "packs/embers/client/content.json deployed 8",
   "zh": "每尚余一次弃牌，倍率 +2。",
   "en": "+2 mult for each remaining discard."
  },
  {
   "id": "D09",
-  "where": "src/folio.js deployed 9",
+  "where": "packs/embers/client/content.json deployed 9",
   "zh": "每张计分的日轮牌，倍率 +3。",
   "en": "+3 mult per scoring Sol card."
  },
  {
   "id": "D10",
-  "where": "src/folio.js deployed 10",
+  "where": "packs/embers/client/content.json deployed 10",
   "zh": "每张计分的荆棘牌，倍率 ×1.15。",
   "en": "×1.15 mult per scoring Spina card."
  },
  {
   "id": "D11",
-  "where": "src/folio.js deployed 11",
+  "where": "packs/embers/client/content.json deployed 11",
   "zh": "Q、K 计分时，光值 +15，倍率 +2。",
   "en": "Scoring queens and kings add 15 light and 2 mult each."
  },
  {
   "id": "D12",
-  "where": "src/folio.js deployed 12",
+  "where": "packs/embers/client/content.json deployed 12",
   "zh": "一次打出 5 张时，倍率 ×1.3。",
   "en": "×1.3 mult when playing 5 cards."
  },
  {
   "id": "D13",
-  "where": "src/folio.js deployed 13",
+  "where": "packs/embers/client/content.json deployed 13",
   "zh": "每存有 8 余火，倍率 +1。",
   "en": "+1 mult per 8 fire held."
  },
  {
   "id": "C00",
-  "where": "src/folio.js curses 0",
+  "where": "packs/embers/client/content.json curses 0",
   "zh": "目标 +10%",
   "en": "Target +10%"
  },
  {
   "id": "C01",
-  "where": "src/folio.js curses 1",
+  "where": "packs/embers/client/content.json curses 1",
   "zh": "两对、葫芦减半",
   "en": "Two pair / full house halved"
  },
  {
   "id": "C02",
-  "where": "src/folio.js curses 2",
+  "where": "packs/embers/client/content.json curses 2",
   "zh": "弃牌 −1",
   "en": "−1 discard"
  },
  {
   "id": "C03",
-  "where": "src/folio.js curses 3",
+  "where": "packs/embers/client/content.json curses 3",
   "zh": "日轮失光",
   "en": "Sol muted"
  },
  {
   "id": "C04",
-  "where": "src/folio.js curses 4",
+  "where": "packs/embers/client/content.json curses 4",
   "zh": "荆棘失光",
   "en": "Spina muted"
  },
  {
   "id": "C05",
-  "where": "src/folio.js curses 5",
+  "where": "packs/embers/client/content.json curses 5",
   "zh": "Q、K 失光",
   "en": "Q and K muted"
  },
  {
   "id": "C06",
-  "where": "src/folio.js curses 6",
+  "where": "packs/embers/client/content.json curses 6",
   "zh": "打出五张减半",
   "en": "Five played halved"
  },
  {
   "id": "C07",
-  "where": "src/folio.js curses 7",
+  "where": "packs/embers/client/content.json curses 7",
   "zh": "启幕 −3 余火",
   "en": "Pay 3 fire"
  },
  {
   "id": "C08",
-  "where": "src/folio.js curses 8",
+  "where": "packs/embers/client/content.json curses 8",
   "zh": "顺子、同花及同花顺减半",
   "en": "Straights & flushes halved"
  },
  {
   "id": "C09",
-  "where": "src/folio.js curses 9",
+  "where": "packs/embers/client/content.json curses 9",
   "zh": "目标 +10%",
   "en": "Target +10%"
  },
  {
   "id": "C10",
-  "where": "src/folio.js curses 10",
+  "where": "packs/embers/client/content.json curses 10",
   "zh": "新月失光",
   "en": "Luna muted"
  },
  {
   "id": "C11",
-  "where": "src/folio.js curses 11",
+  "where": "packs/embers/client/content.json curses 11",
   "zh": "带印牌失光",
   "en": "Sealed cards muted"
  },
  {
   "id": "C12",
-  "where": "src/folio.js curses 12",
+  "where": "packs/embers/client/content.json curses 12",
   "zh": "添火 +1",
   "en": "Stoke +1"
  },
  {
   "id": "C13",
-  "where": "src/folio.js curses 13",
+  "where": "packs/embers/client/content.json curses 13",
   "zh": "圣骸失光",
   "en": "Ossa muted"
  },
  {
   "id": "C14",
-  "where": "src/folio.js curses 14",
+  "where": "packs/embers/client/content.json curses 14",
   "zh": "增弃 +2",
   "en": "Extra discard +2"
  },
  {
   "id": "C15",
-  "where": "src/folio.js curses 15",
+  "where": "packs/embers/client/content.json curses 15",
   "zh": "复映首咒或目标 +15%",
   "en": "Echo first or target +15%"
  },
  {
   "id": "C16",
-  "where": "src/folio.js curses 16",
+  "where": "packs/embers/client/content.json curses 16",
   "zh": "启幕 −2 余火",
   "en": "Pay 2 fire"
  },
  {
   "id": "C17",
-  "where": "src/folio.js curses 17",
+  "where": "packs/embers/client/content.json curses 17",
   "zh": "顺子、同花减半",
   "en": "Straight / flush halved"
  },
  {
   "id": "C18",
-  "where": "src/folio.js curses 18",
+  "where": "packs/embers/client/content.json curses 18",
   "zh": "日轮、荆棘失光",
   "en": "Sol & Spina muted"
  },
  {
   "id": "C19",
-  "where": "src/folio.js curses 19",
+  "where": "packs/embers/client/content.json curses 19",
   "zh": "目标 +15%",
   "en": "Target +15%"
  },
  {
   "id": "C20",
-  "where": "src/folio.js curses 20",
+  "where": "packs/embers/client/content.json curses 20",
   "zh": "顺子减半",
   "en": "Straight halved"
  },
  {
   "id": "C21",
-  "where": "src/folio.js curses 21",
+  "where": "packs/embers/client/content.json curses 21",
   "zh": "两对减半",
   "en": "Two pair halved"
  },
  {
   "id": "C22",
-  "where": "src/folio.js curses 22",
+  "where": "packs/embers/client/content.json curses 22",
   "zh": "启幕 −2 余火",
   "en": "Pay 2 fire"
  },
  {
   "id": "C23",
-  "where": "src/folio.js curses 23",
+  "where": "packs/embers/client/content.json curses 23",
   "zh": "目标 +15%",
   "en": "Target +15%"
  },
  {
   "id": "C24",
-  "where": "src/folio.js curses 24",
+  "where": "packs/embers/client/content.json curses 24",
   "zh": "目标 +20%",
   "en": "Target +20%"
  },
  {
   "id": "C25",
-  "where": "src/folio.js curses 25",
+  "where": "packs/embers/client/content.json curses 25",
   "zh": "启幕 −4 余火",
   "en": "Pay 4 fire"
  },
  {
   "id": "C26",
-  "where": "src/folio.js curses 26",
+  "where": "packs/embers/client/content.json curses 26",
   "zh": "目标 +15%",
   "en": "Target +15%"
  },
  {
   "id": "C27",
-  "where": "src/folio.js curses 27",
+  "where": "packs/embers/client/content.json curses 27",
   "zh": "K 失光",
   "en": "Kings muted"
  },
  {
   "id": "C28",
-  "where": "src/folio.js curses 28",
+  "where": "packs/embers/client/content.json curses 28",
   "zh": "出牌 −1",
   "en": "−1 hand"
  },
  {
   "id": "C29",
-  "where": "src/folio.js curses 29",
+  "where": "packs/embers/client/content.json curses 29",
   "zh": "目标 +10%",
   "en": "Target +10%"
  },
  {
   "id": "K00",
-  "where": "cards.json 0（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 0（英文界面显示花色与点数）",
   "zh": "双生灯盏",
   "en": "日轮 2"
  },
  {
   "id": "K01",
-  "where": "cards.json 1（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 1（英文界面显示花色与点数）",
   "zh": "驿路风车",
   "en": "日轮 3"
  },
  {
   "id": "K02",
-  "where": "cards.json 2（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 2（英文界面显示花色与点数）",
   "zh": "琥珀鹿",
   "en": "日轮 4"
  },
  {
   "id": "K03",
-  "where": "cards.json 3（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 3（英文界面显示花色与点数）",
   "zh": "天穹钟楼",
   "en": "日轮 5"
  },
  {
   "id": "K04",
-  "where": "cards.json 4（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 4（英文界面显示花色与点数）",
   "zh": "落日鲸",
   "en": "日轮 6"
  },
  {
   "id": "K05",
-  "where": "cards.json 5（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 5（英文界面显示花色与点数）",
   "zh": "烬羽",
   "en": "日轮 7"
  },
  {
   "id": "K06",
-  "where": "cards.json 6（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 6（英文界面显示花色与点数）",
   "zh": "黑日长桥",
   "en": "日轮 8"
  },
  {
   "id": "K07",
-  "where": "cards.json 7（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 7（英文界面显示花色与点数）",
   "zh": "浮空方舟",
   "en": "日轮 9"
  },
  {
   "id": "K08",
-  "where": "cards.json 8（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 8（英文界面显示花色与点数）",
   "zh": "黄金城",
   "en": "日轮 10"
  },
  {
   "id": "K09",
-  "where": "cards.json 9（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 9（英文界面显示花色与点数）",
   "zh": "逐日者",
   "en": "日轮 J"
  },
  {
   "id": "K10",
-  "where": "cards.json 10（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 10（英文界面显示花色与点数）",
   "zh": "晨曦女皇",
   "en": "日轮 Q"
  },
  {
   "id": "K11",
-  "where": "cards.json 11（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 11（英文界面显示花色与点数）",
   "zh": "狮心君主",
   "en": "日轮 K"
  },
  {
   "id": "K12",
-  "where": "cards.json 12（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 12（英文界面显示花色与点数）",
   "zh": "初火之种",
   "en": "日轮 A"
  },
  {
   "id": "K13",
-  "where": "cards.json 13（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 13（英文界面显示花色与点数）",
   "zh": "镜湖双舟",
   "en": "新月 2"
  },
  {
   "id": "K14",
-  "where": "cards.json 14（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 14（英文界面显示花色与点数）",
   "zh": "星轨仪",
   "en": "新月 3"
  },
  {
   "id": "K15",
-  "where": "cards.json 15（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 15（英文界面显示花色与点数）",
   "zh": "睡莲庭院",
   "en": "新月 4"
  },
  {
   "id": "K16",
-  "where": "cards.json 16（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 16（英文界面显示花色与点数）",
   "zh": "银狐",
   "en": "新月 5"
  },
  {
   "id": "K17",
-  "where": "cards.json 17（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 17（英文界面显示花色与点数）",
   "zh": "冬夜列车",
   "en": "新月 6"
  },
  {
   "id": "K18",
-  "where": "cards.json 18（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 18（英文界面显示花色与点数）",
   "zh": "潮汐之井",
   "en": "新月 7"
  },
  {
   "id": "K19",
-  "where": "cards.json 19（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 19（英文界面显示花色与点数）",
   "zh": "海上灯塔",
   "en": "新月 8"
  },
  {
   "id": "K20",
-  "where": "cards.json 20（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 20（英文界面显示花色与点数）",
   "zh": "银翼鸮",
   "en": "新月 9"
  },
  {
   "id": "K21",
-  "where": "cards.json 21（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 21（英文界面显示花色与点数）",
   "zh": "长夜教堂",
   "en": "新月 10"
  },
  {
   "id": "K22",
-  "where": "cards.json 22（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 22（英文界面显示花色与点数）",
   "zh": "观星学徒",
   "en": "新月 J"
  },
  {
   "id": "K23",
-  "where": "cards.json 23（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 23（英文界面显示花色与点数）",
   "zh": "无眼圣女",
   "en": "新月 Q"
  },
  {
   "id": "K24",
-  "where": "cards.json 24（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 24（英文界面显示花色与点数）",
   "zh": "霜誓之王",
   "en": "新月 K"
  },
  {
   "id": "K25",
-  "where": "cards.json 25（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 25（英文界面显示花色与点数）",
   "zh": "月之门",
   "en": "新月 A"
  },
  {
   "id": "K26",
-  "where": "cards.json 26（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 26（英文界面显示花色与点数）",
   "zh": "双面契约",
   "en": "荆棘 2"
  },
  {
   "id": "K27",
-  "where": "cards.json 27（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 27（英文界面显示花色与点数）",
   "zh": "猩红圣杯",
   "en": "荆棘 3"
  },
  {
   "id": "K28",
-  "where": "cards.json 28（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 28（英文界面显示花色与点数）",
   "zh": "蔷薇迷宫",
   "en": "荆棘 4"
  },
  {
   "id": "K29",
-  "where": "cards.json 29（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 29（英文界面显示花色与点数）",
   "zh": "夜巡黑猫",
   "en": "荆棘 5"
  },
  {
   "id": "K30",
-  "where": "cards.json 30（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 30（英文界面显示花色与点数）",
   "zh": "血棘信使",
   "en": "荆棘 6"
  },
  {
   "id": "K31",
-  "where": "cards.json 31（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 31（英文界面显示花色与点数）",
   "zh": "烛影舞会",
   "en": "荆棘 7"
  },
  {
   "id": "K32",
-  "where": "cards.json 32（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 32（英文界面显示花色与点数）",
   "zh": "囚鸟",
   "en": "荆棘 8"
  },
  {
   "id": "K33",
-  "where": "cards.json 33（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 33（英文界面显示花色与点数）",
   "zh": "赤鳞长蛇",
   "en": "荆棘 9"
  },
  {
   "id": "K34",
-  "where": "cards.json 34（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 34（英文界面显示花色与点数）",
   "zh": "永夜古堡",
   "en": "荆棘 10"
  },
  {
   "id": "K35",
-  "where": "cards.json 35（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 35（英文界面显示花色与点数）",
   "zh": "绯色乐师",
   "en": "荆棘 J"
  },
  {
   "id": "K36",
-  "where": "cards.json 36（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 36（英文界面显示花色与点数）",
   "zh": "蔷薇女侯",
   "en": "荆棘 Q"
  },
  {
   "id": "K37",
-  "where": "cards.json 37（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 37（英文界面显示花色与点数）",
   "zh": "黑棘大公",
   "en": "荆棘 K"
  },
  {
   "id": "K38",
-  "where": "cards.json 38（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 38（英文界面显示花色与点数）",
   "zh": "荆棘之心",
   "en": "荆棘 A"
  },
  {
   "id": "K39",
-  "where": "cards.json 39（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 39（英文界面显示花色与点数）",
   "zh": "引魂双烛",
   "en": "圣骸 2"
  },
  {
   "id": "K40",
-  "where": "cards.json 40（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 40（英文界面显示花色与点数）",
   "zh": "遗忘之书",
   "en": "圣骸 3"
  },
  {
   "id": "K41",
-  "where": "cards.json 41（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 41（英文界面显示花色与点数）",
   "zh": "守墓犬",
   "en": "圣骸 4"
  },
  {
   "id": "K42",
-  "where": "cards.json 42（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 42（英文界面显示花色与点数）",
   "zh": "翡翠沙漏",
   "en": "圣骸 5"
  },
  {
   "id": "K43",
-  "where": "cards.json 43（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 43（英文界面显示花色与点数）",
   "zh": "冥河摆渡",
   "en": "圣骸 6"
  },
  {
   "id": "K44",
-  "where": "cards.json 44（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 44（英文界面显示花色与点数）",
   "zh": "龙骨山谷",
   "en": "圣骸 7"
  },
  {
   "id": "K45",
-  "where": "cards.json 45（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 45（英文界面显示花色与点数）",
   "zh": "千年古树",
   "en": "圣骸 8"
  },
  {
   "id": "K46",
-  "where": "cards.json 46（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 46（英文界面显示花色与点数）",
   "zh": "亡灵战马",
   "en": "圣骸 9"
  },
  {
   "id": "K47",
-  "where": "cards.json 47（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 47（英文界面显示花色与点数）",
   "zh": "地下王座",
   "en": "圣骸 10"
  },
  {
   "id": "K48",
-  "where": "cards.json 48（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 48（英文界面显示花色与点数）",
   "zh": "执灯修士",
   "en": "圣骸 J"
  },
  {
   "id": "K49",
-  "where": "cards.json 49（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 49（英文界面显示花色与点数）",
   "zh": "翡翠祭司",
   "en": "圣骸 Q"
  },
  {
   "id": "K50",
-  "where": "cards.json 50（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 50（英文界面显示花色与点数）",
   "zh": "青焰古王",
   "en": "圣骸 K"
  },
  {
   "id": "K51",
-  "where": "cards.json 51（英文界面显示花色与点数）",
+  "where": "packs/embers/client/cards.json 51（英文界面显示花色与点数）",
   "zh": "不灭圣匣",
   "en": "圣骸 A"
  },
@@ -6280,6 +6280,12 @@
   "where": "site/index.html · site/site.js",
   "zh": "链上",
   "en": "On chain"
+ },
+ {
+  "id": "W-nav.framework",
+  "where": "site/index.html · site/site.js",
+  "zh": "框架",
+  "en": "Framework"
  },
  {
   "id": "W-nav.gallery",
@@ -6586,6 +6592,90 @@
   "where": "site/index.html · site/site.js",
   "zh": "目前运行在 CKB 测试网，测试币没有价值。",
   "en": "Running on CKB testnet for now; test coins have no value."
+ },
+ {
+  "id": "W-fw.kicker",
+  "where": "site/index.html · site/site.js",
+  "zh": "游戏框架",
+  "en": "Game framework"
+ },
+ {
+  "id": "W-fw.title",
+  "where": "site/index.html · site/site.js",
+  "zh": "用数据，铸你自己的长夜",
+  "en": "Forge your own long night, from data"
+ },
+ {
+  "id": "W-fw.lede",
+  "where": "site/index.html · site/site.js",
+  "zh": "余烬本身就是一个「游戏包」。换一套数值、机制、文字与美术，便是另一款同类游戏，无需改动一行代码。",
+  "en": "Embers itself is a game pack. Bring other numbers, mechanics, words and art, and you have another game of the same kind, without changing a line of code."
+ },
+ {
+  "id": "W-fw.p1.t",
+  "where": "site/index.html · site/site.js",
+  "zh": "数值即数据",
+  "en": "Numbers are data"
+ },
+ {
+  "id": "W-fw.p1.p",
+  "where": "site/index.html · site/site.js",
+  "zh": "起始余火、牌型表、九场账额、添火与增弃的耗费、利息、拍卖概率，全都写在 JSON 里。",
+  "en": "Starting fire, the hand table, the nine Dues, what Stoke and an extra discard cost, interest, the auction's odds: all in JSON."
+ },
+ {
+  "id": "W-fw.p2.t",
+  "where": "site/index.html · site/site.js",
+  "zh": "机制即词汇",
+  "en": "Mechanics are a vocabulary"
+ },
+ {
+  "id": "W-fw.p2.p",
+  "where": "site/index.html · site/site.js",
+  "zh": "每张契页都以「何时 · 是否 · 做什么」写成；规则文件写错一字，构建便会指出是哪张卡、哪一栏。",
+  "en": "Every page is written as when, whether, what. Misspell a word in a rules file and the build names the card and the field."
+ },
+ {
+  "id": "W-fw.p3.t",
+  "where": "site/index.html · site/site.js",
+  "zh": "素材按名替换",
+  "en": "Art by file name"
+ },
+ {
+  "id": "W-fw.p3.p",
+  "where": "site/index.html · site/site.js",
+  "zh": "放入同名的图片与音乐即可替换；中英日三语文字、术语替换（如「余火」改作「灯油」）亦在包内。",
+  "en": "Drop in pictures and music under the names they replace. Texts in Chinese, English and Japanese, and terms (fire becomes oil), live in the pack."
+ },
+ {
+  "id": "W-fw.p4.t",
+  "where": "site/index.html · site/site.js",
+  "zh": "一条命令，从规则到网页",
+  "en": "One command, from rules to page"
+ },
+ {
+  "id": "W-fw.p4.p",
+  "where": "site/index.html · site/site.js",
+  "zh": "构建引擎、让机器人在每个难度下试玩、生成页面，一步完成；还会核对卡面上的数字与规则是否一致。",
+  "en": "It builds the engine, lets the bots play every difficulty, and builds the page, and checks that the numbers on the cards are the rules'."
+ },
+ {
+  "id": "W-fw.demo",
+  "where": "site/index.html · site/site.js",
+  "zh": "试玩《灯市夜话》",
+  "en": "Play Lantern Fair"
+ },
+ {
+  "id": "W-fw.guide",
+  "where": "site/index.html · site/site.js",
+  "zh": "阅读框架指南",
+  "en": "Read the framework guide"
+ },
+ {
+  "id": "W-fw.note",
+  "where": "site/index.html · site/site.js",
+  "zh": "《灯市夜话》是框架的示例：约 100 行 JSON 与三张图，建立在余烬之上。",
+  "en": "Lantern Fair is the framework's example: about 100 lines of JSON and three pictures, built on Embers."
  },
  {
   "id": "W-gallery.kicker",

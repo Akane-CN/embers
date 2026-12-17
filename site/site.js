@@ -6,6 +6,7 @@
 
   // ---- words (Chinese is the page's own text) ----
   const EN = {
+    "nav.framework": "Framework", "fw.kicker": "Game framework", "fw.title": "Forge your own long night, from data", "fw.lede": "Embers itself is a game pack. Bring other numbers, mechanics, words and art, and you have another game of the same kind, without changing a line of code.", "fw.p1.t": "Numbers are data", "fw.p1.p": "Starting fire, the hand table, the nine Dues, what Stoke and an extra discard cost, interest, the auction's odds: all in JSON.", "fw.p2.t": "Mechanics are a vocabulary", "fw.p2.p": "Every page is written as when, whether, what. Misspell a word in a rules file and the build names the card and the field.", "fw.p3.t": "Art by file name", "fw.p3.p": "Drop in pictures and music under the names they replace. Texts in Chinese, English and Japanese, and terms (fire becomes oil), live in the pack.", "fw.p4.t": "One command, from rules to page", "fw.p4.p": "It builds the engine, lets the bots play every difficulty, and builds the page, and checks that the numbers on the cards are the rules'.", "fw.demo": "Play Lantern Fair", "fw.guide": "Read the framework guide", "fw.note": "Lantern Fair is the framework's example: about 100 lines of JSON and three pictures, built on Embers.",
     "nav.trailer": "Trailer", "nav.world": "World", "nav.play": "How to play", "nav.modes": "Modes", "nav.chain": "On chain", "nav.gallery": "Gallery", "nav.music": "Music", "nav.faq": "FAQ",
     "cta.play": "Play", "cta.trailer": "Watch the trailer",
     "hero.kicker": "The Ashen Cathedral · a deckbuilder",
@@ -46,6 +47,7 @@
     "foot.docs": "How it lives on chain", "foot.credits": "Credits", "foot.fine": "© 2026 EMBERS · The Ashen Cathedral. Code under Apache-2.0.",
   };
   const JA = {
+    "nav.framework": "フレームワーク", "fw.kicker": "ゲームフレームワーク", "fw.title": "データで、あなた自身の長夜を鍛える", "fw.lede": "余燼そのものがひとつの「ゲームパック」。数値・仕組み・文字・美術を差し替えれば、コードを一行も変えずに同種の別のゲームになる。", "fw.p1.t": "数値はデータ", "fw.p1.p": "初期の余火、役の表、九戦の目標、添火と捨て追加の費用、利息、オークションの確率。すべて JSON に書く。", "fw.p2.t": "仕組みは語彙", "fw.p2.p": "契頁はどれも「いつ・もし・何を」で書く。ルールファイルの綴りを誤れば、ビルドがどのカードのどの欄かを示す。", "fw.p3.t": "素材はファイル名で差し替え", "fw.p3.p": "同じ名前の画像と音楽を置けば差し替わる。中・英・日の文字や用語の置き換え（余火を灯油に）もパックの中にある。", "fw.p4.t": "コマンドひとつで、ルールからページまで", "fw.p4.p": "エンジンを作り、ボットに各難度を遊ばせ、ページを作る。カードの数字がルールと一致するかも確かめる。", "fw.demo": "『灯市夜話』を遊ぶ", "fw.guide": "フレームワークの手引きを読む", "fw.note": "『灯市夜話』はフレームワークの作例。約 100 行の JSON と三枚の絵で、余燼の上に作られている。",
     "nav.trailer": "予告編", "nav.world": "世界", "nav.play": "戒律", "nav.modes": "モード", "nav.chain": "オンチェーン", "nav.gallery": "ギャラリー", "nav.music": "聖歌", "nav.faq": "Q&A",
     "cta.play": "聖堂へ", "cta.trailer": "予告編を見る",
     "hero.kicker": "灰燼聖堂 · デッキ構築",
@@ -105,6 +107,8 @@
     try { localStorage.setItem("embers.offline.lang", JSON.stringify(l)); } catch {}
     const dict = l === "en" ? EN : l === "ja" ? JA : ZH;
     $$("[data-t]").forEach((el) => { const v = dict[el.dataset.t]; if (v != null) el.textContent = v; });
+    // Links to a page that exists in Chinese and in English (the framework guide).
+    $$("[data-href-en]").forEach((a) => (a.href = l === "zh" ? a.dataset.hrefZh : a.dataset.hrefEn));
     document.documentElement.lang = meta[l][0];
     document.title = meta[l][1];
     $$(".langs button").forEach((b) => b.classList.toggle("on", b.dataset.lang === l));

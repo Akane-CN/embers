@@ -3,6 +3,7 @@
 #   <out>/          the official site (site/), with the game's own art and music copied into media/
 #   <out>/play/     the game, as built in client/web (bun build.mjs --web)
 #   <out>/ckbfs/    the loader that reads the game from CKB (from client/web/ckbfs)
+#   <out>/lantern/  the framework example Lantern Fair, if built (packs/lantern/dist/web)
 #
 #   site/assemble.sh public
 set -euo pipefail
@@ -22,4 +23,11 @@ cp "$root"/client/audio/*.mp3 "$out/media/audio/"
 cp -r "$web" "$out/play"
 rm -rf "$out/play/ckbfs"
 cp -r "$web/ckbfs" "$out/ckbfs"
+# The framework's example, Lantern Fair (packs/lantern, docs/FRAMEWORK.md), when it is built:
+#   node packs/build.mjs lantern --web
+lantern="$root/packs/lantern/dist/web"
+if [ -f "$lantern/index.html" ]; then
+  cp -r "$lantern" "$out/lantern"
+  rm -rf "$out/lantern/ckbfs"   # the CKBFS loader reads Embers; Lantern Fair is served from Pages only
+fi
 echo "assembled $out: site $(du -sh "$out" --exclude=play --exclude=ckbfs | cut -f1), play $(du -sh "$out/play" | cut -f1)"

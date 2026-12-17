@@ -1,5 +1,6 @@
 # Builds the game page (client/: the 4.6 art client, with the Rust engine as WebAssembly) and publishes it on GitHub Pages,
-# under the official site (site/): / is the site, play/ the game, ckbfs/ the loader that reads the game from CKB.
+# under the official site (site/): / is the site, play/ the game, ckbfs/ the loader that reads the game from CKB,
+# lantern/ the framework's example (packs/lantern).
 # One-time setup in the repository: Settings → Pages → Source: GitHub Actions.
 name: Pages
 
@@ -54,6 +55,10 @@ jobs:
         run: |
           npm install -g bun@1.4.4
           bun install && bun run test && bun build.mjs --web
+      - name: The framework's example, Lantern Fair (packs/lantern → lantern/)
+        env:
+          VITE_PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/lantern/
+        run: node packs/build.mjs lantern --web
       - name: The official site around the game
         run: site/assemble.sh public
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

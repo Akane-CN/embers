@@ -131,3 +131,9 @@ blockquote { margin: 26px 0 0; padding-left: 18px; border-left: 1px solid var(--
   .bar .cta.small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-art { animation: none; } .reveal { transition: none; } html { scroll-behavior: auto; } }
+
+/* The framework section: a lede, the build command, and the actions under the points. */
+.framework .lede { color: #d8c6a4; margin: 22px 0 0; font-size: 17px; }
+.framework .cmd { margin: 26px 0 0; }
+.framework .cmd code { display: inline-block; padding: 10px 16px; background: #07060a; border: 1px solid #c9a46a40; color: #f3d9a4; font: 14px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: .02em; }
+.framework .actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
