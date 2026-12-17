@@ -19,20 +19,20 @@
     "depGroup": "0x47cfa8d554cccffe7796f93b58437269de1f98f029d0a52b6b146381f3e95e61"
   },
   "index": {
-    "tx": "0xf2d39c717859a93a0e0291b10324f7ea30451af6c6fa64ef3a925dce5a5d4256",
+    "tx": "0xa08eb6914f4ac1417263cfc7116da8e52898b60f942d7e1b16bd23a9c8401e64",
     "witness": 1,
-    "sha256": "0x9df5ce37dee47abeeeb7ba9af6e5c14502302c7e98f829c70cfa0c08092311a5",
-    "size": 25454
+    "sha256": "0x67d14ecd5aa522b47a0a1c423c62732d8e0fac031867bb78622089312e5ee605",
+    "size": 25624
   },
   "files": 274,
-  "bytes": 46542346,
-  "commit": "f07eee27733ef18f248da5eeb5066266d118992bf4ec70eff81b975b85ab23fe",
-  "publishedAt": "2026-12-17T06:58:49.274Z",
+  "bytes": 47326462,
+  "commit": "b8355061af49e2f03571e076cbc9c90a613dd0a8b6e7e2ee2dcf2d0e4e9270cb",
+  "publishedAt": "2026-12-17T09:49:07.930Z",
   "capacityPerLane": "193",
   "groups": {
     "critical": {
       "files": 18,
-      "bytes": 2322252
+      "bytes": 2322356
     },
     "hall": {
       "files": 16,
@@ -44,7 +44,7 @@
     },
     "rest": {
       "files": 220,
-      "bytes": 23524801
+      "bytes": 23524799
     }
   },
   "publishes": [
@@ -173,37 +173,46 @@
       "transactions": 5,
       "reusedFiles": 271,
       "feesCkb": "0.00975537"
+    },
+    {
+      "at": "2026-12-17T09:49:07.930Z",
+      "commit": "b8355061af49e2f03571e076cbc9c90a613dd0a8b6e7e2ee2dcf2d0e4e9270cb",
+      "index": "0xa08eb6914f4ac1417263cfc7116da8e52898b60f942d7e1b16bd23a9c8401e64",
+      "newBytes": 784116,
+      "transactions": 5,
+      "reusedFiles": 271,
+      "feesCkb": "0.00975862"
     }
   ],
   "verified": {
-    "checkedAt": "2026-12-17T06:59:13.988Z",
-    "index": "0xf2d39c717859a93a0e0291b10324f7ea30451af6c6fa64ef3a925dce5a5d4256",
-    "indexSha256": "0x9df5ce37dee47abeeeb7ba9af6e5c14502302c7e98f829c70cfa0c08092311a5",
-    "indexBlock": 23414323,
-    "indexMs": 472,
+    "checkedAt": "2026-12-17T09:49:20.613Z",
+    "index": "0xa08eb6914f4ac1417263cfc7116da8e52898b60f942d7e1b16bd23a9c8401e64",
+    "indexSha256": "0x67d14ecd5aa522b47a0a1c423c62732d8e0fac031867bb78622089312e5ee605",
+    "indexBlock": 23415565,
+    "indexMs": 212,
     "files": 274,
     "transactionsRead": 189,
-    "bytesRead": 37597457,
+    "bytesRead": 37597558,
     "groups": {
       "critical": {
         "files": 18,
-        "bytes": 3043509,
-        "ms": 572
+        "bytes": 3043747,
+        "ms": 606
       },
       "hall": {
         "files": 16,
         "bytes": 6665801,
-        "ms": 719
+        "ms": 569
       },
       "table": {
         "files": 20,
         "bytes": 4417193,
-        "ms": 502
+        "ms": 428
       },
       "rest": {
         "files": 220,
         "bytes": 25060717,
-        "ms": 2137
+        "ms": 1560
       }
     },
     "sameAsLocalBuild": 274,
