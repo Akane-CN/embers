@@ -25,6 +25,8 @@
  *   SHOP_FIBER          "0": the shop sells on L1 only. Otherwise its offers can also be bought over Fiber (shopfiber.ts)
  *   SHOP_FIBER_ON_NODE  "0": the shop is paid on L1 (claim cells). Otherwise over the operator node's channel when it can
  *   SHOP_FIBER_STATE    the shop's Fiber sales (preimages: keep it private), default beside OPERATOR_STATE
+ *   TRUST_PROXY_HOPS    reverse proxies in front of the API whose X-Forwarded-For is trusted (default 0):
+ *                       the board's take limit counts clients, not the proxy (clientaddr.ts)
  *   MARKET_TAKES_PER_CLIENT, MARKET_TAKE_WINDOW_MINUTES   takes one client address may make per
  *                       window (default 3 per 15 minutes)
  *

@@ -157,6 +157,11 @@ describe("bounty receiver against a lying LSP", () => {
     payments = [live(hash, BOUNTY, EMB, txHash)];
     const [view] = await r.poll();
     expect(view.status).toBe("ready");
+    // What the page shows: the EMB in the cell, and the cell's CKB, which the player keeps (path B).
+    expect(view.path).toBe("B");
+    expect(view.net).toBeGreaterThan(0n);
+    expect(view.ckb).toBeGreaterThan(100n * CKB);
+    expect(view.ckb).toBeLessThan(200n * CKB);
     await r.claim(hash);
     expect(sent[0].cellDeps[0].outPoint.txHash).toBe(KNOWN_DEPLOYMENTS.testnet!.txHash);
     expect(sent[0].witnesses[0]).toContain(preimage.slice(2));

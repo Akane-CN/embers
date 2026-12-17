@@ -358,6 +358,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 | LSP 模块 | `LSP_ANON_EXPIRY_SECONDS` | 600 | 这些匿名发票的有效期 |
 | LSP 模块 | `LSP_MAX_RECEIVERS` | 50000 | 可注册的接收方数量 |
 | LSP 模块 | `LSP_REGISTRATIONS_PER_HOUR` | 30 | 每个客户端地址每小时的注册次数 |
+| 运营方 API、LSP 模块 | `TRUST_PROXY_HOPS` | 0（`deploy/compose.yml` 里为 1） | API 前面的反向代理层数。在代理后面时，所有请求都来自代理，按客户端计的限额（公告板的接单、LSP 的登记）会变成所有人共用一个；设置后改按代理在 `X-Forwarded-For` 里报告的客户端地址计。直接对外提供 API 时保持 0 |
 | LSP 模块 | `LSP_MAX_EXPOSURE_CKB` | 50000 | 同时放在 claim Cell 里的 CKB。超出上限时付款等着腾出空间，claim 窗口关闭前还没有空间就退回付款方 |
 | LSP 模块 | `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB` | 2000 | 同上，针对一个接收方 |
 | LSP 模块 | `LSP_MAX_EXPOSURE_PER_PEER_CKB` | 25000 | 同上，针对经同一个通道对端进来的付款：接收方 id 不花钱，通道要花钱。带付款方密钥的付款和其余付款分开计算 |

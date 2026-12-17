@@ -97,6 +97,7 @@ git clone https://github.com/Akane-CN/embers.git /opt/embers
    以下变量可选（括号里是默认值）：
    - `SHOP_MAX_OFFER_CKB`（3000）
    - `SHOP_FIBER`（1）、`SHOP_FIBER_ON_NODE`（1）
+   - `TRUST_PROXY_HOPS`（1：API 在 Coolify 的代理后面）
    - `LSP_MAX_EXPOSURE_CKB`（3000）
    - `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB`（1000）
    - `LSP_MAX_EXPOSURE_PER_PEER_CKB`（2000）

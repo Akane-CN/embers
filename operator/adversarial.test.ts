@@ -14,6 +14,7 @@ import { ccc, claimLock, decodeClaimArgs as decodeArgs, encodeClaimArgs, KNOWN_D
 import { amountOf, offerLock, withdrawalTx } from "../game/src/chain/offerTx.js";
 import { DEFAULT_POLICY, receiverIdFor } from "./bounty.js";
 import { Market, MarketError, type InvoiceCheck } from "./market.js";
+import { clientAddress, trustedHops } from "./clientaddr.js";
 import { createOperatorServer, OperatorError, payBounty, PaymentUnknown, SENDING_GRACE_MS, type OperatorDeps } from "./server.js";
 import { Shop } from "./shop.js";
 import { ShopReceiver } from "./shopfiber.js";
@@ -584,6 +585,70 @@ test("refuses: takes over HTTP beyond the per-address limit", async () => {
   assert.equal((await take(ids[0], 0)).status, 200);
   assert.equal((await take(ids[1], 1)).status, 200);
   assert.equal((await take(ids[2], 2)).status, 429);
+});
+
+// ---------------------------------------------------------------- behind a reverse proxy (round 6)
+
+test("client address: the socket unless proxies are trusted; then the N-th X-Forwarded-For entry from the right", () => {
+  const req = (xff?: string | string[]) => ({ headers: xff === undefined ? {} : { "x-forwarded-for": xff }, socket: { remoteAddress: "10.0.0.2" } }) as never;
+  assert.equal(clientAddress(req("1.2.3.4"), 0), "10.0.0.2");
+  assert.equal(clientAddress(req("1.2.3.4"), 1), "1.2.3.4");
+  // What the client wrote itself (left) is ignored; the proxy's own entry (right) counts.
+  assert.equal(clientAddress(req("6.6.6.6, 1.2.3.4"), 1), "1.2.3.4");
+  assert.equal(clientAddress(req(["6.6.6.6", "1.2.3.4, 172.16.0.9"]), 2), "1.2.3.4");
+  // Not through every trusted proxy: the socket.
+  assert.equal(clientAddress(req(undefined), 1), "10.0.0.2");
+  assert.equal(clientAddress(req("1.2.3.4"), 2), "10.0.0.2");
+  assert.equal(trustedHops("1"), 1);
+  assert.equal(trustedHops("-1"), 0);
+  assert.equal(trustedHops("x"), 0);
+  assert.equal(trustedHops(undefined), 0);
+});
+
+test("refuses, behind one trusted proxy: takes beyond the limit per client, not per proxy", async () => {
+  const c = chain();
+  const m = new Market(join(tmp("adv-mk-"), "m.json"), c.client, "EMB", RULES, { perClient: 2 }, invoices);
+  const ids: string[] = [];
+  for (let i = 0; i < 5; i++) {
+    c.offer({ at: hash(160 + i), seller: person((0x30 + i).toString(16)) });
+    ids.push((await m.create(post(hash(160 + i)))).id);
+  }
+  const { d } = bountyDeps({ market: m });
+  const { base } = await serve(d);
+  const take = async (id: string, i: number, xff: string) =>
+    (await fetch(`${base}/api/market/offers/${id}/take`, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": xff }, body: JSON.stringify({ buyer_lock: plain(person((0x90 + i).toString(16))) }) })).status;
+  const before = process.env.TRUST_PROXY_HOPS;
+  process.env.TRUST_PROXY_HOPS = "1";
+  try {
+    // Every request comes from the same socket (the proxy). Client A uses up its own limit...
+    assert.equal(await take(ids[0], 0, "203.0.113.1"), 200);
+    assert.equal(await take(ids[1], 1, "203.0.113.1"), 200);
+    assert.equal(await take(ids[2], 2, "203.0.113.1"), 429);
+    // ...and cannot dodge it by writing another address in front of the proxy's entry.
+    assert.equal(await take(ids[2], 3, "198.51.100.7, 203.0.113.1"), 429);
+    // Client B still has its own.
+    assert.equal(await take(ids[3], 4, "203.0.113.2"), 200);
+  } finally {
+    if (before === undefined) delete process.env.TRUST_PROXY_HOPS;
+    else process.env.TRUST_PROXY_HOPS = before;
+  }
+});
+
+test("refuses, with no trusted proxy: a forged X-Forwarded-For does not buy more takes", async () => {
+  const c = chain();
+  const m = new Market(join(tmp("adv-mk-"), "m.json"), c.client, "EMB", RULES, { perClient: 1 }, invoices);
+  const ids: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    c.offer({ at: hash(170 + i), seller: person((0x20 + i).toString(16)) });
+    ids.push((await m.create(post(hash(170 + i)))).id);
+  }
+  const { d } = bountyDeps({ market: m });
+  const { base } = await serve(d);
+  const take = async (id: string, i: number, xff: string) =>
+    (await fetch(`${base}/api/market/offers/${id}/take`, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": xff }, body: JSON.stringify({ buyer_lock: plain(person((0xa0 + i).toString(16))) }) })).status;
+  delete process.env.TRUST_PROXY_HOPS;
+  assert.equal(await take(ids[0], 0, "203.0.113.1"), 200);
+  assert.equal(await take(ids[1], 1, "203.0.113.99"), 429);
 });
 
 // ---------------------------------------------------------------- locked: the lock is checked on chain, the invoice against it

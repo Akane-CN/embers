@@ -7,6 +7,7 @@
  * The canvas reads `state()` each frame and calls the functions below; `window.embersChain` is set once booted.
  */
 import { ccc } from "@ckb-ccc/connector";
+import { pickSetOffer } from "../../game/src/chain/shopPick";
 import * as chain from "../../game/src/chain/chain";
 import * as fiber from "../../game/src/chain/fiber";
 import * as swap from "../../game/src/chain/swap";
@@ -248,13 +249,8 @@ const api = {
       return sets.filter((c) => owned.includes(c.id)).map((c) => c.skin!);
     },
     /** An open offer of a set, the shop's first (after `market.refresh`); `shopOnly` for the shop's alone. */
-    offer: (skin: number, shopOnly = false) => {
-      const id = COSMETICS.find((c) => c.kind === "cards" && c.skin === skin)?.id;
-      // The board also shows sets other wallets put up on the same offer contract: the shop's own offer first.
-      const open = st().market.offers.filter((o) => o.item === id && o.state === "open");
-      const shop = st().market.shop?.lockHash;
-      return open.find((o) => o.seller.lockHash === shop) ?? (shopOnly ? undefined : open[0]);
-    },
+    offer: (skin: number, shopOnly = false) =>
+      pickSetOffer(st().market.offers, COSMETICS.find((c) => c.kind === "cards" && c.skin === skin)?.id, st().market.shop?.lockHash, shopOnly),
     async buy(skin: number) {
       if (!fiber.enabled()) return "no-operator" as const;
       if (!chain.getSigner() && !chain.MOCK) return "no-wallet" as const;

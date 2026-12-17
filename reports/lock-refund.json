@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-17T18:56:54.407Z",
+  "token": 3,
+  "expirySeconds": "1797533638",
+  "lock": "https://testnet.explorer.nervos.org/transaction/0x0a3498090bc048f7a86fc414672a6c4780a790c47919bbf5eaaaff8755fb38b1",
+  "refund": "https://testnet.explorer.nervos.org/transaction/0x0c98acde18c9f8dbe90e78beb4ee01fb46c33dcab373aec7296a358c018aac07",
+  "checks": [
+    {
+      "name": "the card is locked for a buyer nobody controls, expiring in 120 s",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x0a3498090bc048f7a86fc414672a6c4780a790c47919bbf5eaaaff8755fb38b1"
+    },
+    {
+      "name": "a refund before expiry is refused by the node",
+      "ok": true,
+      "detail": "Client request error TransactionFailedToVerify: Verification failed Transaction(Immature(Inputs[0]): the transaction is immature because of the since requiremen"
+    },
+    {
+      "name": "after expiry the card goes back to the seller, with no signature",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0x0c98acde18c9f8dbe90e78beb4ee01fb46c33dcab373aec7296a358c018aac07"
+    }
+  ],
+  "passed": "3/3"
+}

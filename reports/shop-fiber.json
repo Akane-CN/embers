@@ -1,0 +1,67 @@
+{
+  "at": "2026-12-17T18:50:09.182Z",
+  "page": "http://127.0.0.1:4182/",
+  "operator": "http://127.0.0.1:18400",
+  "txs": {
+    "lock": "0xb4d224b91ea14cec265bce650ac2d4e0f07439377053793b7f73cdc51f6c3023",
+    "claim": "0xe76e466af9c593b0a124926baf89c186670f2a03143100b2ae60a4e25e508838"
+  },
+  "card": {
+    "offer": "564ead119befa5e8",
+    "token": 2,
+    "price": "30000000000"
+  },
+  "checks": [
+    {
+      "name": "the shop sells over Fiber (shop.fiber on the board)",
+      "ok": true,
+      "detail": "{\"fiber\":true}"
+    },
+    {
+      "name": "the node dialog reaches the player node",
+      "ok": true,
+      "detail": "Connected · 0321da3113… · in channels 2,839 EMB"
+    },
+    {
+      "name": "the page saved the node",
+      "ok": true,
+      "detail": "http://127.0.0.1:18247"
+    },
+    {
+      "name": "the shop locked the card in a claim lock on L1",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0xb4d224b91ea14cec265bce650ac2d4e0f07439377053793b7f73cdc51f6c3023"
+    },
+    {
+      "name": "the card is in the wallet",
+      "ok": true,
+      "detail": "0 → 1"
+    },
+    {
+      "name": "the board records the sale as paid over Fiber",
+      "ok": true,
+      "detail": "Fiber"
+    },
+    {
+      "name": "the claim spends the lock with the 32-byte preimage, no signature",
+      "ok": true,
+      "detail": "https://testnet.explorer.nervos.org/transaction/0xe76e466af9c593b0a124926baf89c186670f2a03143100b2ae60a4e25e508838"
+    },
+    {
+      "name": "the order dialog offers Pay over Fiber",
+      "ok": true,
+      "detail": "480 EMB · the operator's shop: one L1 transaction, or pay over Fiber from your node"
+    },
+    {
+      "name": "the card set arrived and is equipped",
+      "ok": true,
+      "detail": "Equipped · Garden Court / 52"
+    },
+    {
+      "name": "the wallet holds the set",
+      "ok": true,
+      "detail": "[1]"
+    }
+  ],
+  "passed": "10/10"
+}

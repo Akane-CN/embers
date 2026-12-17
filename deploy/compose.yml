@@ -35,6 +35,8 @@ services:
       LSP_MAX_EXPOSURE_CKB: ${LSP_MAX_EXPOSURE_CKB:-3000}
       LSP_MAX_EXPOSURE_PER_RECEIVER_CKB: ${LSP_MAX_EXPOSURE_PER_RECEIVER_CKB:-1000}
       LSP_MAX_EXPOSURE_PER_PEER_CKB: ${LSP_MAX_EXPOSURE_PER_PEER_CKB:-2000}
+      # The API is reached through Coolify's (or your) reverse proxy: count clients by X-Forwarded-For.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
     volumes:
       - ${EMBERS_DATA:-/srv/embers}/lsp:/data
       - ${EMBERS_DATA:-/srv/embers}/shared:/shared
@@ -62,6 +64,7 @@ services:
       SHOP_MAX_OFFER_CKB: ${SHOP_MAX_OFFER_CKB:-3000}
       SHOP_FIBER: ${SHOP_FIBER:-1}
       SHOP_FIBER_ON_NODE: ${SHOP_FIBER_ON_NODE:-1}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
     volumes:
       - ${EMBERS_DATA:-/srv/embers}/operator:/data
       - ${EMBERS_DATA:-/srv/embers}/shared:/shared:ro

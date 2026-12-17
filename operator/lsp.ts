@@ -15,6 +15,7 @@
  *   LSP_ANON_EXPIRY_SECONDS  expiry of anonymous invoices (default 600)
  *   LSP_MAX_RECEIVERS      default 50000
  *   LSP_REGISTRATIONS_PER_HOUR  registrations per client address per hour (default 30)
+ *   TRUST_PROXY_HOPS            reverse proxies in front of the API whose X-Forwarded-For is trusted (default 0)
  *   LSP_MAX_EXPOSURE_CKB               most CKB out in claim cells at once (default 50000)
  *   LSP_MAX_EXPOSURE_PER_RECEIVER_CKB  the same for one receiver (default 2000)
  *   LSP_MAX_EXPOSURE_PER_PEER_CKB      the same for payments that came in through one channel
@@ -49,6 +50,8 @@
  *   npx tsx operator/lsp.ts
  */
 import { createHash } from "node:crypto";
+import type { IncomingMessage } from "node:http";
+import { clientAddress } from "./clientaddr.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { AsyncReceiveLsp, ccc, createLspServer, type Deployment, FiberRpc, type LspConfig } from "fiber-claim-cell";
@@ -184,6 +187,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   setInterval(() => void lsp.tick().catch((e) => log(`tick: ${(e as Error).message}`)), 3000);
   const port = Number(process.env.LSP_PORT ?? 18300);
   // Older fiber-claim-cell builds take no options and ignore them.
-  const serverOptions = { registrationsPerClientPerHour: Number(process.env.LSP_REGISTRATIONS_PER_HOUR ?? 30) };
+  // Behind a reverse proxy the socket address is the proxy's: TRUST_PROXY_HOPS makes the limit per client (clientaddr.ts).
+  const serverOptions = { registrationsPerClientPerHour: Number(process.env.LSP_REGISTRATIONS_PER_HOUR ?? 30), clientAddress: (r: IncomingMessage) => clientAddress(r) };
   (createLspServer as (l: AsyncReceiveLsp, o?: typeof serverOptions) => ReturnType<typeof createLspServer>)(lsp, serverOptions).listen(port, () => log(`LSP API on :${port}`));
 }

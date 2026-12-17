@@ -89,7 +89,7 @@ Every line should read `ok`. The script refuses to write over a node that is alr
    | `FIBER_ANNOUNCED_ADDR` | `/ip4/<the server's public IPv4>/tcp/8228` |
    | `EMBERS_DATA` | `/srv/embers` (the default) |
 
-   Optional, with their defaults: `SHOP_MAX_OFFER_CKB` (3000), `SHOP_FIBER` (1), `SHOP_FIBER_ON_NODE` (1), `LSP_MAX_EXPOSURE_CKB` (3000), `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB` (1000), `LSP_MAX_EXPOSURE_PER_PEER_CKB` (2000), `LSP_COIN_PER_CKB` (1), `CKB_RPC_URL` (`https://testnet.ckb.dev/`). The other limits in [DEPLOY.md](../DEPLOY.md#7-fiber-bounties-optional) can be added to `compose.yml`.
+   Optional, with their defaults: `SHOP_MAX_OFFER_CKB` (3000), `SHOP_FIBER` (1), `SHOP_FIBER_ON_NODE` (1), `TRUST_PROXY_HOPS` (1: the APIs sit behind Coolify's proxy), `LSP_MAX_EXPOSURE_CKB` (3000), `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB` (1000), `LSP_MAX_EXPOSURE_PER_PEER_CKB` (2000), `LSP_COIN_PER_CKB` (1), `CKB_RPC_URL` (`https://testnet.ckb.dev/`). The other limits in [DEPLOY.md](../DEPLOY.md#7-fiber-bounties-optional) can be added to `compose.yml`.
 4. Domains: give the service **`operator`** `https://operator.example.org:18400`, and the service **`lsp`** `https://lsp.example.org:18300`. The `:port` tells Coolify's proxy which container port to use; the public URL has no port.
 5. **Deploy.** The first build takes a few minutes (`npm ci`). The `lsp` container starts first. `operator` waits until it is healthy. Each container needs up to a minute for its node.
 

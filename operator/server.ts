@@ -47,6 +47,7 @@
  * run's bounty can no longer be paid (410).
  */
 import { createHash } from "node:crypto";
+import { clientAddress } from "./clientaddr.js";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { ccc } from "fiber-claim-cell";
 import { bountyFor, DEFAULT_POLICY, receiverIdFor, type Coin, type Policy } from "./bounty.js";
@@ -444,7 +445,7 @@ export function createOperatorServer(deps: OperatorDeps): Server {
         return send(200, { result: record.result, state: record.state, amount: record.amount, unit: deps.coin.name, atMs: record.atMs, payment });
       }
       if (deps.market && url.pathname.startsWith("/api/market")) {
-        const out = await deps.market.route(request.method ?? "GET", url.pathname, () => readJson(request), request.socket.remoteAddress ?? "unknown");
+        const out = await deps.market.route(request.method ?? "GET", url.pathname, () => readJson(request), clientAddress(request));
         if (out !== undefined) return send(200, out);
       }
       send(404, { error: "not found" });

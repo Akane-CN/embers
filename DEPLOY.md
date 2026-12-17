@@ -363,6 +363,7 @@ Limits, all optional. The defaults suit testnet:
 | LSP module | `LSP_ANON_EXPIRY_SECONDS` | 600 | Expiry of those anonymous invoices |
 | LSP module | `LSP_MAX_RECEIVERS` | 50000 | Registered receivers |
 | LSP module | `LSP_REGISTRATIONS_PER_HOUR` | 30 | Registrations per client address per hour |
+| Operator API, LSP module | `TRUST_PROXY_HOPS` | 0 (1 in `deploy/compose.yml`) | Reverse proxies in front of the API. Behind one, every request comes from the proxy, so the per-client limits (the board's takes, the LSP's registrations) would be one limit for everyone; with this set they count the client the proxy reports in `X-Forwarded-For`. Leave 0 when the API is reached directly |
 | LSP module | `LSP_MAX_EXPOSURE_CKB` | 50000 | CKB in claim cells at once. Over a limit, a payment waits for room, and goes back to its payer if none appears before its claim window closes |
 | LSP module | `LSP_MAX_EXPOSURE_PER_RECEIVER_CKB` | 2000 | The same, for one receiver |
 | LSP module | `LSP_MAX_EXPOSURE_PER_PEER_CKB` | 25000 | The same, for payments that came in through one channel peer: receiver ids cost nothing, channels do. Counted apart for payments with a payer key and for the rest |
