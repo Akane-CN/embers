@@ -14,7 +14,7 @@ web="$root/client/web"
 rm -rf "$out"
 mkdir -p "$out/media/art" "$out/media/audio"
 cp "$root/site/index.html" "$root/site/site.css" "$root/site/site.js" "$out/"
-cp "$root"/site/media/* "$out/media/"
+cp -r "$root"/site/media/* "$out/media/"
 # The site shows the game's own art and plays its music: the same files, not copies kept in git.
 for k in keeper logo table deck2 deck5 deck10 deck17 deck21 deck24 deck28 deck35 deck37 deck46 deck49 deck50; do
   cp "$root/client/assets/$k.webp" "$out/media/art/"

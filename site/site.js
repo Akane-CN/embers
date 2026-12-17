@@ -6,6 +6,7 @@
 
   // ---- words (Chinese is the page's own text) ----
   const EN = {
+    "nav.proof": "On record", "proof.kicker": "On record", "proof.title": "Every step happened on testnet", "proof.lede": "These clips come from one full run on CKB testnet: a JoyID address, the live operator, real transactions. Each has its transaction hash, to check on the explorer.", "proof.record.t": "A run recorded on chain", "proof.record.p": "The wallet signs, the whole tape goes into the transaction's witness, and the run contract replays it on chain before it writes the result: nine fights cleared, 39,504.", "proof.bounty.t": "A Fiber bounty", "proof.bounty.p": "The operator pays 1,000 EMB over Fiber and the LSP holds it. A player with no node claims it on chain; the claim reveals the preimage, which settles the Fiber payment.", "proof.duel.t": "A duel for cards", "proof.duel.p": "Both play the same seed; the duel contract replays every reveal against its commitment. 49,899 to 37,448: the winner takes both staked Vigil Flames.", "proof.market.t": "The market", "proof.market.p": "A card is listed in an offer cell on L1. Listed at or under the shop's buy-back price, the operator's shop buys it at once, paying the seller EMB in the same transaction.", "proof.tx.record": "Record", "proof.tx.claim": "Claim", "proof.tx.settle": "Settle", "proof.tx.list": "Listing", "proof.tx.buyback": "Buy-back",
     "nav.framework": "Framework", "fw.kicker": "Game framework", "fw.title": "Forge your own night from data", "fw.lede": "Embers itself is a game pack. Swap in your own numbers, mechanics, copy, and art to build a new game in the same genre—without changing a line of code.", "fw.p1.t": "Numbers are data", "fw.p1.p": "Starting fire, the hand table, the nine targets, costs for stoking and extra discards, interest, and auction odds: all in JSON.", "fw.p2.t": "Mechanics are a vocabulary", "fw.p2.p": "Every page is written as trigger, condition, effect. Typo a field or keyword in a rules file and the build names the page and field.", "fw.p3.t": "Assets by file name", "fw.p3.p": "Drop in images and audio with matching file names. Trilingual copy and term overrides (e.g. “fire” → “lamp oil”) live in the pack too.", "fw.p4.t": "One command, from rules to playable site", "fw.p4.p": "Builds the engine, runs bot playtests across every difficulty, generates the site, and verifies that card text matches the rule values.", "fw.demo": "Play Lantern Fair", "fw.guide": "Read the framework guide", "fw.note": "Lantern Fair is a framework sample: about 100 lines of JSON and three images, built on Embers.",
     "nav.trailer": "Trailer", "nav.world": "World", "nav.play": "How to play", "nav.modes": "Modes", "nav.chain": "On chain", "nav.gallery": "Gallery", "nav.music": "Music", "nav.faq": "FAQ",
     "cta.play": "Play", "cta.trailer": "Watch the trailer",
@@ -47,6 +48,7 @@
     "foot.docs": "How it lives on chain", "foot.credits": "Credits", "foot.fine": "© 2026 EMBERS · The Ashen Cathedral. Code under Apache-2.0.",
   };
   const JA = {
+    "nav.proof": "実録", "proof.kicker": "オンチェーン実録", "proof.title": "すべての手順は、テストネットで実際に起きた", "proof.lede": "ここに並ぶ映像は、CKB テストネットで一通り遊んだ記録から切り出したもの。JoyID のアドレス、稼働中の運営、本物のトランザクション。それぞれのハッシュはエクスプローラーで確かめられる。", "proof.record.t": "残巻をチェーンに記録", "proof.record.p": "ウォレットが署名すると、一局のテープがトランザクションの witness に入り、対局コントラクトがチェーン上で再生してから結果を書き込む。九戦全勝、39,504。", "proof.bounty.t": "Fiber の報奨金", "proof.bounty.p": "運営が Fiber で 1,000 EMB を支払い、LSP が預かる。ノードのないプレイヤーはチェーン上で受け取り、そのとき公開されるプリイメージで Fiber の支払いが決済される。", "proof.duel.t": "契頁を賭けた対決", "proof.duel.p": "同じシードで一局ずつ。コミットと公開は対決コントラクトが再生して照合する。49,899 対 37,448、勝者が双方の長明の燭を受け取る。", "proof.market.t": "取引所", "proof.market.p": "カードは L1 上の出品 Cell に置かれる。買い戻し価格以下の出品は運営のショップがすぐに買い取り、同じトランザクションで出品者に EMB が支払われる。", "proof.tx.record": "記録", "proof.tx.claim": "受け取り", "proof.tx.settle": "決着", "proof.tx.list": "出品", "proof.tx.buyback": "買い戻し",
     "nav.framework": "フレームワーク", "fw.kicker": "ゲームフレームワーク", "fw.title": "データで、自分だけの長夜を創る", "fw.lede": "余燼そのものがひとつの「ゲームパック」。数値・仕組み・文字・美術を差し替えれば、コードを一行も変えずに別のゲームとして動く。", "fw.p1.t": "数値はデータ", "fw.p1.p": "初期の余火、役の表、九戦の目標、添火と捨て追加の費用、利息、オークションの確率。すべて JSON に書く。", "fw.p2.t": "仕組みは語彙", "fw.p2.p": "契頁はどれも「契機・条件・効果」で書く。項目名や語彙を書き誤れば、ビルドがどの契頁のどの欄かを示す。", "fw.p3.t": "素材はファイル名で差し替え", "fw.p3.p": "同じ名前の画像と音楽を置けば差し替わる。中・英・日の文字や用語の置き換え（「余火」を「灯油」にするなど）もパックに含まれる。", "fw.p4.t": "コマンドひとつで、ルールから公開ページまで", "fw.p4.p": "エンジンを構築し、全難度でボット試遊を回し、ページを生成。カード表記の数値とルールの一致まで検証する。", "fw.demo": "『灯市夜話』を遊ぶ", "fw.guide": "フレームワークの手引きを読む", "fw.note": "『灯市夜話』はフレームワークの作例。約 100 行の JSON と三枚の画像で、余燼をベースに作られている。",
     "nav.trailer": "予告編", "nav.world": "世界", "nav.play": "戒律", "nav.modes": "モード", "nav.chain": "オンチェーン", "nav.gallery": "ギャラリー", "nav.music": "聖歌", "nav.faq": "Q&A",
     "cta.play": "聖堂へ", "cta.trailer": "予告編を見る",
@@ -132,6 +134,31 @@
     const im = document.createElement("img");
     im.loading = "lazy"; im.alt = ""; im.src = `media/art/deck${i}.webp`; im.dataset.full = im.src;
     faces.append(im);
+  }
+
+  // ---- clips: muted loops that play while on screen ----
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || !!(navigator.connection && navigator.connection.saveData);
+  const load = (v) => { if (!v.getAttribute("src")) v.src = v.dataset.src; };
+  const vio = new IntersectionObserver((es) => es.forEach((e) => {
+    const v = e.target;
+    if (e.isIntersecting) { load(v); v.play().catch(() => {}); } else if (!v.paused) v.pause();
+  }), { threshold: 0.35 });
+  $$("video[data-src]").forEach((v) => {
+    if (v.classList.contains("hero-video")) return;
+    // Reduced motion or data saver: nothing plays by itself; the player starts it.
+    if (calm) { load(v); v.controls = true; return; }
+    vio.observe(v);
+  });
+  // The hero's background loop: wide screens only, once the page has loaded; the art shows until it plays.
+  const hv = $(".hero-video");
+  if (hv && !calm && matchMedia("(min-width: 900px)").matches) {
+    const start = () => setTimeout(() => {
+      load(hv);
+      hv.addEventListener("playing", () => hv.closest(".hero").classList.add("playing"), { once: true });
+      hv.play().catch(() => {});
+    }, 700);
+    if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
+    new IntersectionObserver(([e]) => { if (!hv.getAttribute("src")) return; if (e.isIntersecting) hv.play().catch(() => {}); else hv.pause(); }).observe(hv);
   }
 
   // ---- lightbox ----

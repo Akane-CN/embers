@@ -137,3 +137,22 @@ blockquote { margin: 26px 0 0; padding-left: 18px; border-left: 1px solid var(--
 .framework .cmd { margin: 26px 0 0; }
 .framework .cmd code { display: inline-block; padding: 10px 16px; background: #07060a; border: 1px solid #c9a46a40; color: #f3d9a4; font: 14px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: .02em; }
 .framework .actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
+
+/* clips: muted loops cut from a testnet recording (media/clip) */
+.frame.clip { cursor: default; aspect-ratio: 16 / 9; background: #07060a; }
+.frame.clip video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero-art { transition: opacity 1.8s ease; }
+.hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.8s ease; pointer-events: none; }
+.hero.playing .hero-video { opacity: .42; filter: brightness(.88); }
+.hero.playing .hero-art { opacity: 0; }
+
+/* on record */
+.proof .head .lede { max-width: 780px; margin: 20px auto 0; color: #cdbb9d; font-size: 16px; }
+.proofs { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(28px, 4vw, 56px); }
+.proof-card h3 { margin-top: 22px; }
+.proof-card p { color: #cdbb9d; margin: 8px 0 12px; }
+.txs { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.tx { font-size: 13px; letter-spacing: .04em; color: #c9a46a; text-decoration: none; border-bottom: 1px solid #c9a46a40; padding-bottom: 1px; }
+.tx code { font: 12px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; color: #e9d3a3; }
+.tx:hover { color: #f3d9a4; border-color: #f3d9a4; }
+@media (max-width: 760px) { .proofs { grid-template-columns: 1fr; } }

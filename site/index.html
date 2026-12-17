@@ -22,7 +22,7 @@
     <a href="#world" data-t="nav.world">世界</a>
     <a href="#play" data-t="nav.play">戒律</a>
     <a href="#modes" data-t="nav.modes">模式</a>
-    <a href="#chain" data-t="nav.chain">链上</a>
+    <a href="#chain" data-t="nav.chain">链上</a><a href="#proof" data-t="nav.proof">实录</a>
     <a href="#framework" data-t="nav.framework">框架</a>
     <a href="#gallery" data-t="nav.gallery">画廊</a>
     <a href="#music" data-t="nav.music">圣咏</a>
@@ -36,6 +36,7 @@
 
 <section class="hero" id="top">
   <div class="hero-art"></div>
+  <video class="hero-video" muted loop playsinline preload="none" poster="media/clip/hero.webp" data-src="media/clip/hero.mp4" aria-hidden="true"></video>
   <canvas id="embers" aria-hidden="true"></canvas>
   <div class="hero-shade"></div>
   <div class="hero-copy">
@@ -77,10 +78,10 @@
 <section class="sec" id="play">
   <div class="head reveal"><p class="kicker" data-t="play.kicker">戒律</p><h2 data-t="play.title">一手牌，一场夜</h2><div class="gild"><i></i><b></b><i></i></div></div>
   <div class="steps">
-    <article class="step reveal"><figure class="frame"><img loading="lazy" src="media/shot-table-960.webp" data-full="media/shot-table.webp" alt="" /></figure><span class="num">Ⅰ</span><h3 data-t="play.s1.t">结成牌型</h3><p data-t="play.s1.p">自八张手牌中择取至多五张：对子、顺子、同花……牌型定下这一手的基础光值与倍率。</p></article>
-    <article class="step reveal"><figure class="frame"><img loading="lazy" src="media/shot-score-960.webp" data-full="media/shot-score.webp" alt="" /></figure><span class="num">Ⅱ</span><h3 data-t="play.s2.t">光值 × 倍率</h3><p data-t="play.s2.p">每张牌、每页契页皆会提供光值、改变倍率或改写规则，光值乘以倍率便是这一手的得分。偿清守窗人的目标，方能渡过此场。</p></article>
-    <article class="step reveal"><figure class="frame"><img loading="lazy" src="media/shot-start-960.webp" data-full="media/shot-start.webp" alt="" /></figure><span class="num">Ⅲ</span><h3 data-t="play.s3.t">契页改写戒律</h3><p data-t="play.s3.p">启程择取至多三页本命契页，再于拍卖行中搜罗新页。它们依序显效，彼此共鸣，足以改写整局的算式。</p></article>
-    <article class="step reveal"><figure class="frame"><img loading="lazy" src="media/shot-auction-960.webp" data-full="media/shot-auction.webp" alt="" /></figure><span class="num">Ⅳ</span><h3 data-t="play.s4.t">午夜拍卖行</h3><p data-t="play.s4.p">渡过一关后，尚余的出牌次数皆化作余火。步入拍卖行，以余火购入契页、涤去烬痕，备战下一场试炼。</p></article>
+    <article class="step reveal"><figure class="frame clip"><video muted loop playsinline preload="none" poster="media/clip/play-hand.webp" data-src="media/clip/play-hand.mp4"></video></figure><span class="num">Ⅰ</span><h3 data-t="play.s1.t">结成牌型</h3><p data-t="play.s1.p">自八张手牌中择取至多五张：对子、顺子、同花……牌型定下这一手的基础光值与倍率。</p></article>
+    <article class="step reveal"><figure class="frame clip"><video muted loop playsinline preload="none" poster="media/clip/play-score.webp" data-src="media/clip/play-score.mp4"></video></figure><span class="num">Ⅱ</span><h3 data-t="play.s2.t">光值 × 倍率</h3><p data-t="play.s2.p">每张牌、每页契页皆会提供光值、改变倍率或改写规则，光值乘以倍率便是这一手的得分。偿清守窗人的目标，方能渡过此场。</p></article>
+    <article class="step reveal"><figure class="frame clip"><video muted loop playsinline preload="none" poster="media/clip/play-pages.webp" data-src="media/clip/play-pages.mp4"></video></figure><span class="num">Ⅲ</span><h3 data-t="play.s3.t">契页改写戒律</h3><p data-t="play.s3.p">启程择取至多三页本命契页，再于拍卖行中搜罗新页。它们依序显效，彼此共鸣，足以改写整局的算式。</p></article>
+    <article class="step reveal"><figure class="frame clip"><video muted loop playsinline preload="none" poster="media/clip/play-auction.webp" data-src="media/clip/play-auction.mp4"></video></figure><span class="num">Ⅳ</span><h3 data-t="play.s4.t">午夜拍卖行</h3><p data-t="play.s4.p">渡过一关后，尚余的出牌次数皆化作余火。步入拍卖行，以余火购入契页、涤去烬痕，备战下一场试炼。</p></article>
   </div>
 </section>
 
@@ -98,7 +99,7 @@
 
 <section class="sec chain" id="chain">
   <div class="split rev">
-    <figure class="frame reveal"><img loading="lazy" src="media/shot-loader-960.webp" data-full="media/shot-loader.webp" alt="" /></figure>
+    <figure class="frame clip reveal"><video muted loop playsinline preload="none" poster="media/clip/chain-ckbfs.webp" data-src="media/clip/chain-ckbfs.mp4"></video></figure>
     <div class="copy reveal">
       <p class="kicker" data-t="chain.kicker">链上</p>
       <h2 data-t="chain.title">整座圣堂，皆在链上</h2>
@@ -114,9 +115,20 @@
   </div>
 </section>
 
+<section class="sec proof" id="proof">
+  <div class="head reveal"><p class="kicker" data-t="proof.kicker">链上实录</p><h2 data-t="proof.title">每一步，都在测试网上真实发生过</h2><div class="gild"><i></i><b></b><i></i></div>
+    <p class="lede" data-t="proof.lede">下面的片段录自一次完整的测试网流程：JoyID 地址、线上运营方、真实交易。每段都附有交易哈希，可在区块浏览器核对。</p></div>
+  <div class="proofs">
+    <article class="proof-card reveal"><figure class="frame clip"><video muted loop playsinline preload="none" poster="media/clip/proof-record.webp" data-src="media/clip/proof-record.mp4"></video></figure><h3 data-t="proof.record.t">残卷记上链</h3><p data-t="proof.record.p">钱包签名后，整局的磁带写进交易的 witness，对局合约在链上把它重放一遍，再写下结果：九场全胜，总分 39,504。</p><div class="txs"><a class="tx" href="https://testnet.explorer.nervos.org/transaction/0x5a3238a74b268935c160341b42fd8bd30fd0943940d659e093b3a0401b0f9f25" target="_blank" rel="noopener"><span data-t="proof.tx.record">记录</span> <code>0x5a3238a7…9f25</code></a></div></article>
+    <article class="proof-card reveal"><figure class="frame clip"><video muted loop playsinline preload="none" poster="media/clip/proof-bounty.webp" data-src="media/clip/proof-bounty.mp4"></video></figure><h3 data-t="proof.bounty.t">Fiber 赏金</h3><p data-t="proof.bounty.p">运营方经 Fiber 支付 1,000 EMB，由 LSP 扣住。没有节点的玩家在链上领取，原像随之公开，Fiber 付款就此结算。</p><div class="txs"><a class="tx" href="https://testnet.explorer.nervos.org/transaction/0xfe0b32e0e325dba366b59989c1ac0c9bfe542147ba88f4f4dcc6cb4c2927c14a" target="_blank" rel="noopener"><span data-t="proof.tx.claim">领取</span> <code>0xfe0b32e0…c14a</code></a></div></article>
+    <article class="proof-card reveal"><figure class="frame clip"><video muted loop playsinline preload="none" poster="media/clip/proof-duel.webp" data-src="media/clip/proof-duel.mp4"></video></figure><h3 data-t="proof.duel.t">押卡对决</h3><p data-t="proof.duel.p">同一个种子各打一局，承诺与揭示都由对决合约重放校验。49,899 对 37,448，赢家拿走双方押上的长明烛。</p><div class="txs"><a class="tx" href="https://testnet.explorer.nervos.org/transaction/0x110b0bb18306b26bdbd310a5e6a30e69d80e6918b2d3b449d5b9003ecbb98277" target="_blank" rel="noopener"><span data-t="proof.tx.settle">结算</span> <code>0x110b0bb1…8277</code></a></div></article>
+    <article class="proof-card reveal"><figure class="frame clip"><video muted loop playsinline preload="none" poster="media/clip/proof-market.webp" data-src="media/clip/proof-market.mp4"></video></figure><h3 data-t="proof.market.t">交易所</h3><p data-t="proof.market.p">卡牌挂进 L1 上的挂单 Cell。价格不高于回购价时，运营方商店立即买下，EMB 在同一笔交易里付给卖家。</p><div class="txs"><a class="tx" href="https://testnet.explorer.nervos.org/transaction/0x2f259667e50e0c4f728447395c9189c3661dd0d2aff450e60307141d4ec134fa" target="_blank" rel="noopener"><span data-t="proof.tx.list">挂单</span> <code>0x2f259667…34fa</code></a> <a class="tx" href="https://testnet.explorer.nervos.org/transaction/0xe606121c16ae52e8f7378cfd3d188ff232f6ae9b68afa157dbce1383d1720566" target="_blank" rel="noopener"><span data-t="proof.tx.buyback">回购</span> <code>0xe606121c…0566</code></a></div></article>
+  </div>
+</section>
+
 <section class="sec chain framework" id="framework">
   <div class="split">
-    <figure class="frame reveal"><img loading="lazy" src="media/shot-framework-960.webp" data-full="media/shot-framework.webp" alt="" /></figure>
+    <figure class="frame clip reveal"><video muted loop playsinline preload="none" poster="media/clip/fw-lantern.webp" data-src="media/clip/fw-lantern.mp4"></video></figure>
     <div class="copy reveal">
       <p class="kicker" data-t="fw.kicker">游戏框架</p>
       <h2 data-t="fw.title">用数据，造你自己的长夜</h2>
