@@ -184,12 +184,16 @@ const night=(()=>{
   lastPick=time;toast='';preview()
  }
  function examine(which){
-  if(dialog||sheet||!r||fx||view!=='desk'||r.phase!==0||r.pending||!r.hand.length)return
+  // Previous / next inside the open view switches cards there: the open dialog is this one, so it is no reason to refuse,
+  // and the view is not opened again.
+  const switching=dialog==='inspect'&&!!loupe
+  if((dialog&&!switching)||sheet||!r||fx||view!=='desk'||r.phase!==0||r.pending||!r.hand.length)return
   const a=list(),i=(which+a.length)%a.length,c=a[i],id=face(c)
   const paint=portrait(id,464,wardrobe)
   loupe={i,c:id,blind:false,yaw:-.28,tip:.115,from:-.28,target:-.28,opened:now,turned:-10000,manual:false,drag:null,
    total:a.length,note:[F.seal(c[3]),F.effect(c[3]),warn(c)].filter(Boolean).join(' · '),paint:(...args)=>decorate(paint(...args),c,warn(c),true)}
-  pop('inspect');audio('swish')
+  if(!switching)pop('inspect')
+  audio('swish')
  }
  function pageArt(id,x,y,w,h=w,parallax=0,tilt=0){
   const im=I['folios'+(id>>4)]

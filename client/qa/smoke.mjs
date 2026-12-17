@@ -35,7 +35,7 @@ const doc={documentElement:{},addEventListener(){},createElement:el,querySelecto
 let fakeTime=2000
 const idle=[]
 const env={performance:{now:()=>fakeTime},document:doc,window:{addEventListener(){},AudioContext:Mixer,setTimeout,requestIdleCallback:fn=>idle.push(fn)},Audio:Music,localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},requestAnimationFrame:fn=>loop=fn,Image,innerWidth:1440,innerHeight:900,devicePixelRatio:1,matchMedia:()=>({matches:false})}
-const state=Function(...Object.keys(env),code+'\nreturn ()=>({night,ledgerVM,wallet,s,screen,chosen,preview,wardrobe,owns:wallet.owns,fxBank,mute,voices,orchestra,scorePlan,fxMode,musicOn,hover,shown:shownHand,painters})')(...Object.values(env))
+const state=Function(...Object.keys(env),code+'\nreturn ()=>({loupe,night,ledgerVM,wallet,s,screen,chosen,preview,wardrobe,owns:wallet.owns,fxBank,mute,voices,orchestra,scorePlan,fxMode,musicOn,hover,shown:shownHand,painters})')(...Object.values(env))
 let timer;await Promise.race([ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Boot failed')),12000)})]);clearTimeout(timer)
 loop(2000)
 const press=k=>find('#hits').children.find(b=>b.dataset.k===k).onclick()
@@ -53,7 +53,9 @@ const [id]=night.selected,points=night.probe.value
 key('r');key('t')
 assert.deepEqual(night.selected,[id])
 assert.equal(night.probe.value,points)
-key('i');choose('inspectNext');choose('cancel');key('enter');frame(2400)
+key('i');const opened=state().loupe.i;choose('inspectNext')
+// Next, inside the open view, shows the next card (the open dialog once refused it).
+assert.equal(state().loupe.i,(opened+1)%state().loupe.total);choose('cancel');key('enter');frame(2400)
 assert.equal(night.state.total,points)
 assert(!night.moving)
 if(night.state.phase===0){
