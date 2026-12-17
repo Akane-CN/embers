@@ -3321,7 +3321,7 @@
   "id": "G0554",
   "where": "src/sculpt.js:116",
   "zh": "弃置  ",
-  "en": "Draw  "
+  "en": "Discard  "
  },
  {
   "id": "G0555",
@@ -3333,7 +3333,7 @@
   "id": "G0556",
   "where": "src/sculpt.js:119",
   "zh": "增弃 3E",
-  "en": "Discard 3E"
+  "en": "Discard +1 3E"
  },
  {
   "id": "G0557",
@@ -6339,7 +6339,7 @@
   "id": "W-hero.fast",
   "where": "site/index.html · site/site.js",
   "zh": "快速版本",
-  "en": "Quick copy"
+  "en": "Fast load"
  },
  {
   "id": "W-trailer.kicker",
@@ -6416,8 +6416,8 @@
  {
   "id": "W-play.s2.p",
   "where": "site/index.html · site/site.js",
-  "zh": "每张牌、每页契页皆会添上光值或倍率，两者相乘便是这一手的得分。偿清守窗人的目标，方能渡过此场。",
-  "en": "Every card and every page adds light or mult, and the two multiply into the hand's score. Reach the Warden's target and the fight is won."
+  "zh": "每张牌、每页契页皆会提供光值、改变倍率或改写规则，光值乘以倍率便是这一手的得分。偿清守窗人的目标，方能渡过此场。",
+  "en": "Every card and every page adds light, shifts mult, or bends rules, and light times mult makes the hand's score. Reach the Warden's target and the fight is won."
  },
  {
   "id": "W-play.s3.t",
@@ -6428,8 +6428,8 @@
  {
   "id": "W-play.s3.p",
   "where": "site/index.html · site/site.js",
-  "zh": "启程择取三页本命契页，再于拍卖行中搜罗新页。它们依序显效，彼此共鸣，足以改写整局的算式。",
-  "en": "Choose three pages to start, and buy more at auction. They take effect in order, and together they rewrite how a run adds up."
+  "zh": "启程择取至多三页本命契页，再于拍卖行中搜罗新页。它们依序显效，彼此共鸣，足以改写整局的算式。",
+  "en": "Choose up to three starting pages, and buy more at auction. They take effect in order, and together they rewrite how a run adds up."
  },
  {
   "id": "W-play.s4.t",
@@ -6464,8 +6464,8 @@
  {
   "id": "W-modes.m1.p",
   "where": "site/index.html · site/site.js",
-  "zh": "三夜九场的完整朝圣。藏家的咒印、守窗人的封印，渡尽第九场后，更有无尽永夜相候。",
-  "en": "The full journey: three nights, nine fights. Curses, the Raven Hoarder, the Wardens' seals, and past the ninth, the endless night."
+  "zh": "三夜九场的完整长夜。鸦面藏家的咒印、守窗人的封印，渡尽第九场后，更有无尽永夜相候。",
+  "en": "The full journey: three nights, nine fights. The Raven Hoarder’s curses, the Wardens' seals, and past the ninth, the endless night."
  },
  {
   "id": "W-modes.m2.t",
@@ -6476,8 +6476,8 @@
  {
   "id": "W-modes.m2.p",
   "where": "site/index.html · site/site.js",
-  "zh": "九场试炼、三位守窗人、午夜拍卖行。规则与链上对局无异，随时入局。",
-  "en": "Nine fights, three Wardens, the midnight auction. The same rules as a run on chain, ready whenever you are."
+  "zh": "九场试炼、三位守窗人、午夜拍卖行，第九场后即终局。规则与链上对局无异，随时入局。",
+  "en": "Nine fights, three Wardens, the midnight auction, ending after the ninth. Same rules as a run on chain, ready whenever you are."
  },
  {
   "id": "W-modes.m3.t",
@@ -6500,8 +6500,8 @@
  {
   "id": "W-modes.m4.p",
   "where": "site/index.html · site/site.js",
-  "zh": "两位旅人共赴同一种子，于链上承诺、揭示、定胜，以契页为注。",
-  "en": "Two players play the same seed, commit, reveal and settle on chain, with cards at stake."
+  "zh": "两位旅人共赴同一种子，于链上承诺、揭示、定胜，以本命契页为注。",
+  "en": "Two players play the same seed, commit, reveal and settle on chain, with Ledger cards at stake."
  },
  {
   "id": "W-modes.m5.t",
@@ -6572,8 +6572,8 @@
  {
   "id": "W-chain.p3.p",
   "where": "site/index.html · site/site.js",
-  "zh": "全部 274 个文件存于 CKBFS，点「踏入圣堂」后逐笔从区块读出、校验指纹再运行。",
-  "en": "All 274 files live in CKBFS. Press Play and they are read block by block, checked against their fingerprints, and run."
+  "zh": "全部游戏文件存于 CKBFS，点「踏入圣堂」后逐笔从链上读出、校验指纹再运行。",
+  "en": "Every game file lives in CKBFS. Press Play and they are read a transaction at a time, checked against their fingerprints, and run."
  },
  {
   "id": "W-chain.p4.t",
@@ -6584,8 +6584,8 @@
  {
   "id": "W-chain.p4.p",
   "where": "site/index.html · site/site.js",
-  "zh": "本地练习、长夜契约、入夜指引都不需要钱包。",
-  "en": "Practice, Nocturne and the tutorial need no wallet."
+  "zh": "经典快局、长夜契约、入夜指引都不需要钱包。",
+  "en": "Classic, Nocturne and the tutorial need no wallet."
  },
  {
   "id": "W-chain.note",
@@ -6602,14 +6602,14 @@
  {
   "id": "W-fw.title",
   "where": "site/index.html · site/site.js",
-  "zh": "用数据，铸你自己的长夜",
-  "en": "Forge your own long night, from data"
+  "zh": "用数据，造你自己的长夜",
+  "en": "Forge your own night from data"
  },
  {
   "id": "W-fw.lede",
   "where": "site/index.html · site/site.js",
-  "zh": "余烬本身就是一个「游戏包」。换一套数值、机制、文字与美术，便是另一款同类游戏，无需改动一行代码。",
-  "en": "Embers itself is a game pack. Bring other numbers, mechanics, words and art, and you have another game of the same kind, without changing a line of code."
+  "zh": "余烬本身就是一个「游戏包」。换一套数值、词表内的机制、文字与美术，无需改动一行代码，便是另一款同类游戏。",
+  "en": "Embers itself is a game pack. Swap in your own numbers, mechanics, copy, and art to build a new game in the same genre—without changing a line of code."
  },
  {
   "id": "W-fw.p1.t",
@@ -6621,7 +6621,7 @@
   "id": "W-fw.p1.p",
   "where": "site/index.html · site/site.js",
   "zh": "起始余火、牌型表、九场账额、添火与增弃的耗费、利息、拍卖概率，全都写在 JSON 里。",
-  "en": "Starting fire, the hand table, the nine Dues, what Stoke and an extra discard cost, interest, the auction's odds: all in JSON."
+  "en": "Starting fire, the hand table, the nine targets, costs for stoking and extra discards, interest, and auction odds: all in JSON."
  },
  {
   "id": "W-fw.p2.t",
@@ -6632,32 +6632,32 @@
  {
   "id": "W-fw.p2.p",
   "where": "site/index.html · site/site.js",
-  "zh": "每张契页都以「何时 · 是否 · 做什么」写成；规则文件写错一字，构建便会指出是哪张卡、哪一栏。",
-  "en": "Every page is written as when, whether, what. Misspell a word in a rules file and the build names the card and the field."
+  "zh": "每页契页都以「时机 · 条件 · 效果」写成；字段或词表写错，构建便会指出是哪一页、哪一栏。",
+  "en": "Every page is written as trigger, condition, effect. Typo a field or keyword in a rules file and the build names the page and field."
  },
  {
   "id": "W-fw.p3.t",
   "where": "site/index.html · site/site.js",
   "zh": "素材按名替换",
-  "en": "Art by file name"
+  "en": "Assets by file name"
  },
  {
   "id": "W-fw.p3.p",
   "where": "site/index.html · site/site.js",
-  "zh": "放入同名的图片与音乐即可替换；中英日三语文字、术语替换（如「余火」改作「灯油」）亦在包内。",
-  "en": "Drop in pictures and music under the names they replace. Texts in Chinese, English and Japanese, and terms (fire becomes oil), live in the pack."
+  "zh": "放入同名的图片与音乐即可替换；中英日三语文字与术语替换（如「余火」→「灯油」）也都写在包里。",
+  "en": "Drop in images and audio with matching file names. Trilingual copy and term overrides (e.g. “fire” → “lamp oil”) live in the pack too."
  },
  {
   "id": "W-fw.p4.t",
   "where": "site/index.html · site/site.js",
   "zh": "一条命令，从规则到网页",
-  "en": "One command, from rules to page"
+  "en": "One command, from rules to playable site"
  },
  {
   "id": "W-fw.p4.p",
   "where": "site/index.html · site/site.js",
   "zh": "构建引擎、让机器人在每个难度下试玩、生成页面，一步完成；还会核对卡面上的数字与规则是否一致。",
-  "en": "It builds the engine, lets the bots play every difficulty, and builds the page, and checks that the numbers on the cards are the rules'."
+  "en": "Builds the engine, runs bot playtests across every difficulty, generates the site, and verifies that card text matches the rule values."
  },
  {
   "id": "W-fw.demo",
@@ -6674,8 +6674,8 @@
  {
   "id": "W-fw.note",
   "where": "site/index.html · site/site.js",
-  "zh": "《灯市夜话》是框架的示例：约 100 行 JSON 与三张图，建立在余烬之上。",
-  "en": "Lantern Fair is the framework's example: about 100 lines of JSON and three pictures, built on Embers."
+  "zh": "《灯市夜话》是框架的示例：约 100 行 JSON 与三张图，基于余烬构建。",
+  "en": "Lantern Fair is a framework sample: about 100 lines of JSON and three images, built on Embers."
  },
  {
   "id": "W-gallery.kicker",
@@ -6734,8 +6734,8 @@
  {
   "id": "W-faq.a1",
   "where": "site/index.html · site/site.js",
-  "zh": "本地练习、长夜契约、入夜指引都不需要。上链对局、对决和卡面购买需要一个 CKB 钱包，例如 JoyID 或 MetaMask。",
-  "en": "Not for practice, Nocturne or the tutorial. Runs on chain, duels and card sets need a CKB wallet such as JoyID or MetaMask."
+  "zh": "经典快局、长夜契约、入夜指引都不需要。上链对局、对决和卡面购买需要一个 CKB 钱包，例如 JoyID 或 MetaMask。",
+  "en": "Not for Classic, Nocturne or the tutorial. Runs on chain, duels and card sets need a CKB wallet such as JoyID or MetaMask."
  },
  {
   "id": "W-faq.q2",
@@ -6758,8 +6758,8 @@
  {
   "id": "W-faq.a3",
   "where": "site/index.html · site/site.js",
-  "zh": "游戏是从 CKB 区块链上一笔一笔读出来的，每个文件都要校验指纹。读过的文件会缓存，下次几乎立即打开。也可以先玩快速版本。",
-  "en": "The game is read from the CKB blockchain a transaction at a time, and every file's fingerprint is checked. What has been read is cached, so the next visit opens almost at once. The quick copy is there too."
+  "zh": "游戏是从 CKB 区块链上一笔一笔读出来的，每个文件都要校验指纹。读过的文件会缓存，下次几乎立即打开。也可以先玩高速版。",
+  "en": "The game is read from the CKB blockchain a transaction at a time, and every file's fingerprint is checked. What has been read is cached, so the next visit opens almost at once. Fast load is there too."
  },
  {
   "id": "W-faq.q4",
@@ -6836,8 +6836,8 @@
  {
   "id": "L-hosted",
   "where": "game/public/ckbfs/loader.js",
-  "zh": "快速版本",
-  "en": "Quick copy"
+  "zh": "高速版",
+  "en": "Fast load"
  },
  {
   "id": "L-docs",

@@ -113,10 +113,10 @@ function deskHUD(v,goal,rolling,r,tut,curse,ci,total,resolving,elapsed,strike){
  art('fire',273,95,41,41,1,true);txt(t('余火','Fire'),318,95,17,pale);txt(s.e+' E',389,95,27,gold,86)
  rule(339,118,170,false)
  txt(t('出牌  ','Play  ')+s.hands,291,140,19,bone,84)
- txt(t('弃置  ','Draw  ')+s.dis,386,140,19,ice,83)
+ txt(t('弃置  ','Discard  ')+s.dis,386,140,19,ice,83)
  if(!tut){
   link('extra',t('续手 5E','Hand 5E'),291,179,91,45,16)
-  link('stoke',t('增弃 3E','Discard 3E'),387,179,91,45,16)
+  link('stoke',t('增弃 3E','Discard +1 3E'),387,179,91,45,16)
  }else txt(t('指引限定资材','Tutorial limits'),339,179,16,gold)
  const preview=resolving&&(motion.shown||elapsed>=motion.countAt)?motion.score:v
  txt(preview?.hidden?t('暗牌','Veiled'):preview?type(preview.t):t('本手预估','Preview'),941,92,20,gold)

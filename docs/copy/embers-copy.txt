@@ -1286,7 +1286,7 @@
 [G0254]　位置：src/night.js:792
 中：烬 金 拍 卖 行
 英：A S H   A U C T I O N
-日：燼 金 オ ー ク シ ョ ン
+日：燼 金 の 競 売
 
 [G0255]　位置：src/night.js:793
 中：轻触契页以调序或典当；当你离去时，藏家将攫走余下最贵重的一页。
@@ -2785,7 +2785,7 @@
 
 [G0554]　位置：src/sculpt.js:116
 中：弃置  
-英：Draw  
+英：Discard  
 日：捨てる  
 
 [G0555]　位置：src/sculpt.js:118
@@ -2795,7 +2795,7 @@
 
 [G0556]　位置：src/sculpt.js:119
 中：增弃 3E
-英：Discard 3E
+英：Discard +1 3E
 日：捨て追加 3E
 
 [G0557]　位置：src/sculpt.js:120
@@ -5318,8 +5318,8 @@
 
 [W-hero.fast]　位置：site/index.html · site/site.js
 中：快速版本
-英：Quick copy
-日：簡易版
+英：Fast load
+日：高速版
 
 [W-trailer.kicker]　位置：site/index.html · site/site.js
 中：预告片
@@ -5374,7 +5374,7 @@
 [W-play.s1.p]　位置：site/index.html · site/site.js
 中：自八张手牌中择取至多五张：对子、顺子、同花……牌型定下这一手的基础光值与倍率。
 英：Pick up to five of your eight cards: a pair, a straight, a flush… The hand sets this play's base light and mult.
-日：八枚の手札から最大五枚を選ぶ。ペア、ストレート、フラッシュ……役がこの手の基礎光値と倍率を決める。
+日：八枚の手札から最大五枚を選ぶ。ワンペア、ストレート、フラッシュ……役がこの手の基本光値と倍率を決める。
 
 [W-play.s2.t]　位置：site/index.html · site/site.js
 中：光值 × 倍率
@@ -5382,9 +5382,9 @@
 日：光値 × 倍率
 
 [W-play.s2.p]　位置：site/index.html · site/site.js
-中：每张牌、每页契页皆会添上光值或倍率，两者相乘便是这一手的得分。偿清守窗人的目标，方能渡过此场。
-英：Every card and every page adds light or mult, and the two multiply into the hand's score. Reach the Warden's target and the fight is won.
-日：札と契頁が光値や倍率を加え、二つを掛け合わせたものがこの手の得点。守窓人の目標に届けば勝ちとなる。
+中：每张牌、每页契页皆会提供光值、改变倍率或改写规则，光值乘以倍率便是这一手的得分。偿清守窗人的目标，方能渡过此场。
+英：Every card and every page adds light, shifts mult, or bends rules, and light times mult makes the hand's score. Reach the Warden's target and the fight is won.
+日：札と契頁が光値や倍率を加え、ルールを曲げ、二つを掛け合わせたものがこの手の得点。守窓人の目標に届けば勝ちとなる。
 
 [W-play.s3.t]　位置：site/index.html · site/site.js
 中：契页改写戒律
@@ -5392,19 +5392,19 @@
 日：契頁が戒律を書き換える
 
 [W-play.s3.p]　位置：site/index.html · site/site.js
-中：启程择取三页本命契页，再于拍卖行中搜罗新页。它们依序显效，彼此共鸣，足以改写整局的算式。
-英：Choose three pages to start, and buy more at auction. They take effect in order, and together they rewrite how a run adds up.
-日：最初に三枚の契頁を選び、競売でさらに加える。順に効果を発揮し、その組み合わせが一局の計算を書き換える。
+中：启程择取至多三页本命契页，再于拍卖行中搜罗新页。它们依序显效，彼此共鸣，足以改写整局的算式。
+英：Choose up to three starting pages, and buy more at auction. They take effect in order, and together they rewrite how a run adds up.
+日：最初に最大三枚の契頁を選び、競売でさらに加える。順に効果を発揮し、その組み合わせが一局の計算を書き換える。
 
 [W-play.s4.t]　位置：site/index.html · site/site.js
 中：午夜拍卖行
 英：The midnight auction
-日：燼金の競売
+日：煉金の競売
 
 [W-play.s4.p]　位置：site/index.html · site/site.js
 中：渡过一关后，尚余的出牌次数皆化作余火。步入拍卖行，以余火购入契页、涤去烬痕，备战下一场试炼。
 英：Plays you did not need become fire. At auction, spend it on pages and on clearing Cinder Marks before the next fight.
-日：使わなかった手番は余火となる。競売で余火を投じて契頁を買い、燼痕を祓って次の戦いに備えよ。
+日：渡過した戦いで使わなかった手番は余火となる。競売で余火を投じて契頁を買い、燼痕を祓って次の戦いに備える。
 
 [W-modes.kicker]　位置：site/index.html · site/site.js
 中：模式
@@ -5422,9 +5422,9 @@
 日：長夜の契約
 
 [W-modes.m1.p]　位置：site/index.html · site/site.js
-中：三夜九场的完整朝圣。藏家的咒印、守窗人的封印，渡尽第九场后，更有无尽永夜相候。
-英：The full journey: three nights, nine fights. Curses, the Raven Hoarder, the Wardens' seals, and past the ninth, the endless night.
-日：三夜九戦の旅。呪印、鴉面の蒐集家、守窓人の封印、そして九戦の先には永夜が待つ。
+中：三夜九场的完整长夜。鸦面藏家的咒印、守窗人的封印，渡尽第九场后，更有无尽永夜相候。
+英：The full journey: three nights, nine fights. The Raven Hoarder’s curses, the Wardens' seals, and past the ninth, the endless night.
+日：三夜九戦の旅。鴉面の蒐集家の呪印、守窓人の封印、そして九戦の先には永夜が待つ。
 
 [W-modes.m2.t]　位置：site/index.html · site/site.js
 中：经典快局
@@ -5432,9 +5432,9 @@
 日：クラシック
 
 [W-modes.m2.p]　位置：site/index.html · site/site.js
-中：九场试炼、三位守窗人、午夜拍卖行。规则与链上对局无异，随时入局。
-英：Nine fights, three Wardens, the midnight auction. The same rules as a run on chain, ready whenever you are.
-日：九戦、三人の守窓人、真夜中の競売。オンチェーン対局と同じルールで、すぐに遊べる。
+中：九场试炼、三位守窗人、午夜拍卖行，第九场后即终局。规则与链上对局无异，随时入局。
+英：Nine fights, three Wardens, the midnight auction, ending after the ninth. Same rules as a run on chain, ready whenever you are.
+日：九戦、三人の守窓人、真夜中の競売、第九戦で終局。オンチェーン対局と同じルールで、すぐに遊べる。
 
 [W-modes.m3.t]　位置：site/index.html · site/site.js
 中：朝圣 · CKB
@@ -5452,9 +5452,9 @@
 日：神選の試練 · PvP
 
 [W-modes.m4.p]　位置：site/index.html · site/site.js
-中：两位旅人共赴同一种子，于链上承诺、揭示、定胜，以契页为注。
-英：Two players play the same seed, commit, reveal and settle on chain, with cards at stake.
-日：二人が同じシードで遊び、チェーン上でコミット、公開、精算する。賭けるのは札。
+中：两位旅人共赴同一种子，于链上承诺、揭示、定胜，以本命契页为注。
+英：Two players play the same seed, commit, reveal and settle on chain, with Ledger cards at stake.
+日：二人が同じシードで遊び、チェーン上でコミット、公開、精算する。賭けるのは本命契頁。
 
 [W-modes.m5.t]　位置：site/index.html · site/site.js
 中：卡面工坊
@@ -5504,7 +5504,7 @@
 [W-chain.p2.p]　位置：site/index.html · site/site.js
 中：契页与卡面是你钱包里的链上资产，可以交易、对决、收藏。
 英：Pages and card sets are assets in your wallet, to trade, to stake in a duel, to keep.
-日：契頁とカードセットはウォレットの中のオンチェーン資産。交換も、対決の賭けも、収集もできる。
+日：契頁とカードセットはウォレットの中のオンチェーン資産。取引も、対決の賭けも、収集もできる。
 
 [W-chain.p3.t]　位置：site/index.html · site/site.js
 中：网站本身亦在链上
@@ -5512,9 +5512,9 @@
 日：サイトそのものもチェーン上に
 
 [W-chain.p3.p]　位置：site/index.html · site/site.js
-中：全部 274 个文件存于 CKBFS，点「踏入圣堂」后逐笔从区块读出、校验指纹再运行。
-英：All 274 files live in CKBFS. Press Play and they are read block by block, checked against their fingerprints, and run.
-日：274 個のファイルすべてが CKBFS にある。「聖堂へ」を押すと、ブロックから一件ずつ読み出し、指紋を照合して動かす。
+中：全部游戏文件存于 CKBFS，点「踏入圣堂」后逐笔从链上读出、校验指纹再运行。
+英：Every game file lives in CKBFS. Press Play and they are read a transaction at a time, checked against their fingerprints, and run.
+日：ゲームファイルはすべて CKBFS にある。「聖堂へ」を押すと、一件ずつ読み出し、指紋を照合して動かす。
 
 [W-chain.p4.t]　位置：site/index.html · site/site.js
 中：不用钱包亦能入局
@@ -5522,9 +5522,9 @@
 日：ウォレットなしでも遊べる
 
 [W-chain.p4.p]　位置：site/index.html · site/site.js
-中：本地练习、长夜契约、入夜指引都不需要钱包。
-英：Practice, Nocturne and the tutorial need no wallet.
-日：練習、長夜の契約、入夜の導きにウォレットは要らない。
+中：经典快局、长夜契约、入夜指引都不需要钱包。
+英：Classic, Nocturne and the tutorial need no wallet.
+日：クラシック、長夜の契約、入夜の導きにウォレットは要らない。
 
 [W-chain.note]　位置：site/index.html · site/site.js
 中：目前运行在 CKB 测试网，测试币没有价值。
@@ -5537,14 +5537,14 @@
 日：ゲームフレームワーク
 
 [W-fw.title]　位置：site/index.html · site/site.js
-中：用数据，铸你自己的长夜
-英：Forge your own long night, from data
-日：データで、あなた自身の長夜を鍛える
+中：用数据，造你自己的长夜
+英：Forge your own night from data
+日：データで、自分だけの長夜を創る
 
 [W-fw.lede]　位置：site/index.html · site/site.js
-中：余烬本身就是一个「游戏包」。换一套数值、机制、文字与美术，便是另一款同类游戏，无需改动一行代码。
-英：Embers itself is a game pack. Bring other numbers, mechanics, words and art, and you have another game of the same kind, without changing a line of code.
-日：余燼そのものがひとつの「ゲームパック」。数値・仕組み・文字・美術を差し替えれば、コードを一行も変えずに同種の別のゲームになる。
+中：余烬本身就是一个「游戏包」。换一套数值、词表内的机制、文字与美术，无需改动一行代码，便是另一款同类游戏。
+英：Embers itself is a game pack. Swap in your own numbers, mechanics, copy, and art to build a new game in the same genre—without changing a line of code.
+日：余燼そのものがひとつの「ゲームパック」。数値・仕組み・文字・美術を差し替えれば、コードを一行も変えずに別のゲームとして動く。
 
 [W-fw.p1.t]　位置：site/index.html · site/site.js
 中：数值即数据
@@ -5553,7 +5553,7 @@
 
 [W-fw.p1.p]　位置：site/index.html · site/site.js
 中：起始余火、牌型表、九场账额、添火与增弃的耗费、利息、拍卖概率，全都写在 JSON 里。
-英：Starting fire, the hand table, the nine Dues, what Stoke and an extra discard cost, interest, the auction's odds: all in JSON.
+英：Starting fire, the hand table, the nine targets, costs for stoking and extra discards, interest, and auction odds: all in JSON.
 日：初期の余火、役の表、九戦の目標、添火と捨て追加の費用、利息、オークションの確率。すべて JSON に書く。
 
 [W-fw.p2.t]　位置：site/index.html · site/site.js
@@ -5562,29 +5562,29 @@
 日：仕組みは語彙
 
 [W-fw.p2.p]　位置：site/index.html · site/site.js
-中：每张契页都以「何时 · 是否 · 做什么」写成；规则文件写错一字，构建便会指出是哪张卡、哪一栏。
-英：Every page is written as when, whether, what. Misspell a word in a rules file and the build names the card and the field.
-日：契頁はどれも「いつ・もし・何を」で書く。ルールファイルの綴りを誤れば、ビルドがどのカードのどの欄かを示す。
+中：每页契页都以「时机 · 条件 · 效果」写成；字段或词表写错，构建便会指出是哪一页、哪一栏。
+英：Every page is written as trigger, condition, effect. Typo a field or keyword in a rules file and the build names the page and field.
+日：契頁はどれも「契機・条件・効果」で書く。項目名や語彙を書き誤れば、ビルドがどの契頁のどの欄かを示す。
 
 [W-fw.p3.t]　位置：site/index.html · site/site.js
 中：素材按名替换
-英：Art by file name
+英：Assets by file name
 日：素材はファイル名で差し替え
 
 [W-fw.p3.p]　位置：site/index.html · site/site.js
-中：放入同名的图片与音乐即可替换；中英日三语文字、术语替换（如「余火」改作「灯油」）亦在包内。
-英：Drop in pictures and music under the names they replace. Texts in Chinese, English and Japanese, and terms (fire becomes oil), live in the pack.
-日：同じ名前の画像と音楽を置けば差し替わる。中・英・日の文字や用語の置き換え（余火を灯油に）もパックの中にある。
+中：放入同名的图片与音乐即可替换；中英日三语文字与术语替换（如「余火」→「灯油」）也都写在包里。
+英：Drop in images and audio with matching file names. Trilingual copy and term overrides (e.g. “fire” → “lamp oil”) live in the pack too.
+日：同じ名前の画像と音楽を置けば差し替わる。中・英・日の文字や用語の置き換え（「余火」を「灯油」にするなど）もパックに含まれる。
 
 [W-fw.p4.t]　位置：site/index.html · site/site.js
 中：一条命令，从规则到网页
-英：One command, from rules to page
-日：コマンドひとつで、ルールからページまで
+英：One command, from rules to playable site
+日：コマンドひとつで、ルールから公開ページまで
 
 [W-fw.p4.p]　位置：site/index.html · site/site.js
 中：构建引擎、让机器人在每个难度下试玩、生成页面，一步完成；还会核对卡面上的数字与规则是否一致。
-英：It builds the engine, lets the bots play every difficulty, and builds the page, and checks that the numbers on the cards are the rules'.
-日：エンジンを作り、ボットに各難度を遊ばせ、ページを作る。カードの数字がルールと一致するかも確かめる。
+英：Builds the engine, runs bot playtests across every difficulty, generates the site, and verifies that card text matches the rule values.
+日：エンジンを構築し、全難度でボット試遊を回し、ページを生成。カード表記の数値とルールの一致まで検証する。
 
 [W-fw.demo]　位置：site/index.html · site/site.js
 中：试玩《灯市夜话》
@@ -5597,9 +5597,9 @@
 日：フレームワークの手引きを読む
 
 [W-fw.note]　位置：site/index.html · site/site.js
-中：《灯市夜话》是框架的示例：约 100 行 JSON 与三张图，建立在余烬之上。
-英：Lantern Fair is the framework's example: about 100 lines of JSON and three pictures, built on Embers.
-日：『灯市夜話』はフレームワークの作例。約 100 行の JSON と三枚の絵で、余燼の上に作られている。
+中：《灯市夜话》是框架的示例：约 100 行 JSON 与三张图，基于余烬构建。
+英：Lantern Fair is a framework sample: about 100 lines of JSON and three images, built on Embers.
+日：『灯市夜話』はフレームワークの作例。約 100 行の JSON と三枚の画像で、余燼をベースに作られている。
 
 [W-gallery.kicker]　位置：site/index.html · site/site.js
 中：画廊
@@ -5647,9 +5647,9 @@
 日：ウォレットは必要？
 
 [W-faq.a1]　位置：site/index.html · site/site.js
-中：本地练习、长夜契约、入夜指引都不需要。上链对局、对决和卡面购买需要一个 CKB 钱包，例如 JoyID 或 MetaMask。
-英：Not for practice, Nocturne or the tutorial. Runs on chain, duels and card sets need a CKB wallet such as JoyID or MetaMask.
-日：練習、長夜の契約、入夜の導きには不要です。オンチェーン対局、対決、カードセットの購入には JoyID や MetaMask などの CKB ウォレットが必要です。
+中：经典快局、长夜契约、入夜指引都不需要。上链对局、对决和卡面购买需要一个 CKB 钱包，例如 JoyID 或 MetaMask。
+英：Not for Classic, Nocturne or the tutorial. Runs on chain, duels and card sets need a CKB wallet such as JoyID or MetaMask.
+日：クラシック、長夜の契約、入夜の導きには不要です。オンチェーン対局、対決、カードセットの購入には JoyID や MetaMask などの CKB ウォレットが必要です。
 
 [W-faq.q2]　位置：site/index.html · site/site.js
 中：要花钱吗？
@@ -5667,9 +5667,9 @@
 日：初回に数秒かかるのはなぜ？
 
 [W-faq.a3]　位置：site/index.html · site/site.js
-中：游戏是从 CKB 区块链上一笔一笔读出来的，每个文件都要校验指纹。读过的文件会缓存，下次几乎立即打开。也可以先玩快速版本。
-英：The game is read from the CKB blockchain a transaction at a time, and every file's fingerprint is checked. What has been read is cached, so the next visit opens almost at once. The quick copy is there too.
-日：ゲームは CKB ブロックチェーンから一件ずつ読み出され、すべてのファイルの指紋を照合しているからです。読んだファイルはキャッシュされ、次回はほぼすぐに開きます。簡易版もあります。
+中：游戏是从 CKB 区块链上一笔一笔读出来的，每个文件都要校验指纹。读过的文件会缓存，下次几乎立即打开。也可以先玩高速版。
+英：The game is read from the CKB blockchain a transaction at a time, and every file's fingerprint is checked. What has been read is cached, so the next visit opens almost at once. Fast load is there too.
+日：ゲームは CKB ブロックチェーンから一件ずつ読み出され、すべてのファイルの指紋を照合しているからです。読んだファイルはキャッシュされ、次回はほぼすぐに開きます。高速版もあります。
 
 [W-faq.q4]　位置：site/index.html · site/site.js
 中：手机能玩吗？
@@ -5735,9 +5735,9 @@
 日：公式サイト
 
 [L-hosted]　位置：game/public/ckbfs/loader.js
-中：快速版本
-英：Quick copy
-日：簡易版
+中：高速版
+英：Fast load
+日：高速版
 
 [L-docs]　位置：game/public/ckbfs/loader.js
 中：原理

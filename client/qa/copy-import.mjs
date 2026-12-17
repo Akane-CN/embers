@@ -2,7 +2,7 @@
 // against the export it was edited from (the base), so an entry that was not touched changes nothing, and every
 // changed text is written where that text lives: the t(zh, en) pairs, the Japanese dictionary, the pages and
 // curses, the card titles, the official site and the CKBFS loader. Numbers in a changed text must stay the same.
-//   cd client && node qa/copy-import.mjs edited.txt [../docs/copy/embers-copy.txt]  (then re-run copy-export)
+//   cd client && node qa/copy-import.mjs edited.txt [../docs/copy/embers-copy.txt] [--allow ID,…]  (then re-run copy-export)
 // The game's texts are written where they live: the t(zh, en) pairs in the code; the cards' texts, the Japanese and
 // the card titles in the pack (PACK, default packs/embers: client/content.json, strings.json, cards.json).
 import fs from 'node:fs'
@@ -11,7 +11,10 @@ import { loadPack, writeCards, writeContent, writeStrings } from '../pack.mjs'
 // The pack the edit goes into (PACK, default packs/embers): its own client files are rewritten.
 const P = loadPack(), own = (f, empty) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : empty)
 
-const [edited, baseFile = '../docs/copy/embers-copy.txt'] = process.argv.slice(2)
+// --allow ID,ID: entries whose numbers may change (a count in a sentence, not a rule's number).
+const argv = process.argv.slice(2), at = argv.indexOf('--allow')
+const allowed = new Set(at >= 0 ? argv.splice(at, 2)[1].split(',') : [])
+const [edited, baseFile = '../docs/copy/embers-copy.txt'] = argv
 if (!edited) { console.error('usage: node qa/copy-import.mjs edited.txt [base.txt]'); process.exit(2) }
 const parse = (f) => {
   const d = new Map(); let cur = null
@@ -30,7 +33,7 @@ for (const [id, b] of base) {
   const e = next.get(id); if (!e) { problems.push(`${id}: missing from the edited file`); continue }
   const c = { id, old: b, now: { zh: e.zh ?? b.zh, en: e.en ?? b.en, ja: e.ja ?? b.ja } }
   if (['zh', 'en', 'ja'].every((f) => c.now[f] === b[f])) continue
-  for (const f of ['zh', 'en', 'ja']) if (c.now[f] !== b[f] && nums(c.now[f]) !== nums(b[f])) problems.push(`${id} ${f}: numbers changed (${b[f]} → ${c.now[f]})`)
+  for (const f of ['zh', 'en', 'ja']) if (c.now[f] !== b[f] && nums(c.now[f]) !== nums(b[f]) && !allowed.has(id)) problems.push(`${id} ${f}: numbers changed (${b[f]} → ${c.now[f]})`)
   changes.push(c)
 }
 for (const id of next.keys()) if (!base.has(id)) problems.push(`${id}: not in the base export`)
