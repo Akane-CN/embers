@@ -160,7 +160,7 @@ type Store = {
   /** Fiber bounties: off until the player registers this wallet with the LSP. */
   fiber: { state: "off" | "connecting" | "ready" | "error"; receiverId?: string; node?: string; error?: string; warning?: string; bounties: BountyView[] };
   /** The card market: offers on the operator's board, and what this page is doing about each. */
-  market: { offers: MarketOffer[]; status: Record<string, string>; error?: string; shop?: { lockHash: string; buyBack: string[]; sell: string[] } };
+  market: { offers: MarketOffer[]; status: Record<string, string>; error?: string; shop?: { lockHash: string; buyBack: string[]; sell: string[]; fiber?: boolean } };
   /** Cosmetic ids this wallet holds (read from L1 against the operator's catalog). */
   ownedCosmetics: number[];
   set: (p: Partial<Store>) => void;

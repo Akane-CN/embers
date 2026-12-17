@@ -87,6 +87,8 @@ function state() {
     fiber: s.fiber,
     cosmetics: s.ownedCosmetics,
     toast: s.toast,
+    /** The player's own Fiber node (its RPC URL), if set: it pays Fiber purchases and receives bounties over its channel. */
+    fiberNode: s.profile.fiberNode ?? "",
     /** The wallet's game coin (EMB) on L1, read from chain; null until read or with no operator coin. */
     coin: coinL1.lock === s.wallet?.lockHash ? coinL1.amount : null,
   };
@@ -156,6 +158,26 @@ const api = {
   },
   refresh: () => G.refreshWallet(),
   dismiss: () => st().set({ op: null }),
+  /** The player's own Fiber node, as the earlier page's Fiber screen set it. */
+  node: {
+    /** Reads a node: its key, and the coin in its channels (if it answers this page: CORS). */
+    async test(url: string) {
+      const info = await fiber.operatorInfo();
+      const pubkey = await fiber.nodePubkey(url);
+      const coin = info.coin ? await fiber.nodeCoinBalance(url, info.coin).catch(() => undefined) : undefined;
+      return { pubkey, coin };
+    },
+    /** Bounties and sale payments still on their way: another node registers another receiver (the old one is still followed). */
+    pending: () => G.pendingReceipts(),
+    /** Saves the node (or none) and registers with the LSP again. */
+    async set(url: string) {
+      const next = url.trim() || undefined;
+      if (next && !/^https?:\/\/[^\s]+$/.test(next)) throw new Error("not an http(s) URL");
+      await G.saveProfile({ fiberNode: next });
+      G.resetFiber();
+      if (chain.getSigner()) await G.connectFiber("user").catch(() => null);
+    },
+  },
   grant: () => G.getGrant(),
 
   /** Opens a run on chain (signed by the wallet), then returns its seed source for the table. */
@@ -204,6 +226,10 @@ const api = {
     cancel: (o: Parameters<typeof G.cancelOffer>[0]) => G.cancelOffer(o),
     buy: (o: Parameters<typeof G.buyOffer>[0]) => G.buyOffer(o),
     buyOnL1: (o: Parameters<typeof G.buyOfferOnL1>[0]) => G.buyOfferOnL1(o),
+    /** Seller: a buyer took this device's offer over Fiber; lock the card for them (one signature). */
+    lock: (o: Parameters<typeof G.lockOfferForBuyer>[0]) => G.lockOfferForBuyer(o),
+    /** Runs the market's work now: pays and claims what this device bought, refunds and collects what it sold. */
+    tick: () => G.marketTick(),
     MIN_PRICE: G.MIN_PRICE,
   },
   /**
@@ -234,6 +260,18 @@ const api = {
       if (!o) return "none" as const;
       await (swap.offersOnL1() && o.l1 ? G.buyOfferOnL1(o) : G.buyOffer(o));
       return "sent" as const;
+    },
+    /** Takes the shop's offer of a set over Fiber: the shop locks it for this wallet and the player's node pays. Returns the offer's id. */
+    async buyOverFiber(skin: number): Promise<{ id?: string; error?: "no-operator" | "no-wallet" | "none" | "no-node" | "l1-only" }> {
+      if (!fiber.enabled()) return { error: "no-operator" };
+      if (!chain.getSigner()) return { error: "no-wallet" };
+      if (!st().profile.fiberNode) return { error: "no-node" };
+      await G.refreshMarket();
+      if (!st().market.shop?.fiber) return { error: "l1-only" };
+      const o = api.cardSets.offer(skin);
+      if (!o) return { error: "none" };
+      await G.buyOffer(o);
+      return { id: o.id };
     },
   },
   duel: {
@@ -352,6 +390,13 @@ useStore.subscribe((s, prev) => {
   if (s.duels !== prev.duels || s.wallet !== prev.wallet) void buildDuelRows();
 });
 const cellOf = (id: string) => ((st().duels ?? []) as DuelCell[]).find((dc) => duelId(dc) === id);
+
+// The market's work goes on while the page is open: a Fiber purchase is paid and its card claimed, a sale's card
+// is refunded if its buyer never paid and its payment collected, as on the earlier page's market screen.
+setInterval(() => {
+  if (document.visibilityState === "hidden" || !chain.getSigner() || !fiber.enabled()) return;
+  void G.marketTick().catch(() => {});
+}, 15_000);
 
 export type EmbersChain = typeof api;
 

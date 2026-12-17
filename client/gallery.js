@@ -136,9 +136,18 @@ function setupBook(){
   $('#orderName').textContent=skinName(preview)+t(' · 全套 52 张',' · Full set of 52')
   $('#orderPrice').textContent=suites[preview][2]+' EMB'+t('　·　运营方商店，L1 一笔交易','  ·  the operator\'s shop, one L1 transaction')
   $('#purchaseArt').replaceChildren(...[6,chosen,chosen===36?22:36].map(c=>portrait(c,184,0,preview)()))
+  // Over Fiber too, when the player has a node and the shop sells that way: the shop locks the set for this wallet.
+  const fiberOk=pilgrim.fiberReady();$('#buyFiber').hidden=!fiberOk;$('#buyFiber').textContent=t('经 Fiber 付款','Pay over Fiber')
   $('#order').showModal();$('#reject').focus()
  }
  $('#reject').onclick=()=>$('#order').close()
+ $('#buyFiber').onclick=()=>{
+  if(!$('#order').open)return
+  $('#order').close()
+  const set=preview
+  $('#license').textContent=t('正在向运营方商店下单…','Taking the shop\'s offer…')
+  pilgrim.buySet(set,z=>{$('#license').textContent=z},true).then(ok=>{if(ok&&wallet.owns.includes(set)){equipSkin(set);browseSkin(set)}})
+ }
  $('#buy').onclick=()=>{
   if(!$('#order').open)return
   $('#order').close()

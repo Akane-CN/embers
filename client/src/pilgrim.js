@@ -85,6 +85,32 @@ const pilgrim=(()=>{
   if(!w){link('p:connect',t('连接钱包','Connect wallet'),x,y,190,60,17);return}
   link('p:wallet',api.shortAddress(w.address)+'  ·  '+api.ckbText(w.ckb)+' CKB',x+30,y,250,60,15)
  }
+ const shortUrl=u=>{const x=String(u).replace(/^https?:\/\//,'');return x.length>30?x.slice(0,27)+'…':x}
+ // The player's own Fiber node: a dialog over the page, like the replay code's. Its RPC must allow this page (CORS).
+ function nodeDialog(){
+  const a=api;if(!a)return
+  const d=document.createElement('dialog'),title=document.createElement('h3'),box=document.createElement('input'),help=document.createElement('p'),out=document.createElement('p')
+  const test=document.createElement('button'),save=document.createElement('button'),clear=document.createElement('button'),cancel=document.createElement('button')
+  d.className='nightcode';title.textContent=t('你的 Fiber 节点','Your Fiber node')
+  box.type='url';box.spellcheck=false;box.placeholder='http://127.0.0.1:8227';box.value=S().fiberNode||'';box.setAttribute('aria-label',title.textContent)
+  help.textContent=t('填你自己节点的 RPC 地址。节点要和 LSP 有一条 EMB 通道，并在配置里开启 rpc.cors_enabled、把本站加入 cors_allowed_origins。经 Fiber 买卡时由它付款；赏金也会经它的通道直接到账。','The RPC address of your own node. It needs an EMB channel to the LSP, and rpc.cors_enabled with this site in cors_allowed_origins. It pays when you buy over Fiber, and bounties reach it over its channel.')
+  test.textContent=t('测试','Test');save.textContent=t('保存','Save');clear.textContent=t('不用节点','No node');cancel.textContent=t('掩卷','Close')
+  const say=(z,cls='')=>{out.textContent=z;out.className=cls}
+  test.onclick=async()=>{
+   say(t('正在连接…','Connecting…'))
+   try{const r=await a.node.test(box.value.trim());say(t('已连上　·　','Connected  ·  ')+r.pubkey.slice(0,10)+'…'+(r.coin?t('　·　通道里 ','  ·  in channels ')+units(r.coin)+' '+(C().COIN_NAME||'EMB'):''),'ok')}
+   catch(e){say(hint(lt(String(e?.message||e)))+t('（检查地址、节点是否在线、CORS 是否放行本站）',' (check the address, that the node is up, and that its CORS allows this site)'),'bad')}
+  }
+  const apply=async v=>{
+   const pend=v!==(S().fiberNode||'')?a.node.pending():0
+   if(pend&&!window.confirm(t('还有 '+pend+' 笔赏金或货款在路上。换节点会登记一个新的收款身份，旧的那些会继续跟进和领取。确定要换吗？',pend+' bounty or sale payment(s) are still on their way. Another node registers another receiver; the earlier ones are still followed and claimed. Change the node?')))return
+   try{await a.node.set(v);d.close();flash(v?t('Fiber 节点已保存','Fiber node saved'):t('已改为不用节点（在 L1 收款）','No node: payments arrive on L1'))}
+   catch(e){say(hint(lt(String(e?.message||e))),'bad')}
+  }
+  save.onclick=()=>apply(box.value.trim());clear.onclick=()=>apply('')
+  cancel.onclick=()=>d.close();d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation()
+  d.append(title,box,help,out,test,save,clear,cancel);document.body.append(d);d.showModal();box.focus();box.select()
+ }
  function walletSheet(){
   hits=[];rect(0,0,1280,720,'#020410b8')
   plate(640,94,811,540);txt(t('钱包　·　CKB 测试网','Wallet · CKB testnet'),640,156,32,gold,735);rule(640,202,580)
@@ -95,11 +121,16 @@ const pilgrim=(()=>{
    link('p:sheetclose',t('返回','Back'),640,565,198,70,20)
    return
   }
-  row(t('地址','Address'),api.shortAddress(w.address),250)
-  row('CKB',api.ckbText(w.ckb)+(w.ckb<k.MIN_CKB?t('　·　开局需 ','  ·  a run needs ')+api.ckbText(k.MIN_CKB):''),300,640,820,w.ckb>=k.MIN_CKB)
-  row(k.COIN_NAME,units(coinBalance()),350)
-  row(t('本命契页','Ledger cards'),[0,1,2,3,4,5].map(i=>owned(i)).join('  ·  '),400)
-  row(t('未领取的结果','Unclaimed results'),String(w.results.length),450,640,820,!w.results.length)
+  row(t('地址','Address'),api.shortAddress(w.address),240)
+  row('CKB',api.ckbText(w.ckb)+(w.ckb<k.MIN_CKB?t('　·　开局需 ','  ·  a run needs ')+api.ckbText(k.MIN_CKB):''),285,640,820,w.ckb>=k.MIN_CKB)
+  row(k.COIN_NAME,units(coinBalance()),330)
+  row(t('本命契页','Ledger cards'),[0,1,2,3,4,5].map(i=>owned(i)).join('  ·  '),375)
+  row(t('未领取的结果','Unclaimed results'),String(w.results.length),420,640,820,!w.results.length)
+  if(k.fiber){
+   const node=S().fiberNode
+   row(t('Fiber 节点','Fiber node'),node?shortUrl(node):t('未设置','Not set'),465,640,820,!!node)
+   link('p:node',node?t('更改','Change'):t('设置','Set'),970,465,110,44,16)
+  }
   btn('p:refresh',t('刷新','Refresh'),370,535,190,'plain',60,18)
   if(k.sponsor&&w.ckb<k.MIN_CKB)btn('p:grant',t('新手赞助 ','Starter grant ')+api.ckbText(k.grant)+' CKB',640,535,300,'blue',60,18)
   else link('p:faucet',t('测试网水龙头','Testnet faucet'),640,535,250,60,18)
@@ -273,14 +304,29 @@ const pilgrim=(()=>{
   }
   const s=S(),k=C()
   if(!k.fiber){txt(t('交易所需要运营方服务（本站未配置）。持有数量来自 CKB 测试网。','The market needs the operator (not set for this site). Holdings are read from CKB testnet.'),640,500,18,pale,940);return}
-  const offers=s.market.offers.filter(o=>o.state==='open'&&o.token>=0)
-  const me=s.wallet?.lockHash
-  txt(t('交易所　·　','Market  ·  ')+offers.length+t(' 件挂单',' listings'),640,478,19,gold)
-  offers.slice(0,3).forEach((o,i)=>{
-   const y=520+i*42,mine=o.seller.lockHash===me
-   txt(cardName(o.token)+' × '+o.amount+'   ·   '+units(o.price)+' '+(o.unit||k.COIN_NAME),420,y,17,bone,420,'left')
-   btn('p:'+(mine?'cancel':'buy')+':'+o.id,mine?t('撤回','Withdraw'):t('购买','Buy'),930,y,140,mine?'plain':'blue',38,15)
+  const me=s.wallet?.lockHash,shop=s.market.shop
+  // This wallet's own trades first (bought or sold over Fiber, still under way), then the open listings.
+  const ours=s.market.offers.filter(o=>o.token>=0&&(o.state==='taken'||o.state==='locked')&&(o.seller.lockHash===me||o.buyer?.lockHash===me))
+  const open=s.market.offers.filter(o=>o.token>=0&&o.state==='open')
+  const rows=[...ours,...open]
+  txt(t('交易所　·　','Market  ·  ')+open.length+t(' 件挂单',' listings'),640,470,19,gold)
+  const node=s.fiberNode
+  link('p:node',t('Fiber 节点：','Fiber node: ')+(node?shortUrl(node):t('未设置','not set')),1040,470,300,40,14)
+  rows.slice(0,3).forEach((o,i)=>{
+   const y=510+i*46,mine=o.seller.lockHash===me,mineBuy=o.buyer?.lockHash===me,fromShop=shop&&o.seller.lockHash===shop.lockHash
+   const status=s.market.status[o.id]
+   txt(cardName(o.token)+' × '+o.amount+'   ·   '+units(o.price)+' '+(o.unit||k.COIN_NAME)+(fromShop?t('　·　运营方商店','  ·  operator shop'):''),300,status||o.state!=='open'?y-9:y,17,bone,520,'left')
+   const note=status?lt(status.replace(/^! /,'')):mine&&o.state==='taken'?t('有买家经 Fiber 要买：把卡锁给他','A buyer over Fiber: lock the card for them'):mine&&o.state==='locked'?t('卡已锁给买家，等对方经 Fiber 付款','Locked for the buyer; waiting for their Fiber payment'):mineBuy&&o.state==='taken'?(fromShop?t('商店马上会把卡锁给你','The shop locks the card for you in a moment'):t('等卖家把卡锁给你','Waiting for the seller to lock the card')):mineBuy&&o.state==='locked'?t('卡已锁给你，正在用你的节点付款','Locked for you; paying from your node'):''
+   if(note)txt(note,300,y+13,13,status?.startsWith('! ')?red:pale,560,'left')
+   if(mine&&o.state==='open')btn('p:cancel:'+o.id,t('撤回','Withdraw'),980,y,140,'plain',38,15)
+   else if(mine&&o.state==='taken')btn('p:lock:'+o.id,t('锁卡给买家','Lock for buyer'),980,y,200,'blue',38,15)
+   else if(!mine&&o.state==='open'){
+    btn('p:buy:'+o.id,t('L1 购买','Buy on L1'),915,y,130,'blue',38,15)
+    if(!fromShop||shop?.fiber)btn('p:fbuy:'+o.id,t('经 Fiber','Over Fiber'),1060,y,130,'plain',38,15)
+   }
+   if(i<Math.min(rows.length,3)-1)rule(640,y+25,820,false)
   })
+  if(rows.length>3)txt(t('还有 ','And ')+(rows.length-3)+t(' 件',' more'),640,646,13,pale)
   if(pick>=0&&owned(pick)){
    const prices=[1n,2n,5n].map(m=>api.market.MIN_PRICE*m)
    txt(t('出售 ','Sell ')+cardName(pick),300,656,18,gold,260)
@@ -339,6 +385,14 @@ const pilgrim=(()=>{
    if(pick<0||!owned(pick))return
    a.market.sell(pick,a.market.MIN_PRICE*[1n,2n,5n][tier]);return
   }
+  if(k==='p:node'){nodeDialog();return}
+  if(k.startsWith('p:fbuy:')||k.startsWith('p:lock:')){
+   const id=k.split(':')[2],o=s.market.offers.find(x=>x.id===id)
+   if(!o)return
+   if(k.startsWith('p:lock:'))return a.market.lock(o)
+   if(!S().fiberNode){flash(t('先设置你的 Fiber 节点：它负责付款','Set your Fiber node first: it pays'),3200);nodeDialog();return}
+   return a.market.buy(o)
+  }
   if(k.startsWith('p:buy:')||k.startsWith('p:cancel:')){
    const id=k.split(':')[2],o=s.market.offers.find(x=>x.id===id)
    if(!o)return
@@ -385,10 +439,29 @@ const pilgrim=(()=>{
   api.cardSets.held().then(setsHeld,()=>{})
  }
  // Buys a set from the operator's shop; `say` reports progress in the atelier (which covers the canvas).
- async function buySet(set,say){
+ // Whether a card set can be bought over Fiber here: the player's node is set and the shop sells over Fiber.
+ const fiberReady=()=>!!(api&&C()?.fiber&&S()?.fiberNode&&S()?.market?.shop?.fiber)
+ async function buySet(set,say,overFiber=false){
   const a=await load().catch(()=>null)
   if(!a){say(t('网页版才有链上功能','Chain features are on the hosted page'));return false}
   if(!a.state().wallet){a.connect(chainLang());say(t('请先连接钱包，再点购买','Connect a wallet, then press Buy again'));return false}
+  if(overFiber){
+   const r=await a.cardSets.buyOverFiber(set)
+   if(r.error){say({'no-operator':t('卡面套装由运营方商店出售，本站未配置运营方。','Card sets are sold by the operator\'s shop; this site has no operator set.'),'no-wallet':t('请先连接钱包','Connect a wallet first'),'no-node':t('先在钱包里设置你的 Fiber 节点','Set your Fiber node in the wallet first'),'l1-only':t('运营方商店目前只在 L1 出售','The shop sells on L1 only for now'),none:t('商店暂时没有这套卡面在售，稍后再试。','The shop has none of this set on sale right now; try later.')}[r.error]);return false}
+   // The trade runs in the chain code's market loop (take, the shop's lock, the payment from the node, the claim): followed here.
+   for(let i=0;i<450;i++){
+    const st=a.state().market.status[r.id]
+    if(st)say(st.startsWith('! ')?hint(lt(st.slice(2))):lt(st))
+    if(st&&(/yours|到手/.test(st)))break
+    if(i%5===4)void a.market.tick()
+    await new Promise(res=>setTimeout(res,2000))
+   }
+   await a.refresh()
+   setsHeld(await a.cardSets.held())
+   if(setsOwned().includes(set)){say(t('已经 Fiber 买下并装备整套卡面。','Bought over Fiber and equipped the full set.'));return true}
+   say(t('交易还在进行：离开工坊也没关系，完成后卡面会出现在你的钱包里。','The trade is still under way: you can leave the atelier; the set arrives in your wallet when it completes.'))
+   return false
+  }
   const off=a.subscribe(()=>{const op=a.state().op;if(op){const step=op.steps.find(s=>s.state==='active');say(lt(op.title)+(step?'　·　'+lt(step.label):'')+(op.error?'　·　'+hint(lt(op.error)):''))}})
   try{
    const r=await a.cardSets.buy(set)
@@ -405,7 +478,7 @@ const pilgrim=(()=>{
   }finally{off()}
  }
  const owns=k=>typeof k==='string'&&k.startsWith('p:')
- return {coinText,buySet,readSets,load,ready,chip,startPanel,openRun,resumeRun,mirror,endPanel,record,open,draw,overlay,act,owns,owned,hex,
+ return {coinText,buySet,fiberReady,readSets,load,ready,chip,startPanel,openRun,resumeRun,mirror,endPanel,record,open,draw,overlay,act,owns,owned,hex,
   get api(){return api},get failed(){return failed},get busy(){return !!S()?.op},get sheet(){return sheet},
   sheetOpen(name){sheet=name;load().catch(()=>{})},closeSheet(){sheet=''},drawSheet(){if(sheet==='wallet')walletSheet();else if(sheet==='fs')fsSheet()}}
 })()

@@ -3,6 +3,9 @@
 .nightcode::backdrop{background:#030413cd}
 .nightcode textarea{width:100%;height:120px;user-select:text;background:#060814;color:#faedc2;resize:none;border:1px solid #ad8757;padding:10px}
 .nightcode button{position:static;opacity:1;background:#342536;border:1px solid #ad8757;padding:10px 22px;color:#f8db9a;margin:18px 7px 0;font:17px Georgia,serif}
+.nightcode input{width:100%;box-sizing:border-box;user-select:text;background:#060814;color:#faedc2;border:1px solid #ad8757;padding:10px;font:15px ui-monospace,Menlo,monospace}
+.nightcode p{color:#d9c3a0;font:14px/1.6 Georgia,serif;text-align:left;margin:12px 0 0}
+.nightcode p.ok{color:#9fe0b2}.nightcode p.bad{color:#ff9a86}
 
 #boot{position:fixed;inset:0;z-index:30;color:#fdd99d;display:grid;place-content:center;background-color:#080913;background-size:cover;background-position:65% center;text-align:center;gap:24px}
 #boot img{width:min(59vw,480px);display:block;margin:auto;filter:drop-shadow(0 15px 22px #000b)}
