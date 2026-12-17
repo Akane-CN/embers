@@ -381,7 +381,7 @@ A few limits have no variable. They are options in the code, and `operator/main.
 | Operator API | `maxInFlightBountiesPerPlayer` (same) | 2 | Bounties of one player that may be unsettled (SENDING, SENT, or of unknown outcome) at once |
 | LSP module | `maxPayerKeyCellsPerLock` (fiber-claim-cell's LSP config) | 5 | Claim cells for payer-key payments (the operator's bounties) alive at once for one receiver lock |
 
-The bounty table and the daily cap per player (5 in any 24 hours) are in `operator/bounty.ts`. To try everything locally first, without a server, see [docs/FIBER.md](docs/FIBER.md#run-it-yourself-not-resident).
+The bounty table and the daily cap per player (5 in any 24 hours) are in `operator/bounty.ts`. To try everything locally first, without a server, see [docs/FIBER.md](docs/FIBER.md#run-it-yourself-locally).
 
 **Check:**
 - `curl https://operator.example.org/api/info` names the LSP and the coin, and shows the bounty table.

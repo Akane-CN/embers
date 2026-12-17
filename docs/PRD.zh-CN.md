@@ -76,7 +76,7 @@
 | 卡牌交易 | 账本卡以 EMB 标价挂进 L1 上的挂单 Cell（`embers-offer`），两种方式都能买：用 L1 上的 EMB 一笔交易买下（签名一次，不需要通道，卖家不必在线），或从买家的通道经 Fiber 付款（卡锁给买家，用付款公开的原像领卡）。公告板在链上核对每个挂单 Cell。测试网已跑通 | `contracts/embers-offer`、`game/src/chain/offerTx.ts`、`game/src/chain/swap.ts`、`operator/market.ts`、`docs/FIBER.zh-CN.md` |
 | 运营方的商店 | 任何价格不高于回收价的挂单都由它买下再转卖，用同样的挂单 Cell 和它自己的 L1 钱包。它不铸任何东西：库存只来自回收，或者运营方自己打出来的卡。测试网已跑通 | `operator/shop.ts`、`game/src/ui/MarketScreen.tsx` |
 | 外观 | 8 件只改变外观、绝不改变规则的物品（余烬颜色、牌桌色调、牌框），每件都是运营方发行的代币，由商店卖 EMB；在卡牌交易界面装备，钱包里有才生效。赏金发出的 EMB 由此收回 | `game/src/cosmetics.ts`、`scripts/fiber/cosmetics.mts` |
-| Fiber 赏金 | 每局记上链后，运营方的 Fiber 节点经 LSP 支付一笔赏金，币种是运营方的游戏币 EMB（从不用 CKB：玩家收钱不需要 CKB）：玩家节点在线就经通道到账，否则走 L1 claim Cell（无需签名、无需 CKB），没人领就退回。LSP 本应是独立的流动性服务商，测试网上由运营方代为运行。测试网已跑通，尚未常驻 | `operator/`、`game/src/chain/fiber.ts`、`docs/FIBER.zh-CN.md` |
+| Fiber 赏金 | 每局记上链后，运营方的 Fiber 节点经 LSP 支付一笔赏金，币种是运营方的游戏币 EMB（从不用 CKB：玩家收钱不需要 CKB）：玩家节点在线就经通道到账，否则走 L1 claim Cell（无需签名、无需 CKB），没人领就退回。LSP 本应是独立的流动性服务商，测试网上由运营方代为运行。已部署在测试网（`operator.war.md`、`lsp.war.md`） | `operator/`、`game/src/chain/fiber.ts`、`docs/FIBER.zh-CN.md` |
 | 网站上链 | 整个网站作为一个 CKBFS 文件存在测试网上，由一个 14 KB、带 service worker 的加载页读出并校验 | `game/public/ckbfs/`、`scripts/ckbfs/`、`docs/CKBFS.zh-CN.md` |
 | 部署 | GitHub Pages 工作流；写给 Agent 的部署说明 | `.github/workflows/pages.yml`、`DEPLOY.md` |
 | 证据 | 每个流程的测试网交易；记录；开发日志 | `reports/`、`docs/devlog/` |

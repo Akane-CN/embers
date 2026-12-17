@@ -338,7 +338,7 @@ An EMB duel over Fiber with the operator as referee was built and tested here (d
 
 So cards stay on L1, where they are verifiable without trust, and the money is EMB, over Fiber or on L1: bounties, and the price of a card.
 
-## Run it yourself (not resident)
+## Run it yourself (locally)
 
 `scripts/fiber/env.mts` starts four parts against CKB testnet: the operator node, the LSP node, a player node (for path A), and the LSP module plus the operator API. It reuses node keys and channels across runs. Nothing stays up after it stops.
 
@@ -422,10 +422,10 @@ For a resident deployment, see [DEPLOY.md](../DEPLOY.md#7-fiber-bounties-optiona
 ## Limits
 
 - A seller's page with no Fiber node of its own cannot parse the LSP's invoice. The hash check still applies, and an underpaid invoice is caught when the money arrives: the preimage is revealed only for the full price in the coin.
-- Not resident yet: the live site shows no Fiber entry until an operator URL is configured at build time (`VITE_OPERATOR_URL`).
+- One server on testnet: the operator API, its Fiber node and the LSP run together ([deploy/](../deploy/README.md); `operator.war.md`, `lsp.war.md`), and the live site is built with that operator's URL. In production the LSP would be an independent provider ([above](#deployment-shape-an-independent-lsp)). A build without `VITE_OPERATOR_URL` shows no Fiber entry.
 - The page forwards over path A only while it is open, within the LSP's wake window (20 s in the demo). Otherwise the bounty goes to path B.
 - A registration's node cannot be changed. Adding, changing or removing the node registers another receiver id with its own hashes. The receiver ids this wallet registered are kept, and still polled and claimed, so a sale or bounty already sent to an old one is not lost. Each is followed at its own LSP, also after the operator names another LSP; that LSP's terms are checked as the current one's. Earlier receivers are polled every 60 s. Beyond 8, those with nothing on its way are forgotten, oldest first, and one with nothing on its way for 7 days is forgotten too. Changing the node asks to confirm while payments are on their way. A saved node that does not answer: the page opens the L1-only receiver (path B) meanwhile, and says so. It asks the node again every 60 s, and at once on the player's click; when the node answers, the receiver opens again with it.
 - In a purchase over Fiber, a card stays locked for up to 48 hours if its buyer never pays. The page offers no early cancel, because the lock cannot tell an unpaid trade from a paid one before expiry; after expiry it refunds the card by itself. An offer cell, before anyone takes it, can be withdrawn at any time.
-- Buying over Fiber needs the buyer's own Fiber node with an EMB channel, and the seller online to click **Lock for buyer**, which moves the card into the lock for that buyer. Buying on L1 needs only EMB on L1. Selling needs neither a node nor CKB beyond the offer cell (about 292 CKB, 142 of which comes back with the payment after a sale on L1).
-- The shop's stock is only what it bought back (or what the operator won playing): it never has a card nobody sold it. It runs inside the operator API (given `SHOP_KEY_FILE`), so like the rest it is not resident yet.
+- Buying over Fiber needs the buyer's own Fiber node with an EMB channel, and the seller online to click **Lock for buyer**, which moves the card into the lock for that buyer (the shop locks by itself). Buying on L1 needs only EMB on L1. Selling needs neither a node nor CKB beyond the offer cell (about 292 CKB, 142 of which comes back with the payment after a sale on L1).
+- The shop's stock is only what it bought back (or what the operator won playing): it never has a card nobody sold it. It runs inside the operator API (given `SHOP_KEY_FILE`), on the operator's server.
 - Path B ties up the LSP's own L1 CKB until the claim or the refund. The claim cell holds the bounty plus about 130 CKB of cell capacity. The LSP is repaid by the settled Fiber payment and gets the capacity back.

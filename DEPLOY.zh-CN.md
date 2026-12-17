@@ -376,7 +376,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 | 运营方 API | `maxInFlightBountiesPerPlayer`（同上） | 2 | 一位玩家同时未了结（SENDING、SENT，或结果未知）的赏金数 |
 | LSP 模块 | `maxPayerKeyCellsPerLock`（fiber-claim-cell 的 LSP 配置） | 5 | 同一个接收方 lock 同时存在的、为付款方密钥付款（运营方的赏金）建的 claim Cell 数 |
 
-赏金规则和每位玩家的每日上限（任意 24 小时内 5 笔）在 `operator/bounty.ts`。想先在本地不用服务器试一遍，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#自己跑一遍不常驻)。
+赏金规则和每位玩家的每日上限（任意 24 小时内 5 笔）在 `operator/bounty.ts`。想先在本地不用服务器试一遍，见 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#自己跑一遍本地)。
 
 **检查：**
 - `curl https://operator.example.org/api/info` 返回 LSP 地址、游戏币和赏金规则。
