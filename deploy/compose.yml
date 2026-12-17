@@ -64,6 +64,7 @@ services:
       SHOP_MAX_OFFER_CKB: ${SHOP_MAX_OFFER_CKB:-3000}
       SHOP_FIBER: ${SHOP_FIBER:-1}
       SHOP_FIBER_ON_NODE: ${SHOP_FIBER_ON_NODE:-1}
+      SHOP_FIBER_MAX_UNPAID: ${SHOP_FIBER_MAX_UNPAID:-100}
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
     volumes:
       - ${EMBERS_DATA:-/srv/embers}/operator:/data

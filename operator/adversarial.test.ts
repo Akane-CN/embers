@@ -651,6 +651,33 @@ test("refuses, with no trusted proxy: a forged X-Forwarded-For does not buy more
   assert.equal(await take(ids[1], 1, "203.0.113.99"), 429);
 });
 
+test("refuses, round 6: shop takes beyond one unpaid per client, or beyond the shop's unpaid cap; the client is never listed", async () => {
+  const c = chain();
+  const m = new Market(join(tmp("adv-mk-"), "m.json"), c.client, "EMB", RULES, { perClient: 10 }, invoices);
+  m.shopLockHash = SHOP_LOCK.hash();
+  m.shopTakes = true;
+  m.shopMaxUnpaid = 2;
+  const fresh = (i: number) => ({ codeHash: "0x" + "00".repeat(32), hashType: "data", args: "0x" + i.toString(16).padStart(2, "0") });
+  const ids: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    c.offer({ at: hash(190 + i), seller: SHOP_LOCK });
+    ids.push((await m.create(post(hash(190 + i)))).id);
+  }
+  assert.deepEqual(await m.take(ids[0], { buyer_lock: fresh(30) }, "203.0.113.1"), { state: "taken" });
+  // The same client, another buyer lock: still one unpaid purchase at a time.
+  assert.equal(await mkStatus(() => m.take(ids[1], { buyer_lock: fresh(31) }, "203.0.113.1")), 429);
+  assert.deepEqual(await m.take(ids[1], { buyer_lock: fresh(32) }, "203.0.113.2"), { state: "taken" });
+  // Two unpaid in all: the cap.
+  assert.equal(await mkStatus(() => m.take(ids[2], { buyer_lock: fresh(33) }, "203.0.113.3")), 429);
+  // Another seller's offers are not limited by the shop's cap.
+  c.offer({ at: hash(199), seller: person("77") });
+  const other = (await m.create(post(hash(199)))).id;
+  assert.deepEqual(await m.take(other, { buyer_lock: fresh(34) }, "203.0.113.3"), { state: "taken" });
+  // The board never shows where a take came from.
+  const listed = JSON.stringify(await m.list());
+  assert.ok(!listed.includes("203.0.113."), "a client address was listed");
+});
+
 // ---------------------------------------------------------------- locked: the lock is checked on chain, the invoice against it
 
 /** An open offer of SELLER's at hash(1), taken by ATTACKER (a Fiber buyer). */

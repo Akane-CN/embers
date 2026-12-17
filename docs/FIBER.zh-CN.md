@@ -294,6 +294,7 @@ EMB 在通道里的玩家，向商店买东西和向任何人买一样：在圣�
 | `SHOP_FIBER` | 开 | `0`：商店的挂单只能在 L1 上买 |
 | `SHOP_FIBER_ON_NODE` | 开 | `0`：商店在 L1 上用 claim Cell 收款（B 路），不经运营方节点的通道 |
 | `SHOP_FIBER_STATE` | `OPERATOR_STATE` 旁边（`-shop-fiber.json`） | 商店经 Fiber 的交易记录，包括原像 |
+| `SHOP_FIBER_MAX_UNPAID` | 100 | 公告板最多接受这么多张已接或已锁、尚未付款的商店经 Fiber 订单，每个客户最多一张：没人付款的接单锁不住商店的库存 |
 
 价格按稀有度，单位 EMB（operator/shop.ts 里的 `SHOP_PRICES`）：
 

@@ -4,11 +4,9 @@ English | [中文](README.zh-CN.md)
 
 **A pixel-art deck-building card game whose every run is verified on CKB.** You play poker hands to pay nine debt collectors over three nights, and your Fire is both your life and your money. When a run ends, its tape of every action is replayed on chain by the same Rust engine you played in the browser, and the reward is minted by a script that no one holds a key to.
 
-**Play:** https://akane-cn.github.io/embers/ (CKB testnet; a wallet with no CKB can start with a sponsored grant)
+**Play:** https://akane-cn.github.io/embers/ (CKB testnet; a wallet with no CKB can start with a sponsored grant) · **Watch first:** [the 69-second film](https://akane-cn.github.io/embers/media/films/embers-short.mp4), plays in the browser · [all three films](https://akane-cn.github.io/embers/#films)
 
-**Watch, in the browser:** https://akane-cn.github.io/embers/#films — the 69-second short first, then the explainer and the technical walkthrough. They record what a web page cannot show: a bounty paid over the player's own channel in seconds, and a card bought over Fiber.
-
-[![The 69-second short: Embers pays its players over Fiber](site/media/films/embers-short.webp)](https://akane-cn.github.io/embers/#films)
+[![The 69-second film: Embers pays its players over Fiber](site/media/films/embers-short.webp)](https://akane-cn.github.io/embers/media/films/embers-short.mp4)
 
 **Or load it from the chain:** https://akane-cn.github.io/embers/ckbfs/ reads the whole 4.6 page from CKBFS files on testnet, a file at a time as the game asks ([how](docs/CKBFS.md))
 
@@ -46,6 +44,20 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 **Duels:** title screen → **Duels**. Offer a stake (and the stake you want back), or accept a challenge; play the same seed as your rival, then **Commit**, **Reveal** and collect.
 
 No wallet? **Practice** mode is the same game, offline. **Tapes** replays and verifies any finished run.
+
+## Where to see Fiber
+
+The walkthrough above stays on L1 on purpose. Going through Fiber needs EMB from the operator and a few block confirmations for each claim, so a first run does not ask for it. Fiber is in the product all the same: after **Record and claim**, the result screen offers **Collect bounty**, paid over Fiber (on L1 through a claim cell when you have no node, about three minutes), and the market and the card atelier sell over Fiber to players who set their own node. What a web page cannot show is recorded in the films (each link opens the film at that moment):
+
+- **A bounty's three endings**
+  - paid with no node, no channel and no CKB, through a claim cell on L1: short [0:07](https://akane-cn.github.io/embers/media/films/embers-short.mp4#t=7) · explainer [2:01](https://akane-cn.github.io/embers/media/films/embers-explainer.mp4#t=121)
+  - paid over the player's own channel, in three seconds: short [0:24](https://akane-cn.github.io/embers/media/films/embers-short.mp4#t=24) · explainer, recorded [2:27](https://akane-cn.github.io/embers/media/films/embers-explainer.mp4#t=147)
+  - unclaimed, back to the operator: explainer [2:44](https://akane-cn.github.io/embers/media/films/embers-explainer.mp4#t=164) · technical [1:55](https://akane-cn.github.io/embers/media/films/embers-tech.mp4#t=115)
+- **Buying over Fiber**
+  - between two players, an atomic swap: short [0:34](https://akane-cn.github.io/embers/media/films/embers-short.mp4#t=34) · explainer [3:46](https://akane-cn.github.io/embers/media/films/embers-explainer.mp4#t=226)
+  - from the operator's shop: short [0:54](https://akane-cn.github.io/embers/media/films/embers-short.mp4#t=54) · explainer, recorded [4:31](https://akane-cn.github.io/embers/media/films/embers-explainer.mp4#t=271)
+
+Every transaction behind them, with its explorer link, is in the testnet table of [docs/FIBER.md](docs/FIBER.md#on-testnet).
 
 ## How a run flows
 
@@ -98,7 +110,7 @@ The node refused, as it should: a forged result (script error 14), an over-mint 
 | --- | --- | --- |
 | Rules engine (`engine/`) | 37 | Hands, scoring, Fire, tapes, cell layouts, payouts, commission odds, duel layouts and ranking; property tests over 200 seeded bot runs (determinism, tape mutations, decoder fuzzing, invariants after every action), golden snapshots and the digest of every event ([engine](engine/README.md#tests)) |
 | Scripts in CKB-VM (`contracts/tests`) | 134, and 5 ignored (known cases) | Every accepted and refused shape of open, close, claim (signed and keyless), grant (once per address), duel and offer, with the real xUDT binary; five rounds of attacks on each script and on several in one transaction ([SECURITY](SECURITY.md#adversarial-testing-2026-12-13)) |
-| Operator (`operator/`) | 118 | Bounties (5): the table, a real result cell decoded, one payment per result to the player who played it, confirmations, daily cap, retry. The board (10): a listing is the offer cell on chain, found by the scan, one listing per cell, an L1 purchase recorded only if paid in full, a spent offer cell leaves the board, no cancel route. The shop's sales over Fiber (7): the lock and the board's acceptance, collection over the operator's node, a wrong amount or coin, the refund at expiry and none once paid, a restart, a foreign invoice and an oversized buyer, registering for L1 only. Attacks (85, five rounds) on the API, the board, the shop and bounties. Caching (2): the CORS max-age, and ETag/304 with the node-key cache |
+| Operator (`operator/`) | 119 | Bounties (5): the table, a real result cell decoded, one payment per result to the player who played it, confirmations, daily cap, retry. The board (10): a listing is the offer cell on chain, found by the scan, one listing per cell, an L1 purchase recorded only if paid in full, a spent offer cell leaves the board, no cancel route. The shop's sales over Fiber (7): the lock and the board's acceptance, collection over the operator's node, a wrong amount or coin, the refund at expiry and none once paid, a restart, a foreign invoice and an oversized buyer, registering for L1 only. Attacks (85, five rounds) on the API, the board, the shop and bounties. Caching (2): the CORS max-age, and ETag/304 with the node-key cache |
 | Game (`game/`) | 206 | Whole runs through the WebAssembly interface (every tape verifies); duel cell data and ranking; the page against a lying board, LSP and operator, and a malicious seller (five rounds); every character in the source is in the game's font; poll pacing; skins (every skin validates, and the rule text generated from the defs states their numbers: an override that states other numbers is refused) |
 | Browser, simulated chain | 1 script, 52 checks | `game/tests/e2e/mock-flows.cjs`, offline and deterministic, about 45 s: mock wallet connect, disconnect and reset; the starter grant; an on-chain run played by a bot, recorded and claimed with one signature; a practice run; every secondary screen; duels from offer to settlement; a reload that keeps the history. Every non-local request is blocked and counted. The market is skipped: it needs the operator's board |
 | Browser, performance | 1 script | `game/tests/e2e/perf.cjs`: first-load bytes (gzip), requests and time to the title screen; CKB RPC requests while connecting a wallet; requests per minute while idle (no wallet, a wallet, Fiber registered, a hidden tab). `BUDGET=1` fails the run over budget ([below](#performance-and-cost)) |

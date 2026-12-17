@@ -358,6 +358,7 @@ Limits, all optional. The defaults suit testnet:
 | Operator API | `SHOP_FIBER` | on | `0`: the shop's offers are bought on L1 only, not over Fiber ([docs/FIBER.md](docs/FIBER.md#the-shop-sells-over-fiber)) |
 | Operator API | `SHOP_FIBER_ON_NODE` | on | `0`: the shop is paid on L1 in claim cells, about 142 EMB less per sale, instead of over the operator node's channel |
 | Operator API | `SHOP_FIBER_STATE` | beside `OPERATOR_STATE` | the shop's Fiber sales, with their preimages: keep it private, and in backups |
+| Operator API | `SHOP_FIBER_MAX_UNPAID` | 100 | the shop's Fiber sales taken or locked and not yet paid, at most; one per client |
 | Operator API | `MARKET_TAKES_PER_CLIENT`, `MARKET_TAKE_WINDOW_MINUTES` | 3 per 15 | Fiber takes one client address may make per window (one open take per buyer lock in any case) |
 | LSP module | `LSP_ANON_INVOICES` | 4 | Unpaid invoices per receiver for callers with neither the receiver's token nor a payer key |
 | LSP module | `LSP_ANON_EXPIRY_SECONDS` | 600 | Expiry of those anonymous invoices |

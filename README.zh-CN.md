@@ -4,11 +4,9 @@
 
 **一款像素风卡牌构筑游戏，每一局都在 CKB 上验证。** 你用扑克牌型应付三夜九位讨债人；余火既是你的生命，也是你的钱。一局结束时，记录全部操作的磁带会在链上被重放：用的正是你在浏览器里玩的那份 Rust 引擎。奖励则由一个没有任何人持有私钥的脚本铸出。
 
-**试玩：** https://akane-cn.github.io/embers/ （CKB 测试网；没有 CKB 的钱包可以先领新手赞助）
+**试玩：** https://akane-cn.github.io/embers/ （CKB 测试网；没有 CKB 的钱包可以先领新手赞助） · **先看视频：** [69 秒短片](https://akane-cn.github.io/embers/media/films/embers-short.mp4)，浏览器直接播放 · [全部三部影像](https://akane-cn.github.io/embers/#films)
 
-**在浏览器里观看：** https://akane-cn.github.io/embers/#films ——先看 69 秒的短片，再看讲解和机制演示。片中实录了网页上看不到的环节：赏金经玩家自己的通道几秒到账，以及经 Fiber 买卡。
-
-[![69 秒短片：余烬经 Fiber 给玩家付款](site/media/films/embers-short.webp)](https://akane-cn.github.io/embers/#films)
+[![69 秒短片：余烬经 Fiber 给玩家付款](site/media/films/embers-short.webp)](https://akane-cn.github.io/embers/media/films/embers-short.mp4)
 
 **或者从链上加载：** https://akane-cn.github.io/embers/ckbfs/ 从测试网上的 CKBFS 文件读出整个 4.6 页面，游戏要哪个文件就读哪个（[原理](docs/CKBFS.zh-CN.md)）
 
@@ -46,6 +44,20 @@ Deploy Embers (on-chain scripts and the game site) on the CKB testnet by followi
 **押卡对决：** 标题页 → **押卡对决**。押上自己的卡（并写明要对方押什么），或者接受别人的挑战；和对手打同一个种子，然后**提交承诺**、**揭示**、领取。
 
 没有钱包？**离线练习**是同一个游戏，只是不联网。**磁带记录**可以回放并验证任何已完成的一局。
+
+## Fiber 部分在哪看
+
+上面的流程有意只走 L1。走通 Fiber 需要运营方发放 EMB，每次领取还要等几个区块确认，所以第一次试玩不强求。Fiber 在产品里是完整的：**记录并领取**之后，结算页会出现**领取赏金**，赏金经 Fiber 支付（没有节点时经 L1 上的 claim Cell 到账，约三分钟）；交易所和卡面工坊也会向设置了自己节点的玩家经 Fiber 出售。网页上展示不出来的部分都录在影像里（点链接会从该时间点开始播放）：
+
+- **赏金的三种结局**
+  - 没有节点、没有通道、没有 CKB，经 L1 上的 claim Cell 到账：短片 [0:07](https://akane-cn.github.io/embers/media/films/embers-short.mp4#t=7) · 讲解 [2:01](https://akane-cn.github.io/embers/media/films/embers-explainer.mp4#t=121)
+  - 经玩家自己的通道，三秒到账：短片 [0:24](https://akane-cn.github.io/embers/media/films/embers-short.mp4#t=24) · 讲解（实录）[2:27](https://akane-cn.github.io/embers/media/films/embers-explainer.mp4#t=147)
+  - 没人领取，退回运营方：讲解 [2:44](https://akane-cn.github.io/embers/media/films/embers-explainer.mp4#t=164) · 机制 [1:55](https://akane-cn.github.io/embers/media/films/embers-tech.mp4#t=115)
+- **经 Fiber 买卡**
+  - 两位玩家之间的原子交换：短片 [0:34](https://akane-cn.github.io/embers/media/films/embers-short.mp4#t=34) · 讲解 [3:46](https://akane-cn.github.io/embers/media/films/embers-explainer.mp4#t=226)
+  - 向运营方商店购买：短片 [0:54](https://akane-cn.github.io/embers/media/films/embers-short.mp4#t=54) · 讲解（实录）[4:31](https://akane-cn.github.io/embers/media/films/embers-explainer.mp4#t=271)
+
+背后每一笔交易及其区块浏览器链接，都在 [docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#测试网结果) 的测试网表格里。
 
 ## 一局怎么流转
 
@@ -98,7 +110,7 @@ cell dep、对局 type 的 args、代币 type hash、赞助池都在 [contracts/
 | --- | --- | --- |
 | 规则引擎（`engine/`） | 37 | 牌型、计分、余火、磁带、Cell 布局、奖励、委托概率、对决布局与胜负；在 200 局固定种子的机器人对局上做性质测试（确定性、篡改磁带、解码器模糊测试、每步操作后的不变量），黄金快照，以及全部事件的摘要（[引擎](engine/README.zh-CN.md#测试)） |
 | CKB-VM 中的脚本（`contracts/tests`） | 134，另有 5 项忽略（已知情形） | 开局、结束、领奖（签名与免签名）、赞助（每个地址一次）、对决、挂单各种被接受和被拒绝的情形，使用真实的 xUDT 二进制；五轮攻击，单独攻击每个脚本，也把几个脚本放进同一笔交易攻击（[SECURITY](SECURITY.zh-CN.md#对抗测试2026-12-13)） |
-| 运营方（`operator/`） | 118 | 赏金（5 项）：赏金规则、解码真实结果 Cell、每个结果只付一次且只付给打这局的玩家、确认数、每日上限、失败重试。公告板（10 项）：挂单就是链上的挂单 Cell，由扫描找到，一个 Cell 一张挂单，L1 购买足额付款才记录，Cell 已被花掉的挂单离开公告板，没有撤单接口。商店经 Fiber 出售（7 项）：锁卡和公告板接受、经运营方节点收款、金额或币种不对、到期退回而已付款的不退、重启、别人的发票和超大的买家 lock、只登记 L1 收款。攻击（85 项，五轮）：API、公告板、商店和赏金。缓存（2 项）：CORS 的 max-age，以及 ETag/304 和节点公钥的缓存 |
+| 运营方（`operator/`） | 119 | 赏金（5 项）：赏金规则、解码真实结果 Cell、每个结果只付一次且只付给打这局的玩家、确认数、每日上限、失败重试。公告板（10 项）：挂单就是链上的挂单 Cell，由扫描找到，一个 Cell 一张挂单，L1 购买足额付款才记录，Cell 已被花掉的挂单离开公告板，没有撤单接口。商店经 Fiber 出售（7 项）：锁卡和公告板接受、经运营方节点收款、金额或币种不对、到期退回而已付款的不退、重启、别人的发票和超大的买家 lock、只登记 L1 收款。攻击（85 项，五轮）：API、公告板、商店和赏金。缓存（2 项）：CORS 的 max-age，以及 ETag/304 和节点公钥的缓存 |
 | 游戏（`game/`） | 206 | 通过 WebAssembly 接口完整打局（每盘磁带都验证通过）；对决 Cell 数据与胜负；页面对着撒谎的公告板、LSP 和运营方，以及恶意的卖家（五轮）；源码里的每个字符都在游戏字体里；轮询节奏；皮肤（每套皮肤都通过校验，由 defs 生成的规则文字写出的数字和 defs 一致：写了别的数字的覆盖文字会被拒绝） |
 | 浏览器，模拟链 | 1 个脚本，52 项检查 | `game/tests/e2e/mock-flows.cjs`，离线、结果确定，约 45 秒：模拟钱包的连接、断开和重置；新手赞助；机器人打一局链上对局，记上链并只签一次领取；一局离线练习；每个次级界面；对决从发起到结算；重新加载后历史还在。所有非本地请求都被拦下并计数。市场流程跳过：它需要运营方的公告板 |
 | 浏览器，性能 | 1 个脚本 | `game/tests/e2e/perf.cjs`：首次加载的字节数（gzip）、请求数和进入标题页的时间；连接钱包时的 CKB RPC 请求数；空闲时每分钟的请求数（没连钱包、连了钱包、登记了 Fiber、标签页在后台）。加上 `BUDGET=1` 时，超出预算就判失败（[见下文](#性能与成本)） |

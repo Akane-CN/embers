@@ -38,7 +38,8 @@ export type Offer = {
   /** How the card was paid for. */
   paidVia?: "L1" | "Fiber";
   createdAtMs: number;
-  buyer?: { lock: ccc.ScriptLike; lockHash: string; takenAtMs: number };
+  /** `client`: the address the take came from (clientaddr.ts), for the shop's per-client limit; never listed. */
+  buyer?: { lock: ccc.ScriptLike; lockHash: string; takenAtMs: number; client?: string };
   /** The buyer of the take that lapsed last: the seller's lock for it may still be confirming. */
   lastBuyer?: LapsedBuyer;
   /**
@@ -174,6 +175,8 @@ export class Market {
   shopInfo?: () => Promise<{ lockHash: string; buyBack: string[]; sell: string[]; fiber?: boolean }>;
   /** The shop's lock hash. */
   shopLockHash?: string;
+  /** At most this many of the shop's sales over Fiber taken or locked and not yet paid (SHOP_FIBER_MAX_UNPAID). */
+  shopMaxUnpaid = 100;
   /** Whether the shop sells over Fiber: otherwise its offers are sold on L1 only, and cannot be taken. */
   shopTakes?: boolean;
 
@@ -487,7 +490,9 @@ export class Market {
       .sort((a, b) => b.createdAtMs - a.createdAtMs)
       .map((o) => {
         const { marketAuthHash: _, ...rest } = o as Offer & { marketAuthHash?: string };
-        return { ...rest, unit: o.unit ?? "CKB" };
+        // A take's client address stays on the server.
+        const listed = JSON.parse(JSON.stringify(rest, (k, v) => (k === "client" ? undefined : v))) as typeof rest;
+        return { ...listed, unit: o.unit ?? "CKB" };
       });
   }
 
@@ -539,6 +544,13 @@ export class Market {
     }
     const held = Object.values(this.offers).filter((x) => x.buyer?.lockHash === lock.hash() && this.holdsBuyer(x)).length;
     if (held >= this.takeLimits.perBuyer) throw new MarketError(429, "this buyer already has an offer taken; finish or let it lapse first");
+    // The shop locks a taken card for 48 hours by itself, so takes nobody pays for could hold its stock:
+    // at most shopMaxUnpaid unpaid sales in all, and one per client.
+    if (this.shopLockHash !== undefined && o.seller.lockHash === this.shopLockHash) {
+      const unpaid = Object.values(this.offers).filter((x) => x.seller.lockHash === this.shopLockHash && ((x.state === "taken" && this.active(x)) || x.state === "locked"));
+      if (unpaid.length >= this.shopMaxUnpaid) throw new MarketError(429, "the shop has too many unpaid sales over Fiber right now; buy on L1, or try again later");
+      if (client !== undefined && unpaid.some((x) => x.buyer?.client === client)) throw new MarketError(429, "you already have an unpaid purchase from the shop; pay for it or let it lapse first");
+    }
     if (client !== undefined) {
       const now = Date.now();
       const recent = (this.takesBy.get(client) ?? []).filter((t) => now - t < this.takeLimits.windowMs);
@@ -551,7 +563,7 @@ export class Market {
       if (this.takesBy.size > 10_000) for (const [k, v] of this.takesBy) if (v.every((t) => now - t >= this.takeLimits.windowMs)) this.takesBy.delete(k);
     }
     o.state = "taken";
-    o.buyer = { lock: plain(lock), lockHash: lock.hash(), takenAtMs: Date.now() };
+    o.buyer = { lock: plain(lock), lockHash: lock.hash(), takenAtMs: Date.now(), ...(client !== undefined ? { client } : {}) };
     this.persist();
     return { state: o.state };
   }

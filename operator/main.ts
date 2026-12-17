@@ -25,6 +25,7 @@
  *   SHOP_FIBER          "0": the shop sells on L1 only. Otherwise its offers can also be bought over Fiber (shopfiber.ts)
  *   SHOP_FIBER_ON_NODE  "0": the shop is paid on L1 (claim cells). Otherwise over the operator node's channel when it can
  *   SHOP_FIBER_STATE    the shop's Fiber sales (preimages: keep it private), default beside OPERATOR_STATE
+ *   SHOP_FIBER_MAX_UNPAID  at most this many of the shop's Fiber sales unpaid at once (default 100); one per client
  *   TRUST_PROXY_HOPS    reverse proxies in front of the API whose X-Forwarded-For is trusted (default 0):
  *                       the board's take limit counts clients, not the proxy (clientaddr.ts)
  *   MARKET_TAKES_PER_CLIENT, MARKET_TAKE_WINDOW_MINUTES   takes one client address may make per
@@ -65,7 +66,7 @@ export function operatorDeps(params: {
   /** Most CKB (in shannons) the shop keeps in offer cells at once. */
   shopMaxOfferCapacity?: bigint;
   /** The shop sells over Fiber too (default true when it runs): paid over the operator node's channel (`onNode`, default) or on L1. */
-  shopFiber?: { enabled?: boolean; onNode?: boolean; statePath?: string };
+  shopFiber?: { enabled?: boolean; onNode?: boolean; statePath?: string; maxUnpaid?: number };
   /** Limits on market takes (per client address and per buyer lock). */
   takeLimits?: Partial<TakeLimits>;
   log?: (m: string) => void;
@@ -117,6 +118,7 @@ export function operatorDeps(params: {
     claimLockCodeHash: KNOWN_DEPLOYMENTS.testnet!.codeHash,
   }, params.takeLimits, invoices);
   let shopLock: (() => Promise<ccc.Script>) | undefined;
+  if (params.shopFiber?.maxUnpaid !== undefined && Number.isInteger(params.shopFiber.maxUnpaid) && params.shopFiber.maxUnpaid > 0) market.shopMaxUnpaid = params.shopFiber.maxUnpaid;
   const shopFiber =
     params.shopSigner && params.shopFiber?.enabled !== false
       ? new ShopReceiver({
@@ -193,7 +195,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     shopSigner: process.env.SHOP_KEY_FILE ? new ccc.SignerCkbPrivateKey(client, readFileSync(process.env.SHOP_KEY_FILE, "utf8").trim()) : undefined,
     lspPayerKey: process.env.EMBERS_LSP_PAYER_KEY ?? (process.env.EMBERS_LSP_PAYER_KEY_FILE ? readFileSync(process.env.EMBERS_LSP_PAYER_KEY_FILE, "utf8").trim() : undefined),
     shopMaxOfferCapacity: process.env.SHOP_MAX_OFFER_CKB ? BigInt(process.env.SHOP_MAX_OFFER_CKB) * 100_000_000n : undefined,
-    shopFiber: { enabled: process.env.SHOP_FIBER !== "0", onNode: process.env.SHOP_FIBER_ON_NODE !== "0", statePath: process.env.SHOP_FIBER_STATE },
+    shopFiber: { enabled: process.env.SHOP_FIBER !== "0", onNode: process.env.SHOP_FIBER_ON_NODE !== "0", statePath: process.env.SHOP_FIBER_STATE, maxUnpaid: process.env.SHOP_FIBER_MAX_UNPAID ? Number(process.env.SHOP_FIBER_MAX_UNPAID) : undefined },
     takeLimits: {
       ...(process.env.MARKET_TAKES_PER_CLIENT ? { perClient: Number(process.env.MARKET_TAKES_PER_CLIENT) } : {}),
       ...(process.env.MARKET_TAKE_WINDOW_MINUTES ? { windowMs: Number(process.env.MARKET_TAKE_WINDOW_MINUTES) * 60_000 } : {}),

@@ -294,6 +294,7 @@ Settings (operator API):
 | `SHOP_FIBER` | on | `0`: the shop's offers are bought on L1 only |
 | `SHOP_FIBER_ON_NODE` | on | `0`: the shop is paid on L1 in claim cells (path B) instead of over the operator node's channel |
 | `SHOP_FIBER_STATE` | beside `OPERATOR_STATE` (`-shop-fiber.json`) | the shop's Fiber sales, preimages included |
+| `SHOP_FIBER_MAX_UNPAID` | 100 | the board takes at most this many of the shop's offers over Fiber that are taken or locked and not yet paid, and one per client: takes nobody pays for cannot hold the shop's stock |
 
 Prices in EMB, by rarity (`SHOP_PRICES` in operator/shop.ts):
 

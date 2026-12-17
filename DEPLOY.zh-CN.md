@@ -353,6 +353,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
 | 运营方 API | `SHOP_FIBER` | 开 | `0`：商店的挂单只能在 L1 上买，不能经 Fiber 买（[docs/FIBER.zh-CN.md](docs/FIBER.zh-CN.md#商店经-fiber-出售)） |
 | 运营方 API | `SHOP_FIBER_ON_NODE` | 开 | `0`：商店在 L1 上用 claim Cell 收款，每笔少收约 142 EMB，不经运营方节点的通道 |
 | 运营方 API | `SHOP_FIBER_STATE` | `OPERATOR_STATE` 旁边 | 商店经 Fiber 的交易及其原像：要保密，也要备份 |
+| 运营方 API | `SHOP_FIBER_MAX_UNPAID` | 100 | 商店经 Fiber 的订单中已接或已锁、尚未付款的最多张数；每个客户最多一张 |
 | 运营方 API | `MARKET_TAKES_PER_CLIENT`、`MARKET_TAKE_WINDOW_MINUTES` | 每 15 分钟 3 次 | 一个客户端地址在一个时间窗内能接的 Fiber 单（无论如何每个买家 lock 同时只能接一单） |
 | LSP 模块 | `LSP_ANON_INVOICES` | 4 | 既没有接收方令牌也没有付款方密钥的调用者，每个接收方能开的未付发票数 |
 | LSP 模块 | `LSP_ANON_EXPIRY_SECONDS` | 600 | 这些匿名发票的有效期 |
