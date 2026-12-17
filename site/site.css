@@ -157,3 +157,18 @@ blockquote { margin: 26px 0 0; padding-left: 18px; border-left: 1px solid var(--
 .tx code { font: 12px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; color: #e9d3a3; }
 .tx:hover { color: #f3d9a4; border-color: #f3d9a4; }
 @media (max-width: 760px) { .proofs { grid-template-columns: 1fr; } }
+
+/* films */
+.films-sec .head .lede { max-width: 780px; margin: 20px auto 0; color: #cdbb9d; font-size: 16px; }
+.films { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(26px, 3.5vw, 48px); align-items: start; }
+.film-main { grid-column: 1 / -1; display: grid; grid-template-columns: 1.45fr 1fr; gap: 0 clamp(26px, 3.5vw, 48px); align-items: center; }
+.film-main figure { grid-row: span 4; }
+.film-main h3 { margin-top: 0; }
+.film video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.film h3 { margin: 18px 0 4px; }
+.film p { color: #cdbb9d; margin: 0 0 10px; font-size: 15.5px; }
+.marks { list-style: none; padding: 0; margin: 6px 0 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.marks button { font: inherit; font-size: 13.5px; color: var(--gold); background: #120d12; border: 1px solid var(--line); padding: 3px 10px; cursor: pointer; }
+.marks button:hover { border-color: #c9a46a99; }
+.film .dl { font-size: 13.5px; color: var(--dim); }
+@media (max-width: 900px) { .films, .film-main { grid-template-columns: 1fr; } .film-main figure { grid-row: auto; } .film-main h3 { margin-top: 18px; } }

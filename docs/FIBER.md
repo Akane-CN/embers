@@ -15,7 +15,7 @@ The bounty reaches every player:
 
 Players can also trade Ledger cards for EMB. A listed card waits on L1 in an offer cell, and the buyer pays with EMB wherever it is: on L1 in one transaction, or over Fiber from their channel. Either way the card and the payment move together or not at all ([Card trades](#card-trades-buy-on-l1-or-over-fiber)). The operator's shop buys cards back and sells them again, and sells cosmetics that change looks only; its offers too can be bought on L1 or over Fiber ([The operator's shop](#the-operators-shop), [Cosmetics](#cosmetics)). Duels stay on L1, where the chain referees them ([why](#why-duels-and-ledger-cards-stay-on-l1)).
 
-**Videos.** All have Chinese and English captions.
+**Videos.** The films that play in the browser are on the site: [the short, the explainer and the technical walkthrough](https://akane-cn.github.io/embers/#films), with being paid over a channel and buying over Fiber recorded in them. The earlier recordings below (files to download) have Chinese and English captions.
 
 | Video | Length | What it shows |
 | --- | --- | --- |
