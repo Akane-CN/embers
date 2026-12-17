@@ -17,6 +17,9 @@ scp -q "$bundle" "$VPS_SSH:/root/.embers/embers-operator.tar.age"
 vps "REPO_URL='$REPO_URL' REPO_DIR='$REPO_DIR' EMBERS_DATA='$EMBERS_DATA' bash -s" <<'REMOTE'
 set -e
 command -v git >/dev/null || { apt-get update -qq && apt-get install -y -qq git >/dev/null; }
+# The repository uses SHA-256 object IDs: cloning it needs git 2.29 or newer.
+v=$(git --version | awk '{print $3}')
+printf '%s\n%s\n' 2.29 "$v" | sort -V -C || { echo "git $v is too old for this repository (SHA-256 object IDs need git 2.29+): install a newer git, then run this step again" >&2; exit 1; }
 if [ -d "$REPO_DIR/.git" ]; then git -C "$REPO_DIR" pull -q --ff-only; else git clone -q "$REPO_URL" "$REPO_DIR"; fi
 "$REPO_DIR/deploy/restore.sh" /root/.embers/embers-operator.tar.age /root/.embers/age.key "$EMBERS_DATA"
 rm -f /root/.embers/embers-operator.tar.age

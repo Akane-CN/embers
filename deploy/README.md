@@ -63,6 +63,8 @@ It prints `Public key: age1…`. **Give that line to the owner.** It is a public
 
 **Owner:** send the bundle made for that public key (`embers-operator.tar.age`). Upload it to the server, for example with `scp` to `/root/.embers/`.
 
+The repository uses SHA-256 object IDs: the server needs git 2.29 or newer to clone it.
+
 ```bash
 git clone https://github.com/Akane-CN/embers.git /opt/embers
 /opt/embers/deploy/restore.sh /root/.embers/embers-operator.tar.age /root/.embers/age.key /srv/embers
@@ -124,7 +126,7 @@ There should be two channels to the LSP node, one in CKB and one in EMB, both `C
 
 ### 6. Point the site at the operator
 
-**Owner:** in the GitHub repository, **Settings → Secrets and variables → Actions → Variables**, add `OPERATOR_URL` = `https://operator.example.org`. Then run the **Pages** workflow again (Actions → Pages → Run workflow). On the site, the title page then shows Fiber bounties and the market, and the atelier sells the card sets for EMB.
+**Owner:** in the GitHub repository, **Settings → Secrets and variables → Actions → Variables**, add `OPERATOR_URL` = `https://operator.example.org`. Then run the **Pages** workflow again (Actions → Pages → Run workflow). The game's chain screens then use the operator: the records under Pilgrimage · CKB offer Fiber bounties, Relics shows the market, and the Card Atelier sells card sets for EMB. The copy that loads from chain (CKBFS) is built separately: rebuild and republish it with the same `VITE_OPERATOR_URL` (docs/CKBFS.md) so that it has them too.
 
 ### 7. Fund the LSP module's wallet
 

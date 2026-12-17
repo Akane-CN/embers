@@ -23,6 +23,7 @@
 ## 第 0 步：准备
 
 - 本机：`bash`、`ssh`（已能用密钥登录 VPS）、`scp`、`age`（`brew install age` 或 `apt install age`）、`curl`。第 6 步还要 `gh`，并且已登录。
+- 服务器：git 2.29 或更新版本。本仓库使用 SHA-256 对象 ID，旧版 git 无法克隆（Ubuntu 20.04 自带的是 2.25）；`3-vps.sh` 会检查。
 - 解压本包，进入目录，复制配置文件并填好：
 
   ```bash
@@ -87,6 +88,8 @@ rm embers-operator.tar.age
 
 然后点 Deploy。第一次构建要几分钟。`lsp` 容器先启动，`operator` 等它健康后再启动。
 
+**关于 SHA-256。** 本仓库的提交 ID 是 SHA-256（64 位十六进制）。如果 Coolify 拉取或检出仓库失败，例如报对象格式或提交 ID 长度相关的错误，就停掉 Coolify 应用，改用下面的 Docker Compose 方式。两种方式不能同时用。
+
 如果确实不用 Coolify，可以在 VPS 上执行 `cd /opt/embers/deploy && docker compose up -d --build`，再另配一个 HTTPS 反向代理，详见 deploy/README。**两种方式只能选一种。**
 
 ## 第 5 步：检查并报告
@@ -109,7 +112,9 @@ rm embers-operator.tar.age
 ./5-site.sh
 ```
 
-脚本设置仓库变量 `OPERATOR_URL`，并触发 Pages 重新构建。几分钟后，网站标题页会出现 Fiber 赏金和交易所，卡面工坊可以用 EMB 购买卡面。
+脚本设置仓库变量 `OPERATOR_URL`，并触发 Pages 重新构建。几分钟后，游戏里的链上功能会接入运营方：「朝圣 · CKB」的对局记录可以领取 Fiber 赏金，「圣物匣」里出现运营方的交易所，「卡面工坊」可以用 EMB 购买卡面套装。
+
+**然后通过所有者告诉 Claude。** 从链上加载的游戏副本（CKBFS，`/ckbfs/`）是在没有运营方地址时构建的；Claude 会带上地址重新构建并发布，让这个副本也有同样的功能。
 
 ## 之后
 

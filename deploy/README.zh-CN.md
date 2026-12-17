@@ -68,6 +68,8 @@ age-keygen -o /root/.embers/age.key
 
 **所有者：** 把按这个公钥加密的包（`embers-operator.tar.age`）传到服务器，例如用 `scp` 放到 `/root/.embers/`。
 
+本仓库使用 SHA-256 对象 ID，服务器需要 git 2.29 或更新版本才能克隆。
+
 ```bash
 git clone https://github.com/Akane-CN/embers.git /opt/embers
 /opt/embers/deploy/restore.sh /root/.embers/embers-operator.tar.age /root/.embers/age.key /srv/embers
@@ -137,7 +139,7 @@ docker exec $(docker ps -qf name=operator) fnn-cli channel list_channels
 
 ### 6. 让网站连上运营方
 
-**所有者：** 在 GitHub 仓库的 **Settings → Secrets and variables → Actions → Variables** 里新增 `OPERATOR_URL` = `https://operator.example.org`，再手动运行一次 **Pages** 工作流（Actions → Pages → Run workflow）。之后网站标题页会出现 Fiber 赏金和交易所，卡面工坊可以用 EMB 购买卡面。
+**所有者：** 在 GitHub 仓库的 **Settings → Secrets and variables → Actions → Variables** 里新增 `OPERATOR_URL` = `https://operator.example.org`，再手动运行一次 **Pages** 工作流（Actions → Pages → Run workflow）。之后游戏里的链上功能会接入运营方：「朝圣 · CKB」的对局记录可以领取 Fiber 赏金，「圣物匣」里出现交易所，「卡面工坊」可以用 EMB 购买卡面套装。从链上加载的副本（CKBFS）是单独构建的：要用同样的 `VITE_OPERATOR_URL` 重新构建并发布（docs/CKBFS.zh-CN.md），它才会有这些功能。
 
 ### 7. 给 LSP 模块的钱包注资
 

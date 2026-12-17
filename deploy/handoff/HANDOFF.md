@@ -23,6 +23,7 @@ The background is in the repository's [deploy/README.md](../README.md). These st
 ## Step 0: requirements
 
 - On this machine: `bash`, `ssh` (key login to the VPS works), `scp`, `age` (`brew install age` / `apt install age`), `curl`. For step 6: `gh`, logged in.
+- The server: git 2.29 or newer. The repository uses SHA-256 object IDs, which older git cannot clone (Ubuntu 20.04 ships 2.25); `3-vps.sh` checks it.
 - Unzip this folder, enter it, and copy the config:
 
   ```bash
@@ -96,6 +97,8 @@ Create one application in Coolify. The owner can do it in the web UI. If the own
 
 Deploy. The first build takes a few minutes. `lsp` starts first, and `operator` waits until it is healthy.
 
+**SHA-256.** The repository's commit IDs are SHA-256 (64 hex characters). If Coolify fails to fetch or check out the repository, for example with an object-format or commit-length error, stop the Coolify application and use the Docker Compose route below instead. Never both.
+
 Only if Coolify is not used: on the VPS, run `cd /opt/embers/deploy && docker compose up -d --build`, with a separate HTTPS reverse proxy (see deploy/README). **One way or the other, never both.**
 
 ## Step 5: check and report
@@ -118,7 +121,9 @@ It writes `check-report.txt`, which holds no secrets. **Give it to the owner, fo
 ./5-site.sh
 ```
 
-It sets the repository variable `OPERATOR_URL` and starts a Pages build. A few minutes later, the title page shows Fiber bounties and the market, and the atelier sells card sets for EMB.
+It sets the repository variable `OPERATOR_URL` and starts a Pages build. A few minutes later the game's chain screens use the operator: the records under Pilgrimage · CKB offer Fiber bounties, Relics shows the operator's market, and the Card Atelier sells card sets for EMB.
+
+**Then tell Claude, through the owner.** The copy of the game that loads from chain (CKBFS, `/ckbfs/`) was built without the operator's address; Claude rebuilds it with the address and publishes it again, so that copy has the same screens.
 
 ## Afterwards
 
