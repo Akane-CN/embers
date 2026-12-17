@@ -14,6 +14,8 @@ const wallet={
  active:0
 }
 wallet.active=(()=>{const a=read('cardSet',read('collectionV2',null)?.active??0);return wallet.owns.includes(a)?a:0})()
+// The sets held, for code where `wallet` names something else (pilgrim.js).
+function setsOwned(){return wallet.owns}
 function setsHeld(list){
  chainSets=list.filter(i=>Number.isInteger(i)&&suites[i]);save('cardSets',chainSets)
  if(!wallet.owns.includes(wallet.active))equipSkin(0)

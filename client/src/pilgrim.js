@@ -66,7 +66,8 @@ const pilgrim=(()=>{
  const ready=()=>!!api
  const wallet=()=>S()?.wallet||null
  const owned=i=>{const w=wallet();return w?Number(w.tokens[i]||0n):0}
- const coinBalance=()=>{const w=wallet();return w&&w.tokens.length>6?w.tokens[w.tokens.length-1]:0n}
+ // The wallet's EMB on L1 (the chain code reads it from chain; its tokens are Ledger cards and Ash shards).
+ const coinBalance=()=>S()?.coin??0n
 
  // ------------------------------------------------------------ small parts
  function row(label,value,y,x=640,w=820,good=true){
@@ -399,7 +400,7 @@ const pilgrim=(()=>{
    const op=a.state().op
    if(op?.error){say(hint(lt(op.error)));return false}
    a.dismiss()
-   say(wallet.owns.includes(set)?t('已买下并装备整套卡面。','Bought and equipped the full set.'):t('交易已发出，确认后即可装备。','Sent; equip it once it confirms.'))
+   say(setsOwned().includes(set)?t('已买下并装备整套卡面。','Bought and equipped the full set.'):t('交易已发出，确认后即可装备。','Sent; equip it once it confirms.'))
    return true
   }finally{off()}
  }

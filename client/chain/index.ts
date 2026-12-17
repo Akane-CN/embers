@@ -87,8 +87,32 @@ function state() {
     fiber: s.fiber,
     cosmetics: s.ownedCosmetics,
     toast: s.toast,
+    /** The wallet's game coin (EMB) on L1, read from chain; null until read or with no operator coin. */
+    coin: coinL1.lock === s.wallet?.lockHash ? coinL1.amount : null,
   };
 }
+
+// The wallet's EMB on L1: read when the wallet changes and every 20 s (not while the tab is hidden), as the earlier
+// page's Fiber screen did. The wallet's tokens are the run's own (Ledger cards and Ash shards), never the coin.
+let coinL1: { lock: string | null; amount: bigint | null } = { lock: null, amount: null };
+async function readCoin() {
+  const w = st().wallet;
+  const signer = chain.getSigner();
+  if (!w || !signer || !fiber.enabled()) return;
+  const i = await fiber.operatorInfo();
+  if (!i.coin) return;
+  const lock = (await signer.getRecommendedAddressObj()).script;
+  const amount = await fiber.coinBalance(chain.client, lock, i.coin);
+  if (st().wallet?.lockHash !== w.lockHash) return;
+  const changed = coinL1.lock !== w.lockHash || coinL1.amount !== amount;
+  coinL1 = { lock: w.lockHash, amount };
+  // Wake the page's subscribers: the store itself did not change.
+  if (changed) st().set({});
+}
+useStore.subscribe((s, prev) => {
+  if (s.wallet !== prev.wallet) void readCoin().catch(() => {});
+});
+setInterval(() => document.visibilityState !== "hidden" && void readCoin().catch(() => {}), 20_000);
 
 const api = {
   state,
