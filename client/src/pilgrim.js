@@ -12,6 +12,38 @@ const pilgrim=(()=>{
  const units=(v,d=8)=>{const n=BigInt(v||0),b=10n**BigInt(d),w=n/b,f=(n%b).toString().padStart(d,'0').replace(/0+$/,'');return w.toLocaleString('en-US')+(f?'.'+f.slice(0,2):'')}
  const hex=h=>{h=String(h).replace(/^0x/,'');return Array.from({length:h.length/2},(_,i)=>parseInt(h.slice(2*i,2*i+2),16))}
  const cardName=i=>folios.name(i)
+ // A wallet error that usually means the signing window never showed (the browser blocked a pop-up): say what to do.
+ const blocked=s=>/user rejected|rejected by (the )?user|request rejected|pop-?up|window (was )?closed|closed the window/i.test(String(s||''))
+ const hint=s=>blocked(s)?String(s)+t('　·　没有看到签名窗口？可能被浏览器拦截了：请在地址栏允许本站弹出窗口，然后重试。','  ·  No signing window? The browser may have blocked it: allow pop-ups for this site in the address bar, then try again.'):s
+ // Times in the player's own time zone.
+ const localTime=d=>{const x=new Date(d),p=n=>String(n).padStart(2,'0');return p(x.getMonth()+1)+'-'+p(x.getDate())+' '+p(x.getHours())+':'+p(x.getMinutes())}
+ // What a claimed result paid: a Ledger card, Ash shards (one a night survived, when not cleared), or nothing.
+ function payoutText(c){const p=c.payout;if(!p)return t('无契页奖励','No card reward');const n=Number(p.amount);return p.token===6?t('灰烬碎片 ×','Ash shards ×')+n:cardName(p.token)+(n>1?' ×'+n:'')}
+ // A recorded run's Fiber bounty: what it is doing (text) and what the player can do (act: ask, claim, watch).
+ function bountyStep(r){
+  const v=api.bountyView(r)
+  if(!v)return api.pending(r)?{act:'ask',label:t('领取赏金','Collect bounty'),short:t('赏金','Bounty')}:null
+  const amt=units(v.amount)+' '+(v.unit||'EMB')
+  if(v.done||v.status==='arrived')return {text:t('赏金已到账　','Bounty arrived  ')+amt}
+  switch(v.status){
+   case 'ready':return {act:'claim',hash:v.paymentHash,label:t('在链上领取 ','Claim ')+amt,short:t('领取赏金','Claim'),text:t('赏金 ','Bounty ')+amt+t(' 已到，可在链上领取',' ready to claim on chain')+(v.left?t('　·　剩余 ','  ·  ')+Math.max(1,Math.round(v.left/3600))+t(' 小时',' h left'):'')}
+   case 'claiming':return {text:t('正在领取赏金 ','Claiming bounty ')+amt+'…'}
+   case 'returned':return {act:'ask',label:t('再领一次','Ask again'),short:t('再领','Again'),text:t('赏金未领取，已退回运营方','The bounty was not claimed and went back')}
+   case 'returning':return {text:t('赏金正在退回运营方','The bounty is going back')}
+   case 'unconfirmed':return {text:t('赏金 ','Bounty ')+amt+t(' 待确认',' unconfirmed')}
+   case 'sending':case 'forwarding':case 'confirming':return {text:t('赏金 ','Bounty ')+amt+t(' 正在送达…',' on its way…')}
+   case 'error':return {act:'watch',label:t('刷新赏金状态','Refresh bounty'),short:t('刷新','Refresh'),text:t('赏金状态读取失败','Could not read the bounty')}
+   default:return {act:'watch',label:t('查看赏金 ','Check bounty ')+amt,short:t('查看赏金','Check'),text:t('赏金 ','Bounty ')+amt+t(' 已发出','  sent')}
+  }
+ }
+ // Follows the bounties of this wallet's runs (once a page opens; quietly).
+ let watched=false
+ function watchBounties(){if(watched||!api||!wallet())return;watched=true;api.watchFiber().catch(()=>{watched=false})}
+ async function bountyAct(a,act,r,hash){
+  if(act==='ask')return a.bounty(r)
+  if(act==='claim')return a.claimBounty(hash)
+  const got=await a.connectFiber();if(!got)flash(t('连不上 Fiber 奖励服务','Fiber rewards are unavailable'),3200)
+ }
  // Effects of the chain code (game.ts asks for these by name) are played with the page's own sounds.
  const sounds={coin:'lower',error:'sweep',select:'lift0',settle:'cast0'}
  function load(){
@@ -29,7 +61,7 @@ const pilgrim=(()=>{
  function notices(){
   readSets()
   const n=S()?.toast
-  if(n&&n!==lastToast){lastToast=n;flash(tr(n.text),3200)}
+  if(n&&n!==lastToast){lastToast=n;const m=tr(n.text);flash(hint(m),blocked(m)?7000:3200)}
  }
  const ready=()=>!!api
  const wallet=()=>S()?.wallet||null
@@ -110,7 +142,7 @@ const pilgrim=(()=>{
   })
   const y=262+op.steps.length*46+14
   if(op.note)prose(lt(op.note),640,y,640,16,pale,24,2)
-  if(op.error)prose(lt(op.error),640,y+(op.note?52:0),660,17,red,25,5)
+  if(op.error)prose(hint(lt(op.error)),640,y+(op.note?52:0),660,17,red,25,5)
   if(op.done||op.error)btn('p:dismiss',t('完成','Done'),640,560,280,'red',70,21)
   else txt(t('请在钱包中确认，并保持此页打开。','Confirm in your wallet and keep this page open.'),640,566,17,pale,640)
   return true
@@ -152,9 +184,12 @@ const pilgrim=(()=>{
  }
  // ------------------------------------------------------------ the end of a run on chain
  function record(openTx){return api?.latest(openTx)}
+ let panelRun=null
  function endPanel(x,y,openTx,commission,hash){
   if(!api)return
+  notices()
   const r=record(openTx),k=C()
+  if(r?.chain?.closeTx)watchBounties()
   if(commission)txt(t('本局委托　','Commission  ')+cardName(commission.card),x,y,17,ice,460)
   if(mirrorFail){txt(t('链上副本与牌桌不一致，请联系维护者。','The chain copy differs from the table. Please report this.'),x,y+34,16,red,460);return}
   if(!r){txt(t('正在生成结果…','Preparing the result…'),x,y+34,16,pale,460);return}
@@ -164,7 +199,11 @@ const pilgrim=(()=>{
   const state=c.claimTx?t('已记录并领取','Recorded and claimed'):c.closeTx?t('已记录　·　待领取','Recorded  ·  claim pending'):t('尚未上链','Not yet recorded')
   txt(state,x,y+34,17,c.claimTx?gold:bone,460)
   if(!c.claimTx)btn('p:record',busy?t('记录中…','Recording…'):c.closeTx?t('领取奖励','Claim reward'):t('记上链并领取','Record & claim'),x,y+86,330,'blue',60,19)
-  else if(k.fiber&&api.pending(r))btn('p:bounty',t('领取 Fiber 赏金','Collect Fiber bounty'),x,y+86,330,'blue',60,19)
+  else if(k.fiber){
+   const b=bountyStep(r);panelRun=r
+   if(b?.act)btn('p:pb:'+b.act+':'+(b.hash||''),b.label,x,y+86,330,'blue',60,19)
+   if(b?.text)txt(b.text,x,b.act?y+118:y+86,b.act?14:17,b.act?pale:gold,460)
+  }
   if(c.closeTx)link('p:open:'+c.closeTx,t('查看交易','View transaction'),x,y+138,220,44,15)
  }
  // ------------------------------------------------------------ the hall's chain screens
@@ -174,6 +213,7 @@ const pilgrim=(()=>{
   load().then(a=>{
    if(which==='duel')a.duel.refresh()
    if(which==='relics'&&a.constants.fiber)a.market.refresh()
+   if(which==='rewards'&&a.constants.fiber)watchBounties()
    a.refresh()
   }).catch(()=>{})
  }
@@ -201,19 +241,22 @@ const pilgrim=(()=>{
   list.forEach((r,i)=>{
    const y=258+i*64,c=r.chain
    const won=r.status==='cleared'
-   txt(new Date(r.date).toISOString().slice(5,16).replace('T',' '),182,y,17,pale,130,'left')
-   txt((won?t('通关','Cleared'):t('未通关','Not cleared'))+'  ·  '+r.fights_passed+'/9  ·  '+Number(r.total_settlement).toLocaleString('en-US'),330,y,18,won?gold:bone,300,'left')
+   txt(localTime(r.date),182,y,17,pale,130,'left')
+   const b=c.claimTx&&C().fiber?bountyStep(r):null
+   txt((won?t('通关','Cleared'):t('未通关','Not cleared'))+'  ·  '+r.fights_passed+'/9  ·  '+Number(r.total_settlement).toLocaleString('en-US'),330,b?.text?y-10:y,18,won?gold:bone,300,'left')
+   if(b?.text)txt(b.text,330,y+14,14,pale,340,'left')
    const st=c.claimTx?t('已领取','Claimed'):c.closeTx?t('已记录','Recorded'):t('未记录','Not recorded')
-   txt(st,700,y,18,c.claimTx?gold:bone,150,'left')
+   if(c.claimTx){txt(st,700,y-10,17,gold,150,'left');txt(payoutText(c),700,y+14,14,pale,150,'left')}
+   else txt(st,700,y,18,bone,150,'left')
    const busy=s.recording.length>0
    if(!c.claimTx)btn('p:row:rec:'+i,busy?'…':c.closeTx?t('领取','Claim'):t('记录','Record'),930,y,150,'blue',50,16)
-   else if(C().fiber&&api.pending(r))btn('p:row:bty:'+i,t('赏金','Bounty'),930,y,150,'blue',50,16)
+   else if(b?.act)btn('p:rb:'+b.act+':'+i+':'+(b.hash||''),b.short,930,y,150,'blue',50,16)
    if(c.closeTx)link('p:open:'+c.closeTx,t('交易','Tx'),1060,y,80,44,15)
    if(i<list.length-1)rule(640,y+32,940,false)
   })
   const w=s.wallet
   if(w&&w.results.length)btn('p:claimall',t('领取钱包里的结果 ×','Claim results in wallet ×')+w.results.length,640,604,360,'red',66,19)
-  else txt(t('委托奖励以本命契页发放；Fiber 赏金需要运营方开启。','Commissions pay Ledger cards; Fiber bounties need the operator.'),640,604,17,pale,900)
+  else txt(C().fiber?t('通关领取委托的本命契页，未通关按熬过的夜数领取灰烬碎片；Fiber 赏金另由运营方支付 EMB。','A clear claims its commission\'s Ledger card, a loss one Ash shard per night survived; Fiber bounties pay EMB on top.'):t('委托奖励以本命契页发放；Fiber 赏金需要运营方开启。','Commissions pay Ledger cards; Fiber bounties need the operator.'),640,604,17,pale,900)
  }
  function relics(){
   frame(t('圣物匣','Relics'),t('链上持有的本命契页，以及运营方的交易所','Ledger cards held on CKB, and the operator\'s market'))
@@ -286,6 +329,8 @@ const pilgrim=(()=>{
   if(k.startsWith('p:open:')){go(a.txLink(k.slice(7)));return}
   if(k==='p:claimall'){for(const c of s.wallet?.results||[])await a.claimResult(c);return}
   if(k.startsWith('p:row:')){const [,,what,i]=k.split(':'),r=s.history[+i];if(r)what==='rec'?a.submit(r):a.bounty(r);return}
+  if(k.startsWith('p:rb:')){const [,,act,i,hash]=k.split(':'),r=s.history[+i];if(r)return bountyAct(a,act,r,hash);return}
+  if(k.startsWith('p:pb:')){const [,,act,hash]=k.split(':');const r=panelRun||night.chainRecord();if(r)return bountyAct(a,act,r,hash);return}
   if(k.startsWith('p:pick')){const i=+k.slice(6);pick=pick===i?-1:i;audio('lower');return}
   if(k.startsWith('p:sell')){
    tier=+k.slice(6)
@@ -342,7 +387,7 @@ const pilgrim=(()=>{
   const a=await load().catch(()=>null)
   if(!a){say(t('网页版才有链上功能','Chain features are on the hosted page'));return false}
   if(!a.state().wallet){a.connect(chainLang());say(t('请先连接钱包，再点购买','Connect a wallet, then press Buy again'));return false}
-  const off=a.subscribe(()=>{const op=a.state().op;if(op){const step=op.steps.find(s=>s.state==='active');say(lt(op.title)+(step?'　·　'+lt(step.label):'')+(op.error?'　·　'+lt(op.error):''))}})
+  const off=a.subscribe(()=>{const op=a.state().op;if(op){const step=op.steps.find(s=>s.state==='active');say(lt(op.title)+(step?'　·　'+lt(step.label):'')+(op.error?'　·　'+hint(lt(op.error)):''))}})
   try{
    const r=await a.cardSets.buy(set)
    if(r==='no-operator'){say(t('卡面套装由运营方商店出售，本站未配置运营方。','Card sets are sold by the operator\'s shop; this site has no operator set.'));return false}
@@ -351,7 +396,7 @@ const pilgrim=(()=>{
    await a.refresh()
    setsHeld(await a.cardSets.held())
    const op=a.state().op
-   if(op?.error){say(lt(op.error));return false}
+   if(op?.error){say(hint(lt(op.error)));return false}
    a.dismiss()
    say(wallet.owns.includes(set)?t('已买下并装备整套卡面。','Bought and equipped the full set.'):t('交易已发出，确认后即可装备。','Sent; equip it once it confirms.'))
    return true

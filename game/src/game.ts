@@ -1151,10 +1151,16 @@ export async function requestBounty(clicked: TapeRecord) {
   // The record as stored now: another tab may have asked already, and the token may be only under its own key.
   const record = await latest(clicked);
   const result = record.chain?.result;
-  if (!result?.txHash || record.chain?.bountyDone) return;
+  if (!result?.txHash) return;
+  if (record.chain?.bountyDone) return st().notify(zh ? "这一局的赏金已经到账" : "This run's bounty has arrived", "good");
   const asked = bountiesOf(record.chain);
   const current = asked[asked.length - 1];
-  if (current && !bountyReturned(current.paymentHash)) return;
+  if (current && !bountyReturned(current.paymentHash)) {
+    // Already on its way: say so, and follow it (quietly: a seed already on this device) so its state shows.
+    st().notify(zh ? "赏金已经发出，正在送达。没有 Fiber 节点时，到了之后在链上领取。" : "The bounty is on its way. Without a Fiber node, claim it on chain once it is ready.", "info");
+    void connectFiber("never").then((r) => (r ? pollFiber() : undefined));
+    return;
+  }
   const r = await connectFiber("user");
   if (!r) return st().notify(st().fiber.error ?? (zh ? "连不上 Fiber 奖励服务" : "Fiber rewards are unavailable"), "error");
   for (let i = 0; ; i++) {

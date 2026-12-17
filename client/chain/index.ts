@@ -155,6 +155,17 @@ const api = {
   pending: (r: TapeRecord) => G.pendingRecord(r),
   claimResult: (cell: chain.CellRef) => G.claimResultCell(cell),
   bounty: (r: TapeRecord) => G.requestBounty(r),
+  /** Connects the Fiber receiver quietly (only with a seed already on this device: never a wallet prompt), so that
+   *  the bounties' states show after a reload. */
+  watchFiber: () => G.connectFiber("never"),
+  /** A recorded run's current bounty payment and what the receiver reports of it (null before one was asked for). */
+  bountyView: (r: TapeRecord) => {
+    const asked = G.bountiesOf(r.chain);
+    const cur = asked[asked.length - 1];
+    if (!r.chain || !cur) return null;
+    const v = st().fiber.bounties.find((b) => b.paymentHash === cur.paymentHash);
+    return { paymentHash: cur.paymentHash, amount: BigInt(cur.amount), done: !!r.chain.bountyDone, status: v?.status ?? null, left: v?.left, unit: v?.unit ?? COIN_NAME };
+  },
   claimBounty: (paymentHash: string) => G.claimBounty(paymentHash),
   connectFiber: () => G.connectFiber("user"),
   bountiesOf: G.bountiesOf,
