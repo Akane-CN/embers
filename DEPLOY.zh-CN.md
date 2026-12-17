@@ -322,7 +322,7 @@ JoyID 弹窗本身无法自动化：JoyID 会按 AAGUID 拒绝虚拟认证器。
    echo 0x$(tr -d '\n' < ~/.embers/lsp-payer.key | sha256sum | cut -d' ' -f1)
    ```
 
-   `LSP_COIN_PER_CKB` 是 B 路为垫付接收方的代币 Cell（约 142 CKB）收取的汇率，单位是每 CKB 多少个币，可以是小数（默认 1，例如 `2.5`）。这等于 LSP 拿 CKB 换游戏币，它只为带付款方密钥（运营方的赏金）或接收方自己令牌（卖家自己的卖卡）要的发票这样做。把它设成不低于一个 CKB 在游戏币里的价值。
+   `LSP_COIN_PER_CKB` 是 B 路为垫付接收方的代币 Cell（142 CKB，JoyID 钱包 144 CKB）收取的汇率，单位是每 CKB 多少个币，可以是小数（默认 1，例如 `2.5`）。这等于 LSP 拿 CKB 换游戏币，它只为带付款方密钥（运营方的赏金）或接收方自己令牌（卖家自己的卖卡）要的发票这样做。把它设成不低于一个 CKB 在游戏币里的价值。
 
    LSP 模块和运营方 API 只从 `CKB_RPC_URL` 读链（默认 `https://testnet.ckb.dev/`）。它们的客户端不带备用节点（`fallbacks: []`）：否则 CCC 的公共客户端会把失败的请求转给别的公共节点，而落后的节点会对 `CKB_RPC_URL` 已经有的东西回答「unknown」。LSP 不能把这样的回答当成它自己节点的回答。
 

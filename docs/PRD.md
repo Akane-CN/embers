@@ -144,7 +144,7 @@ flowchart TB
 | Dues | 300 / 500 / 700, 1,200 / 1,800 / 2,400, 4,000 / 6,000 / 8,000; +5% per card brought |
 | Rewards | Commission card for a clean clear; one tier lower with debt; 1 Ash shard per night otherwise |
 | Starter grant | 1,000 testnet CKB, paid straight to the player's address, once per address |
-| A run's cost to a player | About 700 CKB of working capital; about 142 CKB stays in each reward's token cell |
+| A run's cost to a player | About 700 CKB of working capital; 142–144 CKB stays in each reward's token cell (the player's) |
 | A card listing | An offer cell of about 292 CKB (the card's 142 plus a 150 allowance); after a sale on L1 the seller gets back 142 CKB with the payment |
 | The shop's prices (EMB, buy-back / sell) | Common 200 / 300, Rare 400 / 600, Legendary 1,000 / 1,500 |
 | Verification cost | About 0.6–1.2 M cycles per run; a claim about 0.11 M; a grant about 15.7 K (about 63 K with 120 addresses already listed) |

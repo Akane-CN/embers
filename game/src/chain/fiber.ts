@@ -99,6 +99,8 @@ export type BountyView = {
   status: "sending" | "forwarding" | "confirming" | "ready" | "claiming" | "arrived" | "unconfirmed" | "returning" | "returned" | "error";
   path?: "A" | "B";
   net?: bigint;
+  /** Path B: the CKB of the player's coin cell (theirs to keep), which the LSP fronted and took out of the bounty at its rate. */
+  ckb?: bigint;
   /** "CKB", or the operator's coin. */
   unit: string;
   /** Seconds left to claim (path B). */
@@ -698,6 +700,11 @@ export class Receiver {
   }
 
   private async describe(p: LspPayment): Promise<BountyView> {
+    const v = await this.describeState(p);
+    return v.path === "B" ? { ...v, ckb: udtCellCapacity(this.lock, this.coin.script) } : v;
+  }
+
+  private async describeState(p: LspPayment): Promise<BountyView> {
     const want = this.expected[p.paymentHash];
     const amount = want?.amount !== undefined ? BigInt(want.amount) : BigInt(p.amount);
     const base = { paymentHash: p.paymentHash, amount, unit: this.coin.name, createdAtMs: p.createdAtMs, note: p.note };

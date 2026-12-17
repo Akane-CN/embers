@@ -91,7 +91,8 @@ export type ChainRecord = ChainRun & {
 };
 
 export type OpStep = { label: string; state: "todo" | "active" | "done" | "error"; hash?: string };
-export type ChainOp = { title: string; steps: OpStep[]; error?: string; done?: boolean; note?: string };
+/** `keyless`: the transaction needs no signature (the page sends it itself), so there is nothing to confirm in the wallet. */
+export type ChainOp = { title: string; steps: OpStep[]; error?: string; done?: boolean; note?: string; keyless?: boolean };
 
 export type TapeRecord = {
   id: string;

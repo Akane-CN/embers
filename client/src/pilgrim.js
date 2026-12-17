@@ -23,7 +23,9 @@ const pilgrim=(()=>{
  function bountyStep(r){
   const v=api.bountyView(r)
   if(!v)return api.pending(r)?{act:'ask',label:t('领取赏金','Collect bounty'),short:t('赏金','Bounty')}:null
-  const amt=units(v.amount)+' '+(v.unit||'EMB')
+  // What reaches the player: after the LSP's fee, and on path B with the coin cell's CKB, which the player keeps.
+  const got=v.net!=null&&(v.path==='A'||v.path==='B')
+  const amt=units(got?v.net:v.amount)+' '+(v.unit||'EMB')+(got&&v.path==='B'&&v.ckb?' + '+units(v.ckb)+' CKB':'')
   if(v.done||v.status==='arrived')return {text:t('赏金已到账　','Bounty arrived  ')+amt}
   switch(v.status){
    case 'ready':return {act:'claim',hash:v.paymentHash,label:t('在链上领取 ','Claim ')+amt,short:t('领取赏金','Claim'),text:t('赏金 ','Bounty ')+amt+t(' 已到，可在链上领取',' ready to claim on chain')+(v.left?t('　·　剩余 ','  ·  ')+Math.max(1,Math.round(v.left/3600))+t(' 小时',' h left'):'')}
@@ -176,7 +178,7 @@ const pilgrim=(()=>{
   if(op.note)prose(lt(op.note),640,y,640,16,pale,24,2)
   if(op.error)prose(hint(lt(op.error)),640,y+(op.note?52:0),660,17,red,25,5)
   if(op.done||op.error)btn('p:dismiss',t('完成','Done'),640,560,280,'red',70,21)
-  else txt(t('请在钱包中确认，并保持此页打开。','Confirm in your wallet and keep this page open.'),640,566,17,pale,640)
+  else txt(op.keyless?t('无需签名：保持此页打开，直到它上链。','No signature needed: keep this page open until it is on chain.'):t('请在钱包中确认，并保持此页打开。','Confirm in your wallet and keep this page open.'),640,566,17,pale,640)
   return true
  }
  // A chain message comes in Chinese or English; Japanese shows the English one through the dictionary.

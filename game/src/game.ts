@@ -339,7 +339,7 @@ async function withOp<T>(title: string, run: (progress: chain.Progress) => Promi
   const kinds = keyless ? (["build", "send", "commit"] as const) : (["build", "sign", "send", "commit"] as const);
   const steps = [...prefix, ...kinds.map((k) => ({ label: STEP_TEXT[k][L()], state: "todo" as const }))];
   const at = prefix.length;
-  const op: ChainOp = { title, steps };
+  const op: ChainOp = { title, steps, keyless };
   st().set({ op });
   const update = (i: number, state: ChainOp["steps"][number]["state"], hash?: string) => {
     const cur = st().op;

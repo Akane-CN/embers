@@ -214,7 +214,7 @@ const api = {
     const cur = asked[asked.length - 1];
     if (!r.chain || !cur) return null;
     const v = st().fiber.bounties.find((b) => b.paymentHash === cur.paymentHash);
-    return { paymentHash: cur.paymentHash, amount: BigInt(cur.amount), done: !!r.chain.bountyDone, status: v?.status ?? null, left: v?.left, unit: v?.unit ?? COIN_NAME };
+    return { paymentHash: cur.paymentHash, amount: BigInt(cur.amount), net: v?.net, path: v?.path, ckb: v?.ckb, done: !!r.chain.bountyDone, status: v?.status ?? null, left: v?.left, unit: v?.unit ?? COIN_NAME };
   },
   claimBounty: (paymentHash: string) => G.claimBounty(paymentHash),
   connectFiber: () => G.connectFiber("user"),

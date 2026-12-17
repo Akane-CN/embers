@@ -173,7 +173,7 @@ CKB 赏金的每种结局各跑了两次：一次作为测试，一次用来录�
 
 LSP 收取的手续费：
 - A 路：0.1%。
-- B 路：1 EMB 加 0.1%，用来支付领取交易；另扣 142 EMB，抵 LSP 为玩家垫付的代币 Cell 容量（按 `LSP_COIN_PER_CKB` 的默认汇率，1 EMB 换 1 CKB）。
+- B 路：1 EMB 加 0.1%，用来支付领取交易；另扣玩家代币 Cell 的 CKB，由 LSP 垫付（按 `LSP_COIN_PER_CKB`，默认 1 EMB 换 1 CKB）：20 字节的 lock（例如 secp256k1）扣 142 EMB，JoyID 钱包的 lock args 是 22 字节，扣 144 EMB。这个 Cell 和里面的 CKB 归玩家所有。
 
 页面不照单全收 LSP 报的这些条件，而是不管 LSP 怎么说都设上限（[game/src/chain/pinned.ts](../game/src/chain/pinned.ts)）：比例费最多 1%，固定费最多 1 CKB，固定费和垫付的代币 Cell 最多按 1 EMB 换 1 CKB 计。赏金只认钉住的游戏币，金额也必须正好是运营方说它付出的数。
 
@@ -183,7 +183,7 @@ EMB 是运营方发行的 xUDT（[铸造交易](https://testnet.explorer.nervos.
 - **它不值 CKB。** 刷赏金的机器人拿到的是 EMB，不是运营方的 CKB；EMB 有多少，由运营方决定。
 - **它像 CKB 一样走 Fiber。** 每个节点都把它加进白名单（节点配置里的 `udt_whitelist`），EMB 通道按 运营方 → LSP → 玩家 开在 CKB 通道旁边。
 - **A 路在 L1 上零成本。** 赏金直接进玩家的 EMB 通道。
-- **B 路要垫付代币 Cell。** 在 L1 上，一个代币 Cell 需要 142 CKB 容量，没有 CKB 的玩家拿不出来。LSP 先垫付，再按报价（`LSP_COIN_PER_CKB`，这里是 1 EMB 抵 1 CKB）从赏金里扣回 EMB，这正是 RFC 0001 为稳定币设计的做法。一笔 1,000 EMB 的赏金到玩家手里是 856 EMB，装在一个 142 CKB 的 Cell 里：142 EMB 抵 Cell，1 EMB 基础费，再加 0.1%。
+- **B 路要垫付代币 Cell。** 在 L1 上，一个代币 Cell 需要 142 CKB 容量（JoyID 钱包 144 CKB），没有 CKB 的玩家拿不出来。LSP 先垫付，再按报价（`LSP_COIN_PER_CKB`，这里是 1 EMB 抵 1 CKB）从赏金里扣回 EMB，这正是 RFC 0001 为稳定币设计的做法。一笔 1,000 EMB 的赏金到玩家手里是 856 EMB，装在一个 142 CKB 的 Cell 里：142 EMB 抵 Cell，1 EMB 基础费，再加 0.1%（那个测试钱包用的是 secp256k1 私钥）。线上网站用 JoyID 钱包实测：300 EMB 到账 154.7 EMB，装在 144 CKB 的 Cell 里；600 EMB 到账 454.4 EMB。Cell 里的 CKB 归玩家，并没有损失，但对最小额的赏金影响明显：页面会把它和 EMB 一起显示（「154.7 EMB + 144 CKB」）；有节点的玩家走 A 路（0.1%）就没有这笔扣除。
 
 EMB 改变不了的是：这 142 CKB 是真实的容量。它们来自 LSP 的 L1 钱包，最后留在玩家的 Cell 里；用 EMB 扣回只是给它定了个价。玩家自己不出 CKB。泄漏的上限和以前一样：每笔赏金都要一局真实上链的对局，每位玩家在任意 24 小时内最多 5 笔。LSP 只为运营方的赏金和卖家自己的卖卡垫付代币 Cell（见下文）。走通道（A 路）就完全没有这笔开销。
 

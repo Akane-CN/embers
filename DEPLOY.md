@@ -327,7 +327,7 @@ Steps:
    echo 0x$(tr -d '\n' < ~/.embers/lsp-payer.key | sha256sum | cut -d' ' -f1)
    ```
 
-   `LSP_COIN_PER_CKB` is the rate path B charges for fronting a receiver's coin cell (about 142 CKB), in coins per CKB, a decimal (default 1, e.g. `2.5`). That is the LSP selling CKB for the coin, and it does so only for invoices asked for with a payer key (the operator's bounties) or the receiver's own token (a seller's sale). Set it at or above what a CKB is worth in the coin.
+   `LSP_COIN_PER_CKB` is the rate path B charges for fronting a receiver's coin cell (142 CKB, or 144 for a JoyID wallet), in coins per CKB, a decimal (default 1, e.g. `2.5`). That is the LSP selling CKB for the coin, and it does so only for invoices asked for with a payer key (the operator's bounties) or the receiver's own token (a seller's sale). Set it at or above what a CKB is worth in the coin.
 
    The LSP module and the operator API read the chain from `CKB_RPC_URL` alone (default `https://testnet.ckb.dev/`). Their clients are built with no fallbacks (`fallbacks: []`): CCC's public client otherwise sends a failed request to other public nodes, and a node that is behind answers "unknown" for what `CKB_RPC_URL` already has. The LSP must not take such an answer for its own node's.
 

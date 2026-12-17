@@ -173,7 +173,7 @@ The operator's own policy, in [operator/bounty.ts](../operator/bounty.ts), in EM
 
 The LSP keeps its fee:
 - Path A: 0.1%.
-- Path B: 1 EMB plus 0.1%, which covers the claim transaction, and 142 EMB for fronting the player's coin cell (at the default rate of `LSP_COIN_PER_CKB`, 1 EMB per CKB).
+- Path B: 1 EMB plus 0.1%, which covers the claim transaction, and the CKB of the player's coin cell, which the LSP fronts, at `LSP_COIN_PER_CKB` (1 EMB per CKB by default): 142 EMB for a 20-byte lock such as secp256k1, 144 for a JoyID wallet, whose lock args are 22 bytes. That cell and its CKB are the player's to keep.
 
 The page does not take the LSP's word for these terms. It caps them, whatever the LSP says ([game/src/chain/pinned.ts](../game/src/chain/pinned.ts)): at most 1%, a fixed fee of at most 1 CKB, and a rate of at most 1 EMB per CKB for the fixed fee and the fronted coin cell. It accepts a bounty only in the pinned game coin, and only for exactly the amount the operator said it sent.
 
@@ -183,7 +183,7 @@ EMB is an xUDT the operator issues ([mint](https://testnet.explorer.nervos.org/t
 - **It has no CKB value.** A bot farming bounties gets EMB, not the operator's CKB, and the operator decides how much EMB exists.
 - **It moves over Fiber like CKB.** Every node whitelists it (`udt_whitelist` in the node config), and EMB channels run operator → LSP → player beside the CKB ones.
 - **Path A costs nothing on L1.** The bounty lands in the player's EMB channel.
-- **Path B fronts the coin cell.** On L1 a coin cell needs 142 CKB of capacity, and a player with no CKB cannot provide it. The LSP fronts it and takes it back in EMB at a quoted rate (`LSP_COIN_PER_CKB`, 1 EMB per CKB here), as RFC 0001 describes for stablecoins. A 1,000 EMB bounty reached the player as 856 EMB in a 142 CKB cell: 142 EMB for the cell, 1 EMB base fee, 0.1%.
+- **Path B fronts the coin cell.** On L1 a coin cell needs 142 CKB of capacity (144 for a JoyID wallet), and a player with no CKB cannot provide it. The LSP fronts it and takes it back in EMB at a quoted rate (`LSP_COIN_PER_CKB`, 1 EMB per CKB here), as RFC 0001 describes for stablecoins. A 1,000 EMB bounty reached the player as 856 EMB in a 142 CKB cell: 142 EMB for the cell, 1 EMB base fee, 0.1% (that test wallet used a secp256k1 key). On the live site with a JoyID wallet, 300 EMB arrived as 154.7 EMB in a 144 CKB cell, and 600 EMB as 454.4 EMB. The cell's CKB is the player's, not a loss, but it weighs on the smallest bounties: the page shows it beside the EMB ("154.7 EMB + 144 CKB"), and a player with a node avoids it on path A (0.1%).
 
 What EMB does not change: the 142 CKB are real capacity. They come from the LSP's L1 wallet and end up in the player's cell, and charging them in EMB only prices them. The player provides no CKB. The leak is bounded the same way as before: a bounty needs a real run recorded on chain, at most 5 per player in any 24 hours. The LSP fronts a coin cell only for the operator's bounties and for sellers' own sales (below). Paying over channels (path A) avoids it entirely.
 
