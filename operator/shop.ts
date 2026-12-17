@@ -7,6 +7,8 @@
  * - Buy-back: any open offer at or under the shop's buy-back price for that card is bought at
  *   once, on L1, in one transaction that pays the seller.
  * - Resale: the shop keeps up to `keepListed` offers of each card it holds, at its selling price.
+ * - Over Fiber (with `fiber`): a buyer may take one of the shop's offers; the shop locks the card for that buyer
+ *   and is paid over Fiber, like a player's page (shopfiber.ts).
  *
  * The spread between the two prices is EMB that flows back to the operator: a sink for the coin
  * that bounties issue. The shop also sells cosmetics (game/src/cosmetics.ts): the operator's own
@@ -14,10 +16,12 @@
  * of every trade are the offer lock's: the shop cannot take a card without paying for it.
  */
 import { ccc } from "fiber-claim-cell";
-import { ALLOWANCE, amountOf, decodeOffer, listingTx, PURCHASE_CARD_OUTPUT, purchaseTx, tokenCellCapacity } from "../game/src/chain/offerTx.js";
+import { ALLOWANCE, amountOf, decodeOffer, listingTx, LOCK_SECONDS, lockForBuyerTx, PURCHASE_CARD_OUTPUT, purchaseTx, tokenCellCapacity } from "../game/src/chain/offerTx.js";
+import { KNOWN_DEPLOYMENTS } from "fiber-claim-cell";
 import { COSMETICS } from "../game/src/cosmetics.js";
 import type { Coin } from "./bounty.js";
-import type { Market } from "./market.js";
+import type { Market, Offer } from "./market.js";
+import type { ShopReceiver } from "./shopfiber.js";
 import { transactionFromNode } from "./verify.js";
 
 const EMB = 100_000_000n;
@@ -45,6 +49,8 @@ export type ShopDeps = {
    */
   maxOfferCapacity?: bigint;
   prices?: typeof SHOP_PRICES;
+  /** Sells over Fiber too: a taken offer of the shop's is locked for its buyer and paid through the LSP (shopfiber.ts). */
+  fiber?: ShopReceiver;
   /** How a sent transaction is waited for, in ms. Default: every 3 s, up to 120 s; 9 s for one the node rejected or does not know. */
   wait?: { pollMs: number; graceMs: number; maxMs: number };
   log?: (m: string) => void;
@@ -75,8 +81,9 @@ export class Shop {
 
   async lockScript() {
     this.lock ??= (await this.deps.signer.getRecommendedAddressObj()).script;
-    // The board refuses Fiber takes of the shop's offers: the shop sells on L1 only.
+    // The board takes Fiber buyers for the shop's offers only when the shop sells over Fiber.
     this.deps.market.shopLockHash = this.lock.hash();
+    this.deps.market.shopTakes = !!this.deps.fiber;
     return this.lock;
   }
 
@@ -86,6 +93,7 @@ export class Shop {
       lockHash: (await this.lockScript()).hash(),
       buyBack: this.prices.buyBack.map(String),
       sell: this.prices.sell.map(String),
+      fiber: !!this.deps.fiber,
     };
   }
 
@@ -193,6 +201,85 @@ export class Shop {
     return this.mine.get(k)!;
   }
 
+  /**
+   * Its offers taken by a Fiber buyer: asks the LSP for an invoice on the sale's own hash, then moves the card from
+   * the offer cell into a lock for that buyer (with the shop's own input, which releases the offer cell), and reports
+   * the lock and the invoice to the board, which checks both. A buyer whose lock the shop could not pay out to is
+   * left alone: the take lapses.
+   */
+  private async sellTaken(me: ccc.Script, offers: Offer[]) {
+    const fiber = this.deps.fiber!;
+    for (const o of offers) {
+      if (o.seller.lockHash !== me.hash() || o.state !== "taken" || !o.buyer || !o.l1) continue;
+      const at = `${o.l1.txHash.toLowerCase()}:${o.l1.index}`;
+      if (fiber.busyWith(at) || this.spentInFlight(o.l1)) continue;
+      try {
+        const buyer = ccc.Script.from(o.buyer.lock as ccc.ScriptLike);
+        if (buyer.hash() !== o.buyer.lockHash || buyer.hash() === me.hash()) throw new Error("the buyer's lock does not match");
+        // The claim lock keeps 20 bytes of a lock hash, and the buyer's card cell comes out of the offer's allowance.
+        if (ccc.bytesFrom(buyer.args).length > 64 || tokenCellCapacity(buyer) > ALLOWANCE) throw new Error("the buyer's lock needs more CKB than the offer allows");
+        const offer = await this.deps.client.getCellLive({ txHash: o.l1.txHash as ccc.Hex, index: o.l1.index }, true);
+        if (!offer || offer.cellOutput.lock.codeHash !== this.deps.offer.codeHash || !(await this.madeByMe(offer, me))) throw new Error("the offer cell is not the shop's (or is gone)");
+        const terms = decodeOffer(offer.cellOutput.lock.args);
+        const kind = this.kindOf(offer.cellOutput.type);
+        if (terms.sellerLockHash !== me.hash() || terms.price !== BigInt(o.price) || kind !== (o.item !== undefined ? `i${o.item}` : `t${o.token}`) || amountOf(offer.outputData) < BigInt(o.amount)) {
+          throw new Error("the board's offer is not the shop's offer cell");
+        }
+        const what = o.item !== undefined ? `cosmetic ${o.item}` : `L${o.token + 1}`;
+        const sale = await fiber.invoiceFor({ offerId: o.id, offer: at, token: o.token, item: o.item, amount: BigInt(o.amount), price: BigInt(o.price), buyerLock: buyer, description: `Embers shop: ${what} ${o.id}` });
+        const expirySeconds = BigInt(Math.floor(Date.now() / 1000)) + LOCK_SECONDS;
+        const tx = lockForBuyerTx({
+          offer,
+          seller: me,
+          buyerLock: buyer,
+          type: offer.cellOutput.type!,
+          amount: BigInt(o.amount),
+          paymentHash: sale.paymentHash,
+          expirySeconds,
+          claim: KNOWN_DEPLOYMENTS.testnet!,
+          cellDeps: [this.deps.xudtCellDep, this.deps.offer.cellDep],
+        });
+        const { signer } = this.deps;
+        await tx.completeInputsAddOne(signer);
+        await tx.completeInputsByCapacity(signer);
+        await tx.completeFeeChangeToOutput(signer, tx.outputs.length - 1, 1000);
+        const signed = await signer.signTransaction(tx);
+        const hash = signed.hash() as ccc.Hex;
+        // Recorded before it is sent: the card's lock can always be found (and refunded) again.
+        fiber.locking(sale.paymentHash, hash, expirySeconds);
+        try {
+          await this.deps.client.sendTransaction(signed);
+        } catch (err) {
+          fiber.lockFailed(sale.paymentHash, (err as Error).message);
+          throw err;
+        }
+        this.inFlight.set(hash, { spends: signed.inputs.map((i) => outKey(i.previousOutput)), untilMs: Date.now() + IN_FLIGHT_MS });
+        await this.confirm(hash);
+        this.inFlight.delete(hash);
+        fiber.locked(sale.paymentHash);
+        // The board checks the lock on chain and the invoice against it; its node may lag a few seconds.
+        for (let attempt = 0; ; attempt++) {
+          try {
+            await this.deps.market.locked(o.id, { lock: { tx_hash: hash, index: 0 }, invoice: sale.invoice });
+            break;
+          } catch (err) {
+            if (attempt >= 5 || !/not committed/.test((err as Error).message)) throw err;
+            await new Promise((r) => setTimeout(r, 4000));
+          }
+        }
+        this.deps.log?.(`shop: locked ${what} for a Fiber buyer, ${BigInt(o.price) / EMB} ${this.deps.coin.name}: ${hash}`);
+      } catch (err) {
+        if (err instanceof StillPending) throw err;
+        this.deps.log?.(`shop: Fiber sale of ${o.id} failed: ${(err as Error).message}`);
+      }
+    }
+  }
+
+  /** The Fiber side of the shop's sales (payments, claims, refunds): every few seconds, beside the tick. */
+  async fiberTick() {
+    await this.deps.fiber?.poll();
+  }
+
   /** Buys open offers at or under the buy-back price; keeps its stock listed. Call it every few seconds. */
   async tick() {
     if (this.busy) return;
@@ -236,6 +323,7 @@ export class Shop {
           this.deps.log?.(`shop: buy-back of ${o.id} failed: ${(err as Error).message}`);
         }
       }
+      if (this.deps.fiber) await this.sellTaken(me, offers);
       // Resale. Counted on chain: an offer that is taken or locked still holds the shop's CKB, and
       // the board may show an offer closed that is still live (a node that is behind).
       const keep = this.deps.keepListed ?? 1;

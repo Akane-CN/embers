@@ -10,12 +10,13 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { ccc, claimLock, encodeClaimArgs, KNOWN_DEPLOYMENTS, lockHash20 } from "fiber-claim-cell";
+import { ccc, claimLock, decodeClaimArgs as decodeArgs, encodeClaimArgs, KNOWN_DEPLOYMENTS, lockHash20 } from "fiber-claim-cell";
 import { amountOf, offerLock, withdrawalTx } from "../game/src/chain/offerTx.js";
 import { DEFAULT_POLICY, receiverIdFor } from "./bounty.js";
 import { Market, MarketError, type InvoiceCheck } from "./market.js";
 import { createOperatorServer, OperatorError, payBounty, PaymentUnknown, SENDING_GRACE_MS, type OperatorDeps } from "./server.js";
 import { Shop } from "./shop.js";
+import { ShopReceiver } from "./shopfiber.js";
 import { BountyStore } from "./store.js";
 import { BOUNTY_TAG } from "./verify.js";
 
@@ -908,17 +909,19 @@ function stubCompletion() {
   // offerTx.ts resolves its own copy of @ckb-ccc/core (game/node_modules), so stub both prototypes.
   const gameTx = withdrawalTx({ offer: offerCell({}), seller: SELLER, cellDeps: [] });
   const protos = [ccc.Transaction.prototype, Object.getPrototypeOf(gameTx)] as Record<string, unknown>[];
-  const saved = protos.map((P) => ({ a: P.completeInputsByCapacity, b: P.completeFeeBy, c: P.completeFeeChangeToOutput }));
+  const saved = protos.map((P) => ({ a: P.completeInputsByCapacity, b: P.completeFeeBy, c: P.completeFeeChangeToOutput, d: P.completeInputsAddOne }));
   for (const P of protos) {
     P.completeInputsByCapacity = async () => 0;
     P.completeFeeBy = async () => [0, false];
     P.completeFeeChangeToOutput = async () => [0, false];
+    P.completeInputsAddOne = async () => 0;
   }
   return () =>
     protos.forEach((P, i) => {
       P.completeInputsByCapacity = saved[i].a;
       P.completeFeeBy = saved[i].b;
       P.completeFeeChangeToOutput = saved[i].c;
+      P.completeInputsAddOne = saved[i].d;
     });
 }
 
@@ -1066,3 +1069,301 @@ test("persistence: state files are written whole via rename and reload", async (
   assert.ok(JSON.parse(readFileSync(join(dir, "b.json"), "utf8"))["x:0"]);
 });
 
+
+// ================================================================ the shop over Fiber
+
+const OP_NODE = "03" + "0e".repeat(32);
+const LSP_URL = "http://lsp.fake";
+const BUYER = person("b1");
+
+/** A fake LSP (JSON-RPC behind fetch), a fake operator node, and the shop selling over Fiber on the fake chain. */
+function fiberWorld(o: { onNode?: boolean; payee?: string; statePath?: string } = {}) {
+  const c = chain();
+  const sent: ccc.Transaction[] = [];
+  (c.client as unknown as { sendTransaction: (tx: ccc.Transaction) => Promise<string> }).sendTransaction = async (tx) => (sent.push(tx), c.apply(tx));
+  const signer = {
+    getRecommendedAddressObj: async () => ({ script: SHOP_LOCK }),
+    sendTransaction: async (tx: ccc.Transaction) => (sent.push(tx), c.apply(tx)),
+    signTransaction: async (tx: ccc.Transaction) => tx,
+  } as unknown as ccc.Signer;
+  const lsp = {
+    registered: [] as Record<string, unknown>[],
+    hashes: new Set<string>(),
+    payments: [] as Record<string, unknown>[],
+    received: [] as Record<string, unknown>[],
+    tokens: new Set<string>(),
+  };
+  const call = (method: string, params: Record<string, unknown>, token?: string): unknown => {
+    switch (method) {
+      case "lsp_async_get_info":
+        return {
+          network: "testnet",
+          claimLock: { codeHash: CLAIM.codeHash },
+          nodePubkey: LSP_NODE,
+          refundLock: plain(person("1f")),
+          feePathA: { base: "0", ppm: "1000" },
+          feePathB: { base: "100000000", ppm: "1000" },
+          deltaMarginMs: "3600000",
+          minConfirmations: 3,
+          udts: [{ script: plain(COIN_SCRIPT), unitsPerCkb: "100000000" }],
+        };
+      case "lsp_async_register":
+        lsp.registered.push(params);
+        for (const h of params.hashes as string[]) lsp.hashes.add(h);
+        return { receiverId: "r" + lsp.registered.length };
+      case "lsp_async_add_hashes":
+        assert.ok(token, "authenticated");
+        for (const h of params.hashes as string[]) lsp.hashes.add(h);
+        return {};
+      case "lsp_async_request_invoice":
+        assert.ok(token, "the receiver's own token names the hash");
+        assert.ok(lsp.hashes.has(params.payment_hash as string), "a registered hash");
+        return { invoice: invoice({ paymentHash: params.payment_hash as ccc.Hex, amount: BigInt(params.amount as string), payee: o.payee }), paymentHash: params.payment_hash };
+      case "lsp_async_list_payments":
+        return { payments: lsp.payments, registered: lsp.hashes.size, free: 4 };
+      case "lsp_async_receive":
+        lsp.received.push(params);
+        return {};
+    }
+    throw new Error("no such method " + method);
+  };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: { body?: string; headers?: Record<string, string> }) => {
+    if (String(url) !== LSP_URL) return realFetch(url as never, init as never);
+    const body = JSON.parse(init!.body!);
+    const token = init?.headers?.authorization?.replace(/^Bearer /, "");
+    try {
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: call(body.method, body.params, token) }));
+    } catch (e) {
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, error: { message: (e as Error).message } }));
+    }
+  }) as typeof fetch;
+  const nodeInvoices = new Map<string, { status: string; amount: bigint }>();
+  const node = {
+    nodeInfo: async () => ({ pubkey: OP_NODE }),
+    parseInvoice: async (s: string) => {
+      const j = JSON.parse(s);
+      return { invoice: { amount: "0x" + BigInt(j.amount).toString(16), data: { payment_hash: j.paymentHash, attrs: [{ udt_script: j.udt }, { payee_public_key: j.payee }, { hash_algorithm: "ckb_hash" }] } } };
+    },
+    call: async (method: string, params: Record<string, string>) => {
+      assert.equal(method, "new_invoice");
+      const h = ccc.hashCkb(params.payment_preimage);
+      nodeInvoices.set(h, { status: "Open", amount: BigInt(params.amount) });
+      return { invoice_address: "node-invoice-" + h };
+    },
+    invoiceStatus: async (h: string) => nodeInvoices.get(h)?.status ?? "Open",
+  };
+  const m = market(c.client);
+  const logs: string[] = [];
+  const statePath = o.statePath ?? join(tmp("adv-sf-"), "shop-fiber.json");
+  const fiber = new ShopReceiver({ statePath, lspUrl: LSP_URL, client: c.client, coin: COIN, lock: async () => SHOP_LOCK, node: node as never, receiveOnNode: o.onNode !== false, log: (l) => logs.push(l) });
+  const shop = new Shop({
+    client: c.client,
+    signer,
+    coin: COIN,
+    market: m,
+    offer: { codeHash: OFFER_CODE, cellDep: { outPoint: { txHash: hash(0xd1), index: 0 }, depType: "code" } },
+    xudtCellDep: { outPoint: { txHash: hash(0xd2), index: 0 }, depType: "code" },
+    tokenType: CARD,
+    fiber,
+    log: (l) => logs.push(l),
+  });
+  let n = 0;
+  const give = (lock: ccc.Script, type: ccc.Script, amount: bigint, capacity = 142n * CKB) =>
+    c.add(ccc.Cell.from({ outPoint: { txHash: hash(0x9100 + n++), index: 0 }, cellOutput: { capacity, lock, type }, outputData: le(amount, 16) }));
+  const restoreFetch = () => (globalThis.fetch = realFetch);
+  /** The shop lists one L4 card; BUYER takes it; the shop locks it for BUYER. Returns the board's offer and the sale. */
+  const sellOne = async () => {
+    give(SHOP_LOCK, CARD(3), 1n, 292n * CKB);
+    await shop.tick();
+    const [offer] = (await m.list()).filter((x) => x.seller.lockHash === SHOP_LOCK.hash());
+    assert.equal(await mkStatus(() => m.take(offer.id, { buyer_lock: plain(BUYER) }, "1.2.3.4")), 200, "the shop's offer can be taken");
+    await shop.tick();
+    const sale = JSON.parse(readFileSync(statePath, "utf8")).sales[Object.keys(JSON.parse(readFileSync(statePath, "utf8")).sales)[0]];
+    return { offer, sale };
+  };
+  return { c, m, shop, fiber, sent, logs, give, lsp, node, nodeInvoices, statePath, restoreFetch, sellOne };
+}
+
+test("shop over Fiber: a taken offer is locked for its buyer on the sale's own hash, and the board takes the lock", async () => {
+  const restore = stubCompletion();
+  const w = fiberWorld();
+  try {
+    const { offer, sale } = await w.sellOne();
+    const now = (await w.m.list()).find((x) => x.id === offer.id)!;
+    assert.equal(now.state, "locked");
+    assert.equal(now.paymentHash, sale.paymentHash);
+    assert.equal(sale.paymentHash, ccc.hashCkb(sale.preimage), "a random preimage kept by the shop, H its ckb_hash");
+    assert.equal(sale.state, "locked");
+    // The receiver is the shop's lock, paid over the operator's node.
+    assert.equal(w.lsp.registered.length, 1);
+    assert.equal(w.lsp.registered[0].node_pubkey, OP_NODE);
+    assert.equal((w.lsp.registered[0].lock as { args: string }).args, SHOP_LOCK.args);
+    // The lock: only BUYER with r, back to the shop after 48 h; the shop's own input released the offer cell.
+    const lockTx = w.sent.find((tx) => tx.hash() === now.lock!.txHash)!;
+    const args = decodeArgs(lockTx.outputs[0].lock.args);
+    assert.equal(args.receiverLockHash, lockHash20(BUYER));
+    assert.equal(args.refundLockHash, lockHash20(SHOP_LOCK));
+    assert.equal(args.paymentHash, sale.paymentHash);
+    assert.ok(lockTx.inputs.some((i) => i.previousOutput.txHash === offer.l1!.txHash), "spends the offer cell");
+    assert.ok(Number(args.expirySeconds) - Date.now() / 1000 > 47 * 3600);
+    // The state file holds the preimage: readable by the operator only.
+    assert.equal((await import("node:fs")).statSync(w.statePath).mode & 0o077, 0);
+  } finally {
+    w.restoreFetch();
+    restore();
+  }
+});
+
+test("shop over Fiber: a held payment is handed to the operator's node (path A) and counted paid on the node's word", async () => {
+  const restore = stubCompletion();
+  const w = fiberWorld();
+  try {
+    const { offer, sale } = await w.sellOne();
+    const price = BigInt(offer.price);
+    w.lsp.payments = [{ paymentHash: sale.paymentHash, amount: price.toString(), udt: plain(COIN_SCRIPT), state: "HELD" }];
+    await w.shop.fiberTick();
+    assert.equal(w.lsp.received.length, 1);
+    assert.equal(w.lsp.received[0].payment_hash, sale.paymentHash);
+    assert.equal(w.lsp.received[0].invoice, "node-invoice-" + sale.paymentHash, "the operator node's own invoice, on H with r");
+    assert.equal(w.nodeInvoices.get(sale.paymentHash)!.amount, price - price / 1000n, "the price less the LSP's path-A fee (0.1%)");
+    await w.shop.fiberTick();
+    assert.equal(w.lsp.received.length, 1, "handed once");
+    // The LSP says settled, but the shop waits for its own node.
+    w.lsp.payments = [{ ...w.lsp.payments[0], state: "SETTLED" }];
+    await w.shop.fiberTick();
+    assert.equal(w.fiber.sales()[0].state, "locked");
+    w.nodeInvoices.get(sale.paymentHash)!.status = "Paid";
+    await w.shop.fiberTick();
+    assert.equal(w.fiber.sales()[0].state, "paid");
+    assert.equal(w.fiber.sales()[0].via, "A");
+  } finally {
+    w.restoreFetch();
+    restore();
+  }
+});
+
+test("shop over Fiber: refuses a payment that is not the sale's price in the coin, and hands nothing before the lock", async () => {
+  const restore = stubCompletion();
+  const w = fiberWorld();
+  try {
+    const { sale } = await w.sellOne();
+    w.lsp.payments = [{ paymentHash: sale.paymentHash, amount: "1", udt: plain(COIN_SCRIPT), state: "HELD" }];
+    await w.shop.fiberTick();
+    w.lsp.payments = [{ paymentHash: sale.paymentHash, amount: sale.price, udt: plain(person("77")), state: "HELD" }];
+    await w.shop.fiberTick();
+    assert.equal(w.lsp.received.length, 0, "r never handed out for the wrong amount or coin");
+  } finally {
+    w.restoreFetch();
+    restore();
+  }
+});
+
+test("shop over Fiber: the buyer never pays: after the lock expires the card comes back; not if the shop was paid", async () => {
+  const restore = stubCompletion();
+  const w = fiberWorld();
+  const realNow = Date.now;
+  try {
+    const { sale } = await w.sellOne();
+    Date.now = () => realNow() + 49 * 3600_000;
+    await w.shop.fiberTick();
+    const s = w.fiber.sales()[0];
+    assert.equal(s.state, "refunded");
+    const back = [...w.c.live.values()].find((cell) => cell.cellOutput.lock.hash() === SHOP_LOCK.hash() && cell.cellOutput.type?.hash() === CARD(3).hash());
+    assert.ok(back, "the card is the shop's again");
+    assert.equal(s.paymentHash, sale.paymentHash);
+  } finally {
+    Date.now = realNow;
+    w.restoreFetch();
+    restore();
+  }
+  // Paid over path A before the expiry (the buyer has r): no refund, even after it.
+  const restore2 = stubCompletion();
+  const v = fiberWorld();
+  try {
+    const { sale, offer } = await v.sellOne();
+    v.lsp.payments = [{ paymentHash: sale.paymentHash, amount: offer.price, udt: plain(COIN_SCRIPT), state: "HELD" }];
+    await v.shop.fiberTick();
+    v.nodeInvoices.get(sale.paymentHash)!.status = "Paid";
+    v.lsp.payments = []; // the LSP has forgotten it: the shop's own records decide
+    Date.now = () => realNow() + 49 * 3600_000;
+    await v.shop.fiberTick();
+    assert.equal(v.fiber.sales()[0].state, "paid");
+    assert.ok(!v.sent.some((tx) => tx.inputs.some((i) => i.previousOutput.txHash === v.fiber.sales()[0].lock!.txHash)), "the lock cell is left for the buyer");
+  } finally {
+    Date.now = realNow;
+    v.restoreFetch();
+    restore2();
+  }
+});
+
+test("shop over Fiber: the sale survives a restart; the same preimage is handed over afterwards", async () => {
+  const restore = stubCompletion();
+  const w = fiberWorld();
+  try {
+    const { sale, offer } = await w.sellOne();
+    w.restoreFetch();
+    const v = fiberWorld({ statePath: w.statePath });
+    try {
+      v.lsp.payments = [{ paymentHash: sale.paymentHash, amount: offer.price, udt: plain(COIN_SCRIPT), state: "HELD" }];
+      await v.fiber.poll();
+      assert.equal(v.lsp.received.length, 1);
+      assert.ok(v.nodeInvoices.has(sale.paymentHash), "the new process invoices H with the stored r");
+    } finally {
+      v.restoreFetch();
+    }
+  } finally {
+    w.restoreFetch();
+    restore();
+  }
+});
+
+test("refuses: the shop locking a card against an invoice that is not the LSP's, or for a buyer whose cell the offer cannot fund", async () => {
+  const restore = stubCompletion();
+  const w = fiberWorld({ payee: STRANGER_NODE });
+  try {
+    w.give(SHOP_LOCK, CARD(3), 1n, 292n * CKB);
+    await w.shop.tick();
+    const [offer] = await w.m.list();
+    await w.m.take(offer.id, { buyer_lock: plain(BUYER) });
+    const before = w.sent.length;
+    await w.shop.tick();
+    assert.equal(w.sent.length, before, "nothing locked");
+    assert.ok(w.logs.some((l) => /not for this sale/.test(l)));
+  } finally {
+    w.restoreFetch();
+    restore();
+  }
+  const restore2 = stubCompletion();
+  const v = fiberWorld();
+  try {
+    v.give(SHOP_LOCK, CARD(3), 1n, 292n * CKB);
+    await v.shop.tick();
+    const [offer] = await v.m.list();
+    // 64 bytes of args: its card cell needs 186 CKB, more than the offer's 150 CKB allowance.
+    const greedy = ccc.Script.from({ codeHash: "0x" + "9b".repeat(32), hashType: "type", args: "0x" + "ab".repeat(64) });
+    await v.m.take(offer.id, { buyer_lock: plain(greedy) });
+    const before = v.sent.length;
+    await v.shop.tick();
+    assert.equal(v.sent.length, before);
+    assert.ok(v.logs.some((l) => /more CKB than the offer allows/.test(l)));
+  } finally {
+    v.restoreFetch();
+    restore2();
+  }
+});
+
+test("shop over Fiber: with the operator's node left out, the shop's receiver is registered for L1 (path B) only", async () => {
+  const restore = stubCompletion();
+  const w = fiberWorld({ onNode: false });
+  try {
+    const { sale, offer } = await w.sellOne();
+    assert.equal(w.lsp.registered[0].node_pubkey, undefined);
+    w.lsp.payments = [{ paymentHash: sale.paymentHash, amount: offer.price, udt: plain(COIN_SCRIPT), state: "HELD" }];
+    await w.shop.fiberTick();
+    assert.equal(w.lsp.received.length, 0, "nothing handed to a node");
+  } finally {
+    w.restoreFetch();
+    restore();
+  }
+});

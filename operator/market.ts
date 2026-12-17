@@ -12,7 +12,7 @@
  *
  *   GET  /api/market                         open and recent offers
  *   POST /api/market/offers                  { offer: {tx_hash,index} }                   "index this offer cell now" (the scan finds it anyway)
- *   POST /api/market/offers/:id/take         { buyer_lock }                               a Fiber buyer, first come (rationed; not the shop's)
+ *   POST /api/market/offers/:id/take         { buyer_lock }                               a Fiber buyer, first come (rationed; the shop's only when it sells over Fiber)
  *   POST /api/market/offers/:id/locked       { lock: {tx_hash,index}, invoice }           anyone; the lock is checked on chain, the invoice against it
  *   POST /api/market/offers/:id/done         { claim_tx }                                 anyone; checked on chain (a Fiber claim or an L1 purchase)
  */
@@ -171,9 +171,11 @@ export class Market {
   private takesBy = new Map<string, number[]>();
   private readonly takeLimits: TakeLimits;
   /** The operator's shop, when it runs: shown on the board with its prices. */
-  shopInfo?: () => Promise<{ lockHash: string; buyBack: string[]; sell: string[] }>;
-  /** The shop's lock hash: its offers are sold on L1 only, so they cannot be taken. */
+  shopInfo?: () => Promise<{ lockHash: string; buyBack: string[]; sell: string[]; fiber?: boolean }>;
+  /** The shop's lock hash. */
   shopLockHash?: string;
+  /** Whether the shop sells over Fiber: otherwise its offers are sold on L1 only, and cannot be taken. */
+  shopTakes?: boolean;
 
   constructor(
     private readonly path: string,
@@ -518,7 +520,7 @@ export class Market {
     if (first.state !== "open") throw new MarketError(409, "someone else has taken this offer");
     const lock = script(b.buyer_lock);
     if (lock.hash() === first.seller.lockHash) throw new MarketError(400, "you cannot buy your own offer");
-    if (this.shopLockHash !== undefined && first.seller.lockHash === this.shopLockHash) throw new MarketError(409, "the shop sells on L1 only: buy it on L1");
+    if (this.shopLockHash !== undefined && first.seller.lockHash === this.shopLockHash && !this.shopTakes) throw new MarketError(409, "the shop sells on L1 only: buy it on L1");
     // The offer cell must still be there: a take that lapsed while the seller's lock confirmed
     // leaves an open offer whose cell is spent.
     let live: ccc.Cell | undefined;

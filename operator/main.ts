@@ -22,6 +22,9 @@
  *                              anonymous invoice cap); or EMBERS_LSP_PAYER_KEY_FILE, a file holding it.
  *                              The LSP lists its sha256 in LSP_PAYER_KEY_HASHES (operator/lsp.ts).
  *   SHOP_MAX_OFFER_CKB  most CKB the shop keeps in offer cells at once (default 1500)
+ *   SHOP_FIBER          "0": the shop sells on L1 only. Otherwise its offers can also be bought over Fiber (shopfiber.ts)
+ *   SHOP_FIBER_ON_NODE  "0": the shop is paid on L1 (claim cells). Otherwise over the operator node's channel when it can
+ *   SHOP_FIBER_STATE    the shop's Fiber sales (preimages: keep it private), default beside OPERATOR_STATE
  *   MARKET_TAKES_PER_CLIENT, MARKET_TAKE_WINDOW_MINUTES   takes one client address may make per
  *                       window (default 3 per 15 minutes)
  *
@@ -33,6 +36,7 @@ import { fileURLToPath } from "node:url";
 import { callLsp, ccc, FiberRpc, KNOWN_DEPLOYMENTS, type Hex } from "fiber-claim-cell";
 import { type InvoiceCheck, Market, type TakeLimits } from "./market.js";
 import { Shop } from "./shop.js";
+import { ShopReceiver } from "./shopfiber.js";
 import type { Coin } from "./bounty.js";
 
 /** The cosmetics issued as tokens: their types, and the cell deps to move them. */
@@ -58,6 +62,8 @@ export function operatorDeps(params: {
   lspPayerKey?: string;
   /** Most CKB (in shannons) the shop keeps in offer cells at once. */
   shopMaxOfferCapacity?: bigint;
+  /** The shop sells over Fiber too (default true when it runs): paid over the operator node's channel (`onNode`, default) or on L1. */
+  shopFiber?: { enabled?: boolean; onNode?: boolean; statePath?: string };
   /** Limits on market takes (per client address and per buyer lock). */
   takeLimits?: Partial<TakeLimits>;
   log?: (m: string) => void;
@@ -108,6 +114,20 @@ export function operatorDeps(params: {
     items: params.cosmetics ? Math.max(-1, ...params.cosmetics.items.map((x) => x.id)) + 1 : 0,
     claimLockCodeHash: KNOWN_DEPLOYMENTS.testnet!.codeHash,
   }, params.takeLimits, invoices);
+  let shopLock: (() => Promise<ccc.Script>) | undefined;
+  const shopFiber =
+    params.shopSigner && params.shopFiber?.enabled !== false
+      ? new ShopReceiver({
+          statePath: params.shopFiber?.statePath ?? params.statePath.replace(/\.json$/, "") + "-shop-fiber.json",
+          lspUrl: params.lspUrl,
+          client: params.client,
+          coin: params.coin,
+          lock: () => shopLock!(),
+          node: params.fiber,
+          receiveOnNode: params.shopFiber?.onNode !== false,
+          log: params.log,
+        })
+      : undefined;
   const shop = params.shopSigner
     ? new Shop({
         client: params.client,
@@ -119,9 +139,11 @@ export function operatorDeps(params: {
         tokenType,
         cosmetics: params.cosmetics?.items,
         maxOfferCapacity: params.shopMaxOfferCapacity,
+        fiber: shopFiber,
         log: params.log,
       })
     : undefined;
+  if (shop) shopLock = () => shop.lockScript();
   if (shop) market.shopInfo = () => shop.info();
   return {
     client: params.client,
@@ -169,13 +191,14 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     shopSigner: process.env.SHOP_KEY_FILE ? new ccc.SignerCkbPrivateKey(client, readFileSync(process.env.SHOP_KEY_FILE, "utf8").trim()) : undefined,
     lspPayerKey: process.env.EMBERS_LSP_PAYER_KEY ?? (process.env.EMBERS_LSP_PAYER_KEY_FILE ? readFileSync(process.env.EMBERS_LSP_PAYER_KEY_FILE, "utf8").trim() : undefined),
     shopMaxOfferCapacity: process.env.SHOP_MAX_OFFER_CKB ? BigInt(process.env.SHOP_MAX_OFFER_CKB) * 100_000_000n : undefined,
+    shopFiber: { enabled: process.env.SHOP_FIBER !== "0", onNode: process.env.SHOP_FIBER_ON_NODE !== "0", statePath: process.env.SHOP_FIBER_STATE },
     takeLimits: {
       ...(process.env.MARKET_TAKES_PER_CLIENT ? { perClient: Number(process.env.MARKET_TAKES_PER_CLIENT) } : {}),
       ...(process.env.MARKET_TAKE_WINDOW_MINUTES ? { windowMs: Number(process.env.MARKET_TAKE_WINDOW_MINUTES) * 60_000 } : {}),
     },
     log: (m) => console.log(`[${new Date().toISOString()}] ${m}`),
   });
-  // The shop's offers are refused to Fiber takers from the start (it sells on L1 only).
+  // The board knows the shop's lock (and whether it sells over Fiber) from the start.
   await deps.shop?.lockScript();
   const port = Number(process.env.OPERATOR_PORT ?? 18400);
   createOperatorServer(deps).listen(port, () => console.log(`operator API on :${port}`));

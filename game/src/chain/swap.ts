@@ -30,28 +30,20 @@ import { ccc, client, getSigner, submitTx, submitTxChangeTo, tokenType, type Pro
 import * as Locks from "./locks";
 import { argsTooLong } from "./locks";
 import * as O from "./offerTx";
-import { claimLock, decodeClaimArgs, encodeClaimArgs, FEE_CAP, FEE_RESERVE, KNOWN_DEPLOYMENTS, lockDep, lockHash20, minimalCapacity } from "fiber-claim-cell/receiver";
+import { decodeClaimArgs, encodeClaimArgs, FEE_CAP, FEE_RESERVE, KNOWN_DEPLOYMENTS, lockDep, lockHash20, minimalCapacity } from "fiber-claim-cell/receiver";
 
 const CLAIM = KNOWN_DEPLOYMENTS.testnet!;
 const CKB = 100_000_000n;
 const xudtDep = ccc.CellDep.from({ outPoint: { txHash: deployment.xudt.cellDep.txHash, index: deployment.xudt.cellDep.index }, depType: "code" });
 /** How long the seller's card waits for the buyer's payment. */
-export const LOCK_SECONDS = 48n * 3600n;
+export const LOCK_SECONDS = O.LOCK_SECONDS;
 /** The buyer's payment must be settled or failed this long before the card's lock expires. */
 export const CLAIM_MARGIN_SECONDS = 12n * 3600n;
 
 const tokenCellCapacity = (lock: ccc.ScriptLike) => BigInt(8 + 65 + 16 + 33 + ccc.bytesFrom(ccc.Script.from(lock).args).length) * CKB;
-const plainCapacity = (lock: ccc.ScriptLike) => BigInt(8 + 33 + ccc.bytesFrom(ccc.Script.from(lock).args).length) * CKB;
 const amountOf = (data: ccc.HexLike) => ccc.numLeFromBytes(ccc.bytesFrom(data).slice(0, 16));
 
-/** Sizes the locked card cell: the buyer's token cell, the seller's change, and the claim fee. */
-function sizes(buyerLock: ccc.ScriptLike, sellerLock: ccc.ScriptLike) {
-  const receiverCapacity = tokenCellCapacity(buyerLock);
-  const occupied = BigInt(8 + 65 + 16 + 33 + 89) * CKB;
-  let change = occupied > receiverCapacity ? occupied - receiverCapacity : 0n;
-  if (change > 0n && change < plainCapacity(sellerLock)) change = plainCapacity(sellerLock);
-  return { receiverCapacity, change, total: receiverCapacity + change + FEE_RESERVE };
-}
+const sizes = O.lockedCellSizes;
 
 export type SwapLock = { txHash: string; index: number };
 
@@ -189,33 +181,9 @@ export async function lockCard(p: { token: number; amount: bigint; price: bigint
   if (t.coinTypeHash !== ccc.Script.from(p.coin).hash()) throw new Error("the offer cell asks for another coin");
   // The buyer's cell comes out of the offer's allowance: a lock that needs more would take the seller's CKB.
   if (tokenCellCapacity(p.buyerLock) > t.allowance) throw new Error("the buyer's lock needs more CKB than the offer allows");
-  const cells = [offer];
-  const have = amountOf(offer.outputData);
-  if (have < p.amount || !offer.cellOutput.type?.eq(type)) throw new Error("the offer cell does not hold that card");
   const expirySeconds = BigInt(Math.floor(Date.now() / 1000)) + LOCK_SECONDS;
-  const { receiverCapacity, total } = sizes(p.buyerLock, seller);
-  const lock = claimLock(CLAIM, {
-    hashAlgorithm: "ckb_hash",
-    paymentHash: p.paymentHash,
-    receiverLockHash: lockHash20(p.buyerLock),
-    refundLockHash: lockHash20(seller),
-    expirySeconds,
-    receiverCapacity,
-  });
-  const tx = ccc.Transaction.from({
-    inputs: cells.map((c) => ({ previousOutput: c.outPoint })),
-    outputs: [{ lock, type, capacity: total }],
-    outputsData: [ccc.hexFrom(ccc.numLeToBytes(p.amount, 16))],
-    cellDeps: [xudtDep],
-  });
-  if (have > p.amount) {
-    tx.outputs.push(ccc.CellOutput.from({ lock: seller, type }, "0x"));
-    tx.outputsData.push(ccc.hexFrom(ccc.numLeToBytes(have - p.amount, 16)));
-  }
-  // The offer cell's spare CKB comes back to the seller, and the seller's own input releases it.
-  tx.cellDeps.push(offerDep());
-  tx.outputs.push(ccc.CellOutput.from({ lock: seller }, "0x"));
-  tx.outputsData.push("0x");
+  // The offer cell's spare CKB comes back to the seller (the last output), and the seller's own input releases it.
+  const tx = O.lockForBuyerTx({ offer, seller, buyerLock: p.buyerLock, type, amount: p.amount, paymentHash: p.paymentHash, expirySeconds, claim: CLAIM, cellDeps: [xudtDep, offerDep()] });
   const { hash } = await submitTxChangeTo(tx, p.progress, tx.outputs.length - 1, true);
   return { txHash: hash, index: 0, expirySeconds };
 }
@@ -286,18 +254,7 @@ export async function claimCard(p: { lock: SwapLock; preimage: ccc.Hex; buyerLoc
 export async function refundCard(p: { lock: SwapLock; sellerLock: ccc.ScriptLike }) {
   const cell = await client.getCellLive({ txHash: p.lock.txHash, index: p.lock.index }, true);
   if (!cell) throw new Error("the locked card is gone");
-  const out = cell.cellOutput;
-  if (out.lock.codeHash !== CLAIM.codeHash || out.lock.hashType !== "data2") throw new Error("not locked by the claim lock");
-  const args = decodeClaimArgs(out.lock.args);
-  if (args.refundLockHash !== lockHash20(p.sellerLock)) throw new Error("this lock refunds to someone else");
-  const tx = ccc.Transaction.from({
-    cellDeps: [lockDep(CLAIM), xudtDep],
-    inputs: [{ previousOutput: cell.outPoint, since: (1n << 62n) | args.expirySeconds }],
-    outputs: [{ lock: p.sellerLock, type: cell.cellOutput.type, capacity: cell.cellOutput.capacity - FEE_RESERVE }],
-    outputsData: [ccc.hexFrom(ccc.numLeToBytes(amountOf(cell.outputData), 16))],
-    witnesses: ["0x"],
-  });
-  return client.sendTransaction(tx);
+  return client.sendTransaction(O.refundLockTx({ cell, sellerLock: p.sellerLock, claim: CLAIM, cellDeps: [xudtDep] }));
 }
 
 /**

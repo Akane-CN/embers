@@ -461,7 +461,12 @@ export function createOperatorServer(deps: OperatorDeps): Server {
   if (deps.shop) {
     const shop = deps.shop;
     const timer = setInterval(() => void shop.tick().catch((e) => deps.log?.(`shop: ${(e as Error).message}`)), 10_000);
-    server.on("close", () => clearInterval(timer));
+    // Its Fiber sales, more often: a held payment is handed to the operator's node within the LSP's wake window.
+    const fiberTimer = setInterval(() => void shop.fiberTick().catch((e) => deps.log?.(`shop: ${(e as Error).message}`)), 5_000);
+    server.on("close", () => {
+      clearInterval(timer);
+      clearInterval(fiberTimer);
+    });
   }
   return server;
 }

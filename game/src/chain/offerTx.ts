@@ -2,6 +2,7 @@
 // operator's shop. An offer cell holds a card; whoever pays the seller its price in the coin, in
 // the same transaction, takes the card. The seller's own input releases it for anything else.
 import { ccc } from "@ckb-ccc/core";
+import { claimLock, decodeClaimArgs, FEE_RESERVE, lockDep, lockHash20, type Deployment } from "fiber-claim-cell/receiver";
 
 const CKB = 100_000_000n;
 /** What a buyer may keep of the offer cell's CKB: enough for the card's token cell under any usual lock. */
@@ -104,5 +105,79 @@ export function withdrawalTx(p: { offer: ccc.Cell; seller: ccc.Script; cellDeps:
     outputs: [{ lock: p.seller, type: p.offer.cellOutput.type, capacity: tokenCellCapacity(p.seller) }],
     outputsData: [ccc.hexFrom(ccc.numLeToBytes(amountOf(p.offer.outputData), 16))],
     cellDeps: uniqueDeps(p.cellDeps),
+  });
+}
+
+// ------------------------------------------------------------------ a card locked for a Fiber buyer
+
+/** How long a card locked for a Fiber buyer waits for the payment before it may go back to the seller. */
+export const LOCK_SECONDS = 48n * 3600n;
+const plainCapacity = (lock: ccc.ScriptLike) => BigInt(8 + 33 + ccc.bytesFrom(ccc.Script.from(lock).args).length) * CKB;
+
+/** Sizes the locked card cell: the buyer's token cell, the seller's change, and the claim fee. */
+export function lockedCellSizes(buyerLock: ccc.ScriptLike, sellerLock: ccc.ScriptLike) {
+  const receiverCapacity = tokenCellCapacity(buyerLock);
+  const occupied = BigInt(8 + 65 + 16 + 33 + 89) * CKB;
+  let change = occupied > receiverCapacity ? occupied - receiverCapacity : 0n;
+  if (change > 0n && change < plainCapacity(sellerLock)) change = plainCapacity(sellerLock);
+  return { receiverCapacity, change, total: receiverCapacity + change + FEE_RESERVE };
+}
+
+/**
+ * The seller moves `amount` of the card in `offer` (its offer cell) into an async-claim-lock cell (output 0):
+ * with the preimage of `paymentHash` (ckb_hash) it can only go to `buyerLock`; after `expirySeconds` only back
+ * to the seller; neither needs a signature. Any rest of the card goes back to the seller, and the last output is
+ * a plain cell of the seller's for the change: the seller adds one of its own inputs, which releases the offer
+ * cell, and completes the fee into that output. Shared by the page (swap.ts) and the operator's shop.
+ */
+export function lockForBuyerTx(p: {
+  offer: ccc.Cell;
+  seller: ccc.Script;
+  buyerLock: ccc.ScriptLike;
+  type: ccc.Script;
+  amount: bigint;
+  paymentHash: ccc.Hex;
+  expirySeconds: bigint;
+  claim: Deployment;
+  cellDeps: ccc.CellDepLike[];
+}) {
+  const have = amountOf(p.offer.outputData);
+  if (p.amount < 1n || have < p.amount || !p.offer.cellOutput.type?.eq(p.type)) throw new Error("the offer cell does not hold that card");
+  const { receiverCapacity, total } = lockedCellSizes(p.buyerLock, p.seller);
+  const lock = claimLock(p.claim, {
+    hashAlgorithm: "ckb_hash",
+    paymentHash: p.paymentHash,
+    receiverLockHash: lockHash20(p.buyerLock),
+    refundLockHash: lockHash20(p.seller),
+    expirySeconds: p.expirySeconds,
+    receiverCapacity,
+  });
+  const tx = ccc.Transaction.from({
+    inputs: [{ previousOutput: p.offer.outPoint }],
+    outputs: [{ lock, type: p.type, capacity: total }],
+    outputsData: [ccc.hexFrom(ccc.numLeToBytes(p.amount, 16))],
+    cellDeps: uniqueDeps(p.cellDeps),
+  });
+  if (have > p.amount) {
+    tx.outputs.push(ccc.CellOutput.from({ lock: p.seller, type: p.type }, "0x"));
+    tx.outputsData.push(ccc.hexFrom(ccc.numLeToBytes(have - p.amount, 16)));
+  }
+  tx.outputs.push(ccc.CellOutput.from({ lock: p.seller }, "0x"));
+  tx.outputsData.push("0x");
+  return tx;
+}
+
+/** The card of an expired lock back to its seller: spends only the lock cell, after its expiry, with no signature. */
+export function refundLockTx(p: { cell: ccc.Cell; sellerLock: ccc.ScriptLike; claim: Deployment; cellDeps: ccc.CellDepLike[] }) {
+  const out = p.cell.cellOutput;
+  if (out.lock.codeHash !== p.claim.codeHash || out.lock.hashType !== "data2") throw new Error("not locked by the claim lock");
+  const args = decodeClaimArgs(out.lock.args);
+  if (args.refundLockHash !== lockHash20(p.sellerLock)) throw new Error("this lock refunds to someone else");
+  return ccc.Transaction.from({
+    cellDeps: uniqueDeps([lockDep(p.claim), ...p.cellDeps]),
+    inputs: [{ previousOutput: p.cell.outPoint, since: (1n << 62n) | args.expirySeconds }],
+    outputs: [{ lock: p.sellerLock, type: out.type, capacity: out.capacity - FEE_RESERVE }],
+    outputsData: [ccc.hexFrom(ccc.numLeToBytes(amountOf(p.cell.outputData), 16))],
+    witnesses: ["0x"],
   });
 }
