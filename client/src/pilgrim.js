@@ -208,7 +208,8 @@ const pilgrim=(()=>{
  }
  // ------------------------------------------------------------ the hall's chain screens
  function open(which){
-  page=which;sheet='';pick=-1;tier=0
+  // The duel page stakes the card picked in Relics: keep it.
+  page=which;sheet='';tier=0;if(which!=='duel')pick=-1
   setScene('chain')
   load().then(a=>{
    if(which==='duel')a.duel.refresh()

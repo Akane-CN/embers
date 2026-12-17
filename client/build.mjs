@@ -66,12 +66,14 @@ async function chainModule(){
   b.onResolve({filter:/^[@a-z]/},a=>a.importer.includes('/client/chain/')?{path:Bun.resolveSync(a.path,gameDir)}:undefined)
   b.onLoad({filter:/\/game\/src\/.*\.tsx?$/},async a=>{
    let src=await Bun.file(a.path).text()
+   // The page-held test signers exist in test builds only (VITE_TEST_HOOKS=1); every other build gets a stub.
+   if(a.path.endsWith('/src/chain/testsigner.ts')&&env.VITE_TEST_HOOKS!=='1')return {contents:'const no=()=>{throw Error("test builds only")};export const joyIdTestSigner=no,keyTestSigner=no',loader:'ts'}
    if(a.path.endsWith('/src/audio.ts'))return {contents:'export const SFX=[];export const initAudio=()=>{};export const setVolume=()=>{};export function sfx(name){globalThis.embersSfx?.(name)}',loader:'ts'}
    if(a.path.endsWith('/src/skin/index.ts'))src=skins.map((f,i)=>'import skin'+i+' from "./'+f+'";').join('')+src.replace(/import\.meta\.glob<SkinFile>\([^)]*\)/,'{'+skins.map((f,i)=>'"./'+f+'":skin'+i).join(',')+'}')
    return {contents:src.replaceAll('import.meta.env',JSON.stringify(env)),loader:a.path.endsWith('x')?'tsx':'ts'}
   })
  }}
- const out=await Bun.build({entrypoints:['chain/index.ts'],target:'browser',format:'esm',minify:true,plugins:[vite],define:{'process.env.NODE_ENV':'"production"'}})
+ const out=await Bun.build({entrypoints:['chain/index.ts'],target:'browser',format:'esm',minify:true,plugins:[vite],define:{'process.env.NODE_ENV':'"production"',EMBERS_TEST_HOOKS:String(process.env.VITE_TEST_HOOKS==='1')}})
  if(!out.success)throw Error(out.logs.join('\n'))
  return hashed('chain','chain/chain.js',Buffer.from(await out.outputs[0].arrayBuffer()))
 }

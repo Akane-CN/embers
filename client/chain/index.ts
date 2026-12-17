@@ -16,6 +16,10 @@ import { COSMETICS } from "../../game/src/cosmetics";
 import * as G from "../../game/src/game";
 import { useStore, type TapeRecord } from "../../game/src/store";
 import mirror from "../../game/public/ckbfs/mirror.json";
+import { joyIdTestSigner, keyTestSigner } from "../../game/src/chain/testsigner";
+
+/** True only in a test build (VITE_TEST_HOOKS=1, set by build.mjs): the signer hooks below are left out of every other build. */
+declare const EMBERS_TEST_HOOKS: boolean;
 
 const st = () => useStore.getState();
 
@@ -334,6 +338,12 @@ export async function boot(lang: "zh" | "en" | "ja") {
   await G.saveProfile({ lang: lang === "zh" ? "zh" : "en" });
   // A wallet connected before is restored, as the earlier page did at boot.
   if (localStorage.getItem("ccc-connection-info")) mountConnector(lang);
+  // Test builds only: drive the chain flows with a testnet key instead of a wallet (recordings, end-to-end runs).
+  if (EMBERS_TEST_HOOKS)
+    (api as unknown as Record<string, unknown>).test = {
+      useJoyIdKey: async (pem: string) => chain.setSigner(await joyIdTestSigner(chain.client, pem)),
+      useKey: (privateKey: string) => chain.setSigner(keyTestSigner(chain.client, privateKey)),
+    };
   (globalThis as { embersChain?: EmbersChain }).embersChain = api;
   return api;
 }
