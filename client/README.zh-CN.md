@@ -50,6 +50,8 @@
 
 `VITE_MOCK_CHAIN=1 bun build.mjs --web` 构建模拟链版本（不联网），与此前页面的浏览器测试相同；`VITE_OPERATOR_URL` 开启运营方的交易所和 Fiber 赏金。
 
+`VITE_TEST_HOOKS=1` 构建测试页面，用于在真实测试网上自动跑流程：`embersChain.test.useJoyIdKey(pem)` 用一把 P-256 测试密钥以 JoyID 地址签名（按 JoyID 的 witness 格式写 WebAuthn 断言；它不打开、也不冒充 JoyID 的弹窗），`embersChain.test.useKey(hex)` 用 secp256k1 密钥签名。其他所有构建都把这段代码换成空壳。`engine/crates/embers-sim` 里的 `embers-autoplay` 用 builder 机器人打一局的开局并输出每一步，脚本可以照着在页面上逐步点下去。
+
 ## 卡面套装
 
 套装 0（灰烬圣堂）人人都有；套装 1–4 是 CKB 上的外观 8–11（`game/src/cosmetics.ts`），由运营方商店以 EMB 出售，页面用钉死的代币类型从钱包读取持有情况。每套卡面默认都是视差全息材质。活动时可用 `EMBERS_UNLOCK_SKINS=1 bun build.mjs --web` 解锁全部套装。

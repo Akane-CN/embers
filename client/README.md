@@ -64,6 +64,12 @@ forwards to the earlier page's code:
 `VITE_MOCK_CHAIN=1 bun build.mjs --web` builds against the simulated chain (no network), as the earlier page's
 browser tests do; `VITE_OPERATOR_URL` turns on the operator's market and Fiber bounties.
 
+`VITE_TEST_HOOKS=1` builds a test page for automated runs on the real testnet: `embersChain.test.useJoyIdKey(pem)`
+signs as a JoyID address from a P-256 test key (a WebAuthn assertion in JoyID's witness format; it does not open or
+stand in for JoyID's popup), and `embersChain.test.useKey(hex)` with a secp256k1 key. Every other build replaces that
+code with a stub. `engine/crates/embers-sim`'s `embers-autoplay` plays a run's opening with the builder bot and
+prints the moves, so a script can press them through the page.
+
 ## Card sets
 
 Set 0 (Ashen Cathedral) is everyone's; sets 1–4 are cosmetics 8–11 on CKB (`game/src/cosmetics.ts`), sold for EMB by

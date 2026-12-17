@@ -392,7 +392,7 @@ Listing squatting, known after round 1, is gone: the board follows the chain, an
 ## Website
 
 - The page has no `innerHTML` built from data; the start-up error is shown as text.
-- The simulated chain (`?mockchain`) is only honoured by the dev server or a `VITE_MOCK_CHAIN=1` build. A link to the live site cannot show a fake wallet. The test hook (`VITE_TEST_HOOKS`) is not in the production build.
+- The simulated chain (`?mockchain`) is only honoured by the dev server or a `VITE_MOCK_CHAIN=1` build. A link to the live site cannot show a fake wallet. The test hooks (`VITE_TEST_HOOKS`, on the earlier page and the 4.6 page, where they include page-held testnet key signers) are not in the production build: the 4.6 build replaces their file with a stub.
 - The site is static, served from GitHub Pages. GitHub Actions are pinned to commit hashes.
 - No Content-Security-Policy header: GitHub Pages cannot set one. The wallet connector needs `connect-src` to several RPC and wallet hosts.
 - **The CKBFS mirror** (`ckbfs/`) takes its bytes from CKB, but it relies on the RPC node it asks. Adler-32 catches corruption, not forgery. The SHA-256 it checks against is in `mirror.json`, served from Pages next to the loader. Pass `?rpc=` to use your own node, or serve the five loader files yourself. Its service worker answers only requests under `ckbfs/app/`. The mirror shares the site's origin, so it sees the same local saves. Details: [docs/CKBFS.md](docs/CKBFS.md#what-you-are-trusting).

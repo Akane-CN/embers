@@ -392,7 +392,7 @@ R3-V2（任何人都能把铸币 Cell 转一圈）在第五轮之后修复了，
 ## 网站
 
 - 网页没有用数据拼接 `innerHTML`；启动失败时的错误以纯文本显示。
-- 模拟链（`?mockchain`）只在开发服务器或 `VITE_MOCK_CHAIN=1` 构建中生效，所以线上网站的链接无法显示假钱包。测试钩子（`VITE_TEST_HOOKS`）不在生产构建里。
+- 模拟链（`?mockchain`）只在开发服务器或 `VITE_MOCK_CHAIN=1` 构建中生效，所以线上网站的链接无法显示假钱包。测试钩子（`VITE_TEST_HOOKS`，此前页面和 4.6 页面都有，4.6 页面的包括页面内持有测试网密钥的签名器）不在生产构建里：4.6 的构建会把它们所在的文件换成空壳。
 - 网站是 GitHub Pages 上的静态文件。GitHub Actions 都钉在提交哈希上。
 - 没有 Content-Security-Policy 响应头：GitHub Pages 无法设置，而且钱包连接器需要 `connect-src` 访问多个 RPC 和钱包域名。
 - **CKBFS 镜像**（`ckbfs/`）的字节取自 CKB，但它依赖所询问的 RPC 节点。Adler-32 能发现损坏，挡不住伪造。它比对的 SHA-256 写在 `mirror.json` 里，和加载页一起由 Pages 提供。可以用 `?rpc=` 换成自己的节点，或者自己提供这五个加载页文件。它的 service worker 只应答 `ckbfs/app/` 下的请求。镜像和网站同源，所以看到的是同一份本地存档。详见 [docs/CKBFS.zh-CN.md](docs/CKBFS.zh-CN.md#信任什么)。
