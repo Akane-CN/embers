@@ -293,6 +293,14 @@ const pilgrim=(()=>{
   if(w&&w.results.length)btn('p:claimall',t('领取钱包里的结果 ×','Claim results in wallet ×')+w.results.length,640,604,360,'red',66,19)
   else txt(C().fiber?t('通关领取委托的本命契页，未通关按熬过的夜数领取灰烬碎片；Fiber 赏金另由运营方支付 EMB。','A clear claims its commission\'s Ledger card, a loss one Ash shard per night survived; Fiber bounties pay EMB on top.'):t('委托奖励以本命契页发放；Fiber 赏金需要运营方开启。','Commissions pay Ledger cards; Fiber bounties need the operator.'),640,604,17,pale,900)
  }
+ // The Fiber node entry on the Relics page: a button beside the market's title, with a gem for its state. Not set: a
+ // blue button that breathes, since buying over Fiber and being paid over a channel both need it. Set: the node's host.
+ function nodeEntry(node,x=1062,y=470,w=230,h=44){
+  const host=node?String(node).replace(/^https?:\/\//,'').replace(/\/.*$/,''):''
+  if(!node)enamel.glow(x,y+2,w*.64,h*1.05,'#9fd3e8',.08+.14*(.5+.5*Math.sin(performance.now()/560)))
+  btn('p:node',node?t('Fiber 节点 · ','Fiber node · ')+(host.length>18?host.slice(0,17)+'…':host):t('设置 Fiber 节点','Set your Fiber node'),x,y,w,node?'plain':'blue',h,15)
+  gem(x-w/2-14,y,6,node?ice:gold)
+ }
  function relics(){
   frame(t('圣物匣','Relics'),t('链上持有的本命契页，以及运营方的交易所','Ledger cards held on CKB, and the operator\'s market'))
   if(!api)return unavailable(failed?t('链上功能载入失败。','The chain code did not load.'):t('正在载入…','Loading…'))
@@ -313,7 +321,7 @@ const pilgrim=(()=>{
   const rows=[...ours,...open]
   txt(t('交易所　·　','Market  ·  ')+open.length+t(' 件挂单',' listings'),640,470,19,gold)
   const node=s.fiberNode
-  link('p:node',t('Fiber 节点：','Fiber node: ')+(node?shortUrl(node):t('未设置','not set')),1040,470,300,40,14)
+  nodeEntry(node)
   rows.slice(0,3).forEach((o,i)=>{
    const y=510+i*46,mine=o.seller.lockHash===me,mineBuy=o.buyer?.lockHash===me,fromShop=shop&&o.seller.lockHash===shop.lockHash
    const status=s.market.status[o.id]

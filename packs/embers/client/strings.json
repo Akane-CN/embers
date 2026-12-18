@@ -1074,6 +1074,8 @@
     "Set": "設定",
     "Fiber node: ": "Fiber ノード：",
     "not set": "未設定",
+    "Fiber node · ": "Fiber ノード · ",
+    "Set your Fiber node": "Fiber ノードを設定",
     "  ·  operator shop": "　·　運営のショップ",
     "A buyer over Fiber: lock the card for them": "Fiber の買い手がいる：カードを買い手のためにロックする",
     "Locked for the buyer; waiting for their Fiber payment": "買い手のためにロック済み。Fiber での支払いを待っている",
