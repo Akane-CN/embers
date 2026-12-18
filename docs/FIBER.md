@@ -430,3 +430,21 @@ For a resident deployment, see [DEPLOY.md](../DEPLOY.md#7-fiber-bounties-optiona
 - Buying over Fiber needs the buyer's own Fiber node with an EMB channel, and the seller online to click **Lock for buyer**, which moves the card into the lock for that buyer (the shop locks by itself). Buying on L1 needs only EMB on L1. Selling needs neither a node nor CKB beyond the offer cell (about 292 CKB, 142 of which comes back with the payment after a sale on L1).
 - The shop's stock is only what it bought back (or what the operator won playing): it never has a card nobody sold it. It runs inside the operator API (given `SHOP_KEY_FILE`), on the operator's server.
 - Path B ties up the LSP's own L1 CKB until the claim or the refund. The claim cell holds the bounty plus about 130 CKB of cell capacity. The LSP is repaid by the settled Fiber payment and gets the capacity back.
+
+## A Fiber node in the browser: evaluated, held back for the demo
+
+Today a player who wants to be paid over a channel brings their own Fiber node. We evaluated two ways to give every player a node without installing anything:
+
+- **A node running in the page** (fiber-js 0.10.1, WASM). This works on the stable release: a wallet can already sign a channel open, and the LSP can add a WSS listener.
+- **The hosted mode in the Fiber 0.11 preview** (v0.11.0-rc). The node runs on a server, the keys stay in the player's browser, the wallet signs each update, and payments still arrive after the page is closed. This is the better experience, and the route we would take.
+
+We held both back for the demo:
+
+- **0.11 is still a preview release.** Upgrading migrates the node's data and drops the old channel format. Our LSP and claim module were verified on testnet with the stable 0.10.1, and we did not want to move live nodes to a preview during the demo.
+- **A node in the page makes the first visit harder.**
+  - On the first visit the player waits tens of seconds for the LSP to open a channel, and the LSP locks about 100–250 CKB for each new player.
+  - The node page needs cross-origin isolation, which conflicts with JoyID's popup signing, so it would live on a separate page, one step more.
+  - Once the page is closed, nobody watches the channel; that needs a watchtower.
+  - The node key lives in the browser; recovering it after a device change or a cleared cache needs a clear flow.
+
+For the demo, a player without a node claims on L1 (path B), and a player with their own node enters its address in the wallet panel and is paid over the channel (path A). The node in the browser comes once 0.11 is a stable release and the points above are in place.
